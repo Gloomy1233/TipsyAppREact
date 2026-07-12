@@ -1,0 +1,80 @@
+{
+  "expo": {
+    "name": "Tipsy",
+    "slug": "tipsy",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "tipsy",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "backgroundColor": "#0A0A14",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.tipsy.mobile",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Tipsy uses your location to show parties happening near you.",
+        "NSCameraUsageDescription": "Tipsy uses your camera so you can share photos and stories at events.",
+        "NSPhotoLibraryUsageDescription": "Tipsy needs access to your photos so you can share event memories.",
+        "NSMicrophoneUsageDescription": "Tipsy uses the microphone when recording event videos."
+      },
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "app.tipsy.mobile",
+      "edgeToEdgeEnabled": true,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA",
+        "RECORD_AUDIO",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-video",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0A0A14",
+          "resizeMode": "contain"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Tipsy uses your location to show parties happening near you."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Tipsy needs access to your photos so you can share event memories."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#8B5CF6"
+        }
+      ],
+      "@react-native-community/datetimepicker"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": ""
+      }
+    }
+  }
+}

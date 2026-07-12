@@ -1,0 +1,67 @@
+/**
+ * Synchronous local storage facade.
+ *
+ * Backed by an in-memory map hydrated from AsyncStorage at startup (see
+ * `hydrateStorage`). This gives MMKV-like synchronous reads without a native
+ * module, so the app still runs in Expo Go. Swap the backend for
+ * `react-native-mmkv` when moving to a dev build — the API is identical.
+ */
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+export const StorageKeys = {
+  themePreference: "tipsy.theme",
+  onboardingDone: "tipsy.onboarding.done",
+  authUser: "tipsy.auth.user",
+  locationCache: "tipsy.location.cache",
+  discoveryFilters: "tipsy.discovery.filters",
+  mockDb: "tipsy.mock.db",
+  draftEvent: "tipsy.draft.event",
+  preferDemoBackend: "tipsy.backend.demo",
+} as const;
+
+type Key = (typeof StorageKeys)[keyof typeof StorageKeys] | string;
+
+const cache = new Map<string, string>();
+let hydrated = false;
+
+export async function hydrateStorage(): Promise<void> {
+  if (hydrated) return;
+  try {
+    const keys = await AsyncStorage.getAllKeys();
+    const tipsyKeys = keys.filter((k) => k.startsWith("tipsy."));
+    if (tipsyKeys.length > 0) {
+      const pairs = await AsyncStorage.multiGet(tipsyKeys);
+      for (const [k, v] of pairs) {
+        if (v != null) cache.set(k, v);
+      }
+    }
+  } finally {
+    hydrated = true;
+  }
+}
+
+export const storage = {
+  getString(key: Key): string | undefined {
+    return cache.get(key);
+  },
+  set(key: Key, value: string): void {
+    cache.set(key, value);
+    AsyncStorage.setItem(key, value).catch(() => {});
+  },
+  delete(key: Key): void {
+    cache.delete(key);
+    AsyncStorage.removeItem(key).catch(() => {});
+  },
+  getObject<T>(key: Key): T | undefined {
+    const raw = cache.get(key);
+    if (!raw) return undefined;
+    try {
+      return JSON.parse(raw) as T;
+    } catch {
+      return undefined;
+    }
+  },
+  setObject(key: Key, value: unknown): void {
+    this.set(key, JSON.stringify(value));
+  },
+};

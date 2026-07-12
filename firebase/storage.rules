@@ -1,0 +1,75 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isImage() {
+      return request.resource.contentType.matches('image/.*');
+    }
+
+    function isVideo() {
+      return request.resource.contentType.matches('video/.*');
+    }
+
+    function underMb(mb) {
+      return request.resource.size < mb * 1024 * 1024;
+    }
+
+    // Profile avatars & covers: users/{uid}/...
+    match /users/{userId}/{fileName} {
+      allow read: if signedIn();
+      allow write: if signedIn()
+        && request.auth.uid == userId
+        && isImage()
+        && underMb(8);
+    }
+
+    // Event covers: eventCovers/{eventId}/...  (host-owned via metadata)
+    match /eventCovers/{eventId}/{fileName} {
+      allow read: if signedIn();
+      allow write: if signedIn()
+        && isImage()
+        && underMb(10)
+        && request.resource.metadata.ownerId == request.auth.uid;
+    }
+
+    // Event media wall: media/{eventId}/{fileName}
+    // Firestore rules gate the listing; storage checks ownership metadata.
+    match /media/{eventId}/{fileName} {
+      allow read: if signedIn();
+      allow write: if signedIn()
+        && (isImage() || isVideo())
+        && underMb(100)
+        && request.resource.metadata.ownerId == request.auth.uid;
+      allow delete: if signedIn()
+        && resource.metadata.ownerId == request.auth.uid;
+    }
+
+    // Stories: stories/{userId}/{fileName}
+    match /stories/{userId}/{fileName} {
+      allow read: if signedIn();
+      allow write: if signedIn()
+        && request.auth.uid == userId
+        && (isImage() || isVideo())
+        && underMb(60);
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+
+    // Chat media: chatMedia/{chatId}/{fileName}
+    match /chatMedia/{chatId}/{fileName} {
+      allow read: if signedIn();
+      allow write: if signedIn()
+        && (isImage() || isVideo())
+        && underMb(50)
+        && request.resource.metadata.ownerId == request.auth.uid;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

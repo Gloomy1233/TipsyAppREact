@@ -1,0 +1,38 @@
+---
+description: Tipsy app architecture & code conventions
+alwaysApply: true
+---
+
+# Tipsy — engineering rules
+
+## Architecture (non-negotiable)
+
+- Screens live in `app/` (Expo Router) and contain **no business logic** — they compose hooks + components.
+- All backend access goes through the `TipsyApi` contract (`src/services/api/types.ts`). Never import `firebase/*` outside `src/services/`. Both `demoApi` and `firebaseApi` must stay behavior-identical; when you add an API method, implement it in **both**.
+- Firestore timestamps never leave the service layer — convert to epoch ms there. Domain models in `src/types/models.ts` are the single source of truth.
+- Zustand (`src/store/`) is for session/device state only (auth, location, filters). Server data goes through React Query or `useSubscription` listeners.
+
+## Firebase safety
+
+- The exact event address/coordinates must ONLY ever be written to `events/{id}/private/location` — never on the public event doc. Any code that leaks it to the public doc is a security bug.
+- Denormalized counters (`counts.*`, `unread.*`, `stats.*`) are Cloud-Function-owned. Client writes to them must also be blocked in `firebase/firestore.rules`.
+- New queries need matching composite indexes in `firebase/firestore.indexes.json`, and new collections need rules — no `allow read, write: if true`.
+
+## UI system
+
+- Use components from `src/components/ui` (AppText, Button, Card, Sheet, Chip, Input, …) instead of raw RN primitives for anything user-facing. Extend the kit rather than one-off styling.
+- Style with NativeWind classes and the semantic tokens (`bg-app`, `bg-surface`, `text-ink`, `text-ink-dim`, `border-line`, `bg-brand`, …). Never hardcode hex colors in screens — add tokens to `src/theme/palette.ts` + `tailwind.config.js` if missing. Imperative colors (icons, gradients, maps) come from `useTheme().palette`.
+- Typography only via `AppText` variants (display font = Unbounded, body = Inter).
+- Interactive elements build on `AnimatedPressable` (scale + haptics). Lists >10 items use FlashList. Images use `expo-image` with `recyclingKey`.
+- Every list screen needs loading (Skeleton), empty (EmptyState) and error states.
+
+## TypeScript
+
+- Strict mode, no `any` unless interfacing with untyped libs (justify with a comment).
+- Domain unions (`EventCategory`, `RequestStatus`, `NotificationType`, …) live in `src/types/models.ts` — extend them there, then fix all exhaustive switches.
+
+## Conventions
+
+- Path alias `@/*` → `src/*`. Feature components under `src/components/<feature>/`.
+- Dates: dayjs helpers in `src/utils/datetime.ts`; distances: `src/utils/geo.ts`.
+- User-visible copy is written in a warm, nightlife tone ("You're in 🎊"), never robotic.

@@ -1,0 +1,37 @@
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+ios/
+android/
+
+# Metro
+.metro-health-check*
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Firebase
+firebase/functions/lib/
+firebase/functions/node_modules/
+.firebase/
+firebase-debug.log
+*-debug.log
+
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
