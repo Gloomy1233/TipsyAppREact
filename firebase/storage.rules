@@ -28,13 +28,13 @@ service firebase.storage {
         && underMb(8);
     }
 
-    // Event covers: eventCovers/{eventId}/...  (host-owned via metadata)
-    match /eventCovers/{eventId}/{fileName} {
+    // Event covers: eventCovers/{userId}/{fileName}
+    match /eventCovers/{userId}/{fileName} {
       allow read: if signedIn();
       allow write: if signedIn()
+        && request.auth.uid == userId
         && isImage()
-        && underMb(10)
-        && request.resource.metadata.ownerId == request.auth.uid;
+        && underMb(10);
     }
 
     // Event media wall: media/{eventId}/{fileName}

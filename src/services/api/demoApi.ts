@@ -477,6 +477,7 @@ export const demoApi: TipsyApi = {
       location: {
         exact: input.exactLocation,
         address: input.address,
+        postalCode: input.postalCode || null,
         approx: approximateLocation(input.exactLocation, id, input.areaLabel),
         city: input.city,
         hiddenUntilApproved: input.hiddenUntilApproved,
@@ -1017,6 +1018,16 @@ export const demoApi: TipsyApi = {
       s.viewedBy.push(userId);
       notify("stories");
     }
+  },
+
+  async deleteStory(storyId, userId) {
+    const idx = db.stories.findIndex((x) => x.id === storyId);
+    if (idx < 0) return;
+    if (db.stories[idx].ownerId !== userId) {
+      throw new Error("You can only remove your own stories");
+    }
+    db.stories.splice(idx, 1);
+    notify("stories");
   },
 
   // -- social -----------------------------------------------------------------

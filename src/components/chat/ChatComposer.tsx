@@ -1,5 +1,6 @@
-import React, { useState } from "react";
-import { TextInput, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Keyboard, Platform, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ImagePlus, Send, X } from "lucide-react-native";
 import type { Message } from "@/types/models";
 import { pickFromLibrary } from "@/hooks/useMediaPicker";
@@ -28,8 +29,21 @@ export function ChatComposer({
   disabled,
 }: ChatComposerProps) {
   const { palette } = useTheme();
+  const insets = useSafeAreaInsets();
   const [text, setText] = useState("");
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const canSend = text.trim().length > 0;
+
+  useEffect(() => {
+    const showEvt = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvt = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const show = Keyboard.addListener(showEvt, () => setKeyboardOpen(true));
+    const hide = Keyboard.addListener(hideEvt, () => setKeyboardOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const send = () => {
     if (!canSend) return;
@@ -59,7 +73,13 @@ export function ChatComposer({
   };
 
   return (
-    <View className="border-t border-line bg-app px-4 pb-2 pt-2">
+    <View
+      className="border-t border-line bg-app px-4 pt-2"
+      style={{
+        // Sit above the system nav when closed; sit flush on the keyboard when open
+        paddingBottom: keyboardOpen ? 8 : Math.max(insets.bottom, 10),
+      }}
+    >
       {replyTo && (
         <View className="mb-2 flex-row items-center gap-2 rounded-md border-l-2 border-brand bg-brand-soft px-3 py-2">
           <View className="flex-1">

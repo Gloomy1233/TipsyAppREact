@@ -135,6 +135,8 @@ export interface EventLocation {
   exact?: GeoPointLite | null;
   /** Full street address — only for approved members. */
   address?: string | null;
+  /** Postal / ZIP — only for approved members. */
+  postalCode?: string | null;
   /** Approximate circle everyone can see. */
   approx: ApproxLocation;
   city: string;

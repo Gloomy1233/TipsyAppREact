@@ -10,6 +10,7 @@ import { deriveEventState, stateLabel } from "@/utils/eventState";
 import { eventDate } from "@/utils/datetime";
 import { distanceKm, formatDistance } from "@/utils/geo";
 import { formatPrice } from "@/utils/format";
+import { safeMediaUrl } from "@/utils/mediaUrl";
 import { useLocationStore } from "@/store/locationStore";
 import { useTheme } from "@/theme/ThemeProvider";
 import {
@@ -55,9 +56,9 @@ export function EventCard({ event, hero = false }: EventCardProps) {
       ]}
     >
       <View style={{ height: imageHeight }}>
-        {event.coverUrl ? (
+        {safeMediaUrl(event.coverUrl) ? (
           <Image
-            source={{ uri: event.coverUrl }}
+            source={{ uri: safeMediaUrl(event.coverUrl)! }}
             style={{ width: "100%", height: "100%" }}
             contentFit="cover"
             transition={200}

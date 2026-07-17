@@ -7,6 +7,7 @@ import type { TipsyEvent } from "@/types/models";
 import { categoryMeta } from "@/constants/events";
 import { deriveEventState } from "@/utils/eventState";
 import { eventDate } from "@/utils/datetime";
+import { safeMediaUrl } from "@/utils/mediaUrl";
 import { AnimatedPressable, AppText, Badge } from "@/components/ui";
 
 /** Compact horizontal row used in profile lists, dashboards, search. */
@@ -28,9 +29,9 @@ export function EventRow({
       className="flex-row items-center gap-3 rounded-lg border border-line bg-surface p-3"
     >
       <View className="h-16 w-16 overflow-hidden rounded-md">
-        {event.coverUrl ? (
+        {safeMediaUrl(event.coverUrl) ? (
           <Image
-            source={{ uri: event.coverUrl }}
+            source={{ uri: safeMediaUrl(event.coverUrl)! }}
             style={{ width: "100%", height: "100%" }}
             contentFit="cover"
             recyclingKey={event.id}

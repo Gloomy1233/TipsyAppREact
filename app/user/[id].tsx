@@ -173,8 +173,16 @@ export default function UserProfileScreen() {
               <IconButton
                 onPress={async () => {
                   if (!id) return;
-                  const chatId = await ensureDm.mutateAsync(id);
-                  router.push(`/chat/${chatId}`);
+                  try {
+                    const chatId = await ensureDm.mutateAsync(id);
+                    router.push(`/chat/${chatId}`);
+                  } catch (e) {
+                    toast.show(
+                      "error",
+                      "Couldn't open chat",
+                      (e as Error).message,
+                    );
+                  }
                 }}
               >
                 <MessageCircle size={18} color={palette.brand} />

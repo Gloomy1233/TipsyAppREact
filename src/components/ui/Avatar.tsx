@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { BadgeCheck } from "lucide-react-native";
 import { useTheme } from "@/theme/ThemeProvider";
 import { initials } from "@/utils/format";
+import { safeMediaUrl } from "@/utils/mediaUrl";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
 
@@ -47,13 +48,14 @@ export function Avatar({
   const ringPad = ring ? 3 : 0;
   const outer = px + ringPad * 2 + (ring ? 4 : 0);
 
-  const core = uri ? (
+  const remoteUri = safeMediaUrl(uri);
+  const core = remoteUri ? (
     <Image
-      source={{ uri }}
+      source={{ uri: remoteUri }}
       style={{ width: px, height: px, borderRadius: px / 2 }}
       contentFit="cover"
       transition={150}
-      recyclingKey={uri}
+      recyclingKey={remoteUri}
     />
   ) : (
     <LinearGradient

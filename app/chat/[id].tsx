@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -27,6 +28,7 @@ import {
   Avatar,
   Header,
   Sheet,
+  useToast,
 } from "@/components/ui";
 
 function chatTitle(chat: Chat | null, userId: string | null | undefined) {
@@ -53,11 +55,25 @@ export default function ChatScreen() {
   const send = useSendMessage(id);
   const onType = useTypingSignal(id);
   const typingUsers = useTypingUsers(chat);
+  const toast = useToast();
   const listRef = useRef<FlashListRef<Row>>(null);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [reactTarget, setReactTarget] = useState<Message | null>(null);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
-  // Build rows with day separators + sender grouping.
+  useEffect(() => {
+    const showEvt = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvt = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const show = Keyboard.addListener(showEvt, (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    const hide = Keyboard.addListener(hideEvt, () => setKeyboardHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = [];
     let lastDay = "";
@@ -87,10 +103,9 @@ export default function ChatScreen() {
 
   useEffect(() => {
     if (rows.length > 0) {
-      // scroll to latest whenever a message lands
       setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 60);
     }
-  }, [rows.length]);
+  }, [rows.length, keyboardHeight]);
 
   const title = chatTitle(chat, userId);
   const otherId =
@@ -103,6 +118,11 @@ export default function ChatScreen() {
       className="flex-1 bg-app"
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       keyboardVerticalOffset={0}
+      style={
+        Platform.OS === "android" && keyboardHeight > 0
+          ? { paddingBottom: keyboardHeight }
+          : undefined
+      }
     >
       <Header
         title={title}
@@ -144,6 +164,7 @@ export default function ChatScreen() {
         ref={listRef}
         data={rows}
         keyExtractor={(r) => r.id}
+        keyboardShouldPersistTaps="handled"
         renderItem={({ item }) =>
           item.kind === "day" ? (
             <View className="my-3 items-center">
@@ -167,13 +188,18 @@ export default function ChatScreen() {
       />
 
       <ChatComposer
-        onSend={(input) => send.mutate(input)}
+        onSend={(input) =>
+          send.mutate(input, {
+            onError: (e) =>
+              toast.show("error", "Couldn't send", (e as Error).message),
+          })
+        }
         onTyping={onType}
         replyTo={replyTo}
         onClearReply={() => setReplyTo(null)}
+        disabled={send.isPending}
       />
 
-      {/* Reaction / actions sheet */}
       <Sheet visible={!!reactTarget} onClose={() => setReactTarget(null)}>
         {reactTarget && (
           <View className="gap-5 pb-2">

@@ -1,6 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
 import { ScrollView, View, useWindowDimensions } from "react-native";
-import MapView, { Circle, Marker, PROVIDER_DEFAULT } from "react-native-maps";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
@@ -17,12 +16,11 @@ import { useLocationStore } from "@/store/locationStore";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { TipsyEvent } from "@/types/models";
 import { categoryMeta } from "@/constants/events";
-import { deriveEventState } from "@/utils/eventState";
 import { EventCard } from "@/components/events/EventCard";
+import { OsmMap } from "@/components/maps/OsmMap";
 import {
   AnimatedPressable,
   AppText,
-  Badge,
   Button,
   Chip,
   DistanceSlider,
@@ -35,54 +33,16 @@ import {
   Sheet,
 } from "@/components/ui";
 
-const darkMapStyle = [
-  { elementType: "geometry", stylers: [{ color: "#171727" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#8a8aa3" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#0e0e1a" }] },
-  {
-    featureType: "road",
-    elementType: "geometry",
-    stylers: [{ color: "#232338" }],
-  },
-  {
-    featureType: "water",
-    elementType: "geometry",
-    stylers: [{ color: "#0c0c19" }],
-  },
-  {
-    featureType: "poi",
-    stylers: [{ visibility: "off" }],
-  },
-  {
-    featureType: "transit",
-    stylers: [{ visibility: "off" }],
-  },
-];
-
-function MapCallout({ event }: { event: TipsyEvent }) {
-  const cat = categoryMeta(event.category);
-  const live = deriveEventState(event) === "live";
-  return (
-    <View className="items-center">
-      {live && <Badge label="Live" tone="live" dot className="mb-1" />}
-      <View className="h-11 w-11 items-center justify-center rounded-full border-2 border-white bg-surface shadow-lg">
-        <AppText style={{ fontSize: 18 }}>{cat.emoji}</AppText>
-      </View>
-    </View>
-  );
-}
-
 export default function Explore() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { palette, isDark } = useTheme();
+  const { palette } = useTheme();
   const { width } = useWindowDimensions();
   const coords = useLocationStore((s) => s.coords);
   const { filters, setFilters, resetFilters, view, setView, activeFilterCount } =
     useDiscoveryStore();
   const [showFilters, setShowFilters] = useState(false);
   const [search, setSearch] = useState("");
-  const mapRef = useRef<MapView>(null);
   const listRef = useRef<FlashListRef<TipsyEvent>>(null);
 
   const effectiveFilters = useMemo(
@@ -221,41 +181,17 @@ export default function Explore() {
           }
         />
       ) : (
-        <View className="flex-1 overflow-hidden rounded-t-2xl">
-          <MapView
-            ref={mapRef}
-            provider={PROVIDER_DEFAULT}
-            style={{ flex: 1 }}
-            customMapStyle={isDark ? darkMapStyle : []}
-            initialRegion={{
-              latitude: coords.latitude,
-              longitude: coords.longitude,
-              latitudeDelta: 0.12,
-              longitudeDelta: 0.12,
-            }}
-            showsUserLocation
-            showsMyLocationButton={false}
-            toolbarEnabled={false}
-          >
-            {events.map((e) => (
-              <React.Fragment key={e.id}>
-                {/* Privacy circle — events never expose exact pins before approval */}
-                <Circle
-                  center={e.location.approx}
-                  radius={e.location.approx.radiusM}
-                  strokeColor={`${palette.brand}55`}
-                  fillColor={`${palette.brand}22`}
-                />
-                <Marker
-                  coordinate={e.location.approx}
-                  onPress={() => router.push(`/event/${e.id}`)}
-                  tracksViewChanges={false}
-                >
-                  <MapCallout event={e} />
-                </Marker>
-              </React.Fragment>
-            ))}
-          </MapView>
+        <View className="flex-1 overflow-hidden rounded-t-2xl bg-sunken">
+          <OsmMap
+            center={coords}
+            markers={events.map((e) => ({
+              id: e.id,
+              latitude: e.location.approx.latitude,
+              longitude: e.location.approx.longitude,
+              label: categoryMeta(e.category).emoji,
+            }))}
+            onMarkerPress={(id) => router.push(`/event/${id}`)}
+          />
 
           {/* Bottom map cards */}
           <View className="absolute bottom-28 left-0 right-0">

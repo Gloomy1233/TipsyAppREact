@@ -18,8 +18,21 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/events/$(eventId)).data;
     }
 
+    // Use for writes in the same Commit/transaction as event create —
+    // get() cannot see the staged event doc yet.
+    function eventDataAfter(eventId) {
+      return getAfter(/databases/$(database)/documents/events/$(eventId)).data;
+    }
+
     function isEventHost(eventId) {
       let e = eventData(eventId);
+      return signedIn()
+        && (e.hostId == request.auth.uid
+            || request.auth.uid in e.coHostIds);
+    }
+
+    function isEventHostAfter(eventId) {
+      let e = eventDataAfter(eventId);
       return signedIn()
         && (e.hostId == request.auth.uid
             || request.auth.uid in e.coHostIds);
@@ -34,6 +47,18 @@ service cloud.firestore {
       return signedIn()
         && request.auth.uid in
            get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds;
+    }
+
+    // ------------------------------------------------------------------
+    // handles — public uniqueness index (readable before auth at signup)
+    // ------------------------------------------------------------------
+    match /handles/{handle} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid;
+      allow update: if false;
+      allow delete: if signedIn()
+        && resource.data.userId == request.auth.uid;
     }
 
     // ------------------------------------------------------------------
@@ -85,7 +110,10 @@ service cloud.firestore {
       // Readable only by host/co-hosts and approved members.
       match /private/location {
         allow read: if isEventHost(eventId) || isEventMember(eventId);
-        allow write: if isEventHost(eventId);
+        // create uses getAfter — event doc is written in the same transaction
+        allow create: if isEventHostAfter(eventId);
+        allow update: if isEventHost(eventId);
+        allow delete: if false;
       }
 
       // ---- live extras -------------------------------------------------
@@ -146,29 +174,51 @@ service cloud.firestore {
     }
 
     // ------------------------------------------------------------------
-    // eventMembers — written exclusively by Cloud Functions
+    // eventMembers — guests are Cloud-Function-only; hosts may bootstrap
+    // their own row when creating the event (same transaction).
     // ------------------------------------------------------------------
     match /eventMembers/{memberId} {
       allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.role == 'host'
+        && memberId == request.resource.data.eventId + '_' + request.auth.uid
+        && isEventHostAfter(request.resource.data.eventId);
       // check-in is the single client-writable field
       allow update: if signedIn()
         && resource.data.userId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys()
            .hasOnly(['checkedInAt']);
-      allow create, delete: if false;
+      allow delete: if false;
     }
 
     // ------------------------------------------------------------------
     // chats & messages
     // ------------------------------------------------------------------
     match /chats/{chatId} {
-      allow read: if isChatParticipant(chatId);
+      // get: allow missing docs so ensureDmChat can probe dm_{low}_{high}
+      // before creating (resource is null when the chat does not exist yet).
+      allow get: if signedIn()
+        && (resource == null
+            || request.auth.uid in resource.data.participantIds);
+      // list: array-contains queries must match participantIds
+      allow list: if signedIn()
+        && request.auth.uid in resource.data.participantIds;
       allow create: if signedIn()
         && request.auth.uid in request.resource.data.participantIds
-        && request.resource.data.type == 'dm'
-        && request.resource.data.participantIds.size() == 2;
+        && (
+          (request.resource.data.type == 'dm'
+            && request.resource.data.participantIds.size() == 2)
+          ||
+          // Host bootstraps the event group chat at create time
+          (request.resource.data.type == 'event'
+            && chatId == 'event_' + request.resource.data.eventId
+            && request.resource.data.participantIds.size() == 1
+            && isEventHostAfter(request.resource.data.eventId))
+        );
       // typing indicators, read counters, mute prefs
-      allow update: if isChatParticipant(chatId)
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.participantIds
         && request.resource.data.diff(resource.data).affectedKeys()
            .hasOnly(['typing', 'unread', 'mutedBy', 'updatedAt']);
       allow delete: if false;

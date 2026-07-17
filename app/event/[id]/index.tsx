@@ -4,7 +4,6 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import MapView, { Circle, Marker, PROVIDER_DEFAULT } from "react-native-maps";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import {
   CalendarDays,
@@ -32,6 +31,8 @@ import { amenityMeta, categoryMeta, musicMeta } from "@/constants/events";
 import { deriveEventState } from "@/utils/eventState";
 import { eventDateRange, dayLabel } from "@/utils/datetime";
 import { formatPrice, pluralize } from "@/utils/format";
+import { safeMediaUrl } from "@/utils/mediaUrl";
+import { OsmMap } from "@/components/maps/OsmMap";
 import { useCountdown } from "@/hooks/useCountdown";
 import { LocationPrivacyCard } from "@/components/events/LocationPrivacyCard";
 import {
@@ -79,7 +80,7 @@ export default function EventDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { palette, isDark } = useTheme();
+  const { palette } = useTheme();
   const toast = useToast();
   const { width } = useWindowDimensions();
   const userId = useMyUserId();
@@ -253,9 +254,9 @@ export default function EventDetails() {
       >
         {/* Hero */}
         <View style={{ height: 380 }}>
-          {event.coverUrl ? (
+          {safeMediaUrl(event.coverUrl) ? (
             <Image
-              source={{ uri: event.coverUrl }}
+              source={{ uri: safeMediaUrl(event.coverUrl)! }}
               style={{ width: "100%", height: "100%" }}
               contentFit="cover"
               transition={220}
@@ -395,30 +396,17 @@ export default function EventDetails() {
           {/* Location privacy */}
           <LocationPrivacyCard event={event} isApproved={isApproved} isHost={isHost} />
 
-          {/* Map */}
-          <View className="h-44 overflow-hidden rounded-lg border border-line">
-            <MapView
-              provider={PROVIDER_DEFAULT}
-              style={{ flex: 1 }}
-              pointerEvents="none"
-              customMapStyle={isDark ? [] : []}
-              initialRegion={{
-                latitude: event.location.approx.latitude,
-                longitude: event.location.approx.longitude,
-                latitudeDelta: 0.03,
-                longitudeDelta: 0.03,
-              }}
-            >
-              <Circle
-                center={event.location.approx}
-                radius={event.location.approx.radiusM}
-                strokeColor={`${palette.brand}66`}
-                fillColor={`${palette.brand}26`}
-              />
-              {isApproved && event.location.exact && (
-                <Marker coordinate={event.location.exact} pinColor={palette.brand} />
-              )}
-            </MapView>
+          {/* Map — free OpenStreetMap, no API key */}
+          <View className="h-44 overflow-hidden rounded-lg border border-line bg-sunken">
+            <OsmMap
+              center={event.location.approx}
+              pin={
+                isApproved && event.location.exact
+                  ? event.location.exact
+                  : undefined
+              }
+              circleRadiusM={event.location.approx.radiusM}
+            />
           </View>
 
           {/* About */}

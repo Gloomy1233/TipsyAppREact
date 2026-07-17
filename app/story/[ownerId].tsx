@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, View, useWindowDimensions } from "react-native";
+import { Alert, Pressable, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -12,12 +12,12 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { X } from "lucide-react-native";
+import { Plus, Trash2, X } from "lucide-react-native";
 import { useStories } from "@/hooks/useSocial";
 import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
 import { fromNow } from "@/utils/datetime";
-import { AnimatedPressable, AppText, Avatar } from "@/components/ui";
+import { AnimatedPressable, AppText, Avatar, useToast } from "@/components/ui";
 
 const STORY_MS = 5000;
 
@@ -27,12 +27,14 @@ export default function StoryViewer() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const userId = useMyUserId();
+  const toast = useToast();
   const { groups } = useStories();
 
   const group = useMemo(
     () => groups.find((g) => g.ownerId === ownerId),
     [groups, ownerId],
   );
+  const isMine = Boolean(group?.isMine);
   const [index, setIndex] = useState(0);
   const progress = useSharedValue(0);
   const paused = useRef(false);
@@ -58,7 +60,6 @@ export default function StoryViewer() {
     else progress.value = 0;
   }, [index, progress]);
 
-  // progress timer per story
   useEffect(() => {
     if (!story) return;
     if (userId) getApi().markStoryViewed(story.id, userId);
@@ -77,10 +78,35 @@ export default function StoryViewer() {
     width: `${progress.value * 100}%`,
   }));
 
+  const removeCurrent = () => {
+    if (!story || !userId) return;
+    Alert.alert("Remove story?", "This snap disappears for everyone.", [
+      { text: "Keep", style: "cancel" },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            cancelAnimation(progress);
+            await getApi().deleteStory(story.id, userId);
+            toast.show("info", "Story removed");
+            if (!group || group.items.length <= 1) close();
+            else setIndex((i) => Math.max(0, Math.min(i, group.items.length - 2)));
+          } catch (e) {
+            toast.show("error", "Couldn't remove", (e as Error).message);
+          }
+        },
+      },
+    ]);
+  };
+
   if (!group || !story) {
     return (
       <View className="flex-1 items-center justify-center bg-black">
         <AppText className="text-white">Story expired</AppText>
+        <AnimatedPressable onPress={close} className="mt-4">
+          <AppText className="text-white/70">Close</AppText>
+        </AnimatedPressable>
       </View>
     );
   }
@@ -99,7 +125,6 @@ export default function StoryViewer() {
         className="absolute inset-0"
       />
 
-      {/* Tap zones */}
       <Pressable
         className="absolute inset-y-0 left-0 w-1/3"
         onPress={prev}
@@ -125,7 +150,6 @@ export default function StoryViewer() {
       />
       <Pressable className="absolute inset-y-0 right-0 w-2/3" onPress={next} />
 
-      {/* Progress bars */}
       <View
         className="absolute inset-x-3 flex-row gap-1"
         style={{ top: insets.top + 8 }}
@@ -144,7 +168,6 @@ export default function StoryViewer() {
         ))}
       </View>
 
-      {/* Header */}
       <View
         className="absolute inset-x-3 flex-row items-center gap-2.5"
         style={{ top: insets.top + 20 }}
@@ -152,26 +175,46 @@ export default function StoryViewer() {
         <Avatar uri={group.owner.avatarUrl} name={group.owner.displayName} size="sm" />
         <View className="flex-1">
           <AppText variant="bodySemibold" className="text-white">
-            {group.owner.displayName}
+            {isMine ? "Your story" : group.owner.displayName}
           </AppText>
           <AppText variant="micro" className="text-white/70">
             {fromNow(story.createdAt)}
             {story.eventTitle ? ` · at ${story.eventTitle}` : ""}
           </AppText>
         </View>
+        {isMine && (
+          <>
+            <AnimatedPressable
+              onPress={() => {
+                cancelAnimation(progress);
+                router.push("/story/new");
+              }}
+              hitSlop={10}
+              className="rounded-full bg-white/15 p-2"
+            >
+              <Plus size={20} color="#FFF" />
+            </AnimatedPressable>
+            <AnimatedPressable
+              onPress={removeCurrent}
+              hitSlop={10}
+              className="rounded-full bg-white/15 p-2"
+            >
+              <Trash2 size={20} color="#FFF" />
+            </AnimatedPressable>
+          </>
+        )}
         <AnimatedPressable onPress={close} hitSlop={10} className="p-1">
           <X size={24} color="#FFF" />
         </AnimatedPressable>
       </View>
 
-      {/* Event link */}
       {story.eventId && (
         <AnimatedPressable
           onPress={() => {
             close();
             router.push(`/event/${story.eventId}`);
           }}
-          className="absolute inset-x-10 flex-row items-center justify-center gap-2 rounded-full bg-white/15 border border-white/25 py-3"
+          className="absolute inset-x-10 flex-row items-center justify-center gap-2 rounded-full border border-white/25 bg-white/15 py-3"
           style={{ bottom: insets.bottom + 20, maxWidth: width - 80 }}
         >
           <AppText variant="captionMedium" className="text-white" numberOfLines={1}>

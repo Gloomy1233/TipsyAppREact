@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Check, Search, X } from "lucide-react-native";
+import { Check, MessageCircle, Search, X } from "lucide-react-native";
 import { useFriendships, useRespondFriendRequest, useRemoveFriend } from "@/hooks/useSocial";
+import { useEnsureDm } from "@/hooks/useChats";
 import { useMyUserId } from "@/store/authStore";
 import { useTheme } from "@/theme/ThemeProvider";
 import { UserRow } from "@/components/social/UserRow";
@@ -24,6 +25,7 @@ export default function Friends() {
   const { accepted, incoming, outgoing } = useFriendships();
   const respond = useRespondFriendRequest();
   const removeFriend = useRemoveFriend();
+  const ensureDm = useEnsureDm();
   const [tab, setTab] = useState<"friends" | "requests">("friends");
 
   const otherOf = (userIds: [string, string]) =>
@@ -82,18 +84,37 @@ export default function Friends() {
                   handle={other?.handle}
                   avatarUrl={other?.avatarUrl ?? null}
                   right={
-                    <AnimatedPressable
-                      onPress={() =>
-                        removeFriend.mutate(f.id, {
-                          onSuccess: () => toast.show("info", "Friend removed"),
-                        })
-                      }
-                      className="rounded-full border border-line bg-surface px-3 py-1.5"
-                    >
-                      <AppText variant="micro" className="text-ink-dim">
-                        Remove
-                      </AppText>
-                    </AnimatedPressable>
+                    <View className="flex-row items-center gap-2">
+                      <AnimatedPressable
+                        onPress={async () => {
+                          try {
+                            const chatId = await ensureDm.mutateAsync(otherId);
+                            router.push(`/chat/${chatId}`);
+                          } catch (e) {
+                            toast.show(
+                              "error",
+                              "Couldn't open chat",
+                              (e as Error).message,
+                            );
+                          }
+                        }}
+                        className="h-9 w-9 items-center justify-center rounded-full border border-line bg-surface"
+                      >
+                        <MessageCircle size={16} color={palette.brand} />
+                      </AnimatedPressable>
+                      <AnimatedPressable
+                        onPress={() =>
+                          removeFriend.mutate(f.id, {
+                            onSuccess: () => toast.show("info", "Friend removed"),
+                          })
+                        }
+                        className="rounded-full border border-line bg-surface px-3 py-1.5"
+                      >
+                        <AppText variant="micro" className="text-ink-dim">
+                          Remove
+                        </AppText>
+                      </AnimatedPressable>
+                    </View>
                   }
                 />
               );

@@ -64,6 +64,7 @@ export interface CreateEventInput {
   exactLocation: GeoPointLite;
   address: string;
   city: string;
+  postalCode: string;
   areaLabel: string;
   hiddenUntilApproved: boolean;
   tags: string[];
@@ -211,6 +212,7 @@ export interface TipsyApi {
     input: { localUri: string; kind: Story["kind"]; eventId: string | null },
   ): Promise<void>;
   markStoryViewed(storyId: string, userId: string): Promise<void>;
+  deleteStory(storyId: string, userId: string): Promise<void>;
 
   // -- social ---------------------------------------------------------------
   subscribeFriendships(

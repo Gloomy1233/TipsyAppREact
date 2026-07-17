@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -8,14 +8,12 @@ import {
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import MapView, { Marker, PROVIDER_DEFAULT } from "react-native-maps";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import Animated, { FadeInRight, FadeOutLeft } from "react-native-reanimated";
 import {
   Camera,
   ChevronLeft,
   Eye,
-  EyeOff,
   ImagePlus,
   Lock,
   MapPin,
@@ -32,11 +30,15 @@ import type {
   Amenity,
   EventCategory,
   EventVisibility,
+  GeoPointLite,
   MusicGenre,
 } from "@/types/models";
 import { useCreateEvent } from "@/hooks/useEvents";
 import { useLocationStore } from "@/store/locationStore";
 import { pickFromLibrary } from "@/hooks/useMediaPicker";
+import { AddressSearchField } from "@/components/events/AddressSearchField";
+import { OsmMap } from "@/components/maps/OsmMap";
+import { reverseGeocode } from "@/utils/geocoding";
 import { useTheme } from "@/theme/ThemeProvider";
 import {
   AnimatedPressable,
@@ -45,7 +47,6 @@ import {
   Chip,
   IconButton,
   Input,
-  ListRow,
   SegmentedControl,
   Stepper,
   useToast,
@@ -87,8 +88,12 @@ export default function CreateEvent() {
   const [address, setAddress] = useState("");
   const [areaLabel, setAreaLabel] = useState("");
   const [city, setCity] = useState("Athens");
+  const [postalCode, setPostalCode] = useState("");
   const [pin, setPin] = useState(myCoords);
   const [hiddenUntilApproved, setHiddenUntilApproved] = useState(true);
+  const [mapPreview, setMapPreview] = useState("");
+  const reverseAbort = useRef<AbortController | null>(null);
+  const skipNextReverse = useRef(false);
 
   // -- Rules & access
   const [capacity, setCapacity] = useState(30);
@@ -107,13 +112,50 @@ export default function CreateEvent() {
       case "Vibe":
         return music.length > 0;
       case "Where":
-        return address.trim().length > 5 && areaLabel.trim().length >= 2;
+        return (
+          address.trim().length > 5 &&
+          areaLabel.trim().length >= 2 &&
+          city.trim().length >= 2
+        );
       case "Rules":
         return capacity >= 2;
       default:
         return false;
     }
-  }, [step, title, description, music, address, areaLabel, capacity]);
+  }, [step, title, description, music, address, areaLabel, city, capacity]);
+
+  const applyPin = (coords: GeoPointLite, opts?: { reverse?: boolean }) => {
+    setPin(coords);
+    if (opts?.reverse === false) {
+      skipNextReverse.current = true;
+      return;
+    }
+    reverseAbort.current?.abort();
+    const ctrl = new AbortController();
+    reverseAbort.current = ctrl;
+    reverseGeocode(coords, ctrl.signal)
+      .then((hit) => {
+        if (!hit || ctrl.signal.aborted) return;
+        if (hit.address) setAddress(hit.address);
+        if (hit.city) setCity(hit.city);
+        if (hit.postalCode) setPostalCode(hit.postalCode);
+        if (hit.areaLabel) setAreaLabel(hit.areaLabel);
+        setMapPreview(hit.label);
+      })
+      .catch(() => {
+        /* keep manual fields */
+      });
+  };
+
+  useEffect(() => {
+    if (skipNextReverse.current) {
+      skipNextReverse.current = false;
+      return;
+    }
+    // Initial reverse for the default pin once.
+    applyPin(pin);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const pickCover = async () => {
     const picked = await pickFromLibrary({ aspect: [16, 10] });
@@ -148,6 +190,7 @@ export default function CreateEvent() {
         exactLocation: pin,
         address: address.trim(),
         city: city.trim(),
+        postalCode: postalCode.trim(),
         areaLabel: areaLabel.trim(),
         hiddenUntilApproved,
         tags: [],
@@ -422,30 +465,42 @@ export default function CreateEvent() {
             exiting={FadeOutLeft.duration(120)}
             className="gap-5"
           >
-            <View className="h-56 overflow-hidden rounded-xl border border-line">
-              <MapView
-                provider={PROVIDER_DEFAULT}
-                style={{ flex: 1 }}
-                initialRegion={{
-                  latitude: pin.latitude,
-                  longitude: pin.longitude,
-                  latitudeDelta: 0.02,
-                  longitudeDelta: 0.02,
-                }}
-                onPress={(e) => setPin(e.nativeEvent.coordinate)}
-              >
-                <Marker
-                  coordinate={pin}
-                  draggable
-                  onDragEnd={(e) => setPin(e.nativeEvent.coordinate)}
-                  pinColor={palette.brand}
-                />
-              </MapView>
-              <View className="absolute bottom-2 left-2 flex-row items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5">
-                <MapPin size={12} color="#FFF" />
-                <AppText variant="micro" className="text-white">
-                  Tap or drag the pin to the venue
-                </AppText>
+            <AddressSearchField
+              near={pin}
+              onSelect={(hit) => {
+                skipNextReverse.current = true;
+                setAddress(hit.address);
+                setCity(hit.city);
+                setPostalCode(hit.postalCode);
+                if (hit.areaLabel) setAreaLabel(hit.areaLabel);
+                setMapPreview(hit.label);
+                applyPin(
+                  { latitude: hit.latitude, longitude: hit.longitude },
+                  { reverse: false },
+                );
+              }}
+            />
+
+            <View className="h-64 overflow-hidden rounded-xl border border-line bg-sunken">
+              <OsmMap
+                center={pin}
+                pin={pin}
+                onPinChange={(coords) => applyPin(coords)}
+              />
+              <View className="absolute bottom-2 left-2 right-2 gap-1" pointerEvents="none">
+                <View className="flex-row items-center gap-1.5 self-start rounded-full bg-black/65 px-3 py-1.5">
+                  <MapPin size={12} color="#FFF" />
+                  <AppText variant="micro" className="text-white">
+                    Free map · tap or drag the pin
+                  </AppText>
+                </View>
+                {mapPreview ? (
+                  <View className="rounded-lg bg-black/70 px-3 py-2">
+                    <AppText variant="micro" className="text-white" numberOfLines={2}>
+                      {mapPreview}
+                    </AppText>
+                  </View>
+                ) : null}
               </View>
             </View>
 
@@ -454,16 +509,16 @@ export default function CreateEvent() {
               placeholder="Dimitrakopoulou 88, floor 5"
               value={address}
               onChangeText={setAddress}
-              hint="Only approved guests ever see this"
+              hint="Only approved guests ever see this — editable by hand too"
             />
             <View className="flex-row gap-3">
               <Input
-                label="Area label"
-                placeholder="Koukaki"
-                value={areaLabel}
-                onChangeText={setAreaLabel}
+                label="Postal code"
+                placeholder="11741"
+                value={postalCode}
+                onChangeText={setPostalCode}
+                keyboardType="numbers-and-punctuation"
                 containerClassName="flex-1"
-                hint="Shown publicly"
               />
               <Input
                 label="City"
@@ -473,6 +528,13 @@ export default function CreateEvent() {
                 containerClassName="flex-1"
               />
             </View>
+            <Input
+              label="Area label"
+              placeholder="Koukaki"
+              value={areaLabel}
+              onChangeText={setAreaLabel}
+              hint="Shown publicly on the map & cards"
+            />
 
             <AnimatedPressable
               onPress={() => setHiddenUntilApproved((v) => !v)}
@@ -610,9 +672,16 @@ export default function CreateEvent() {
           fullWidth
           disabled={!stepValid}
           loading={createEvent.isPending}
-          onPress={() =>
-            step === STEPS.length - 1 ? submit() : setStep((s) => s + 1)
-          }
+          onPress={() => {
+            if (step === STEPS.length - 1) {
+              submit();
+              return;
+            }
+            // Avoid Android DateTimePicker dialog + unmount crashes on EAS builds
+            setShowDatePicker(false);
+            setShowTimePicker(false);
+            setStep((s) => s + 1);
+          }}
         />
       </View>
     </KeyboardAvoidingView>
