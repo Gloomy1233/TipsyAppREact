@@ -103,6 +103,7 @@ Not checked: most P2s and about half of the P1s were only read. Not looked at: i
 - The app has no switch for local emulators, so a copy outside the repo was used. Step 05 could add one, never on by default.
 - P0-6 was raised from P1, because it is data exposure. P1-25 (saving a profile) was raised from P2, because it fails for nearly everyone.
 - P1-29 (location inside photos) stays unconfirmed: it needs a real phone's camera.
+- Owner, 2026-12-30: only testers use the live app. It stays open, with no real home addresses, until the step 06 fixes are live.
 
 ### Left
 - `Android Studio\jbr`, named in `RULES.md` for Gradle, is incomplete on this machine. `C:\Program Files\Android\Android Studio1\jbr` is complete.

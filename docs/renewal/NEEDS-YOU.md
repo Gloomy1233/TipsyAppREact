@@ -11,7 +11,7 @@ These follow from the rules and code in this repo. They were shown on local emul
 - **A stranger can receive messages meant for someone else** (P0-5).
 - **Anyone can see which parties a person goes to**, and when they arrived (P0-6).
 
-Step 06 writes and tests the fixes, but only you can put them live. Until then, choose one:
+Step 06 writes and tests the fixes, but only you can put them live. **You said on 2026-12-30 that only testers use the app, so option 2 applies.** Switch to option 1 before anyone else gets it.
 1. **If real people use the app: close it for now.** In the Firebase console, open Firestore Database, Rules. Save a copy of the current text, replace it with this, and press Publish:
    ```
    rules_version = '2';
