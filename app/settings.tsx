@@ -1,6 +1,7 @@
 import React from "react";
 import { ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   Eye,
@@ -15,10 +16,9 @@ import {
   Users,
 } from "lucide-react-native";
 import { useAuthStore, useMyProfile, useMyUserId } from "@/store/authStore";
-import { getApi, isDemoBackend } from "@/services/api";
+import { getApi, isDemoBackend, resetDemoDb } from "@/services/api";
 import { isFirebaseConfigured } from "@/services/firebase/config";
 import { useTheme, type ThemePreference } from "@/theme/ThemeProvider";
-import { storage, StorageKeys } from "@/services/storage";
 import {
   AppText,
   Card,
@@ -37,6 +37,7 @@ export default function Settings() {
   const userId = useMyUserId();
   const signOut = useAuthStore((s) => s.signOut);
   const toast = useToast();
+  const queryClient = useQueryClient();
   const [confirmSignOut, setConfirmSignOut] = React.useState(false);
 
   const updateSetting = (key: keyof NonNullable<typeof me>["settings"], value: boolean) => {
@@ -175,8 +176,9 @@ export default function Settings() {
             subtitle="Restore the sample city to its original state"
             danger
             onPress={() => {
-              storage.delete(StorageKeys.mockDb);
-              toast.show("success", "Demo data reset", "Restart the app to reseed.");
+              resetDemoDb();
+              queryClient.invalidateQueries();
+              toast.show("success", "Demo data reset", "The city is fresh again.");
             }}
           />
           <View className="mx-4 h-px bg-line" />

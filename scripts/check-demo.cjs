@@ -1,0 +1,174 @@
+/**
+ * Checks the demo city: `npm run demo:check`.
+ *
+ * 1. Rows point at rows that exist, ids are unique, counters match.
+ * 2. Every state the app can show is present at least once.
+ *
+ * Runs the real seed in Node by compiling TypeScript on the fly, so it needs
+ * no test runner. When you add a feature, add its cases to `cover` below.
+ */
+const fs = require("node:fs");
+const path = require("node:path");
+const Module = require("node:module");
+const ts = require("typescript");
+
+const root = path.resolve(__dirname, "..");
+require.extensions[".ts"] = (module, file) => {
+  const { outputText } = ts.transpileModule(fs.readFileSync(file, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  module._compile(outputText, file);
+};
+const resolve = Module._resolveFilename;
+Module._resolveFilename = (request, ...rest) =>
+  resolve(request.startsWith("@/") ? path.join(root, "src", request.slice(2)) : request, ...rest);
+
+const { buildDemoCity, DEMO_USER_ID: ME } = require("../src/services/api/seed");
+const { deriveEventState } = require("../src/utils/eventState");
+const constants = require("../src/constants/events");
+
+const problems = [];
+const check = (ok, message) => ok || problems.push(message);
+
+function checkCity(now, label) {
+  const db = buildDemoCity(now);
+  const at = (m) => `[${label}] ${m}`;
+  const ids = Object.fromEntries(
+    Object.entries(db).map(([name, rows]) => {
+      const set = new Set(rows.map((r) => r.id));
+      check(set.size === rows.length, at(`${name}: duplicate ids`));
+      // The demo backend tells its own rows from seeded ones by this pattern.
+      rows.forEach((r) => check(!/(^|_)id_/.test(r.id), at(`${name}/${r.id}: looks app-made`)));
+      return [name, set];
+    }),
+  );
+  const ref = (name, id, from) => check(ids[name].has(id), at(`${from} points at missing ${name}/${id}`));
+  const past = (t, from) => check(t == null || t <= now, at(`${from} happened in the future`));
+
+  for (const e of db.events) {
+    ref("users", e.hostId, e.id);
+    ref("chats", `c_event_${e.id}`, e.id);
+    e.coHostIds.forEach((id) => ref("members", `${e.id}_${id}`, e.id));
+    check(e.startsAt < e.endsAt, at(`${e.id} ends before it starts`));
+    check(e.counts.approved <= e.capacity, at(`${e.id} is over capacity`));
+  }
+  for (const r of [...db.requests, ...db.members]) {
+    check(r.id === `${r.eventId}_${r.userId}`, at(`${r.id} has the wrong id`));
+    ref("events", r.eventId, r.id);
+    ref("users", r.userId, r.id);
+    [r.createdAt, r.joinedAt, r.answeredAt, r.checkedInAt].forEach((t) => past(t, r.id));
+  }
+  for (const r of db.requests) {
+    check(
+      (r.status === "approved") === ids.members.has(r.id),
+      at(`${r.id} is ${r.status} but the guest list disagrees`),
+    );
+  }
+  for (const m of db.messages) {
+    ref("chats", m.chatId, m.id);
+    const chat = db.chats.find((c) => c.id === m.chatId);
+    check(chat.participantIds.includes(m.senderId), at(`${m.id}: sender is not in ${m.chatId}`));
+    if (m.replyTo) ref("messages", m.replyTo.messageId, m.id);
+    past(m.createdAt, m.id);
+  }
+  for (const c of db.chats) {
+    const count = db.messages.filter((m) => m.chatId === c.id).length;
+    Object.values(c.unread).forEach((n) => check(n <= count, at(`${c.id}: more unread than messages`)));
+  }
+  for (const m of db.media) {
+    ref("events", m.eventId, m.id);
+    ref("members", `${m.eventId}_${m.ownerId}`, m.id);
+    check(m.likeCount >= m.likedBy.length, at(`${m.id}: fewer likes than people who liked it`));
+    past(m.createdAt, m.id);
+  }
+  for (const c of db.mediaComments) {
+    ref("media", c.mediaId, c.id);
+    past(c.createdAt, c.id);
+  }
+  for (const s of db.stories) if (s.eventId) ref("events", s.eventId, s.id);
+  for (const p of db.polls) {
+    Object.keys(p.votedBy).forEach((id) => ref("members", `${p.eventId}_${id}`, p.id));
+  }
+  for (const n of db.notifications) {
+    const { eventId, chatId, userId, mediaId, requestId } = n.data;
+    if (eventId) ref("events", eventId, n.id);
+    if (chatId) ref("chats", chatId, n.id);
+    if (userId) ref("users", userId, n.id);
+    if (mediaId) ref("media", mediaId, n.id);
+    if (requestId) ref("requests", requestId, n.id);
+    past(n.createdAt, n.id);
+  }
+
+  // -- coverage ------------------------------------------------------------------
+  const state = (e) => deriveEventState(e, now);
+  const mine = db.requests.filter((r) => r.userId === ME);
+  const hosted = db.events.filter((e) => e.hostId === ME);
+  const wall = (id) => db.media.filter((m) => m.eventId === id);
+  const pending = (e) => db.requests.filter((r) => r.eventId === e.id && r.status === "pending");
+  const messages = (id) => db.messages.filter((m) => m.chatId === id);
+  const has = (list, values, what) =>
+    values.forEach((v) => check(list.includes(v), at(`nothing covers ${what}: ${v}`)));
+  const cover = (what, ok) => check(ok, at(`nothing covers: ${what}`));
+
+  has(db.events.map(state), ["upcoming", "startingSoon", "live", "ended", "cancelled", "full"], "event state");
+  has(db.events.map((e) => e.visibility), ["public", "private", "inviteOnly"], "visibility");
+  has(db.events.map((e) => e.category), constants.EVENT_CATEGORIES.map((x) => x.id), "category");
+  has(db.events.flatMap((e) => e.music), constants.MUSIC_GENRES.map((x) => x.id), "music");
+  has(db.events.flatMap((e) => e.amenities), constants.AMENITIES.map((x) => x.id), "amenity");
+  has(db.events.map((e) => e.dressCode), [null, ...constants.DRESS_CODES], "dress code");
+  has(mine.map((r) => r.status), ["pending", "approved", "rejected", "blocked", "cancelled"], "my request");
+  has(mine.filter((r) => r.status === "approved").map((r) => state(db.events.find((e) => e.id === r.eventId))), ["startingSoon", "upcoming", "live", "ended", "cancelled"], "party I am in that is");
+  cover("a full party I am still waiting for", mine.some((r) => r.status === "pending" && state(db.events.find((e) => e.id === r.eventId)) === "full"));
+  cover("a live party I have not asked to join", db.events.some((e) => state(e) === "live" && !ids.members.has(`${e.id}_${ME}`)));
+  cover("a party with no cover, text, music or rules", db.events.some((e) => !e.coverUrl && !e.description && !e.music.length && !e.rules.length));
+  cover("a party in another city", db.events.some((e) => e.location.city === "Thessaloniki"));
+  has(hosted.map(state), ["upcoming", "live", "full", "ended", "cancelled"], "party I host that is");
+  cover("a hosted party with no requests and no guests", hosted.some((e) => state(e) === "upcoming" && e.counts.approved === 1 && !db.requests.some((r) => r.eventId === e.id)));
+  cover("a hosted party with 40 or more waiting", hosted.some((e) => pending(e).length >= 40));
+  cover("a full hosted party with people waiting", hosted.some((e) => state(e) === "full" && pending(e).length));
+  cover("a party I co-host", db.events.some((e) => e.coHostIds.includes(ME)));
+  has(db.requests.filter((r) => r.hostId === ME).map((r) => r.status), ["pending", "approved", "rejected", "blocked", "cancelled"], "request to me");
+  cover("a request from someone under the age limit", db.requests.some((r) => r.status === "pending" && r.user.age && r.user.age < (db.events.find((e) => e.id === r.eventId).minAge ?? 0)));
+  cover("a request without an age", db.requests.some((r) => r.status === "pending" && r.user.age == null));
+  cover("a live party with nothing posted", hosted.some((e) => state(e) === "live" && !wall(e.id).length && !db.polls.some((p) => p.eventId === e.id) && !db.announcements.some((a) => a.eventId === e.id)));
+  cover("a photo with no likes and no comments", db.media.some((m) => !m.likeCount && !m.commentCount));
+  cover("a photo with many comments", db.media.some((m) => m.commentCount >= 50));
+  cover("a photo with thousands of likes", db.media.some((m) => m.likeCount >= 10_000));
+  cover("comments without likes", db.media.some((m) => m.commentCount && !m.likeCount));
+  cover("a video", db.media.some((m) => m.kind === "video"));
+  cover("an album of 60 or more", db.events.some((e) => wall(e.id).length >= 60));
+  cover("an ended party with an empty album", db.events.some((e) => state(e) === "ended" && !wall(e.id).length));
+  has(db.messages.map((m) => m.type), ["text", "image", "system", "announcement"], "message type");
+  cover("a chat longer than 200 messages", db.chats.some((c) => messages(c.id).length > 200));
+  cover("a chat nobody wrote in", db.chats.some((c) => c.participantIds.includes(ME) && !messages(c.id).length));
+  cover("more than 99 unread", db.chats.some((c) => c.unread[ME] > 99));
+  cover("an empty poll, a closed poll, one I voted in", db.polls.some((p) => !Object.keys(p.votedBy).length) && db.polls.some((p) => p.closesAt && p.closesAt < now) && db.polls.some((p) => p.votedBy[ME]));
+  const stories = db.stories.filter((s) => s.expiresAt > now);
+  cover("my story, 10 in a row, a video story, an expired one", stories.some((s) => s.ownerId === ME) && stories.filter((s) => s.ownerId === "u_zoe").length >= 10 && stories.some((s) => s.kind === "video") && stories.length < db.stories.length);
+  const friends = db.friendships.filter((f) => f.userIds.includes(ME));
+  cover("friends, requests in and requests out", friends.some((f) => f.status === "accepted") && friends.some((f) => f.status === "pending" && f.requestedBy === ME) && friends.some((f) => f.status === "pending" && f.requestedBy !== ME));
+  has(db.notifications.filter((n) => n.userId === ME).map((n) => n.type), ["requestApproved", "requestRejected", "newRequest", "eventReminder", "eventLive", "eventCancelled", "eventUpdated", "nearbyEvent", "friendRequest", "friendAccepted", "newFollower", "message", "mention", "mediaLike", "mediaComment", "announcement"], "notification");
+  const newbie = JSON.stringify({ ...db, users: [] });
+  cover("an account with nothing in it", ids.users.has("u_newbie") && !newbie.includes("u_newbie"));
+
+  // Android refuses to read back a saved value over 2 MB.
+  const size = Buffer.byteLength(JSON.stringify(db));
+  check(size < 1_200_000, at(`the city is ${Math.round(size / 1024)} KB, too big to save safely`));
+  return { size, rows: Object.fromEntries(Object.entries(db).map(([k, v]) => [k, v.length])) };
+}
+
+// Any hour, any weekday, and both clock changes.
+let last;
+for (let h = 0; h < 7 * 24; h += 5) last = checkCity(Date.UTC(2026, 11, 28, h, 30), `day ${Math.floor(h / 24)}, ${h % 24}:30 UTC`);
+checkCity(new Date(2026, 2, 28, 23, 0).getTime(), "before the spring clock change");
+checkCity(new Date(2026, 9, 24, 23, 0).getTime(), "before the autumn clock change");
+last = checkCity(Date.now(), "now");
+
+const unique = [...new Set(problems)];
+if (unique.length) {
+  console.error(unique.slice(0, 40).join("\n"));
+  console.error(`\n${unique.length} problems in the demo city`);
+  process.exit(1);
+}
+console.log("Demo city is consistent and covers every state.");
+console.log(`${Math.round(last.size / 1024)} KB:`, last.rows);

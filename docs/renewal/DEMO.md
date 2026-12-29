@@ -1,0 +1,84 @@
+# The demo city
+
+Every state of the app, ready to open. It runs on the phone alone and never touches the live project.
+
+**Start:** `$env:EXPO_PUBLIC_USE_DEMO = "1"; npx expo start --offline`, then "Explore the demo city". You are Alex.
+**Open a case:** `adb shell am start -a android.intent.action.VIEW -d "exp://127.0.0.1:8081/--/<route>" host.exp.exponent`
+**Be someone else:** sign out, then sign in with `<handle>@tipsy.demo` and any password. What Alex did is still there, so you can test both sides on one phone.
+**Start over:** Settings, "Reset demo data". The city also rebuilds itself about 10 hours after it was made, so "live" stays live. Then only what you created in the app is kept.
+**Check it:** `npm run demo:check` (references, counters, and that every case below exists).
+
+## Parties where Alex is a guest
+| Case | Id |
+|---|---|
+| Live and busy: chat, wall, polls, announcements | `e_rooftop_live` |
+| Live and full, Alex isn't in | `e_live_full` |
+| Starts in 50 min, 4 spots left, not asked | `e_soon_karaoke` |
+| Starts in 95 min, Alex is in with +2 | `e_soon_in` |
+| Request waiting, approved, declined, blocked, withdrawn | `e_pool_sat`, `e_techno_wh`, `e_boat_sat`, `e_blocked`, `e_withdrawn` |
+| Not asked yet, public address | `e_open_air` |
+| Full, and full while Alex still waits | `e_full`, `e_full_pending` |
+| Invite only: on the list, and as an outsider | `e_afterparty`, `e_games_thu` |
+| Almost nothing filled in, 2 spots, no cover | `e_first` |
+| Longest title, text, rules, 3 days, 500 spots, €125 | `e_long` |
+| In another city | `e_far` |
+| Cancelled after Alex was in | `e_cancelled_in` |
+| Over: 66 photos and 260 messages | `e_past_in` |
+| Over, and the host never answered | `e_past_unanswered` |
+
+## Parties Alex hosts
+| Case | Id |
+|---|---|
+| **No requests, no guests** | `e_host_empty` |
+| **46 requests waiting**, 14 in, 4 passed, 3 blocked, 1 withdrawn | `e_host_busy` |
+| 2 waiting, with a co-host | `e_house_next` |
+| Full with 5 still waiting | `e_host_full` |
+| Live, nothing posted yet, 2 at the door | `e_host_live` |
+| Cancelled | `e_host_cancelled` |
+| Over with photos, and over with no guests and no photos | `e_house_past`, `e_host_past_empty` |
+| Alex is co-host, 3 waiting | `e_cohost` |
+
+Routes: `event/<id>`, `event/<id>/requests`, `event/<id>/live`, `event/<id>/album`, `event/<id>/edit`.
+
+## Photos (`media/<id>?eventId=<event>`)
+In `e_past_in`, except where noted.
+
+| Case | Id |
+|---|---|
+| **No likes, no comments** | `md_fresh` in `e_rooftop_live` |
+| **12,480 likes, 75 comments** | `md_viral` |
+| 11 comments, no likes (Alex's own, can be deleted) | `md_talked` |
+| 1,284 likes, no comments | `md_liked` |
+| Video | `md_video` in `e_rooftop_live` |
+| Very tall, very wide | `md_tall`, `md_wide` |
+| Dead link, on purpose | `md_broken` |
+
+## Chats (`chat/<id>`)
+| Case | Id |
+|---|---|
+| Short, one unread | `c_dm_maria` |
+| Long: 74 messages, photos, every reaction | `c_dm_zoe` |
+| 12 unread, and the longest name | `c_dm_long` |
+| No messages yet | `c_dm_petros` |
+| Always typing | `c_dm_katerina` |
+| Sent, not read by her | `c_dm_sofia` |
+| Emoji only | `c_dm_dimitris` |
+| Party chats | `c_event_<event id>`. Busy: `c_event_e_rooftop_live`. 260 messages, 128 unread: `c_event_e_past_in`. Muted: `c_event_e_cancelled_in`. Silent: `c_event_e_host_empty` |
+
+## Stories, friends, inbox, live mode
+- `story/u_zoe`: 12 stories, half seen. Also a video, one that ends in 4 minutes, and two by Alex.
+- `friends`: 18 friends, 7 asking, 3 asked. `notifications`: all 16 kinds, 13 unread.
+- `event/e_rooftop_live/live`: 7 announcements (2 pinned) and 4 polls: open, already voted, empty with 6 options, closed.
+
+## People to be
+| Handle | Who |
+|---|---|
+| `newbie` | Nothing at all: every list is empty |
+| `kim.alone` | Knows nobody, no photo, asks for the first time |
+| `thanos.first` | Hosts for the first time |
+| `konstantinos.alexandros` | Longest name and bio |
+| `iris19` | 19, too young for 21+ parties |
+| `maria.k` | Hosts the live rooftop party, with 6 people waiting |
+| `sofia.laz` | Can answer Alex's waiting request for `e_pool_sat` |
+| `eleni_p` | Greek letters in the name and bio |
+| `ghost.mode` | Hidden: not discoverable, no distance, no friend requests |

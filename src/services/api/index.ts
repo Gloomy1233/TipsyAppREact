@@ -1,11 +1,11 @@
 import { isFirebaseConfigured } from "../firebase/config";
 import { storage, StorageKeys } from "../storage";
 import type { TipsyApi } from "./types";
-import { demoApi, loadDemoDb } from "./demoApi";
+import { demoApi, loadDemoDb, resetDemoDb } from "./demoApi";
 
 export * from "./types";
 export { DEMO_USER_ID } from "./seed";
-export { loadDemoDb };
+export { loadDemoDb, resetDemoDb };
 
 let cached: TipsyApi | null = null;
 

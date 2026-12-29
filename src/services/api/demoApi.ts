@@ -9,16 +9,10 @@
 import type {
   AppNotification,
   Chat,
-  EventAnnouncement,
-  EventMember,
-  EventPoll,
   EventRequest,
-  Friendship,
   LiveReaction,
-  MediaComment,
   MediaItem,
   Message,
-  Story,
   TipsyEvent,
   UserProfile,
 } from "@/types/models";
@@ -37,36 +31,11 @@ import type {
 } from "./types";
 import {
   DEMO_USER_ID,
-  seedAnnouncements,
-  seedChats,
-  seedEvents,
-  seedFriendships,
-  seedMedia,
-  seedMediaComments,
-  seedMembers,
-  seedMessages,
-  seedNotifications,
-  seedPolls,
-  seedRequests,
-  seedStories,
-  seedUsers,
+  SEED_VERSION,
+  buildDemoCity,
+  syncCounts,
+  type DemoDb,
 } from "./seed";
-
-interface Db {
-  users: UserProfile[];
-  events: TipsyEvent[];
-  requests: EventRequest[];
-  members: EventMember[];
-  chats: Chat[];
-  messages: Message[];
-  media: MediaItem[];
-  mediaComments: MediaComment[];
-  stories: Story[];
-  friendships: Friendship[];
-  notifications: AppNotification[];
-  announcements: EventAnnouncement[];
-  polls: EventPoll[];
-}
 
 const LATENCY_MS = 140;
 const wait = (ms = LATENCY_MS) => new Promise((r) => setTimeout(r, ms));
@@ -76,41 +45,52 @@ const uid = () => `id_${Date.now().toString(36)}_${Math.random().toString(36).sl
 // Database + pub/sub
 // ---------------------------------------------------------------------------
 
-const freshDb = (): Db => ({
-  users: seedUsers,
-  events: seedEvents,
-  requests: seedRequests,
-  members: seedMembers,
-  chats: seedChats,
-  messages: seedMessages,
-  media: seedMedia,
-  mediaComments: seedMediaComments,
-  stories: seedStories,
-  friendships: seedFriendships,
-  notifications: seedNotifications,
-  announcements: seedAnnouncements,
-  polls: seedPolls,
-});
-
-let db: Db = freshDb();
+let db: DemoDb = buildDemoCity();
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
 
+/** Records made in the app carry an id from `uid()`; the seed never uses one. */
+const madeHere = (x: { id: string }) => /(^|_)id_/.test(x.id);
+
+/**
+ * Restores the saved city. Once tonight's party is over the city is rebuilt
+ * around the current time, keeping only what was created in the app.
+ */
 export function loadDemoDb() {
-  const saved = storage.getObject<Db & { __v?: number }>(StorageKeys.mockDb);
-  // Reseed when the stored copy is stale (older than 3 days) so demo events
-  // keep looking "upcoming"/"live" instead of all drifting into the past.
-  const newest = saved?.events?.reduce((m, e) => Math.max(m, e.startsAt), 0) ?? 0;
-  if (saved && newest > Date.now() - 12 * 3600_000) {
-    db = { ...freshDb(), ...saved };
-  } else {
-    db = freshDb();
+  const saved = storage.getObject<DemoDb & { __v?: number }>(StorageKeys.mockDb);
+  if (saved?.__v !== SEED_VERSION) {
+    db = buildDemoCity();
+    return;
   }
+  const { __v, ...city } = saved;
+  const stillTonight = city.events.some(
+    (e) => e.id === "e_rooftop_live" && e.endsAt > Date.now(),
+  );
+  if (stillTonight) {
+    db = city;
+    return;
+  }
+  const fresh = buildDemoCity();
+  db = Object.fromEntries(
+    Object.entries(fresh).map(([key, seeded]) => [
+      key,
+      [...city[key as keyof DemoDb].filter(madeHere), ...seeded],
+    ]),
+  ) as unknown as DemoDb;
+  syncCounts(db);
+}
+
+/** Puts the city back to its original state and refreshes every open screen. */
+export function resetDemoDb() {
+  const me = db.users.find((u) => u.id === currentUserId);
+  db = buildDemoCity();
+  if (me && madeHere(me)) db.users.push(me);
+  notify(...(listeners.keys() as Iterable<Topic>));
 }
 
 const persist = () => {
   if (persistTimer) clearTimeout(persistTimer);
   persistTimer = setTimeout(() => {
-    storage.setObject(StorageKeys.mockDb, db);
+    storage.setObject(StorageKeys.mockDb, { ...db, __v: SEED_VERSION });
   }, 400);
 };
 
@@ -190,16 +170,19 @@ const pushNotification = (
   notify("notifications");
 };
 
-/** Strips exact location for viewers who aren't approved (mirrors rules). */
+/**
+ * Strips exact location for viewers who aren't approved (mirrors rules).
+ * Returns a new object, as Firestore does, so React sees the change.
+ */
 const redactEvent = (event: TipsyEvent, viewerId: string | null): TipsyEvent => {
-  if (!event.location.hiddenUntilApproved) return event;
+  if (!event.location.hiddenUntilApproved) return { ...event };
   const isHost =
     viewerId != null &&
     (event.hostId === viewerId || event.coHostIds.includes(viewerId));
   const isApproved =
     viewerId != null &&
     db.members.some((m) => m.eventId === event.id && m.userId === viewerId);
-  if (isHost || isApproved) return event;
+  if (isHost || isApproved) return { ...event };
   return {
     ...event,
     location: { ...event.location, exact: null, address: null },
@@ -287,7 +270,8 @@ export const demoApi: TipsyApi = {
 
   subscribeProfile(userId, cb) {
     return on("users", () => {
-      cb(db.users.find((u) => u.id === userId) ?? null);
+      const u = db.users.find((x) => x.id === userId);
+      cb(u ? { ...u } : null);
     });
   },
 
@@ -731,7 +715,8 @@ export const demoApi: TipsyApi = {
       cb(
         db.chats
           .filter((c) => c.participantIds.includes(userId))
-          .sort((a, b) => b.updatedAt - a.updatedAt),
+          .sort((a, b) => b.updatedAt - a.updatedAt)
+          .map((c) => ({ ...c })),
       );
     });
   },

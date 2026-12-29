@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "doctor": "npx expo-doctor",
+    "demo:check": "node scripts/check-demo.cjs",
     "functions:install": "npm --prefix firebase/functions install",
     "functions:build": "npm --prefix firebase/functions run build",
     "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes,storage",

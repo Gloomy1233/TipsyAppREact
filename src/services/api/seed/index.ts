@@ -1,0 +1,32 @@
+/**
+ * The demo city: a full copy of the app's data in which every state of every
+ * feature can be opened by hand. Times are relative to `now`, so there is
+ * always a party live, one about to start and one that ended last night.
+ *
+ * Add the cases of a new feature here, list them in docs/renewal/DEMO.md, and
+ * run `npm run demo:check`.
+ */
+import { City, syncCounts, type DemoDb } from "./city";
+import { addGuests } from "./guests";
+import { addNights } from "./nights";
+import { addParties } from "./parties";
+import { addPeople } from "./people";
+import { addSocial } from "./social";
+import { addTalk } from "./talk";
+
+export { DEMO_USER_ID, syncCounts, type DemoDb } from "./city";
+
+/** Raise this when the seed changes, so installed copies are rebuilt. */
+export const SEED_VERSION = 2;
+
+export function buildDemoCity(now: number = Date.now()): DemoDb {
+  const city = new City(now);
+  addPeople(city);
+  addParties(city);
+  addGuests(city);
+  addTalk(city);
+  addNights(city);
+  addSocial(city);
+  syncCounts(city.db);
+  return city.db;
+}
