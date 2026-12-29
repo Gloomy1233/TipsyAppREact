@@ -36,3 +36,18 @@ First screen: `before/welcome.jpg`.
 
 ### Left
 - Items in `NEEDS-YOU.md`.
+
+## 02 Understand
+- Branch: `renewal/02-understand`. No app code changed.
+- Wrote `APP.md` (screens, flows, data, structure, services, gaps, leads) and saved 44 more screenshots, 360 px wide, in `before/`.
+- **How it was checked:** used in Expo Go 54 on `Pixel_8_Pro_API_34` with the demo backend, light and dark: sign-up, login, onboarding, a join request, publishing an event, a chat message, sign-out, and every route. Every path in `APP.md` exists, every route file has a row, and ten references were compared with the code.
+- **Reproduced offline** with the installed libraries: the hidden address can be computed from public data, saving a profile throws on Firebase if a social link is blank, and nested timestamps are not converted.
+- **Not checked:** the live backend (read only as code), iOS, the camera, uploading from the gallery, approving a request, and cancelling an event.
+
+### Decisions
+- The map is broken because CARTO has required a key since 30 November 2026. Left as is, because this step changes no code. Steps 03 to 06 should choose a map provider.
+- Cleared Expo Go's data on the emulator to see a first launch. Location was denied so that the app uses its Athens default.
+
+### Left
+- Confirm the leads in "Problems noticed" (step 04). Most urgent: the address leak, profile saving, the map.
+- A map key, in `NEEDS-YOU.md`.
