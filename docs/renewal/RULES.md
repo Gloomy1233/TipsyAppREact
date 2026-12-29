@@ -21,6 +21,7 @@
 - Check library APIs against the installed version's documentation, not memory.
 - After changing behavior, run the type check, lint and tests, then use the changed flow on the Android emulator. If you couldn't run something, say so plainly.
 - No placeholder screens, dead buttons or fake data in production code paths.
+- **Everything is testable in the demo city.** Whatever you add or change, add its cases to `src/services/api/seed/`: none, one, many, longest, full, refused, broken, over, and both sides if two people are involved. Raise `SEED_VERSION`, add the cases to `cover` in `scripts/check-demo.cjs`, run `npm run demo:check`, and list them in `DEMO.md`. The user asked for this for every feature, old and new.
 - Never print, commit or log values from `.env` or key files. Refer to variables by name.
 
 ## Android on this machine (Windows)

@@ -13,7 +13,7 @@ One data design that supports all chosen features, so that step 11 can build eac
 3. Keep location private by design: store the least precise position that works, expire it, and never let one person query another's position unless that person is sharing it with them.
 4. Build it: types, converters, services, rules, indexes, and functions with safe repeats. Add limits against spam.
 5. Add the server side of blocking, reporting and account deletion if step 09 listed it.
-6. Write a script that fills the Firebase emulators with believable sample data for development. It must refuse to run against a live project.
+6. Write a script that fills the Firebase emulators with believable sample data for development. It must refuse to run against a live project. Reuse `buildDemoCity()` from `src/services/api/seed/`, so the emulators and the demo show the same cases.
 7. If existing data has to change shape, write the migration so it can be tested without writing anything. Don't run it on live data; add instructions to `NEEDS-YOU.md`.
 
 ## Done when

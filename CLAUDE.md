@@ -11,6 +11,7 @@ A social app for private and public parties. Hosts create events; guests find th
 | `npm ci --legacy-peer-deps` | Install. Needs the flag |
 | `npx expo start --offline` | Dev server. Runs in Expo Go for SDK 54; no development build needed. Without `--offline` it needs an Expo login to sign the manifest, and fails in non-interactive shells |
 | `npm run typecheck` | App only, excludes `firebase/functions` |
+| `npm run demo:check` | Checks the demo city: references, counters, and that every state exists |
 | `npx expo-doctor` | Dependency and config health |
 | `npm --prefix firebase/functions ci` then `npm run functions:build` | Compile Cloud Functions |
 
@@ -32,7 +33,7 @@ On the emulator: `adb reverse tcp:8081 tcp:8081`, then `adb shell am start -a an
 
 - `app/`: Expo Router routes. `(auth)`, `(tabs)`, `event/`, `chat/`, `story/`, `media/`, `user/`
 - `src/components/ui/`: design system. Feature components are in `src/components/<feature>/`
-- `src/services/api/`: the `TipsyApi` contract (`types.ts`), `demoApi`, `firebaseApi`, `seed`
+- `src/services/api/`: the `TipsyApi` contract (`types.ts`), `demoApi`, `firebaseApi`, and `seed/`, the demo city. Which case is where: `docs/renewal/DEMO.md`
 - `src/store/`: zustand. `src/hooks/`: React Query and listeners. `src/theme/`: tokens. `src/types/models.ts`: domain models
 - `firebase/`: Firestore and Storage rules, indexes, Cloud Functions (Node 20)
 
