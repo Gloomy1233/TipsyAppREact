@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__codegraph__codegraph_explore"
+    ]
+  },
+  "enabledPlugins": {
+    "expo@claude-plugins-official": true,
+    "building-react-native-apps@callstack-agent-skills": true,
+    "testing-react-native-apps@callstack-agent-skills": true,
+    "firebase@firebase": true
+  },
+  "extraKnownMarketplaces": {
+    "callstack-agent-skills": {
+      "source": {
+        "source": "github",
+        "repo": "callstackincubator/agent-skills"
+      }
+    },
+    "firebase": {
+      "source": {
+        "source": "github",
+        "repo": "firebase/agent-skills"
+      }
+    }
+  }
+}
