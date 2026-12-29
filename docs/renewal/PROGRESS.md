@@ -82,6 +82,32 @@ Not checked: Pass and Block, voting, uploading, dark mode with the new data, iOS
 - New leads for step 04 are in `APP.md` under "Found in step 03".
 - The owner's list is in `NEEDS-YOU.md` under "From step 03".
 
+## 04 Audit
+- Branch: `renewal/04-audit`. No app code changed.
+- **`ISSUES.md`**: 6 P0, 29 P1, 61 P2. It comes from 120 findings by four reviewers, each checked by a second agent, then merged. Two problems were added from running the app (P2-14, P2-18).
+- **`audit/`**: the scripts that prove the worst ones, for steps 05 and 06 to turn into tests.
+- The six P0s affect the live app if its rules match this repo. They are at the top of `NEEDS-YOU.md`.
+
+### Checked
+| Check | Result |
+|---|---|
+| P0-1 to P0-6 | All shown by running, on local Firestore, Storage, Auth and Functions emulators with this repo's rules and functions |
+| App on `Pixel_8_Pro_API_34`, Expo Go, live code path | P0-4 (crash on Home) and P0-5 (hijacked chat) seen in the app. Also seen: P1-5, P1-8, P1-11, P1-12, P1-14, P1-16, P1-17, P1-19 |
+| Scripts | Five control checks were refused, as they should be, so the setup is valid |
+| File references in `ISSUES.md` | All 233 exist |
+
+Not checked: most P2s and about half of the P1s were only read. Not looked at: iOS, a release build, the live project, real speed. The local emulators don't enforce indexes, so P1-1 and P1-2 rest on reading.
+
+### Decisions
+- The checkers disproved no whole finding, which is unusual, so more than the P0s was run. That corrected two points: bottom sheets are **not** covered by the keyboard, and your own "Attending" list does load.
+- The app has no switch for local emulators, so a copy outside the repo was used. Step 05 could add one, never on by default.
+- P0-6 was raised from P1, because it is data exposure. P1-25 (saving a profile) was raised from P2, because it fails for nearly everyone.
+- P1-29 (location inside photos) stays unconfirmed: it needs a real phone's camera.
+
+### Left
+- `Android Studio\jbr`, named in `RULES.md` for Gradle, is incomplete on this machine. `C:\Program Files\Android\Android Studio1\jbr` is complete.
+- Everything in `ISSUES.md`.
+
 ## Feature checklist for step 11
 Build in this order. Tick a feature only when its checks were run and its cases are in the demo city.
 

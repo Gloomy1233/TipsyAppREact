@@ -2,6 +2,45 @@
 
 Steps add items here with exact instructions.
 
+## Urgent: the live app exposes people now (step 04)
+These follow from the rules and code in this repo. They were shown on local emulators; the live project was not touched, so check first that its rules are the same (Firebase console, Firestore Database and Storage, "Rules"). Details: P0 in `ISSUES.md`.
+
+- **The hidden address of every party can be calculated** by anyone with an account (P0-1).
+- **Private photos, also from direct messages, can be opened, replaced and deleted** by anyone with an account (P0-2, P0-3).
+- **One bad entry can crash the app for everyone** (P0-4).
+- **A stranger can receive messages meant for someone else** (P0-5).
+- **Anyone can see which parties a person goes to**, and when they arrived (P0-6).
+
+Step 06 writes and tests the fixes, but only you can put them live. Until then, choose one:
+1. **If real people use the app: close it for now.** In the Firebase console, open Firestore Database, Rules. Save a copy of the current text, replace it with this, and press Publish:
+   ```
+   rules_version = '2';
+   service cloud.firestore {
+     match /databases/{database}/documents {
+       match /{document=**} {
+         allow read, write: if false;
+       }
+     }
+   }
+   ```
+   Then open Storage, Rules, and do the same with this:
+   ```
+   rules_version = '2';
+   service firebase.storage {
+     match /b/{bucket}/o {
+       match /{allPaths=**} {
+         allow read, write: if false;
+       }
+     }
+   }
+   ```
+   The app stops working for everyone until you put the old texts back. Photo links that were already shared keep working. Both texts were tested on the local emulators.
+2. **If only you and testers use it:** don't publish a party at a real home address, and go on with step 05.
+
+After the fix, existing parties still need their public map point rewritten once, because the old one gives the address away. Step 06 prepares that too.
+
+Also, in the console under Firestore Database, Indexes: if you see indexes that are not in `firebase/firestore.indexes.json`, tell step 06. It decides whether P1-1 and P1-2 happen on live.
+
 ## From step 01
 1. **Approve CodeGraph.** Start a new session in this project and approve the `codegraph` MCP server if asked. It stays off until you do.
 2. **Update Node** from 20.11.0 to the current 22 LTS (https://nodejs.org). React Native 0.81 wants 20.19.4 or newer, and `expo-doctor` wants 22.13 or newer. Things run today with warnings, but step 05 needs this. Afterward, run `npm ci --legacy-peer-deps` again.
