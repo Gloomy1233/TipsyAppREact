@@ -34,3 +34,4 @@
 2. Commit in logical pieces with clear messages.
 3. Push with `git push -u origin <branch>`.
 4. Tell the user in a few plain lines: what is new, what to look at, what was not verified, and which step is next.
+5. End that message with the prompt for the next step, copied exactly from `docs/renewal/README.md` into its own `text` code block, with its effort level above it and a reminder to paste it in a new session. After step 11, repeat the step 11 prompt while `PROGRESS.md` shows unbuilt features, then give step 12. After step 13, say the renewal is finished.
