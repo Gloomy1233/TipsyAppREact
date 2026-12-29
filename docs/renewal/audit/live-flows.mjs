@@ -1,0 +1,42 @@
+// The live flows, through the app's own kind of writes, against local rules AND local Cloud Functions.
+import * as F from "firebase/firestore"; import { as, party } from "./seed.mjs";
+const wait = ms => new Promise(r => setTimeout(r, ms)), log = (k, v) => console.log(k.padEnd(9), v);
+const tryIt = async f => { try { return await f(); } catch (e) { return "REFUSED " + (e.code ?? e.message); } };
+const until = async (f, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = await f(); if (v) return v; await wait(250); } return null; };
+const r = "x" + Math.random().toString(36).slice(2, 7), [h, g, k, s] = await Promise.all(["host", "guest", "third", "stranger"].map(n => as(n + r)));
+const id = "p" + r, d = F.doc, b = F.writeBatch(h.db);
+b.set(d(h.db, "events", id), party(h, { capacity: 2 })); b.set(d(h.db, "events", id, "private/location"), { exact: { latitude: 1, longitude: 2 }, address: "1 Hidden St", postalCode: null });
+b.set(d(h.db, "eventMembers", `${id}_${h.uid}`), { eventId: id, userId: h.uid, role: "host", user: {}, checkedInAt: null, joinedAt: F.serverTimestamp() });
+b.set(d(h.db, "chats", `event_${id}`), { type: "event", eventId: id, name: "Party", photoUrl: null, participantIds: [h.uid], participants: {}, lastMessage: null, unread: {}, typing: {}, mutedBy: [], createdAt: F.serverTimestamp(), updatedAt: F.serverTimestamp() });
+await b.commit();
+const req = (u, plus = 0) => F.setDoc(d(u.db, "eventRequests", `${id}_${u.uid}`), { eventId: id, userId: u.uid, hostId: h.uid, status: "pending", plusOnes: plus, message: "", answeredAt: null, createdAt: F.serverTimestamp(), user: { displayName: "Guest", handle: "g", avatarUrl: null, age: null, attended: 0 } });
+const setS = (u, who, status) => F.updateDoc(d(u.db, "eventRequests", `${id}_${who.uid}`), { status, answeredAt: F.serverTimestamp() });
+const ev = async () => (await F.getDoc(d(h.db, "events", id))).data();
+await req(g, 5); log("S08", "request with age null for an 18+ party: accepted");
+log("trigger", (await until(async () => (await ev()).counts.pending === 1)) ? "onRequestCreated ran" : "FUNCTION DID NOT RUN");
+await setS(h, g, "approved"); const mem = await until(async () => (await F.getDoc(d(g.db, "eventMembers", `${id}_${g.uid}`)).catch(() => null))?.exists());
+const e1 = await ev(); log("S09", `approved with +5: member=${!!mem}, going ${e1.counts.approved} of capacity ${e1.capacity}`);
+log("addr", JSON.stringify(await tryIt(async () => (await F.getDoc(d(g.db, "events", id, "private/location"))).data().address)));
+log("S07", "stranger looks up guest: " + await tryIt(async () => (await F.getDocs(F.query(F.collection(s.db, "eventMembers"), F.where("userId", "==", g.uid)))).size + " party rows, with check-in field"));
+log("C15 own", "listEventsAttending by the guest: " + await tryIt(async () => (await F.getDocs(F.query(F.collection(g.db, "events"), F.where("__name__", "in", [id])))).size + " events"));
+log("C15 other", "a guest lists another host's parties: " + await tryIt(async () => (await F.getDocs(F.query(F.collection(g.db, "events"), F.where("hostId", "==", h.uid), F.orderBy("startsAt", "desc"), F.limit(50)))).size + " events"));
+await setS(h, g, "blocked"); await wait(4000);
+log("S19", "after host blocks an approved guest: member=" + (await F.getDoc(d(g.db, "eventMembers", `${id}_${g.uid}`))).exists() + ", address=" + await tryIt(async () => (await F.getDoc(d(g.db, "events", id, "private/location"))).data().address));
+await req(k); await setS(k, k, "cancelled"); log("C02", "ask again after cancelling: " + await tryIt(async () => { await req(k); return "accepted"; }));
+// chat
+const chat = d(h.db, "chats", `event_${id}`), msgs = u => F.collection(u.db, "chats", `event_${id}`, "messages");
+const send = (u, t) => F.addDoc(msgs(u), { chatId: `event_${id}`, senderId: u.uid, sender: { displayName: "x", avatarUrl: null }, type: "text", text: t, mediaUrl: null, replyTo: null, reactions: {}, readBy: [u.uid], createdAt: F.serverTimestamp() });
+const un = F.onSnapshot(F.query(msgs(g), F.orderBy("createdAt", "asc"), F.limit(200)), sn => sn.size && F.updateDoc(d(g.db, "chats", `event_${id}`), { [`unread.${g.uid}`]: 0 }).catch(() => {}));
+await wait(1000); await send(h, "hello"); const c = await until(async () => { const x = (await F.getDoc(chat)).data(); return x.lastMessage && x; }); await wait(3000); const c2 = (await F.getDoc(chat)).data(); un();
+log("C05", "guest has the chat open and read it, yet unread = " + c2.unread[g.uid]);
+log("C04", "lastMessage.at is a " + c2.lastMessage.at.constructor.name + ", so new Date(at) = " + new Date(c2.lastMessage.at));
+log("C30", "inbox rows of type message for one chat message: " + (await F.getDocs(F.query(F.collection(g.db, "notifications"), F.where("userId", "==", g.uid), F.where("type", "==", "message")))).size);
+// comments
+const m = d(F.collection(h.db, "media")); await F.setDoc(m, { eventId: id, ownerId: h.uid, owner: {}, kind: "image", url: "u", thumbUrl: "u", aspectRatio: 1, caption: null, likeCount: 0, commentCount: 0, likedBy: [], createdAt: F.serverTimestamp() });
+await F.addDoc(F.collection(g.db, "media", m.id, "comments"), { mediaId: m.id, userId: g.uid, user: {}, text: "nice", createdAt: F.serverTimestamp() });
+log("C08", "comment saved, then counter: " + await tryIt(async () => { await F.updateDoc(d(g.db, "media", m.id), { commentCount: F.increment(1) }); return "ok"; }));
+log("S13", "outsider reads that comment: " + await tryIt(async () => (await F.getDocs(F.collection(s.db, "media", m.id, "comments"))).docs[0].data().text));
+log("C07", "save profile with empty socials: " + await tryIt(() => F.updateDoc(d(g.db, "users", g.uid), { bio: "x", socialLinks: { instagram: undefined } })));
+log("C03", "201 messages…"); for (let i = 0; i < 5; i++) await Promise.all(Array.from({ length: 41 }, (_, j) => send(h, `m${i * 41 + j}`))); await send(h, "THE NEWEST");
+const q = await F.getDocs(F.query(msgs(h), F.orderBy("createdAt", "asc"), F.limit(200))); log("C03", `the app's query returns ${q.size}, includes the newest: ` + q.docs.some(x => x.data().text === "THE NEWEST"));
+process.exit(0);

@@ -1,0 +1,2 @@
+{"firestore":{"rules":"firestore.rules"},"storage":{"rules":"storage.rules"},"functions":[{"source":"functions","codebase":"default"}],
+"emulators":{"auth":{"port":9399},"functions":{"port":5501},"eventarc":{"port":9499},"tasks":{"port":9599},"firestore":{"port":8188},"storage":{"port":9299},"ui":{"enabled":false},"hub":{"port":4488},"logging":{"port":4588}}}
