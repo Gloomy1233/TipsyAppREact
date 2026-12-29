@@ -65,7 +65,7 @@ First screen: `before/welcome.jpg`.
 | `npm run demo:check` | Passes: 74 people, 32 parties, 148 requests, 371 messages, 93 photos, and every state at 34 different hours of the week |
 | Type check | The 14 known errors in `firebaseApi.ts`, none new |
 | Links | All demo photos and avatars load. Two dead ones were replaced |
-| Emulator, demo backend, Expo Go | About 35 cases from `DEMO.md` opened. Used by hand: approving a guest, a privacy switch, demo reset, party chat button, asking to join as `newbie`, then seeing that request as the host `maria.k` |
+| Emulator, demo backend, Expo Go | About 30 cases from `DEMO.md` opened. Used by hand: approving a guest, a privacy switch, demo reset, party chat button, asking to join as `newbie`, then seeing that request as the host `maria.k` |
 | Briefs | A separate reviewer compared them with the rules, functions and code and found 25 problems. All were fixed in the text |
 
 Not checked: Pass and Block, voting, uploading, dark mode with the new data, iOS, a small screen, and the live backend. The feature briefs are designs: none of their rules or functions was run.

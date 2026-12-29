@@ -53,6 +53,7 @@ These are fixes, not features. Steps 04 to 06 and 10 own them, and 02 is worthle
 - The demo lives on the phone, so airplane mode proves nothing there. The first feature that needs it adds a "No signal" switch to Settings, demo only, that makes demo writes fail and reads stop.
 - No feature may need push, a web page or a second phone to be useful. Those only make it better.
 - Private facts (answers, codes, names, notes) never go in the event document or in `eventMembers`.
+- Asking again reuses the same request document, so for the rules it is an update. What a guest sends with a request (`knock`, `guests`, `job`) may be written whenever the request becomes `pending`.
 - Never reward drinking, show where someone is, count who left when, or make leaving harder.
 
 ## Left out, with the reason
