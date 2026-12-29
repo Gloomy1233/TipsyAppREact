@@ -194,7 +194,7 @@ Ordered by how much it hurts a real user.
 
 ## Problems noticed
 
-Leads for step 04. **Unconfirmed unless marked [seen] or [tested].**
+**Checked in step 04. `ISSUES.md` replaces this list;** it is kept only as a record.
 
 *Privacy and safety*
 - **[tested]** The hidden address can be computed exactly from public event data: `approximateLocation` in `src/utils/geo.ts` shifts it by a fixed distance in a direction derived from the event id. Existing events are affected too.
