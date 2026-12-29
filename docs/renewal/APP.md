@@ -1,6 +1,6 @@
 # Tipsy: what the app is and where everything lives
 
-Written in step 02 (2026-12-29) from the code and from using the app in Expo Go on `Pixel_8_Pro_API_34` with the **demo** backend. The **live** (Firebase) backend was read, never run. Screenshots: `docs/renewal/before/`.
+Written in step 02 (2026-12-29) from the code and from using the app in Expo Go on `Pixel_8_Pro_API_34` with the **demo** backend. The **live** (Firebase) backend was read, never run. Screenshots: `docs/renewal/before/`. The demo data was rebuilt in step 03, so counts and faces in the screenshots differ.
 
 Marks: **[seen]** seen on the emulator. **[tested]** reproduced offline with the installed library. **[code]** read in the code only, so step 04 must confirm it.
 
@@ -17,7 +17,7 @@ Marks: **[seen]** seen on the emulator. **[tested]** reproduced offline with the
 - Start with `EXPO_PUBLIC_USE_DEMO=1` (see `CLAUDE.md`). Without it the app uses the live project.
 - "Explore the demo city" signs in as `u_me` (Alex). On the login screen any email signs in as Alex, and `<handle>@tipsy.demo` signs in as that seed user, e.g. `maria.k@tipsy.demo` (`signIn` in `src/services/api/demoApi.ts`).
 - Open any screen: `adb shell am start -a android.intent.action.VIEW -d "exp://127.0.0.1:8081/--/<route>" host.exp.exponent`
-- Seed ids (`src/services/api/seed.ts`): `e_rooftop_live` (live, Alex approved), `e_pool_sat` (pending), `e_boat_sat` (declined), `e_open_air` (not requested), `e_house_next` (Alex hosts, 2 waiting), `e_house_past` (ended), `e_games_thu` (invite only). Chats: `c_event_rooftop`, `c_dm_maria`. Media: `md1`.
+- The demo city has every state ready to open: ids, routes and people are in `DEMO.md`. The data is in `src/services/api/seed/`: `city.ts` (helpers), `people.ts`, `parties.ts`, `guests.ts`, `talk.ts`, `nights.ts`, `social.ts`, and `buildDemoCity()` in `index.ts`. `npm run demo:check` checks it.
 - Live mode and event cards pulse forever, so `uiautomator dump` is slow or fails there. Tap by coordinates.
 
 ## Screens
@@ -86,7 +86,7 @@ Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack), `app/(auth)/
 
 ## Data
 
-Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `src/services/api/firebaseApi.ts`. Functions: `firebase/functions/src/index.ts`. The demo keeps the same shapes in one object in local storage and reseeds when old.
+Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `src/services/api/firebaseApi.ts`. Functions: `firebase/functions/src/index.ts`. The demo keeps the same shapes in one object in local storage. It rebuilds itself about 10 hours after it was made, or when `SEED_VERSION` changes, and keeps what was created in the app.
 
 | Collection | Main fields | Read | Client write | Used by |
 |---|---|---|---|---|
@@ -144,7 +144,6 @@ No analytics, crash reporting, payments, or Google or Apple sign-in.
 
 **The interface offers it, but it does nothing**
 - Invite-only events: "you send the invites", but there is no invite or share anywhere. After publishing, the toast says "Guests nearby can now find it" **[seen]**.
-- Party group chat: the live-mode card does nothing and the chat button on the event says you aren't approved, because the code looks for `c_event_<eventId>` and the seed uses other ids. Demo seed data only.
 - Switches for Discoverable, Show my distance, Allow friend requests: saved, never read. Push notifications: read by the functions, but no push can arrive.
 - Playlist chip, social chips on profiles, photos inside a chat: not tappable.
 - "Rate & follow your favorite guests" (dashboard tip): no rating or following exists. Followers and rating stay at zero on live.
@@ -189,7 +188,7 @@ Ordered by how much it hurts a real user.
 - The new-story screen opens the photo picker before it is visible.
 - The Android back button leaves the create wizard and loses everything typed.
 - The wizard fills the public area label with an official district name in Greek ("1η Κοινότητα Αθηνών"), whatever the app language.
-- Numbers disagree: "38 going" but 7 guests, "Album (24)" with 5 photos (seed data; on live, plus-ones cause the same).
+- "46 going" counts plus-ones, but the People list shows fewer names, with no hint why.
 - Home shows the same events under Featured and Happening soon.
 - Speed was not judged: the emulator itself was slow.
 
@@ -213,6 +212,17 @@ Leads for step 04. **Unconfirmed unless marked [seen] or [tested].**
 - `eventStateTick` queries status with `startsAt` or `endsAt`, and `firebase/firestore.indexes.json` has neither index. If it fails, nothing goes live or ends, there are no reminders, and ended parties stay in discovery and use up its limit of 80.
 - Nothing sets `isFeatured`, so Home shows an empty Featured heading.
 - `stats.hosted` never grows. `attended` grows at approval, not at check-in. `counts.media` never drops. Deleting media leaves the file.
+
+*Found in step 03 with the new demo data*
+- A blocked or declined guest sees "Request to join" again **[seen]**. In the demo a new request overwrites the block.
+- A party that is live and full still offers "Request to join"; an upcoming full one says "Event is full" **[seen]**.
+- `plusOnes` is not copied from the request to `eventMembers` on live **[code]**.
+- Parties where you are co-host appear nowhere on Profile **[code]**.
+- `PollCard` ignores `closesAt`, so a closed poll still takes votes **[code]**.
+- Video messages in a chat show no video **[code]**. A chat without messages is a blank screen **[seen]**.
+- Home renders every upcoming party without a virtualized list **[code]**.
+- `onRequestDecided` acts only when the status was `pending`, so removing or blocking an approved guest changes nothing for them **[code]**.
+- `private/location` stays readable for every member forever, also after the party **[code]**.
 
 *Other*
 - **[seen]** `AnimatedPressable` sets opacity itself and overrides the disabled style. `Input` spreads `...rest` after its own `onBlur`, so the focus border stays.

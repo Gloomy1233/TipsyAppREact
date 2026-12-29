@@ -51,3 +51,45 @@ First screen: `before/welcome.jpg`.
 ### Left
 - Confirm the leads in "Problems noticed" (step 04). Most urgent: the address leak, profile saving, the map.
 - A map key, in `NEEDS-YOU.md`.
+
+## 03 Features
+- Branch: `renewal/03-features`. No screen changed except the demo reset in Settings.
+- **Features:** 32 ideas from four agents, two judges, then a choice of eight. `FEATURES.md` has the product in one sentence, the order, the groundwork and the rejected ideas. `features/` has one brief per feature. The signature is **The Knock**.
+- **Demo city rebuilt** in `src/services/api/seed/`, because the user asked for every case to be testable by hand, for old features and for each new one. Ids and routes: `DEMO.md`. `RULES.md` and step 11 now require it for every feature.
+- **Demo backend:** a saved city no longer survives a data update or the end of tonight's party, "Reset demo data" works at once, and screens update after a change, as they do with Firestore.
+- New command: `npm run demo:check`.
+
+### Checked
+| Check | Result |
+|---|---|
+| `npm run demo:check` | Passes: 74 people, 32 parties, 148 requests, 371 messages, 93 photos, and every state at 34 different hours of the week |
+| Type check | The 14 known errors in `firebaseApi.ts`, none new |
+| Links | All demo photos and avatars load. Two dead ones were replaced |
+| Emulator, demo backend, Expo Go | About 35 cases from `DEMO.md` opened. Used by hand: approving a guest, a privacy switch, demo reset, party chat button, asking to join as `newbie`, then seeing that request as the host `maria.k` |
+| Briefs | A separate reviewer compared them with the rules, functions and code and found 25 problems. All were fixed in the text |
+
+Not checked: Pass and Block, voting, uploading, dark mode with the new data, iOS, a small screen, and the live backend. The feature briefs are designs: none of their rules or functions was run.
+
+### Decisions
+- The step says no app code changes. The user's own words asked for the demo data, so `src/services/api/` and the reset button were changed, and nothing else.
+- Kept two people-to-people features out (That Was Me, Kiosk Walk): they show a stranger who comes alone or who liked whom.
+- The knock is tapped on the screen, not on the back of the phone. The motion sensor is unreliable in a pocket or a loud room.
+- Push goes through Expo's service, because Firebase can't send to the iPhone token Expo gives. Every feature works without push.
+- The briefs are a little longer than one page. The review showed that shorter ones left out things a builder needs.
+- Demo photos are hotlinked from Unsplash and Pravatar, as before, so the demo needs a network.
+
+### Left
+- New leads for step 04 are in `APP.md` under "Found in step 03".
+- The owner's list is in `NEEDS-YOU.md` under "From step 03".
+
+## Feature checklist for step 11
+Build in this order. Tick a feature only when its checks were run and its cases are in the demo city.
+
+- [ ] 01 Pings (`features/01-pings.md`)
+- [ ] 02 Key Hour (`features/02-key-hour.md`)
+- [ ] 03 The Knock (`features/03-the-knock.md`)
+- [ ] 04 At the Door (`features/04-at-the-door.md`)
+- [ ] 05 Named Keys (`features/05-named-keys.md`)
+- [ ] 06 Give Me a Job (`features/06-give-me-a-job.md`)
+- [ ] 07 Three Songs Left (`features/07-three-songs-left.md`)
+- [ ] 08 Lift Note (`features/08-lift-note.md`)
