@@ -344,6 +344,39 @@ Not checked: TalkBack's voice (the emulator shows where it is, not what it says)
 - **Step 10:** the rules and functions changed here (`settings.quiet`, reports of stories, news of a new time or address) reach the live project with the next deploy.
 - **Before translating:** `pluralize` knows English only.
 
+## 10 Backend
+- Branch: `renewal/10-backend`. The data design for all eight features is in `DATA.md`, and it is built: rules, indexes, functions, both backends, demo cases. **No new screens:** those are step 11.
+- **Rules** for 17 new kinds of documents, and the address now waits for "Still coming?" where a host wants that.
+- **Functions:** codes, jobs, leaving, friends you bring, pings, the door, thank-yous, neighbours, counts for live mode, clean-up, limits against spam.
+- **Blocking and deleting an account** work on the live backend, and `backendHas` is gone. Search by name works, in Greek too.
+- **Demo city:** 8 new parties, 7 codes, 5 kinds of news. `SEED_VERSION` is 8.
+- **Local Firebase with the demo city:** `npm run emulators`. `npm run emulators:check` runs the live backend code against it.
+- **Old data:** `repair.mjs` also fills in search words and removes old push tokens and positions. Without `--write` it only reports; tested both ways.
+
+### Checked
+| Check | Result |
+|---|---|
+| `npm run check` | Passes: types, lint, 161 app tests, demo city, 209 rules and server tests. Each new collection has allowed and refused cases |
+| `npm run emulators:check` | Passes, 11 parts: the real `firebaseApi` as six people against rules and functions |
+| App on Android, local Firebase | Signed in as Alex: Home, inbox with the new kinds, an open address, one that waits, letting Jun in, blocking Jun. Signed out, in as Jun: on the guest list, and Alex looks gone |
+| Seeding | Refuses another project, host, key file or option. A test reads all 1,981 documents with the live models and finds no address in public |
+
+Found that way and fixed: after signing out, the next person on the same phone could still see what the first had loaded. An address that waits for an answer said "check your signal".
+
+Not checked: the live project (never touched), the new indexes (the emulators don't enforce them), a ping on a real phone, uploads, the scheduled job outside its tests, iOS. The Android emulator that was already running had frozen, so a fresh one was used (`Medium_Phone_API_34`).
+
+### Decisions
+- What the briefs left open is decided at the end of `DATA.md`.
+- The rules were written here, not by the Firebase plugin's rules agent: the step says no subagents.
+- The city is filled in before the functions start. Filling it afterwards kept every real event waiting for minutes.
+- Song votes are counted on the host's phone and codes on the server: a wrong song is a joke, a wrong guest isn't.
+- `emulators:check` is not part of `npm run check`: too slow for every commit.
+- Left open with a reason in `ISSUES.md`: P2-32, P2-38, P2-40, P2-48. Dropped: "Friends attending".
+
+### Left
+- **You:** the deploy, in the order in `NEEDS-YOU.md`, before anybody gets this app version.
+- **Step 11:** the screens, the page behind the lift note, and asking for permission to send pings.
+
 ## Feature checklist for step 11
 Build in this order. Tick a feature only when its checks were run and its cases are in the demo city.
 

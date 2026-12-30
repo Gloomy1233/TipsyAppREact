@@ -17,6 +17,8 @@ A social app for private and public parties. Hosts create events; guests find th
 | `npm run demo:check` | Checks the demo city: references, counters, and that every state exists |
 | `npx expo-doctor` | Dependency and config health |
 | `npm run functions:build` | Compile Cloud Functions |
+| `npm run emulators` | Local Firebase, filled with the demo city. Never reaches the live project |
+| `npm run emulators:check` | The live backend code against local Firebase. After changing `firebase*.ts`, rules or functions |
 
 - What the tests cover and how to write one: `docs/renewal/APP.md`, "Checks".
 - Never run `npm run deploy:*`: it changes the live Firebase project.
@@ -29,7 +31,7 @@ A social app for private and public parties. Hosts create events; guests find th
 $env:EXPO_PUBLIC_USE_DEMO = "1"; npx expo start --offline
 ```
 
-To run the live code against local Firebase emulators, set `EXPO_PUBLIC_EMULATOR_HOST` (`docs/renewal/APP.md`, "Checks").
+To run the live code against local Firebase emulators, set `EXPO_PUBLIC_EMULATOR_HOST` (`docs/renewal/APP.md`, "Checks"). Collections, who may read them and how long they are kept: `docs/renewal/DATA.md`.
 
 On the emulator: `adb reverse tcp:8081 tcp:8081`, then `adb shell am start -a android.intent.action.VIEW -d exp://127.0.0.1:8081 host.exp.exponent`. The first bundle takes 1 to 2 minutes.
 

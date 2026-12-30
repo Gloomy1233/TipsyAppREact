@@ -34,6 +34,8 @@ Everything chosen sits on that line: ask, be let in, get the key, reach the door
 
 ## Groundwork the features stand on
 
+**Done in step 10:** storage, rules, functions, both backends and demo cases of all eight. `DATA.md` says how; where a brief differs, `DATA.md` wins. Step 11 builds the screens on `src/services/api/featureTypes.ts`.
+
 These are fixes, not features. Steps 04 to 06 and 10 own them, and 02 is worthless without the first.
 
 1. **The hidden address can be computed** from the public circle (`approximateLocation`, `src/utils/geo.ts`). Fix it for events that already exist too.

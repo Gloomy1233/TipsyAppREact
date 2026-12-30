@@ -1,6 +1,6 @@
 # Tipsy: what the app is and where everything lives
 
-Updated in step 09. Written in step 02 (2026-12-29). The **live** code runs against local emulators since step 05; the live project itself was never touched. Screenshots: `before/` as it was, `after/` rebuilt.
+Updated in step 10. Written in step 02 (2026-12-29). The **live** code runs against local emulators since step 05; the live project itself was never touched. Screenshots: `before/` as it was, `after/` rebuilt.
 
 Marks: **[seen]** seen on the emulator. **[tested]** reproduced offline with the installed library. **[code]** read in the code only, so step 04 must confirm it.
 
@@ -54,7 +54,7 @@ State is for the demo backend unless it says live. "Data" names hooks from `src/
 | `/search` | `app/search.tsx` | People and events | `useUserSearch`, `useDiscoveryEvents` | Works; on live, people match by handle only |
 | `/look` | `app/look.tsx` | Pastel or neon, day or night, at the first start | `ThemeProvider` | Works |
 | `/settings` | `app/settings.tsx` | Look, who can find me, what I hear about, where I am, blocked people, demo reset, sign out, delete account | `updateProfile`, `ThemeProvider`, `locationStore`, `authStore` | Works; deleting only where the backend has it. The push switch comes with push |
-| `/blocked` | `app/blocked.tsx` | People I blocked | `useBlocked`, `useBlock` | Demo only until step 10 |
+| `/blocked` | `app/blocked.tsx` | People I blocked | `useBlocked`, `useBlock` | |
 
 Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard per group: list every new route there**), `app/(auth)/_layout.tsx`, `app/(setup)/_layout.tsx`, `app/(tabs)/_layout.tsx` (custom tab bar, center + opens `/event/new`).
 
@@ -88,6 +88,8 @@ Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard
 
 ## Data
 
+**The whole design, with the eight new features, is in `DATA.md`.** The table below is what the screens of today use.
+
 Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `src/services/api/firebaseApi.ts`. Functions: `firebase/functions/src/index.ts`. The demo keeps the same shapes in one object in local storage. It rebuilds itself about 10 hours after it was made, or when `SEED_VERSION` changes, and keeps what was created in the app.
 
 | Collection | Main fields | Read | Client write | Used by |
@@ -114,7 +116,7 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 - **Storage** (`firebase/storage.rules`): `users/`, `eventCovers/`, `media/`, `stories/`, `chatMedia/`. Only the people a photo is for can read it, nobody can list or replace. `src/services/firebase/upload.ts` makes every photo again at 1600 px at most (avatars 512, thumbnails 400), which also drops its location. Videos keep their size; `src/utils/videoPlace.ts` blanks the place in a copy before it is sent, and a file it can't check is refused. Cover videos: 20 s and 50 MB at most.
 - **Hosting again:** `createEvent` writes `previous`. `onEventCreated` then opens the old album (`albumOpenTo`, by the server only) and tells last time's guests (`hostedAgain`), except for invite-only.
 - **Rules have a budget:** 1000 expressions for one write, and publishing is five documents in one write. Look things up once with `let`. The fullest party is in `rules.test.mjs`: keep it full when you add a field.
-- **Functions:** triggers in `index.ts`, what they do in `logic.ts` (tested). `decideRequest`, `onRequestWritten`, `onMemberWritten`, `onMessageCreated`, `onEventCreated`, `onEventUpdated`, `eventStateTick` (every 5 min), `onAnnouncementCreated`, `onMediaCreated`, `onMediaDeleted`, `onMediaLiked`, `onCommentWritten`, `onStoryDeleted`, `purgeExpiredStories` (hourly), `onUserUpdated`, `onFriendRequestCreated`, `onFriendAccepted`. A trigger can run twice, so counters are counted again and notifications have fixed ids.
+- **Functions:** triggers in `index.ts`, what they do in `logic.ts`, `guests.ts`, `night.ts`, `invites.ts`, `pings.ts`, `safety.ts`, `cleanup.ts` (tested). The new ones: `DATA.md`. `decideRequest`, `onRequestWritten`, `onMemberWritten`, `onMessageCreated`, `onEventCreated`, `onEventUpdated`, `eventStateTick` (every 5 min), `onAnnouncementCreated`, `onMediaCreated`, `onMediaDeleted`, `onMediaLiked`, `onCommentWritten`, `onStoryDeleted`, `purgeExpiredStories` (hourly), `onUserUpdated`, `onFriendRequestCreated`, `onFriendAccepted`. A trigger can run twice, so counters are counted again and notifications have fixed ids.
 - **Old data:** `firebase/repair.mjs` (`functions/src/repair.ts`), run by hand once. See `NEEDS-YOU.md`.
 - **Copied fields:** events, requests, members, chats and friends carry copies of names and photos. `onUserUpdated` and `onEventUpdated` keep them current.
 - **On the device** (`src/services/storage.ts`, AsyncStorage): theme, look, demo session, last location or chosen place, filters (not the night), demo data, backend choice.
@@ -150,13 +152,15 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 | Flows | `tests/flows/` | The real screens on the demo backend: sign-in, asking and approving, creating a party, the night, chat, looking around, crashes |
 | Units | `tests/unit/` | Party states, limits, distances, dates, prices, errors, document converters, color contrast in both looks and themes, the place in videos |
 | Demo city | `scripts/check-demo.cjs` | Every state exists |
-| Rules | `firebase/tests/rules.test.mjs` | Firestore and Storage rules on local emulators, allowed and refused. Needs Java 11 or newer; the runner finds it |
-| Server | `firebase/tests/functions.test.mjs` | What the functions and the repair do. Runs with the rules |
+| Seeds | `tests/unit/emulator-seed.test.ts` | The demo city as Firestore documents: the live backend can read each one, and no address is public |
+| Rules | `firebase/tests/rules.test.mjs`, `features.test.mjs` | Firestore and Storage rules on local emulators, allowed and refused. Needs Java 11 or newer; the runner finds it |
+| Server | `firebase/tests/functions.test.mjs`, `features.test.mjs` | What the functions and the repair do. Runs with the rules |
 
 - In flow tests, `openApp(route, handle)` from `tests/app.tsx` opens the app as someone from `DEMO.md`. Time is faked: use `findBy…` to wait.
 - A known hole in the rules is written `hole("P0-1", …)`. The run fails once it is fixed, until you turn it into a normal test.
-- **Live code on local emulators:** start auth, firestore, storage and functions from `firebase.json` (settings for this PC: end of `ISSUES.md`), then the app with `EXPO_PUBLIC_EMULATOR_HOST=127.0.0.1` and without `EXPO_PUBLIC_USE_DEMO`. On an Android emulator also run `adb reverse` for 9099, 8080, 9199 and 5001. It uses the project id `demo-tipsy`, which can't reach the live one.
-- Not covered: `firebaseApi` itself, the triggers in `index.ts`, iOS, and how anything looks. The emulators don't enforce indexes.
+- **Live code on local emulators:** `npm run emulators` fills them with the demo city and starts them (a minute or two). Then start the app with `EXPO_PUBLIC_EMULATOR_HOST=127.0.0.1` and without `EXPO_PUBLIC_USE_DEMO`, and on an Android emulator run `adb reverse` for 9099, 8080, 9199 and 5001. Sign in as `<handle>@tipsy.demo`, password `tipsy-demo`. The project id `demo-tipsy` can't reach the live one, and the script refuses anything but this computer.
+- **`npm run emulators:check`** (stop the emulators first) runs `firebaseApi` itself as different people, with rules and functions: lists, key, codes, door, songs, thank-yous, neighbours, blocking, deleting an account. Several minutes, so it isn't part of `npm run check`. Run it after changing `src/services/api/firebase*.ts`, the rules or the functions.
+- Not covered: uploads, the scheduled job in the emulators, iOS, and how anything looks. The emulators don't enforce indexes.
 
 ## Outside services
 
@@ -191,11 +195,11 @@ No analytics, crash reporting, payments, or Google or Apple sign-in.
 
 Ordered by how much it hurts a real user.
 
-1. **Trust and safety:** the server side of blocking and of deleting an account (step 10; the app and the demo have both), someone to read the reports, email check.
+1. **Trust and safety:** someone to read the reports, email check.
 2. (Done in step 06: the map and address search.)
-3. **Push notifications.** Approval is the key moment, and today a guest learns of it only by opening the app.
-4. **Invites and sharing.** An invite-only party can't have guests, and there is no link to send a friend.
-5. **Account basics:** email check, account deletion (both stores require it), terms and privacy policy, Google and Apple sign-in.
+3. **Push notifications.** The server sends them (step 10), the app asks for them in feature 01. Approval is the key moment, and today a guest learns of it only by opening the app.
+4. **Invites and sharing.** The server has codes (step 10), the screens are feature 05.
+5. **Account basics:** email check, terms and privacy policy, Google and Apple sign-in.
 6. (Done in step 06: profile saving, photos, comments, long chats, event status.)
 7. **Host tools:** change date and place, guest list, waitlist, capacity that holds, entry check at the door, co-hosts, drafts, repeat an event.
 8. **Guest tools:** add to calendar, saved events.
