@@ -408,6 +408,19 @@ Each entry: what the user notices. *Trigger.* Fix. Confirmed by.
 ## Not looked at
 iOS, a release build, the live project and its console settings, dependency vulnerabilities, photo metadata from a real camera, and real speed on a phone.
 
+### Final review (step 12)
+- **P1-30 A loaded live screen was read out only as "Loading the party"** (both, Android). `app/event/[id]/live.tsx`, `app/user/[id].tsx`. Android kept the label of the loading view it reused. Seen in the emulator's accessibility tree. **Step 12:** fixed, the loading views have their own `key`.
+- **P1-31 A blocked person could read a public party's street** (live). `firebase/firestore.rules`, `private/location`. The party itself was refused, its address wasn't. **Step 12:** fixed, with a rules test.
+- **P1-32 A guest who was sent home could rewrite their thank-you, and the host got it in the morning** (live). `firestore.rules` (farewells), `functions/src/night.ts`. **Step 12:** fixed on both sides, with tests.
+- **P2-66 A guest who left stayed on the door list** (live). The door still buzzed for them, and the host couldn't change the list. `functions/src/guests.ts`. **Step 12:** fixed, with a test.
+- **P2-67 A job given back just before leaving stayed taken** (live). `functions/src/guests.ts`. **Step 12:** fixed. The exact timing has no test.
+- **P2-68 Many wrong codes sent at the same moment pass the limit of ten an hour** (live). `functions/src/invites.ts`. Left: there are 31^6 codes, so guessing stays hopeless.
+- **P2-69 A ring can claim up to five friends, whatever the guest said before** (live). `firestore.rules`, rings. Not confirmed, left: the host sees who stands there.
+- **P2-62 A code opened before signing out was still on screen afterwards** (both). `app/_layout.tsx`. The next person saw the last one's code and not Welcome. **Step 12:** fixed, with a test.
+- **P2-63 The demo city had no party "Tomorrow"** on some weekdays, and none after midnight (demo). It also broke a test at night. **Step 12:** fixed (`e_tomorrow`).
+- **P2-64 A live party says "Yesterday, 21:12" after midnight** (both). `src/utils/datetime.ts`. Correct, but it reads oddly next to "Live now". Left: only wording.
+- **P2-65 First names are the first word**, so "DJ Luna" becomes "DJ" ("DJ invites you") (both). Left: a real fix needs a separate first-name field.
+
 ## Run the proofs again
 The scripts in `audit/` use only local emulators and a project id starting with `demo-`, which can't reach a real project. Copy them, both rules files and `firebase/functions` to a folder outside the repo, install `firebase-tools@13`, `firebase@12` and `@firebase/rules-unit-testing@5` there, and start `auth,firestore,storage,functions` with the ports in `audit/firebase.json`.
 

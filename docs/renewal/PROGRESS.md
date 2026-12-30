@@ -533,3 +533,14 @@ Build in this order. Tick a feature only when its checks were run and its cases 
 - [x] 06 Give Me a Job (`features/06-give-me-a-job.md`). Built and tested in code, not yet tried on the emulator
 - [x] 07 Three Songs Left (`features/07-three-songs-left.md`). Built and tested in code, not yet tried on the emulator
 - [x] 08 Lift Note (`features/08-lift-note.md`). Built and tested in code, not yet tried on the emulator
+
+## 12 Final review
+- Branch: `renewal/12-final-review`. The user asked to do what step 11 skipped first, and to stay inside the last 9% of the weekly limit. So: one narrow server review and no workflow of eight agents.
+- **What step 11 left out, now built:** "Send me a knock" and "Start an ending in the rooftop party" in Settings (demo, as Alex), twelve thank-yous (`e_host_notes`), a code from someone who blocked me (`BANNED`), a party tomorrow on any day (`e_tomorrow`). `SEED_VERSION` is 17.
+- **Fixed:** four P1 and P2 on the server (P1-31, P1-32, P2-66, P2-67), the "Loading the party" label on loaded screens (P1-30), codes that outlived signing out (P2-62). All in `ISSUES.md`, "Final review".
+- **By hand on the emulator, demo backend:** as host (the door, the queue, holding the ending, three songs), as guest (ring and be let in, the ending, no signal), as a new user (a code before signing up, sign-up, taking the key, Home, Explore, Chats).
+- **Not reviewed:** speed and cost, and the whole interface against `DESIGN.md`. **Not tried:** a real phone, iOS, TalkBack by ear, the largest text on the step 11 screens, giving a job by hand, printing the lift note, `npm run emulators:check`.
+- **Decision left to the owner:** blocking someone keeps them on a guest list they are already on, and the dialog says so. The host removes them on the requests screen.
+- **The server fixes are not live.** They go out with the deploy in `NEEDS-YOU.md`.
+- The dev server for the emulator needs `CI=1` when it isn't started from a terminal, and then doesn't see changes until it is restarted.
+- Summary with pictures: `SUMMARY.md`.

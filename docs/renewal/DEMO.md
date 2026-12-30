@@ -92,10 +92,13 @@ Key Hour (02) and The Knock (03) work: `event/<id>` as guest, `event/<id>/reques
 | **Host, three songs left:** 8 votes, 2 from before "Not yet". Three on the door. Lift note muted | `e_host_ending` |
 | Two songs left, I haven't voted, my thank-you waits | `e_ending` |
 | All sung, a winner | `e_past_in` |
-| Thank-yous: four, one answered, the longest. None | `e_house_past`, `e_host_past_empty` |
+| Thank-yous: four, one answered, the longest. Twelve at once. None | `e_house_past`, `e_host_notes`, `e_host_past_empty` |
+| **Someone rings at my door**, once for each press, three times | Settings, "Send me a knock" (as Alex), then live mode or the door of `e_host_live` |
+| **An ending as a guest**, from three songs to none in two minutes | Settings, "Start an ending in the rooftop party" (as Alex), then live mode of `e_rooftop_live` |
+| A party tomorrow night, on any day and also after midnight | `e_tomorrow` |
 | No pings at all | `ghost.mode` |
 
-**Codes:** `DEMKEY` opens `e_secret`, `SPLASH` opens `e_pool_sat` (too young as `iris19`, no birthday as `newbie`), `PACKED` is for a full party, `INSIDE` for one I'm in, `USEDUP`, `CLOSED`, `PASTED` (over). `JQNA57` belongs to a friend I bring, `EVA777` to one of Ilias's.
+**Codes:** `DEMKEY` opens `e_secret`, `SPLASH` opens `e_pool_sat` (too young as `iris19`, no birthday as `newbie`), `PACKED` is for a full party, `INSIDE` for one I'm in, `USEDUP`, `CLOSED`, `PASTED` (over), `BANNED` (from Rea, who blocked Alex: reads like an unknown code; `newbie` can use it). `JQNA57` belongs to a friend I bring, `EVA777` to one of Ilias's.
 
 ## The knock
 | Case | Id |
