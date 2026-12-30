@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { Image } from "expo-image";
-import { CheckCheck, Megaphone } from "lucide-react-native";
+import { CheckCheck, Clock3, Megaphone } from "lucide-react-native";
 import type { Message } from "@/types/models";
 import { shortTime } from "@/utils/datetime";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -11,18 +11,19 @@ import { cn } from "@/utils/cn";
 export interface MessageBubbleProps {
   message: Message;
   mine: boolean;
+  /** Someone else has seen it. */
+  read: boolean;
   /** Show sender avatar+name (group chats, first message of a run). */
   showSender: boolean;
   onLongPress?: () => void;
-  onPressImage?: (url: string) => void;
 }
 
 export function MessageBubble({
   message,
   mine,
+  read,
   showSender,
   onLongPress,
-  onPressImage,
 }: MessageBubbleProps) {
   const { palette } = useTheme();
   const reactions = Object.entries(message.reactions).filter(
@@ -83,11 +84,6 @@ export function MessageBubble({
           onLongPress={onLongPress}
           pressScale={0.98}
           delayLongPress={250}
-          onPress={
-            message.mediaUrl && message.type === "image"
-              ? () => onPressImage?.(message.mediaUrl!)
-              : undefined
-          }
         >
           <View
             className={cn(
@@ -147,16 +143,16 @@ export function MessageBubble({
                   >
                     {shortTime(message.createdAt)}
                   </AppText>
-                  {mine && (
-                    <CheckCheck
-                      size={13}
-                      color={
-                        message.readBy.length > 1
-                          ? "#7DD3FC"
-                          : "rgba(255,255,255,0.6)"
-                      }
-                    />
-                  )}
+                  {mine &&
+                    (message.pending ? (
+                      <Clock3 size={12} color="rgba(255,255,255,0.6)" accessibilityLabel="Sending" />
+                    ) : (
+                      <CheckCheck
+                        size={13}
+                        accessibilityLabel={read ? "Read" : "Sent"}
+                        color={read ? "#7DD3FC" : "rgba(255,255,255,0.6)"}
+                      />
+                    ))}
                 </View>
               </View>
             ) : null}

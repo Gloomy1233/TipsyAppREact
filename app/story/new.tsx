@@ -1,13 +1,14 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
 import { Camera, ImagePlus } from "lucide-react-native";
 import { useAttendingEvents, useHostedEvents } from "@/hooks/useEvents";
-import { captureWithCamera, pickFromLibrary, type PickedMedia } from "@/hooks/useMediaPicker";
+import { useAction } from "@/hooks/useAction";
+import { captureWithCamera, pickFromLibrary, recoverPicked, type PickedMedia } from "@/hooks/useMediaPicker";
 import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
 import { deriveEventState } from "@/utils/eventState";
+import { goBack } from "@/utils/goBack";
 import { useTheme } from "@/theme/ThemeProvider";
 import {
   AppText,
@@ -18,13 +19,13 @@ import {
 } from "@/components/ui";
 
 export default function NewStory() {
-  const router = useRouter();
   const userId = useMyUserId();
   const toast = useToast();
   const { palette } = useTheme();
   const [media, setMedia] = useState<PickedMedia | null>(null);
   const [eventId, setEventId] = useState<string | null>(null);
-  const [posting, setPosting] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const control = useRef<AbortController | null>(null);
 
   const hosted = useHostedEvents(userId ?? undefined);
   const attending = useAttendingEvents(userId ?? undefined);
@@ -37,31 +38,44 @@ export default function NewStory() {
     })
     .slice(0, 6);
 
-  useEffect(() => {
-    // Jump straight into the picker on open for a snappy feel.
-    (async () => {
-      const picked = await pickFromLibrary({ allowVideo: true });
+  const pick = useAction(
+    async (from: "camera" | "gallery") => {
+      const picked =
+        from === "camera"
+          ? await captureWithCamera({ allowVideo: true })
+          : await pickFromLibrary({ allowVideo: true });
       if (picked) setMedia(picked);
-    })();
+    },
+    { title: "Couldn't open that" },
+  );
+
+  useEffect(() => {
+    // Android may have closed the app while the camera was open: take that photo
+    // first. Otherwise straight into the gallery.
+    recoverPicked()
+      .catch(() => null)
+      .then((lost) => {
+        if (lost) setMedia(lost);
+        else void pick.run("gallery");
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const post = async () => {
-    if (!media || !userId) return;
-    setPosting(true);
-    try {
-      await getApi().postStory(userId, {
-        localUri: media.uri,
-        kind: media.kind,
-        eventId,
-      });
+  const post = useAction(
+    async () => {
+      if (!media || !userId) return;
+      setProgress(0);
+      control.current = new AbortController();
+      await getApi().postStory(
+        userId,
+        { localUri: media.uri, kind: media.kind, eventId },
+        { onProgress: setProgress, signal: control.current.signal },
+      );
       toast.show("success", "Story posted ✨", "It disappears in 24 hours.");
-      router.back();
-    } catch (e) {
-      toast.show("error", "Couldn't post story", (e as Error).message);
-    } finally {
-      setPosting(false);
-    }
-  };
+      goBack();
+    },
+    { title: "Couldn't post your story" },
+  );
 
   return (
     <View className="flex-1 bg-app">
@@ -91,20 +105,14 @@ export default function NewStory() {
             variant="secondary"
             className="flex-1"
             icon={<Camera size={15} color={palette.brand} />}
-            onPress={async () => {
-              const shot = await captureWithCamera({ allowVideo: true });
-              if (shot) setMedia(shot);
-            }}
+            onPress={() => pick.run("camera")}
           />
           <Button
             title="Gallery"
             variant="secondary"
             className="flex-1"
             icon={<ImagePlus size={15} color={palette.brand} />}
-            onPress={async () => {
-              const picked = await pickFromLibrary({ allowVideo: true });
-              if (picked) setMedia(picked);
-            }}
+            onPress={() => pick.run("gallery")}
           />
         </View>
 
@@ -128,13 +136,15 @@ export default function NewStory() {
         )}
 
         <Button
-          title="Share story"
+          title={post.busy ? `Posting… ${Math.round(progress * 100)}%` : "Share story"}
           size="lg"
           fullWidth
-          disabled={!media}
-          loading={posting}
-          onPress={post}
+          disabled={!media || post.busy}
+          onPress={() => post.run()}
         />
+        {post.busy && (
+          <Button title="Cancel" variant="ghost" fullWidth onPress={() => control.current?.abort()} />
+        )}
       </ScrollView>
     </View>
   );

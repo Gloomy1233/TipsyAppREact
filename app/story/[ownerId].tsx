@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
+import { useIsFocused } from "@react-navigation/native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
@@ -14,10 +15,12 @@ import Animated, {
 } from "react-native-reanimated";
 import { Plus, Trash2, X } from "lucide-react-native";
 import { useStories } from "@/hooks/useSocial";
+import { useAction } from "@/hooks/useAction";
 import { getApi } from "@/services/api";
+import { reportError } from "@/services/errors";
 import { useMyUserId } from "@/store/authStore";
 import { fromNow } from "@/utils/datetime";
-import { AnimatedPressable, AppText, Avatar, useToast } from "@/components/ui";
+import { AnimatedPressable, AppText, Avatar, Skeleton, useToast } from "@/components/ui";
 
 const STORY_MS = 5000;
 
@@ -28,7 +31,8 @@ export default function StoryViewer() {
   const { width } = useWindowDimensions();
   const userId = useMyUserId();
   const toast = useToast();
-  const { groups } = useStories();
+  const { groups, loading } = useStories();
+  const focused = useIsFocused();
 
   const group = useMemo(
     () => groups.find((g) => g.ownerId === ownerId),
@@ -37,7 +41,12 @@ export default function StoryViewer() {
   const isMine = Boolean(group?.isMine);
   const [index, setIndex] = useState(0);
   const progress = useSharedValue(0);
-  const paused = useRef(false);
+  /** The story whose photo is on screen. The clock waits for it. */
+  const [shownId, setShownId] = useState<string | null>(null);
+  const [brokenId, setBrokenId] = useState<string | null>(null);
+  /** A finger on the screen, or a question over it. */
+  const [held, setHeld] = useState(false);
+  const [take, setTake] = useState(0);
 
   const story = group?.items[index];
 
@@ -57,48 +66,74 @@ export default function StoryViewer() {
 
   const prev = useCallback(() => {
     if (index > 0) setIndex((i) => i - 1);
-    else progress.value = 0;
-  }, [index, progress]);
+    else setTake((n) => n + 1);
+  }, [index]);
+
+  const storyId = story?.id;
+  useEffect(() => {
+    if (!storyId || !userId) return;
+    getApi()
+      .markStoryViewed(storyId, userId)
+      .catch((e) => reportError(e, "marking a story seen"));
+  }, [storyId, userId]);
 
   useEffect(() => {
-    if (!story) return;
-    if (userId) getApi().markStoryViewed(story.id, userId);
     progress.value = 0;
+  }, [storyId, take, progress]);
+
+  const running = !!storyId && shownId === storyId && !held && focused;
+  useEffect(() => {
+    if (!running) return;
+    // From where it stopped to the end.
     progress.value = withTiming(
       1,
-      { duration: STORY_MS, easing: Easing.linear },
+      { duration: STORY_MS * (1 - progress.value), easing: Easing.linear },
       (done) => {
         if (done) runOnJS(next)();
       },
     );
     return () => cancelAnimation(progress);
-  }, [story?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [running, storyId, take]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const barStyle = useAnimatedStyle(() => ({
     width: `${progress.value * 100}%`,
   }));
 
+  const remove = useAction(
+    async (id: string) => {
+      if (!userId || !group) return;
+      await getApi().deleteStory(id, userId);
+      toast.show("info", "Story removed");
+      if (group.items.length <= 1) close();
+      else setIndex((i) => Math.max(0, Math.min(i, group.items.length - 2)));
+    },
+    { title: "Couldn't remove it" },
+  );
   const removeCurrent = () => {
-    if (!story || !userId) return;
-    Alert.alert("Remove story?", "This snap disappears for everyone.", [
-      { text: "Keep", style: "cancel" },
-      {
-        text: "Remove",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            cancelAnimation(progress);
-            await getApi().deleteStory(story.id, userId);
-            toast.show("info", "Story removed");
-            if (!group || group.items.length <= 1) close();
-            else setIndex((i) => Math.max(0, Math.min(i, group.items.length - 2)));
-          } catch (e) {
-            toast.show("error", "Couldn't remove", (e as Error).message);
-          }
+    if (!story) return;
+    setHeld(true);
+    Alert.alert(
+      "Remove story?",
+      "This snap disappears for everyone.",
+      [
+        { text: "Keep", style: "cancel", onPress: () => setHeld(false) },
+        {
+          text: "Remove",
+          style: "destructive",
+          onPress: () => remove.run(story.id).finally(() => setHeld(false)),
         },
-      },
-    ]);
+      ],
+      { cancelable: true, onDismiss: () => setHeld(false) },
+    );
   };
+
+  if (loading) {
+    return (
+      <View className="flex-1 bg-black">
+        <Skeleton className="flex-1" />
+      </View>
+    );
+  }
 
   if (!group || !story) {
     return (
@@ -118,7 +153,18 @@ export default function StoryViewer() {
         style={{ position: "absolute", width: "100%", height: "100%" }}
         contentFit="cover"
         transition={120}
+        onLoad={() => setShownId(story.id)}
+        // Broken: don't get stuck on it.
+        onError={() => {
+          setShownId(story.id);
+          setBrokenId(story.id);
+        }}
       />
+      {brokenId === story.id && (
+        <View className="absolute inset-0 items-center justify-center px-8">
+          <AppText className="text-center text-white/70">{"This one didn't load. On to the next."}</AppText>
+        </View>
+      )}
       <LinearGradient
         colors={["rgba(0,0,0,0.55)", "transparent", "rgba(0,0,0,0.45)"]}
         locations={[0, 0.25, 1]}
@@ -128,27 +174,15 @@ export default function StoryViewer() {
       <Pressable
         className="absolute inset-y-0 left-0 w-1/3"
         onPress={prev}
-        onLongPress={() => {
-          paused.current = true;
-          cancelAnimation(progress);
-        }}
-        onPressOut={() => {
-          if (paused.current) {
-            paused.current = false;
-            progress.value = withTiming(
-              1,
-              {
-                duration: STORY_MS * (1 - progress.value),
-                easing: Easing.linear,
-              },
-              (done) => {
-                if (done) runOnJS(next)();
-              },
-            );
-          }
-        }}
+        onLongPress={() => setHeld(true)}
+        onPressOut={() => setHeld(false)}
       />
-      <Pressable className="absolute inset-y-0 right-0 w-2/3" onPress={next} />
+      <Pressable
+        className="absolute inset-y-0 right-0 w-2/3"
+        onPress={next}
+        onLongPress={() => setHeld(true)}
+        onPressOut={() => setHeld(false)}
+      />
 
       <View
         className="absolute inset-x-3 flex-row gap-1"
@@ -185,10 +219,7 @@ export default function StoryViewer() {
         {isMine && (
           <>
             <AnimatedPressable
-              onPress={() => {
-                cancelAnimation(progress);
-                router.push("/story/new");
-              }}
+              onPress={() => router.push("/story/new")}
               hitSlop={10}
               className="rounded-full bg-white/15 p-2"
             >

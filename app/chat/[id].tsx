@@ -1,22 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  View,
-} from "react-native";
+import { ScrollView, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import type { Chat, Message } from "@/types/models";
 import {
   useChat,
+  useMarkRead,
   useMessages,
   useSendMessage,
   useTypingSignal,
   useTypingUsers,
 } from "@/hooks/useChats";
 import { useMyUserId } from "@/store/authStore";
+import { useAction } from "@/hooks/useAction";
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { getApi } from "@/services/api";
 import { REACTION_EMOJIS } from "@/constants/events";
 import { dayLabel } from "@/utils/datetime";
@@ -26,9 +23,13 @@ import {
   AnimatedPressable,
   AppText,
   Avatar,
+  EmptyState,
   Header,
+  KeyboardSpace,
+  LoadError,
+  NotAvailable,
   Sheet,
-  useToast,
+  Skeleton,
 } from "@/components/ui";
 
 function chatTitle(chat: Chat | null, userId: string | null | undefined) {
@@ -50,29 +51,21 @@ export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const userId = useMyUserId();
-  const { chat } = useChat(id);
-  const { messages } = useMessages(id);
+  const { chat, loading: chatLoading, error: chatError, retry: retryChat } = useChat(id);
+  const { messages, loading, error, retry, loadOlder } = useMessages(chat?.id);
+  useMarkRead(chat);
   const send = useSendMessage(id);
-  const onType = useTypingSignal(id);
+  const typing = useTypingSignal(chat?.id);
   const typingUsers = useTypingUsers(chat);
-  const toast = useToast();
   const listRef = useRef<FlashListRef<Row>>(null);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [reactTarget, setReactTarget] = useState<Message | null>(null);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-
-  useEffect(() => {
-    const showEvt = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
-    const hideEvt = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
-    const show = Keyboard.addListener(showEvt, (e) => {
-      setKeyboardHeight(e.endCoordinates.height);
-    });
-    const hide = Keyboard.addListener(hideEvt, () => setKeyboardHeight(0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
+  const keyboardHeight = useKeyboardHeight();
+  const react = useAction(
+    (messageId: string, emoji: string) =>
+      userId && id ? getApi().toggleMessageReaction(id, messageId, userId, emoji) : undefined,
+    { title: "Couldn't react" },
+  );
 
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = [];
@@ -101,11 +94,33 @@ export default function ChatScreen() {
     return out;
   }, [messages]);
 
+  // The list stays put while older messages load above. It only follows a new
+  // one when you wrote it or were already at the end, and the keyboard opening.
+  const last = messages[messages.length - 1];
+  const mineLast = last?.senderId === userId ? last?.id : null;
   useEffect(() => {
-    if (rows.length > 0) {
-      setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 60);
-    }
-  }, [rows.length, keyboardHeight]);
+    const timer = setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 60);
+    return () => clearTimeout(timer);
+  }, [mineLast, keyboardHeight]);
+
+  if (!chat && !chatLoading) {
+    return (
+      <NotAvailable
+        title="This chat isn't here"
+        message="You may have left the party, or it was removed."
+        error={chatError}
+        onRetry={retryChat}
+      />
+    );
+  }
+
+  /** Newest moment anyone else had the chat open. */
+  const readUntil = Math.max(
+    0,
+    ...Object.entries(chat?.readAt ?? {})
+      .filter(([pid]) => pid !== userId)
+      .map(([, at]) => at),
+  );
 
   const title = chatTitle(chat, userId);
   const otherId =
@@ -114,16 +129,7 @@ export default function ChatScreen() {
       : null;
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-app"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={0}
-      style={
-        Platform.OS === "android" && keyboardHeight > 0
-          ? { paddingBottom: keyboardHeight }
-          : undefined
-      }
-    >
+    <KeyboardSpace>
       <Header
         title={title}
         subtitle={
@@ -177,27 +183,40 @@ export default function ChatScreen() {
               <MessageBubble
                 message={item.message}
                 mine={item.message.senderId === userId}
+                read={item.message.createdAt <= readUntil}
                 showSender={item.showSender && chat?.type !== "dm"}
                 onLongPress={() => setReactTarget(item.message)}
-                onPressImage={() => {}}
               />
             </View>
           )
         }
         contentContainerStyle={{ paddingTop: 8, paddingBottom: 12 }}
+        maintainVisibleContentPosition={{
+          startRenderingFromBottom: true,
+          autoscrollToBottomThreshold: 0.2,
+        }}
+        onStartReached={loadOlder}
+        ListEmptyComponent={
+          error ? (
+            <LoadError error={error} onRetry={retry} />
+          ) : loading || chatLoading ? (
+            <View className="gap-3 px-4 pt-4">
+              <Skeleton className="h-10 w-2/3 rounded-[20px]" />
+              <Skeleton className="h-10 w-1/2 self-end rounded-[20px]" />
+              <Skeleton className="h-10 w-3/5 rounded-[20px]" />
+            </View>
+          ) : (
+            <EmptyState emoji="👋" title="Say hi" message="Someone has to go first." />
+          )
+        }
       />
 
       <ChatComposer
-        onSend={(input) =>
-          send.mutate(input, {
-            onError: (e) =>
-              toast.show("error", "Couldn't send", (e as Error).message),
-          })
-        }
-        onTyping={onType}
+        onSend={send.mutateAsync}
+        onTyping={typing.onType}
+        onStopTyping={typing.stop}
         replyTo={replyTo}
-        onClearReply={() => setReplyTo(null)}
-        disabled={send.isPending}
+        onReply={setReplyTo}
       />
 
       <Sheet visible={!!reactTarget} onClose={() => setReactTarget(null)}>
@@ -211,14 +230,7 @@ export default function ChatScreen() {
                     haptic="light"
                     pressScale={0.8}
                     onPress={() => {
-                      if (userId && id) {
-                        getApi().toggleMessageReaction(
-                          id,
-                          reactTarget.id,
-                          userId,
-                          emoji,
-                        );
-                      }
+                      react.run(reactTarget.id, emoji);
                       setReactTarget(null);
                     }}
                     className="h-12 w-12 items-center justify-center rounded-full bg-sunken"
@@ -243,6 +255,6 @@ export default function ChatScreen() {
           </View>
         )}
       </Sheet>
-    </KeyboardAvoidingView>
+    </KeyboardSpace>
   );
 }

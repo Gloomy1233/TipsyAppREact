@@ -1,13 +1,9 @@
 import React, { useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  View,
-  useWindowDimensions,
-} from "react-native";
+import { ScrollView, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useQuery } from "@tanstack/react-query";
 import { Heart, Send, Trash2 } from "lucide-react-native";
 import {
   useAddMediaComment,
@@ -15,8 +11,11 @@ import {
   useMediaComments,
   useToggleMediaLike,
 } from "@/hooks/useSocial";
+import { useAction } from "@/hooks/useAction";
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
+import { goBack } from "@/utils/goBack";
 import { useTheme } from "@/theme/ThemeProvider";
 import { fromNow } from "@/utils/datetime";
 import { compactNumber } from "@/utils/format";
@@ -24,36 +23,85 @@ import {
   AnimatedPressable,
   AppText,
   Avatar,
+  Button,
   Header,
   Input,
+  KeyboardSpace,
+  LoadError,
+  NotAvailable,
+  RowSkeleton,
+  Sheet,
+  Skeleton,
   useToast,
 } from "@/components/ui";
 
 /** Media viewer with likes and comments. Needs `eventId` to find the item. */
 export default function MediaViewer() {
   const { id, eventId } = useLocalSearchParams<{ id: string; eventId?: string }>();
-  const router = useRouter();
   const { width } = useWindowDimensions();
   const { palette } = useTheme();
+  const insets = useSafeAreaInsets();
+  const keyboardOpen = useKeyboardHeight() > 0;
   const toast = useToast();
   const userId = useMyUserId();
 
-  const { media } = useEventMedia(eventId);
-  const found = media.find((m) => m.id === id);
+  const wall = useEventMedia(eventId, !!eventId);
+  const onWall = wall.media.find((m) => m.id === id);
+  // Older than the loaded pages, or opened from a link without the event.
+  const single = useQuery({
+    queryKey: ["media", "one", id],
+    queryFn: () => getApi().getMedia(id),
+    enabled: !onWall && !wall.loading,
+  });
+  const found = onWall ?? single.data;
 
   const comments = useMediaComments(id);
   const addComment = useAddMediaComment(id);
   const toggleLike = useToggleMediaLike();
   const [text, setText] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const like = useAction(
+    async (mediaId: string) => {
+      await toggleLike.mutateAsync(mediaId);
+      if (!onWall) await single.refetch();
+    },
+    { title: "Couldn't save that" },
+  );
+  const comment = useAction(
+    async () => {
+      if (!text.trim()) return;
+      await addComment.mutateAsync(text.trim());
+      setText("");
+    },
+    { title: "Couldn't post your comment" },
+  );
+  const remove = useAction(
+    async (mediaId: string) => {
+      await getApi().deleteMedia(mediaId);
+      setConfirmDelete(false);
+      toast.show("info", "Photo removed");
+      goBack();
+    },
+    { title: "Couldn't remove it" },
+  );
 
   if (!found) {
-    return (
-      <View className="flex-1 bg-app">
-        <Header title="Media" />
-        <View className="flex-1 items-center justify-center">
-          <AppText variant="caption">This memory is gone or still loading…</AppText>
+    if (wall.loading || single.isPending) {
+      return (
+        <View className="flex-1 bg-app">
+          <Header />
+          <Skeleton className="w-full" height={width} />
         </View>
-      </View>
+      );
+    }
+    return (
+      <NotAvailable
+        title="This memory is gone"
+        message="Whoever shared it took it down, or you're no longer on the list."
+        error={single.error}
+        onRetry={single.refetch}
+      />
     );
   }
 
@@ -61,21 +109,14 @@ export default function MediaViewer() {
   const isOwner = userId === found.ownerId;
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-app"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardSpace>
       <Header
         title={`@${found.owner.handle}`}
         subtitle={fromNow(found.createdAt)}
         right={
           isOwner ? (
             <AnimatedPressable
-              onPress={async () => {
-                await getApi().deleteMedia(found.id);
-                toast.show("info", "Deleted");
-                router.back();
-              }}
+              onPress={() => setConfirmDelete(true)}
               className="h-10 w-10 items-center justify-center rounded-full border border-danger/30 bg-danger-soft"
             >
               <Trash2 size={17} color={palette.danger} />
@@ -100,7 +141,7 @@ export default function MediaViewer() {
           <AnimatedPressable
             haptic="light"
             pressScale={0.8}
-            onPress={() => toggleLike.mutate(found.id)}
+            onPress={() => like.run(found.id)}
             className="flex-row items-center gap-2"
           >
             <Heart
@@ -120,8 +161,13 @@ export default function MediaViewer() {
         {/* Comments */}
         <View className="gap-4 px-5 pt-2">
           <AppText variant="label">
-            {comments.data?.length ?? 0} comments
+            {found.commentCount === 1 ? "1 comment" : `${Math.max(found.commentCount, comments.data?.length ?? 0)} comments`}
           </AppText>
+          {comments.isError ? (
+            <LoadError error={comments.error} onRetry={comments.refetch} className="py-4" />
+          ) : comments.isPending ? (
+            <RowSkeleton />
+          ) : null}
           {(comments.data ?? []).map((c) => (
             <View key={c.id} className="flex-row gap-3">
               <Avatar uri={c.user.avatarUrl} name={c.user.displayName} size="sm" />
@@ -140,28 +186,46 @@ export default function MediaViewer() {
       </ScrollView>
 
       {/* Composer */}
-      <View className="border-t border-line bg-app px-5 py-2.5">
+      <View
+        className="border-t border-line bg-app px-5 pt-2.5"
+        style={{ paddingBottom: keyboardOpen ? 10 : Math.max(insets.bottom, 10) }}
+      >
         <Input
           placeholder="Add a comment…"
           value={text}
           onChangeText={setText}
+          maxLength={500}
           rightSlot={
             <AnimatedPressable
-              disabled={!text.trim()}
-              onPress={() => {
-                addComment.mutate(text.trim(), {
-                  onSuccess: () => setText(""),
-                });
-              }}
+              accessibilityRole="button"
+              accessibilityLabel="Post comment"
+              disabled={!text.trim() || comment.busy}
+              onPress={() => comment.run()}
             >
               <Send
                 size={18}
-                color={text.trim() ? palette.brand : palette.inkFaint}
+                color={text.trim() && !comment.busy ? palette.brand : palette.inkFaint}
               />
             </AnimatedPressable>
           }
         />
       </View>
-    </KeyboardAvoidingView>
+      <Sheet visible={confirmDelete} onClose={() => setConfirmDelete(false)}>
+        <AppText variant="heading" className="mb-2">
+          Remove this?
+        </AppText>
+        <AppText variant="caption" className="mb-6">
+          It disappears for everyone, with its comments. This can&apos;t be undone.
+        </AppText>
+        <Button
+          title="Remove"
+          variant="danger"
+          size="lg"
+          fullWidth
+          loading={remove.busy}
+          onPress={() => remove.run(found.id)}
+        />
+      </Sheet>
+    </KeyboardSpace>
   );
 }

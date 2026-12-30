@@ -9,7 +9,7 @@ import { AnimatedPressable, AppText, Avatar } from "@/components/ui";
 
 export function StoryRail() {
   const router = useRouter();
-  const { groups } = useStories();
+  const { groups, error, retry } = useStories();
   const me = useMyProfile();
   const myId = useMyUserId();
   const { palette } = useTheme();
@@ -76,6 +76,18 @@ export function StoryRail() {
             </AppText>
           </AnimatedPressable>
         ))}
+      {error && groups.length === 0 ? (
+        <AnimatedPressable
+          accessibilityRole="button"
+          onPress={retry}
+          className="justify-center rounded-lg border border-line bg-surface px-4"
+        >
+          <AppText variant="captionMedium">Stories didn&apos;t load</AppText>
+          <AppText variant="micro" className="text-brand">
+            Try again
+          </AppText>
+        </AnimatedPressable>
+      ) : null}
     </ScrollView>
   );
 }
