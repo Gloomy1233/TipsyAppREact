@@ -7,6 +7,7 @@
  * `react-native-mmkv` when moving to a dev build — the API is identical.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { reportError } from "./errors";
 
 export const StorageKeys = {
   themePreference: "tipsy.theme",
@@ -46,11 +47,11 @@ export const storage = {
   },
   set(key: Key, value: string): void {
     cache.set(key, value);
-    AsyncStorage.setItem(key, value).catch(() => {});
+    AsyncStorage.setItem(key, value).catch((e) => reportError(e, `saving ${key}`));
   },
   delete(key: Key): void {
     cache.delete(key);
-    AsyncStorage.removeItem(key).catch(() => {});
+    AsyncStorage.removeItem(key).catch((e) => reportError(e, `deleting ${key}`));
   },
   getObject<T>(key: Key): T | undefined {
     const raw = cache.get(key);

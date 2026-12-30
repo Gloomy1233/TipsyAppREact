@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import * as Location from "expo-location";
+import { reportError } from "@/services/errors";
 import { storage, StorageKeys } from "@/services/storage";
 import type { GeoPointLite } from "@/types/models";
 
@@ -45,8 +46,9 @@ export const useLocationStore = create<LocationState>((set) => ({
       };
       set({ coords, precise: true });
       storage.setObject(StorageKeys.locationCache, coords);
-    } catch {
+    } catch (e) {
       // Keep fallback/cached coords — discovery still works.
+      reportError(e, "getting location");
     }
   },
 }));

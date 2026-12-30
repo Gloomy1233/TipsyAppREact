@@ -1,6 +1,5 @@
 import "@/theme/global.css";
 import "@/theme/interop";
-import "react-native-gesture-handler";
 import React, { useEffect, useState } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -8,7 +7,12 @@ import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  MutationCache,
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import {
   Inter_400Regular,
@@ -23,13 +27,25 @@ import {
 } from "@expo-google-fonts/unbounded";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 import { ToastProvider } from "@/components/ui";
+import { AppErrorScreen, screenBoundary } from "@/components/ErrorBoundary";
+import { reportError, reportUncaughtErrors } from "@/services/errors";
 import { hydrateStorage } from "@/services/storage";
 import { loadDemoDb } from "@/services/api";
 import { useAuthStore } from "@/store/authStore";
 
+/** Expo Router shows this when the root layout itself fails. */
+export { AppErrorScreen as ErrorBoundary };
+
+reportUncaughtErrors();
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: (error, query) => reportError(error, `query ${query.queryKey.slice(0, 2).join("/")}`),
+  }),
+  mutationCache: new MutationCache({
+    onError: (error) => reportError(error, "mutation"),
+  }),
   defaultOptions: {
     queries: {
       retry: 1,
@@ -50,6 +66,7 @@ function ThemedShell() {
     <>
       <StatusBar style={isDark ? "light" : "dark"} animated />
       <Stack
+        screenLayout={screenBoundary}
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: palette.app },
@@ -102,8 +119,9 @@ export default function RootLayout() {
             setTimeout(() => reject(new Error("storage timeout")), 8000),
           ),
         ]);
-      } catch {
+      } catch (e) {
         // Continue with an empty in-memory cache — app must still boot.
+        reportError(e, "loading saved data");
       }
       if (cancelled) return;
       loadDemoDb();

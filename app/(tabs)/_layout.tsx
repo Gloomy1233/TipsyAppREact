@@ -11,10 +11,14 @@ import {
   Plus,
   User,
 } from "lucide-react-native";
-import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useChats } from "@/hooks/useChats";
 import { AnimatedPressable, AppText } from "@/components/ui";
+import { screenBoundary } from "@/components/ErrorBoundary";
+
+type TabBarProps = Parameters<
+  NonNullable<React.ComponentProps<typeof Tabs>["tabBar"]>
+>[0];
 
 function TabButton({
   focused,
@@ -55,7 +59,7 @@ function TabButton({
   );
 }
 
-function TipsyTabBar({ state, navigation }: BottomTabBarProps) {
+function TipsyTabBar({ state, navigation }: TabBarProps) {
   const { palette, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -153,6 +157,7 @@ function TipsyTabBar({ state, navigation }: BottomTabBarProps) {
 export default function TabsLayout() {
   return (
     <Tabs
+      screenLayout={screenBoundary}
       screenOptions={{ headerShown: false }}
       tabBar={(props) => <TipsyTabBar {...props} />}
     >
