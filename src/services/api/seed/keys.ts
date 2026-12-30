@@ -491,6 +491,43 @@ export function addKeys(c: City) {
   );
   liftNote("Lift2demoHostEnds001", end, { answer: "down", seenAt: now - 12 * MIN, mutedUntil: now + 15 * MIN });
 
+  // Ready to start (the guests vote by themselves), two left with as many for each, and the last song.
+  for (const [id, title, songsLeft] of [
+    ["e_host_late", "Nobody Is Leaving", null],
+    ["e_host_tie", "One More, Everyone Says", 2],
+    ["e_host_last", "Lights On in Five", 1],
+  ] as const) {
+    c.addParty(id, ME, {
+      title,
+      category: "house",
+      startsAt: now - 3 * HOUR,
+      endsAt: now + 9 * HOUR,
+      status: "live",
+      capacity: 40,
+      exact: { latitude: 37.9702, longitude: 23.7295 },
+      address: "Veikou 41, 3rd floor, Koukaki",
+      areaLabel: "Koukaki",
+    });
+    const crowd = CROWD_IDS.slice(10, 24);
+    crowd.forEach((userId, i) => c.join(id, userId, { checkedInAt: now - (150 - i) * MIN }));
+    if (songsLeft === null) continue;
+    const startedAt = now - 9 * MIN;
+    db.endings.push({
+      id,
+      songsLeft,
+      options: [
+        { id: "s0", label: "Blue Monday" },
+        { id: "s1", label: "Zorbas" },
+      ],
+      line: "Coats are in the bedroom.",
+      tally: songsLeft === 1 ? { s0: 5, s1: 9 } : {},
+      winnerId: songsLeft === 1 ? "s1" : null,
+      startedAt,
+    });
+    if (songsLeft === 2)
+      crowd.forEach((userId, i) => db.songVotes.push({ id: `${id}_${userId}`, eventId: id, userId, optionId: `s${i % 2}`, at: startedAt + i * 1000 }));
+  }
+
   c.addParty("e_ending", "u_thaleia", {
     title: "Vinyl Until They Knock",
     category: "house",

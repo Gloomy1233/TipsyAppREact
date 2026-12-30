@@ -53,3 +53,8 @@ Alex hosts four more live parties that began over an hour ago (`e_host_live` is 
 4. Slip out with "No signal" on (`FEATURES.md`, rules for every feature): the exit line shows, and the note is sent after switching it off.
 5. Before 11:00 the host sees nothing. Move `deliverAt` to the past in the demo: one inbox entry with all notes.
 6. The sign stays on for 3 minutes. Rules: a guest can't write `ending` or read another's vote, and a host can't read `farewells`.
+
+## As built
+- "Not yet" shows for 60 seconds, while the server allows two minutes, so it never fails under the finger.
+- Holding opens the sheet with the songs, and the sheet starts the ending.
+- With a screen reader a normal tap is enough, because the sheet asks again.

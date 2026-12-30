@@ -506,6 +506,14 @@ The emulator is ours (port 5570, software graphics). It crashed twice by itself 
 - **Not checked:** the emulator, a real phone, a screen reader, iOS, and the checks of the brief that need them.
 - **Left out or changed:** on the request card a job somebody else got meanwhile reads "Offered a job somebody has by now".
 
+## 11 Feature 07: Three Songs Left
+- Branch: `renewal/11-three-songs-left`, one commit. The user asked for features 04 to 08 in one go, with few tests.
+- **New:** the host ends the night with three last songs, the room picks the very last, the phone becomes a sign, and guests can slip out with a thank-you. `SEED_VERSION` is 15.
+- The server half is from step 10.
+- **Checked:** types, lint, demo city, tests for the winner, hold and take back, the tie, and slipping out with a note.
+- **Not checked:** the emulator, a real phone, a screen reader, iOS, and the checks of the brief that need them.
+- **Left out or changed:** "Start an ending in the rooftop party" in Settings: `e_ending` shows the guest's side. Twelve notes and a reported one.
+
 ## Feature checklist for step 11
 Build in this order. Tick a feature only when its checks were run and its cases are in the demo city.
 
@@ -515,5 +523,5 @@ Build in this order. Tick a feature only when its checks were run and its cases 
 - [x] 04 At the Door (`features/04-at-the-door.md`). Built and tested in code, not yet tried on the emulator
 - [x] 05 Named Keys (`features/05-named-keys.md`). Built and tested in code, not yet tried on the emulator
 - [x] 06 Give Me a Job (`features/06-give-me-a-job.md`). Built and tested in code, not yet tried on the emulator
-- [ ] 07 Three Songs Left (`features/07-three-songs-left.md`)
+- [x] 07 Three Songs Left (`features/07-three-songs-left.md`). Built and tested in code, not yet tried on the emulator
 - [ ] 08 Lift Note (`features/08-lift-note.md`)

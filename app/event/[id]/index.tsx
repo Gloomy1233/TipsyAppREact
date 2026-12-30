@@ -502,6 +502,16 @@ export default function EventDetails() {
             </View>
           )}
 
+          {isHost && state === "ended" ? (
+            <ListRow
+              icon="heart"
+              title={copy.ending.thankYous}
+              subtitle={copy.ending.whatGuestsWrote}
+              chevron
+              className="px-0"
+              onPress={() => router.push(`/event/${event.id}/notes`)}
+            />
+          ) : null}
           {isInside && state !== "upcoming" && (
             <ListRow
               icon="photo"

@@ -18,7 +18,7 @@ import { addTalk } from "./talk";
 export { DEMO_USER_ID, HALFWAY_USER_ID, NOTHING_EXTRA, cameTo, syncCounts, type DemoDb } from "./city";
 
 /** Raise this when the seed changes, so installed copies are rebuilt. */
-export const SEED_VERSION = 14;
+export const SEED_VERSION = 15;
 
 export function buildDemoCity(now: number = Date.now()): DemoDb {
   const city = new City(now);

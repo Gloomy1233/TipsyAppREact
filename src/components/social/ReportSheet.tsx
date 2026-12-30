@@ -23,6 +23,7 @@ const WHAT = {
   media: { name: "this photo", author: copy.reportSheet.whoeverPostedIt },
   message: { name: "this message", author: copy.reportSheet.whoeverWroteIt },
   story: { name: "this story", author: copy.reportSheet.whoeverPostedIt },
+  note: { name: "this note", author: copy.reportSheet.whoeverWroteIt },
 };
 
 /** Says what is wrong with a party or a person, so whoever reads it knows where to look. */

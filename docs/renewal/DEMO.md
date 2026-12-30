@@ -138,6 +138,17 @@ Key Hour (02) and The Knock (03) work: `event/<id>` as guest, `event/<id>/reques
 | `event/e_job_soon` | Alex has the music in ten minutes. One other job is left |
 | `event/e_job_now/live` | Alex has the door right now, and Faye knocks |
 
+## Three Songs Left
+| Open | To see |
+|---|---|
+| `event/e_host_late/live` | Ready to end. Once started, the guests vote, one a second |
+| `event/e_host_ending/live` | Three songs left, with votes |
+| `event/e_host_tie/live` | Two left, 14 votes, a tie: "Next song" gives Blue Monday |
+| `event/e_host_last/live` | The last song |
+| `event/e_host_live/live` | Too young: no button |
+| `event/e_ending/live` | As guest: two left, no vote yet, and a note already written ("Slip out") |
+| `event/e_house_past/notes` | Four notes, one answered, one long, one Greek. `event/e_host_past_empty/notes` has none |
+
 ## Finding and asking
 - **Night and kind:** the chips in Explore. A night with nothing gives the empty state on the list and on the map.
 - **No location:** refuse it when the place sheet asks. The city stays Athens, any other can be named.

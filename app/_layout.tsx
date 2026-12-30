@@ -99,7 +99,10 @@ function ThemedShell() {
           <Stack.Screen name="event/[id]/edit" options={{ gestureEnabled: false }} />
           <Stack.Screen name="event/[id]/invites" />
           <Stack.Screen name="event/[id]/live" />
+          <Stack.Screen name="event/[id]/notes" />
           <Stack.Screen name="event/[id]/requests" />
+          <Stack.Screen name="event/[id]/sign" options={{ animation: "fade" }} />
+          <Stack.Screen name="event/[id]/slip-out" options={{ animation: "fade" }} />
           <Stack.Screen name="blocked" />
           <Stack.Screen name="chat/[id]" />
           <Stack.Screen name="user/[id]" />

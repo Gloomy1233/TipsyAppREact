@@ -1,14 +1,15 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import Animated, { FadeOut, LinearTransition } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PartyPhoto } from "@/components/events/PartyPhoto";
 import { RingCards } from "@/components/door/RingCards";
 import { Icon } from "@/components/icons/Icon";
 import { AnnounceSheet, PollSheet } from "@/components/live/HostSheets";
+import { EndingPanel, songsLeftText } from "@/components/live/EndingPanel";
 import { LiveReactions } from "@/components/live/LiveReactions";
 import { TonightFeed } from "@/components/live/TonightFeed";
 import { WhoIsHere } from "@/components/live/WhoIsHere";
@@ -29,6 +30,7 @@ import {
 } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
 import { useDoorTeam, useIsOnDoor, useRings } from "@/hooks/useDoor";
+import { useEnding } from "@/hooks/useEnding";
 import { useEvent, useEventMembers, useMyMembership } from "@/hooks/useEvents";
 import { captureWithCamera, pickFromLibrary } from "@/hooks/useMediaPicker";
 import { useNow } from "@/hooks/useNow";
@@ -76,6 +78,19 @@ function LiveMode() {
   const { team } = useDoorTeam(id, inside);
   const onDoor = useIsOnDoor(event, membership, team) && inside && (isHost || !!membership?.checkedInAt);
   const door = useRings(id, onDoor, isHost);
+  const ending = useEnding(id, inside);
+  // The end begins where everybody sees it.
+  const isEnding = !!ending;
+  useEffect(() => {
+    if (isEnding) setTab("tonight");
+  }, [isEnding]);
+  // The night was closed while this was open: what is left of it is the album.
+  const wasInside = useRef(false);
+  if (inside) wasInside.current = true;
+  const sung = state === "ended" && wasInside.current;
+  useEffect(() => {
+    if (sung) router.replace(`/event/${id}/album`);
+  }, [sung, router, id]);
 
   const [tab, setTab] = useState<LiveTab>("tonight");
   const [sheet, setSheet] = useState<"announce" | "poll" | null>(null);
@@ -137,6 +152,11 @@ function LiveMode() {
             <PartyPhoto category={event.category} coverUrl={event.coverUrl} width={1000} height={barHeight} style={{ width: "100%" }} />
           ) : null}
           <LinearGradient colors={[photoShade.half, photoShade.deep, palette.app]} className="absolute inset-0" />
+          {ending ? (
+            <Animated.View entering={FadeIn.duration(duration.door)} exiting={FadeOut.duration(duration.door)} className="absolute inset-0">
+              <LinearGradient colors={[palette.warning, palette.app]} style={{ flex: 1, opacity: 0.7 }} />
+            </Animated.View>
+          ) : null}
         </View>
         <View
           className="flex-row items-center gap-2 px-4"
@@ -144,7 +164,7 @@ function LiveMode() {
         >
           <IconButton icon="back" label={copy.common.back} look="glass" onPress={goBack} />
           <View className="flex-1 pl-1">
-            <Badge label={copy.live.liveNow} tone="live" />
+            {ending ? <Badge label={songsLeftText(ending.songsLeft)} tone="warning" /> : <Badge label={copy.live.liveNow} tone="live" />}
           </View>
           {onDoor ? (
             <IconButton
@@ -221,6 +241,7 @@ function LiveMode() {
             isHost={isHost}
             onAnnounce={() => setSheet("announce")}
             onPoll={() => setSheet("poll")}
+            top={<EndingPanel event={event} ending={ending} isHost={isHost} checkedIn={!!membership?.checkedInAt} />}
           />
         ) : tab === "people" ? (
           <WhoIsHere guests={guests} />

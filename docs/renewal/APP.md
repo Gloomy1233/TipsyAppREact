@@ -44,6 +44,9 @@ State is for the demo backend unless it says live. "Data" names hooks from `src/
 | `/event/[id]/door` | `app/event/[id]/door.tsx` | Guest: which bell, and who comes down. Host and door people: a screen that stays on and lights up | `useMyRing`, `useRings`, `useEntryInfo` | Works |
 | `/event/[id]/invites` | `app/event/[id]/invites.tsx` | Host: codes, and what became of them | `subscribeInvites`, `createInvite`, `closeInvite` | Works |
 | `/invite`, `/invite/[code]` | `src/components/invite/InviteScreen.tsx` | "Got a code?": whose party it opens, and "Take my key" | `lookUpInvite`, `takeKey` | Works, also signed out |
+| `/event/[id]/sign` | `app/event/[id]/sign.tsx` | "3 songs left" as large as it gets, stays on | `useEnding` | Works |
+| `/event/[id]/slip-out` | `app/event/[id]/slip-out.tsx` | Guest: out without goodbyes, how to open the street door, a thank-you | `leaveFarewell`, `useEntryInfo` | Works |
+| `/event/[id]/notes` | `app/event/[id]/notes.tsx` | Host: the thank-yous. Answer, report, block | `subscribeFarewellNotes` | Works |
 | `/chat/[id]` | `app/chat/[id].tsx` | Messages, replies, reactions, photos | `useChat`, `useMessages`, `useSendMessage` | Works |
 | `/media/[id]` | `app/media/[id].tsx` | One photo, whole; likes, comments, report, remove (own, or on my wall) | `useEventMedia`, `useMediaComments`, `useClip` | Works; look only for guests of a later party |
 | `/story/[ownerId]` | `app/story/[ownerId].tsx` | Full-screen stories, 5 s each, a video its own length. Waits for a screen reader | `useStories`, `markStoryViewed`, `useClip` | Works |
@@ -128,6 +131,13 @@ Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard
 3. The host's card in `/event/[id]/requests` lets in with or without the job. The door always takes a second tap.
 4. On the night: a tag in `WhoIsHere`, the rings for whoever has the door (`useIsOnDoor`), one line for the introducer, and `plannedJobs` reminds ten minutes before.
 5. `src/store/laterStore.ts` and `useSendLater` keep what was said without a signal, here "I can't do it".
+
+### Three Songs Left
+1. The ending is `EndingPanel`, on top of "Tonight" in live mode, for everyone. The host starts it with `HoldButton` and `EndingSheet`, an hour into the party at the earliest.
+2. The host's phone counts: `useSongVotes`, `tallyOf`, and `winnerOf` when the last song begins. Guests only see their own vote.
+3. `/event/[id]/sign` fills the host's phone. "Close the night" ends the party, and live mode turns into the album.
+4. `/event/[id]/slip-out`: the way out, and a note. Without a signal it waits in `laterStore`.
+5. `/event/[id]/notes`: the host reads them the morning after. Only "Glad you came" opens a chat.
 
 ## Data
 

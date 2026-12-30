@@ -111,5 +111,9 @@ export const tallyOf = (ending: Pick<Ending, "startedAt">, votes: SongVote[]): R
   return tally;
 };
 
+/** The song most people want. Nobody voted, or as many for two: the one the host wrote first. */
+export const winnerOf = (options: Ending["options"], tally: Record<string, number>): string | null =>
+  options.reduce<string | null>((best, { id }) => (best === null || (tally[id] ?? 0) > (tally[best] ?? 0) ? id : best), null);
+
 /** Neighbours can send one signal in each ten minutes. The number of these ten. */
 export const signalSlot = (now = Date.now()): string => String(Math.floor(now / 600_000));

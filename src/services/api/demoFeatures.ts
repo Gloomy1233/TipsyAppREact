@@ -65,6 +65,8 @@ const ANSWERING = "e_host_heads";
 const ANSWER_EVERY_MS = 6000;
 /** Here nobody comes down. */
 const UNANSWERED = "e_door_silent";
+/** Here the guests vote for the last song, one a second. */
+const VOTING = "e_host_late";
 
 export function createDemoFeatures(t: DemoTools): FeatureApi {
   const { on, notify, wait } = t;
@@ -748,7 +750,12 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
     },
     subscribeSongVotes(eventId, cb, onError) {
       const send = () => cb(t.db().songVotes.filter((v) => v.eventId === eventId).map((v) => ({ ...v })));
-      return listen(["ending"], hosting(eventId), send, onError);
+      const stop = listen(["ending"], hosting(eventId), send, onError);
+      const votes = eventId === VOTING ? setInterval(() => demoGuestVotes(eventId), 1000) : undefined;
+      return () => {
+        clearInterval(votes);
+        stop();
+      };
     },
     async closeNight(eventId) {
       await wait(300);
@@ -884,6 +891,20 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
       notify("neighbours");
     },
   };
+
+  /** Demo magic: whoever is dancing and hasn't voted picks a song. */
+  function demoGuestVotes(eventId: string) {
+    const { endings, songVotes, members } = t.db();
+    const ending = byId(endings, eventId);
+    if (!ending || ending.songsLeft <= 1 || ending.options.length === 0) return;
+    const voted = songVotes.filter((v) => v.eventId === eventId && v.at >= ending.startedAt).map((v) => v.userId);
+    const next = members.find((m) => m.eventId === eventId && m.checkedInAt && m.role === "guest" && !voted.includes(m.userId));
+    if (!next) return;
+    const id = rowId(eventId, next.userId);
+    const { id: optionId } = ending.options[(voted.length * 2) % ending.options.length]!;
+    t.db().songVotes = [...songVotes.filter((v) => v.id !== id), { id, eventId, userId: next.userId, optionId, at: Date.now() }];
+    notify("ending");
+  }
 
   /** Demo magic: at somebody else's party, the host comes down and opens. */
   function answerTheDoor(event: TipsyEvent, ringId: string) {

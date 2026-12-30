@@ -32,11 +32,14 @@ export function TonightFeed({
   isHost,
   onAnnounce,
   onPoll,
+  top,
 }: {
   eventId: string;
   isHost: boolean;
   onAnnounce: () => void;
   onPoll: () => void;
+  /** What comes before everything else tonight. */
+  top?: React.ReactNode;
 }) {
   const announcements = useSubscription<EventAnnouncement[]>(
     (cb, onError) => getApi().subscribeAnnouncements(eventId, cb, onError),
@@ -57,6 +60,7 @@ export function TonightFeed({
       showsVerticalScrollIndicator={false}
       contentContainerClassName="gap-3 px-5 pb-8"
     >
+      {top}
       {isHost ? (
         <View className="flex-row flex-wrap gap-2.5">
           <Button title={copy.tonightFeed.tellEveryone} variant="secondary" size="sm" icon="announce" onPress={onAnnounce} />

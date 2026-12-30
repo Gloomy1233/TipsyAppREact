@@ -20,6 +20,7 @@ export function routeOf(data: Record<string, unknown>): Href | null {
   if (mediaId) return `/media/${mediaId}${eventId ? `?eventId=${eventId}` : ""}` as Href;
   if (eventId && (id("requestId") || data.type === "newRequest")) return `/event/${eventId}/requests`;
   if (eventId && (data.screen === "live" || data.type === "doorAlert")) return `/event/${eventId}/live`;
+  if (eventId && data.type === "farewellNotes") return `/event/${eventId}/notes`;
   if (eventId) return `/event/${eventId}`;
   return userId ? `/user/${userId}` : null;
 }

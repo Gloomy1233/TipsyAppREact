@@ -242,6 +242,7 @@ function checkCity(now, label) {
   cover("which bell, for me as guest and as host", db.entries.some((e) => party(e.id).hostId === ME) && db.entries.some((e) => party(e.id).hostId !== ME && iAmAt(e.id)));
   const endings = db.endings.map((e) => ({ ...e, votes: db.songVotes.filter((v) => v.eventId === e.id) }));
   cover("an ending I started, one I can vote in, one that is sung", endings.some((e) => party(e.id).hostId === ME && e.songsLeft === 3) && endings.some((e) => e.songsLeft > 1 && party(e.id).hostId !== ME && iAmAt(e.id) && !e.votes.some((v) => v.userId === ME)) && endings.some((e) => e.songsLeft === 0 && e.winnerId));
+  cover("an ending with 14 votes and a tie, the last song, and a night ready to end", endings.some((e) => e.songsLeft === 2 && e.votes.length === 14 && new Set(Object.values(tallyOf(e, e.votes))).size === 1) && endings.some((e) => e.songsLeft === 1 && e.winnerId) && hosted.some((e) => state(e) === "live" && e.startsAt < now - 3_600_000 && !ids.endings.has(e.id)));
   cover("votes from before an ending was taken back", endings.some((e) => e.votes.length > Object.values(tallyOf(e, e.votes)).reduce((a, b) => a + b, 0)));
   cover("a live party without an ending", db.events.some((e) => state(e) === "live" && iAmAt(e.id) && !ids.endings.has(e.id)));
   cover("a thank-you waiting, notes answered and not, the longest", db.farewells.some((f) => f.userId === ME && f.deliverAt > now) && db.farewellNotes.some((n) => n.answeredAt) && db.farewellNotes.some((n) => !n.answeredAt) && db.farewellNotes.some((n) => n.note.length > 110));
