@@ -272,7 +272,7 @@ Not checked: a real phone, iOS, and uploading a video to a Firebase project (the
 | Step | Screens |
 |---|---|
 | **08, done** | `/`, `look`, `welcome`, `login`, `register`, `finish-profile`, `home`, `explore`, `event/[id]` with its sheets, `event/[id]/requests`, `event/new` |
-| **09** | `chats`, `chat/[id]`, `profile`, `user/[id]`, `edit-profile`, `friends`, `search`, `notifications`, `requests`, `settings`, `dashboard`, `event/[id]/edit`, `event/[id]/live`, `event/[id]/album`, `media/[id]`, `story/[ownerId]`, `story/new` |
+| **09, done** | `chats`, `chat/[id]`, `profile`, `user/[id]`, `edit-profile`, `friends`, `search`, `notifications`, `requests`, `settings`, `dashboard`, `event/[id]/edit`, `event/[id]/live`, `event/[id]/album`, `media/[id]`, `story/[ownerId]`, `story/new`, `blocked` (new) |
 
 `gallery` is for development only.
 
@@ -300,9 +300,49 @@ Not checked: a real phone, iOS, TalkBack read aloud, a real reset email, and the
 - New person `halfway`, whose sign-up was cut off. The stored demo data is unchanged, so `SEED_VERSION` stays 5.
 
 ### Left
-- **Step 09:** the screens above.
 - **Step 10:** three indexes for `isFeatured` are unused now.
 - Small maps take a few seconds the first time, while the map code loads.
+
+## 09 Other screens
+- Branch: `renewal/09-other-screens`. Every screen in the table above is rebuilt. Images: `after/`, by night and with `-day`; live mode and stories are always dark.
+- **Settings:** look, who can find me, what I hear about, where I am, blocked people, sign out, delete my account.
+- **Block and report:** people can be blocked and unblocked. Reports also for stories, photos and messages.
+- **Your party:** time, place, price, access and guests can be changed after publishing. Only changes are saved, and guests hear about a new time or address.
+- **What's new:** likes come together, a friend request is answered on the spot, five kinds of news can be switched off.
+- **Live mode:** tonight, wall, people. A closed poll takes no votes and shows how it ended.
+- **Chats:** mute, copy, report, reply from one menu. Photos open.
+- **Words:** all text is in `src/copy/en.ts` and follows one list of words (`DESIGN.md`, "Words"). The lint refuses text anywhere else.
+- **Kit:** `Menu`, `RowGroup`, `useLeaveGuard`, `useScreenReader`.
+
+### Checked
+| Check | Result |
+|---|---|
+| Every part of `npm run check` | Passes: types, lint, 145 app tests, demo city, 108 rules and functions tests. Functions build |
+| Emulator, demo city | All 17 screens and `blocked` in pastel by day and night, five of them in neon. By hand: block, unblock, a friend request in "What's new", menus, the delete and reset dialogs |
+| Largest text (200%) | All 17 screens, plus Explore, the event page, the door and hosting |
+| Small screen (360 by 640 dp) | 13 of the 17 screens |
+| TalkBack | Focus followed through the event page and its dialog, chat, live mode, the door and a story: order right, dialogs hold the focus, stories wait |
+| Names and roles | New test opens 31 screens and fails if something to tap has no name or role. Proved by taking a label away |
+| Contrast | Computed for all looks (test from step 07) |
+
+Not checked: TalkBack's voice (the emulator shows where it is, not what it says), a real phone, iOS, and the live backend. Deleting an account, saving an edited party and muting ran in tests on the demo backend, not by hand.
+
+### Decisions
+- Blocking and deleting an account are shown only where the backend can do them (`backendHas`). Until step 10 that is the demo city.
+- Answers from a host and called-off parties can't be switched off. There is no push switch until push exists.
+- "Forget where I am" stops looking until asked again.
+- Followers are gone from profiles, a rating shows only once there is one.
+- A host can take a photo off their own wall; the rules already allowed it.
+- Stories can be seen by everyone on Tipsy, so the page for a new one says so.
+- No transitions between a card and its page, and no moving rows in long lists: the gain is small and FlashList can lose rows.
+- FlashList's `maintainVisibleContentPosition` is off in lists of rows. It hid the first row while the list settled.
+- Texts of notifications stay with the functions that write them; the demo repeats them. They need their own translation.
+- `SEED_VERSION` is 7.
+
+### Left
+- **Step 10, server side:** `blockUser`, `unblockUser` and `subscribeBlocked` with a `blocks` collection, enforced in rules for messages, requests and friend requests, and left out of lists. `deleteAccount` as a function: profile, photos, stories, messages, friends, own parties called off, then the sign-in. Then turn both on in `backendHas`.
+- **Step 10:** the rules and functions changed here (`settings.quiet`, reports of stories, news of a new time or address) reach the live project with the next deploy.
+- **Before translating:** `pluralize` knows English only.
 
 ## Feature checklist for step 11
 Build in this order. Tick a feature only when its checks were run and its cases are in the demo city.

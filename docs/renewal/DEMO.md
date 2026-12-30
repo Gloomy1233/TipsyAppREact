@@ -91,6 +91,20 @@ In `e_past_in`, except where noted.
 - `friends`: 18 friends, 7 asking, 3 asked. `notifications`: all 17 kinds, 13 unread.
 - `event/e_rooftop_live/live`: 7 announcements (2 pinned) and 4 polls: open, already voted, empty with 6 options, closed.
 
+## Settings, blocking, what I hear about
+| Case | Where |
+|---|---|
+| Someone I blocked | `blocked`: Marios. `user/u_marios` shows "You blocked them" |
+| Someone who blocked me | `user/u_rea`: looks like nobody is there, and I am not told |
+| Block, unblock | The three dots on any profile, then Settings, "Blocked people" |
+| Nobody blocked | `blocked` as `newbie` |
+| All news switched off | `ghost.mode`: only answers and called-off parties arrive |
+| A muted chat | `c_event_e_cancelled_in`, or the three dots in any chat |
+| Moving a party | `event/e_house_next/edit`, "When and where". Then `notifications` as `zoe.m` |
+| A closed part: over or called off | `event/e_house_past/edit`, `event/e_host_cancelled/edit` |
+| Deleting an account | Settings, as anyone. "Start the demo city again" brings everybody back |
+| Reporting a story, photo, message, person or party | The three dots on each |
+
 ## People to be
 | Handle | Who |
 |---|---|

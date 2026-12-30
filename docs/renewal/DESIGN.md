@@ -128,6 +128,7 @@ Heights are minimums and rows wrap, so nothing is cut at 200%.
 
 - `ease.out` for coming and going, `ease.inOut` for moving, `ease.hinge` for doors. `spring.settle` after a finger, `spring.firm` where it must stop dead.
 - Only transform and opacity, on the UI thread. Tabs don't slide.
+- What moves and why: your check-in strip closes up, a poll's bars go where the votes went, a door in "Doors you knocked on" stands as the answer does. Rows in long lists don't animate.
 - **Reduced motion:** doors and pills are simply where they belong, icons stand still, sheets fade.
 
 ## Haptics
@@ -150,7 +151,7 @@ One per action, in the same moment as the picture, never the only sign.
 
 ## The signature
 1. **The door that answers** (`src/components/door/Door.tsx`). Closed: not asked. Ajar, with light in the gap: you knocked. Open, the leaf swung out and light on the floor: you're in. Dark: over. The same door is the map pin, the address card, the empty state and the raised plus in the tab bar.
-2. **Knocking.** "Request spot" opens a sheet with the party's door. Sending knocks twice, in the hand and on the wood, and the door opens a crack.
+2. **Knocking.** "Ask for a spot" opens a sheet with the party's door. Sending knocks twice, in the hand and on the wood, and the door opens a crack.
 
 On the map: a door is a party, honey around it means live, a small house with a number is several. Tap a door and its card slides in; tap again and you are inside.
 
@@ -158,11 +159,22 @@ On the map: a door is a party, honey around it means live, a small house with a 
 OpenFreeMap streets repainted from `palette.map`: walls of the app, pale roads, green parks, the sea in pool. No shop names or road numbers. Only doors have paint. A private address is a dashed circle, never a door.
 
 ## Words
+All in `src/copy/en.ts`. One word for each thing:
+
+| We say | Never |
+|---|---|
+| Party | Event |
+| Ask for a spot, knock | Request to join |
+| Let in, pass | Approve, decline |
+| Take back (a request), call off (a party) | Cancel |
+| Be friends | Add friend, connect |
+| What's new | Notifications |
+
 - A friend who knows the host. Short, warm, never cute when something went wrong.
-- Buttons say what happens: "Request spot", "Call it off", not "Submit". The same word from button to message.
+- Buttons say what happens: "Ask for a spot", "Call it off", not "Submit". The same word from button to message.
 - Errors say what happened and what to do, and don't apologize or blame.
 - Sentence case. Commas, not dots or dashes between facts: "Fri 1 Jan, 19:00, Koukaki".
-- A question that can't be undone names the thing and the harm: "Cancel Neon Nights? 24 guests will hear about it."
+- A question that can't be undone names the thing and the harm: "Call off Neon Nights? 24 guests will hear about it."
 
 ## States of every component
 | State | Look |
@@ -183,3 +195,10 @@ OpenFreeMap streets repainted from `palette.map`: walls of the app, pale roads, 
 - Paint as text on a day wall, white on a paint, words on a photo without shade.
 - A color value outside `palette.ts`.
 - Movement nobody asked for.
+
+## For everyone
+- Every tap target has a name and a role: `tests/flows/spoken.test.tsx` opens all screens and checks. At least 48 high, with `hitSlop` where it looks smaller.
+- Contrast is computed for all looks in `tests/unit/contrast.test.ts`.
+- Text may grow to 200%: heights are minimums, rows wrap, nothing important is cut.
+- A button beside a row, never in it: a button inside a button can't be reached by a screen reader.
+- Nothing runs away: with a screen reader on, stories wait (`useScreenReader`).

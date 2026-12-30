@@ -1,6 +1,6 @@
 # Tipsy: what the app is and where everything lives
 
-Updated in step 08. Written in step 02 (2026-12-29). The **live** code runs against local emulators since step 05; the live project itself was never touched. Screenshots: `before/` as it was, `after/` rebuilt.
+Updated in step 09. Written in step 02 (2026-12-29). The **live** code runs against local emulators since step 05; the live project itself was never touched. Screenshots: `before/` as it was, `after/` rebuilt.
 
 Marks: **[seen]** seen on the emulator. **[tested]** reproduced offline with the installed library. **[code]** read in the code only, so step 04 must confirm it.
 
@@ -33,27 +33,28 @@ State is for the demo backend unless it says live. "Data" names hooks from `src/
 | `/finish-profile` | `app/(setup)/finish-profile.tsx` | Sign-up that was cut off halfway | `createProfile` | Works |
 | `/home` | `app/(tabs)/home.tsx` | My nights as doors, stories, parties night by night, further away if nothing is near | `useMyNights`, `useDiscoveryEvents`, `useNotifications` | Works |
 | `/explore` | `app/(tabs)/explore.tsx` | List or map; place, night and kind as chips, the rest in `FiltersSheet` | `useDiscoveryEvents`, `discoveryStore` | Works |
-| `/chats` | `app/(tabs)/chats.tsx` | Chat list, 3 tabs | `useChats` | Works |
-| `/profile` | `app/(tabs)/profile.tsx` | Me: stats, hosting, attending | `useMyProfile`, `useHostedEvents`, `useAttendingEvents`, `useFriendships` | Works |
+| `/chats` | `app/(tabs)/chats.tsx` | All, people, parties. Muted ones stay quiet | `useChats` | Works |
+| `/profile` | `app/(tabs)/profile.tsx` | Me: numbers, ways into friends, requests and my parties, hosting, going | `useMyProfile`, `useHostedEvents`, `useAttendingEvents`, `useFriendships` | Works |
 | `/event/new` | `app/event/new.tsx`, `src/components/create/` | 4 steps: The party, When and where, Guests, Extras (all optional, with a preview). With `?from=<id>` a past party again, filled in | `useEventDraft`, `src/utils/eventDraft.ts`, `CoverPicker` | Works, keeps a draft (one more per party hosted again) |
 | `/event/[id]` | `app/event/[id]/index.tsx` | The address first once you have asked, details, one main action by state | `useEvent`, `useEventMembers`, `useMyRequestFor`, `useRequestToJoin` | Works |
-| `/event/[id]/edit` | `app/event/[id]/edit.tsx` | Cover, title, text, capacity, dress code, rules, cancel | `useUpdateEvent`, `useCancelEvent` | Partial: no date, place, price, access |
+| `/event/[id]/edit` | `app/event/[id]/edit.tsx` | The four hosting steps as tabs. Saves only what changed, says who will hear. Calls the party off | `useUpdateEvent`, `useCancelEvent`, `changesOf` | Works |
 | `/event/[id]/requests` | `app/event/[id]/requests.tsx` | "At the door": let in, pass, let in after all, block, remove, message | `useEventRequests`, `useRespondToRequest` | Works |
-| `/event/[id]/live` | `app/event/[id]/live.tsx` | Feed, wall, people, reactions, camera. Always dark (`ForceTheme`) | `useEventMedia`, `subscribeAnnouncements`, `subscribePolls`, `checkIn` | Works |
+| `/event/[id]/live` | `app/event/[id]/live.tsx` | Tonight, wall, people, reactions, camera. Always dark (`ForceTheme`) | `useEventMembers`, `useEventMedia`, `subscribeAnnouncements`, `subscribePolls`, `checkIn` | Works |
 | `/event/[id]/album` | `app/event/[id]/album.tsx` | All event media, upload. With `?via=<later party>` its guests may look | `useEventMedia`, `uploadMedia` | Works |
 | `/chat/[id]` | `app/chat/[id].tsx` | Messages, replies, reactions, photos | `useChat`, `useMessages`, `useSendMessage` | Works |
-| `/media/[id]` | `app/media/[id].tsx` | One photo, likes, comments, delete | `useEventMedia`, `useMediaComments`, `useClip` | Works; look only for guests of a later party |
-| `/story/[ownerId]` | `app/story/[ownerId].tsx` | Full-screen stories, 5 s each, a video its own length | `useStories`, `markStoryViewed`, `useClip` | Works |
-| `/story/new` | `app/story/new.tsx` | Pick media, tag an event, post | `postStory` | Works; opens the picker by itself |
-| `/user/[id]` | `app/user/[id].tsx` | Someone's profile, add friend, message, report | `useProfile`, `useFriendshipWith` | Partial: followers and rating never change |
-| `/dashboard` | `app/dashboard.tsx` | Host numbers, live and upcoming events, tips | `useHostedEvents` | Works; only reachable from a gauge icon on Profile |
+| `/media/[id]` | `app/media/[id].tsx` | One photo, whole; likes, comments, report, remove (own, or on my wall) | `useEventMedia`, `useMediaComments`, `useClip` | Works; look only for guests of a later party |
+| `/story/[ownerId]` | `app/story/[ownerId].tsx` | Full-screen stories, 5 s each, a video its own length. Waits for a screen reader | `useStories`, `markStoryViewed`, `useClip` | Works |
+| `/story/new` | `app/story/new.tsx` | Gallery or camera, a party to go with it, post | `postStory` | Works |
+| `/user/[id]` | `app/user/[id].tsx` | Someone's profile: be friends, message, report, block | `useProfile`, `useFriendshipWith`, `useBlock` | Works; blocking only where the backend has it (`backendHas`) |
+| `/dashboard` | `app/dashboard.tsx` | "Your parties": who is at the door, on now, coming up, worth another round | `useHostedEvents` | Works |
 | `/edit-profile` | `app/edit-profile.tsx` | Photo, name, bio, birthday (once), socials, interests | `updateProfile` | Works |
 | `/friends` | `app/friends.tsx` | Friends and requests | `useFriendships` | Works |
-| `/notifications` | `app/notifications.tsx` | In-app inbox with deep links | `useNotifications` | Works |
-| `/requests` | `app/requests.tsx` | My join requests | `useMyRequests`, `getEvent` | Works |
+| `/notifications` | `app/notifications.tsx` | "What's new": today and earlier, likes together, friend requests answered on the spot | `useNotifications` (leaves out what `settings.quiet` holds) | Works |
+| `/requests` | `app/requests.tsx` | "Doors you knocked on": waiting, in, closed. Take back | `useMyRequests`, `getEvent` | Works |
 | `/search` | `app/search.tsx` | People and events | `useUserSearch`, `useDiscoveryEvents` | Works; on live, people match by handle only |
 | `/look` | `app/look.tsx` | Pastel or neon, day or night, at the first start | `ThemeProvider` | Works |
-| `/settings` | `app/settings.tsx` | Look and theme, two privacy switches, demo reset, sign out | `updateProfile`, `ThemeProvider` | Works; the push switch comes back with push |
+| `/settings` | `app/settings.tsx` | Look, who can find me, what I hear about, where I am, blocked people, demo reset, sign out, delete account | `updateProfile`, `ThemeProvider`, `locationStore`, `authStore` | Works; deleting only where the backend has it. The push switch comes with push |
+| `/blocked` | `app/blocked.tsx` | People I blocked | `useBlocked`, `useBlock` | Demo only until step 10 |
 
 Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard per group: list every new route there**), `app/(auth)/_layout.tsx`, `app/(setup)/_layout.tsx`, `app/(tabs)/_layout.tsx` (custom tab bar, center + opens `/event/new`).
 
@@ -78,7 +79,7 @@ Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard
 
 **4. The night**
 1. An event is live when the time says so: `deriveEventState` in `src/utils/eventState.ts`. The stored status is meant to be changed by the `eventStateTick` function.
-2. `/event/[id]/live`: check in, read announcements, vote (`src/components/events/PollCard.tsx`), send reactions (`src/components/events/LiveReactionOverlay.tsx`), add photos to the wall.
+2. `/event/[id]/live`: check in, read announcements, vote (`src/components/live/PollCard.tsx`), send reactions (`src/components/live/LiveReactions.tsx`), add photos to the wall.
 3. The host also gets Announce and New poll. Afterwards the album stays.
 
 **5. Chat**
@@ -129,9 +130,10 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 - **Navigation:** Expo Router with typed routes, scheme `tipsy`. `goBack()` (`src/utils/goBack.ts`) instead of `router.back()`: a screen opened from a link has nothing behind it.
 - **Styling:** NativeWind classes on CSS variables. **Read `DESIGN.md` before drawing anything.** Colors in `src/theme/palette.ts` (pastel and neon, each day and night), names in `tailwind.config.js`, movement in `src/theme/motion.ts`, switching in `src/theme/ThemeProvider.tsx`. Fonts: Sofia Sans Extra Condensed for titles, Commissioner for text.
 - **Doors and icons:** `src/components/door/` (`Door` with its four states, `PartyDoor` with a photo in it, only on the welcome screen). `<Icon name>` in `src/components/icons/`; `glyphs.ts` is written by `scripts/make-icons.cjs` (`npm run icons`), the only place that uses Lucide.
+- **Words:** everything people read is in `src/copy/en.ts`, by screen or component; `common` is for what several share. `copy.party.guestList`, or a function where a name or number goes in. The lint refuses text written into a screen. Not in there: demo content, the dress codes (stored with a party) and the texts of notifications, which the Cloud Functions write and `demoApi.ts` repeats.
 - **Gallery:** route `gallery` (`src/dev/Gallery.tsx`), every component by day and night. Development only: `__DEV__` keeps it and its route out of a release bundle.
-- **Shared components** (`src/components/ui/`): AnimatedPressable (base of every tap), AppText, Avatar and AvatarGroup, Badge, Button, Card, Chip, Dialog (one question), DistanceSlider, EmptyState, Fact and Trait (plain facts), FieldNote, Header, IconButton, Input, ListRow, Loader, Screen, SegmentedControl, Sheet, Skeleton, Stepper, TabBar, Toast, BirthDateField, PickField (opens a picker), LongText (cut, with "Read more"), StepBar, BottomBar, SectionHeading, Problem (error with retry), KeyboardSpace (**frame of every screen with a text field**). `isStatus` keeps a disabled button readable when it says how things are.
-- **Feature components:** `events/` (EventCard, EventRow, EventStateBadge, PartyMap, JoinSheet, AddressSearchField, FiltersSheet, MyNights, LocationPrivacyCard, PollCard, LiveReactionOverlay), `chat/`, `media/MediaGrid.tsx`, `social/` (StoryRail, UserRow, ProfileParts, ReportSheet), `create/` (the hosting steps), `places/` (PlaceSheet, LocationNotice), `auth/ResetSheet.tsx`, `maps/OsmMap.tsx` with its page in `maps/mapPage.ts`, which draws and clusters everything.
+- **Shared components** (`src/components/ui/`): AnimatedPressable (base of every tap), AppText, Avatar and AvatarGroup, Badge, Button, Card, Chip, Dialog (one question), Menu (the three dots), RowGroup (rows in one box), DistanceSlider, EmptyState, Fact and Trait (plain facts), FieldNote, Header, IconButton, Input, ListRow, Loader, Screen, SegmentedControl, Sheet, Skeleton, Stepper, TabBar, Toast, BirthDateField, PickField (opens a picker), LongText (cut, with "Read more"), StepBar, BottomBar, SectionHeading, Problem (error with retry), KeyboardSpace (**frame of every screen with a text field**). `isStatus` keeps a disabled button readable when it says how things are.
+- **Feature components:** `events/` (EventCard, EventRow, EventStateBadge, PartyMap, JoinSheet, AddressSearchField, FiltersSheet, MyNights, LocationPrivacyCard), `live/` (TonightFeed, WhoIsHere, PollCard, HostSheets, LiveReactions), `chat/` (MessageBubble, MessageMenu, ChatComposer, ChatFace), `media/MediaGrid.tsx`, `social/` (StoryRail, UserRow, ProfileParts, ReportSheet), `create/` (the hosting steps), `places/` (PlaceSheet, LocationNotice), `auth/ResetSheet.tsx`, `maps/OsmMap.tsx` with its page in `maps/mapPage.ts`, which draws and clusters everything.
 - **Fixed lists:** `src/constants/events.ts` (12 categories, 15 amenities, 12 genres, reactions, distances, dress codes).
 - **Helpers:** `src/utils/` (`geo.ts`, `geocoding.ts`, `datetime.ts` (a party's times are on the party's clock; don't use dayjs' timezone plugin, it is wrong on Android), `eventDraft.ts`, `eventFilters.ts`, `when.ts` (tonight, tomorrow, weekend), `directions.ts`, `age.ts`, `eventState.ts`, `format.ts`, `mediaUrl.ts`).
 - **Native modules in use:** WebView, location, image picker, date picker, haptics, clipboard, gradient, SVG, reanimated, FlashList, expo-image. All run in Expo Go.
@@ -174,7 +176,7 @@ No analytics, crash reporting, payments, or Google or Apple sign-in.
 **The interface offers it, but it does nothing**
 - Invite-only: no longer offered when hosting, until invites exist. Old drafts and parties keep it.
 - "Discoverable" and "Allow friend requests" work since step 06. The push switch is gone until push exists.
-- Social chips on profiles, photos inside a chat: not tappable.
+- (Fixed in step 09: social links, photos in a chat, muted chats, report reasons, changing date, place, price and access of a party.)
 - Followers and rating stay at zero on live: no rating or following exists.
 - (Fixed in step 06: private details, public addresses, age limits, the friends filter was removed.)
 - Paid entry: a price label only. The form says so.
@@ -182,14 +184,14 @@ No analytics, crash reporting, payments, or Google or Apple sign-in.
 - Interests and the host/guest role: never used.
 
 **In the code, but no screen uses it**
-- Fields and types: drafts, co-hosts (no way to add one), maxAge, gallery, interested, muted chats, pinning an announcement (only shown if already pinned), report reasons, text on wall photos, following, video messages.
+- Fields and types: drafts, co-hosts (no way to add one), maxAge, gallery, interested, pinning an announcement (only shown if already pinned), text on wall photos, following, video messages.
 - Packages installed but not imported, kept for planned work: `expo-notifications` (feature 01), `expo-secure-store` (P2-48).
 
 ## What the app will need
 
 Ordered by how much it hurts a real user.
 
-1. **Trust and safety:** blocking a person (today only per event), real reports and someone to read them, email check.
+1. **Trust and safety:** the server side of blocking and of deleting an account (step 10; the app and the demo have both), someone to read the reports, email check.
 2. (Done in step 06: the map and address search.)
 3. **Push notifications.** Approval is the key moment, and today a guest learns of it only by opening the app.
 4. **Invites and sharing.** An invite-only party can't have guests, and there is no link to send a friend.
