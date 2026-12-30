@@ -16,8 +16,12 @@ import {
   Users,
 } from "lucide-react-native";
 import { useAuthStore, useMyProfile, useMyUserId } from "@/store/authStore";
-import { getApi, isDemoBackend, resetDemoDb } from "@/services/api";
-import { isFirebaseConfigured } from "@/services/firebase/config";
+import {
+  getApi,
+  isDemoBackend,
+  isFirebaseConfigured,
+  resetDemoDb,
+} from "@/services/api";
 import { useTheme, type ThemePreference } from "@/theme/ThemeProvider";
 import {
   AppText,

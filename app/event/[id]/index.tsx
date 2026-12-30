@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { ScrollView, View, useWindowDimensions } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -82,7 +82,6 @@ export default function EventDetails() {
   const insets = useSafeAreaInsets();
   const { palette } = useTheme();
   const toast = useToast();
-  const { width } = useWindowDimensions();
   const userId = useMyUserId();
 
   const { event, loading } = useEvent(id);

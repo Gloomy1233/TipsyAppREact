@@ -28,16 +28,6 @@ export const initials = (name: string): string =>
 export const pluralize = (n: number, singular: string, plural?: string) =>
   `${n} ${n === 1 ? singular : (plural ?? `${singular}s`)}`;
 
-export const truncate = (s: string, max: number) =>
-  s.length <= max ? s : `${s.slice(0, max - 1).trimEnd()}…`;
-
-export const capacityLabel = (approved: number, capacity: number) => {
-  const left = capacity - approved;
-  if (left <= 0) return "Full";
-  if (left <= 5) return `${left} spots left`;
-  return `${approved}/${capacity} going`;
-};
-
 export const handleFromName = (name: string) =>
   name
     .toLowerCase()

@@ -51,11 +51,3 @@ export const countdownParts = (targetMs: number) => {
   const seconds = Math.floor((diff % 60_000) / 1000);
   return { days, hours, minutes, seconds, done: diff === 0 };
 };
-
-export const storyTimeLeft = (expiresAt: number) => {
-  const diff = expiresAt - Date.now();
-  if (diff <= 0) return "expired";
-  const hours = Math.floor(diff / 3_600_000);
-  if (hours >= 1) return `${hours}h left`;
-  return `${Math.max(1, Math.floor(diff / 60_000))}m left`;
-};

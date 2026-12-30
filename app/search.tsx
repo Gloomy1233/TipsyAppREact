@@ -7,7 +7,6 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { UserRow } from "@/components/social/UserRow";
 import { EventRow } from "@/components/events/EventRow";
 import {
-  AppText,
   EmptyState,
   Header,
   Input,

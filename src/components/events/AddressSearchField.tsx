@@ -26,6 +26,7 @@ export function AddressSearchField({ near, onSelect }: Props) {
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const { latitude, longitude } = near ?? {};
 
   useEffect(() => {
     const q = query.trim();
@@ -41,7 +42,11 @@ export function AddressSearchField({ near, onSelect }: Props) {
       const ctrl = new AbortController();
       abortRef.current = ctrl;
       try {
-        const hits = await searchAddresses(q, near, ctrl.signal);
+        const hits = await searchAddresses(
+          q,
+          latitude != null && longitude != null ? { latitude, longitude } : undefined,
+          ctrl.signal,
+        );
         if (!ctrl.signal.aborted) {
           setResults(hits);
           setOpen(true);
@@ -57,7 +62,7 @@ export function AddressSearchField({ near, onSelect }: Props) {
       clearTimeout(timer);
       abortRef.current?.abort();
     };
-  }, [query, near?.latitude, near?.longitude]);
+  }, [query, latitude, longitude]);
 
   return (
     <View className="z-20">

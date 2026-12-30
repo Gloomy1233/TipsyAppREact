@@ -119,6 +119,8 @@ export function ChatComposer({
           />
         </View>
         <AnimatedPressable
+          accessibilityRole="button"
+          accessibilityLabel="Send"
           onPress={send}
           disabled={!canSend || disabled}
           haptic="light"

@@ -9,13 +9,12 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react-native";
-import { EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
+import { categoryMeta, EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
 import { useDiscoveryEvents } from "@/hooks/useEvents";
 import { useDiscoveryStore } from "@/store/discoveryStore";
 import { useLocationStore } from "@/store/locationStore";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { TipsyEvent } from "@/types/models";
-import { categoryMeta } from "@/constants/events";
 import { EventCard } from "@/components/events/EventCard";
 import { OsmMap } from "@/components/maps/OsmMap";
 import {
@@ -28,7 +27,6 @@ import {
   EventCardSkeleton,
   IconButton,
   Input,
-  ListRow,
   SegmentedControl,
   Sheet,
 } from "@/components/ui";

@@ -20,15 +20,3 @@ export function deriveEventState(
   if (event.startsAt - now <= SOON_WINDOW_MS) return "startingSoon";
   return "upcoming";
 }
-
-export const stateLabel: Record<EventDerivedState, string> = {
-  upcoming: "Upcoming",
-  startingSoon: "Starting soon",
-  live: "Live now",
-  ended: "Ended",
-  cancelled: "Cancelled",
-  full: "Full",
-};
-
-export const isJoinable = (state: EventDerivedState) =>
-  state === "upcoming" || state === "startingSoon" || state === "live";

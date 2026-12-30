@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -15,9 +15,7 @@ import {
   useMediaComments,
   useToggleMediaLike,
 } from "@/hooks/useSocial";
-import { useSubscription } from "@/hooks/useSubscription";
 import { getApi } from "@/services/api";
-import type { MediaItem } from "@/types/models";
 import { useMyUserId } from "@/store/authStore";
 import { useTheme } from "@/theme/ThemeProvider";
 import { fromNow } from "@/utils/datetime";
@@ -31,10 +29,7 @@ import {
   useToast,
 } from "@/components/ui";
 
-/**
- * Media viewer with likes + comments. The item is looked up from whichever
- * event album is already cached; falls back to a one-off subscription scan.
- */
+/** Media viewer with likes and comments. Needs `eventId` to find the item. */
 export default function MediaViewer() {
   const { id, eventId } = useLocalSearchParams<{ id: string; eventId?: string }>();
   const router = useRouter();
@@ -43,24 +38,8 @@ export default function MediaViewer() {
   const toast = useToast();
   const userId = useMyUserId();
 
-  // Media docs live per-event; without an eventId hint we scan known events
-  // via the demo/global media listing keyed by id.
-  const [item, setItem] = useState<MediaItem | null>(null);
-  const { media } = useEventMedia(eventId ?? item?.eventId);
-
-  // find in currently-known media
-  const found = useMemo(
-    () => media.find((m) => m.id === id) ?? item,
-    [media, id, item],
-  );
-
-  // Fallback: search across events by probing the demo db through
-  // subscribeEventMedia of the event referenced in the URL param — when
-  // deep-linked without an eventId we show comments-only mode.
-  useSubscription<MediaItem[]>(
-    !found && eventId ? (cb) => getApi().subscribeEventMedia(eventId, cb) : null,
-    [eventId, found],
-  );
+  const { media } = useEventMedia(eventId);
+  const found = media.find((m) => m.id === id);
 
   const comments = useMediaComments(id);
   const addComment = useAddMediaComment(id);

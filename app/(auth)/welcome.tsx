@@ -6,11 +6,9 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { PartyPopper } from "lucide-react-native";
-import { getApi, setPreferDemoBackend } from "@/services/api";
-import { isFirebaseConfigured } from "@/services/firebase/config";
+import { getApi, isFirebaseConfigured, setPreferDemoBackend } from "@/services/api";
 import { useAuthStore } from "@/store/authStore";
-import { useToast } from "@/components/ui";
-import { AppText, Button } from "@/components/ui";
+import { AppText, Button, useToast } from "@/components/ui";
 
 const HERO =
   "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?q=80&w=1400&auto=format&fit=crop";
@@ -21,7 +19,7 @@ export default function Welcome() {
   const toast = useToast();
   const [demoLoading, setDemoLoading] = React.useState(false);
 
-  const useLiveBackend = () => {
+  const switchToLive = () => {
     setPreferDemoBackend(false);
     useAuthStore.getState().restart();
   };
@@ -94,7 +92,7 @@ export default function Welcome() {
             size="lg"
             fullWidth
             onPress={() => {
-              useLiveBackend();
+              switchToLive();
               router.push("/(auth)/register");
             }}
           />
@@ -104,7 +102,7 @@ export default function Welcome() {
             size="lg"
             fullWidth
             onPress={() => {
-              useLiveBackend();
+              switchToLive();
               router.push("/(auth)/login");
             }}
           />

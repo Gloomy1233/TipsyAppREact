@@ -6,7 +6,7 @@ import { useRouter } from "expo-router";
 import { CalendarDays, MapPin, Users } from "lucide-react-native";
 import type { TipsyEvent } from "@/types/models";
 import { categoryMeta } from "@/constants/events";
-import { deriveEventState, stateLabel } from "@/utils/eventState";
+import { deriveEventState } from "@/utils/eventState";
 import { eventDate } from "@/utils/datetime";
 import { distanceKm, formatDistance } from "@/utils/geo";
 import { formatPrice } from "@/utils/format";
@@ -148,7 +148,6 @@ export function EventCard({ event, hero = false }: EventCardProps) {
             {event.counts.approved}/{event.capacity}
           </AppText>
         </View>
-        {stateLabel[state] === "Full" && null}
       </View>
     </AnimatedPressable>
   );

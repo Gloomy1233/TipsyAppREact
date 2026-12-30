@@ -31,7 +31,7 @@ export default function HostDashboard() {
   const userId = useMyUserId();
   const hosted = useHostedEvents(userId ?? undefined);
 
-  const events = hosted.data ?? [];
+  const events = useMemo(() => hosted.data ?? [], [hosted.data]);
   const live = useMemo(
     () => events.filter((e) => deriveEventState(e) === "live"),
     [events],

@@ -1,5 +1,10 @@
 import React from "react";
-import { ScrollView, View, type ViewProps } from "react-native";
+import {
+  ScrollView,
+  View,
+  type RefreshControlProps,
+  type ViewProps,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { cn } from "@/utils/cn";
 
@@ -12,7 +17,7 @@ export interface ScreenProps extends ViewProps {
   padded?: boolean;
   className?: string;
   contentClassName?: string;
-  refreshControl?: React.ReactElement<any>;
+  refreshControl?: React.ReactElement<RefreshControlProps>;
 }
 
 export function Screen({

@@ -16,13 +16,3 @@ export function useCountdown(targetMs: number) {
 
   return parts;
 }
-
-/** Re-renders on an interval — for relative timestamps ("4m ago"). */
-export function useNow(intervalMs = 30_000) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-  return now;
-}

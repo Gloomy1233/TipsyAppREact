@@ -39,6 +39,10 @@ export function OsmMap({
   style,
 }: Props) {
   const webRef = useRef<WebView>(null);
+  const interactive = Boolean(onPinChange);
+  const markersKey = JSON.stringify(markers);
+  const pinLatitude = pin?.latitude;
+  const pinLongitude = pin?.longitude;
 
   const html = useMemo(
     () => buildHtml({
@@ -46,26 +50,20 @@ export function OsmMap({
       pin,
       markers,
       circleRadiusM,
-      interactive: Boolean(onPinChange),
+      interactive,
     }),
     // Rebuild when structural inputs change; pin moves via inject below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      center.latitude,
-      center.longitude,
-      Boolean(onPinChange),
-      circleRadiusM,
-      JSON.stringify(markers),
-    ],
+    [center.latitude, center.longitude, interactive, circleRadiusM, markersKey],
   );
 
   // Keep pin in sync when parent updates from address search
   React.useEffect(() => {
-    if (!pin || !onPinChange) return;
+    if (pinLatitude == null || pinLongitude == null || !interactive) return;
     webRef.current?.injectJavaScript(
-      `window.setPin && window.setPin(${pin.latitude}, ${pin.longitude}); true;`,
+      `window.setPin && window.setPin(${pinLatitude}, ${pinLongitude}); true;`,
     );
-  }, [pin?.latitude, pin?.longitude, onPinChange]);
+  }, [pinLatitude, pinLongitude, interactive]);
 
   const onMessage = (e: WebViewMessageEvent) => {
     try {
