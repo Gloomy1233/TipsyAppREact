@@ -31,13 +31,13 @@ function findJava() {
     .filter((bin) => bin && existsSync(join(bin, exe)))
     .map((bin) => inspect(join(bin, exe)))
     .filter((j) => j.major >= 11);
-  // The emulators crashed with Java 21 on Windows, so anything older goes first.
-  return (found.find((j) => j.major < 21) ?? found[0])?.bin;
+  // From Java 16 on, the emulator can crash on Windows (it fails to open a local socket).
+  return (found.find((j) => j.major < 16) ?? found[0])?.bin;
 }
 
 const java = findJava();
 if (!java) {
-  console.error("The rules tests need Java 11 or newer (17 is best). Install one or set JAVA_HOME.");
+  console.error("The rules tests need Java 11 or newer (11 on Windows, 17 elsewhere). Install one or set JAVA_HOME.");
   process.exit(1);
 }
 
