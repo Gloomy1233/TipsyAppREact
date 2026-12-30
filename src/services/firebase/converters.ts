@@ -1,0 +1,384 @@
+/**
+ * Firestore documents to domain models.
+ *
+ * Any account can write to Firestore with its own client, so a document is
+ * checked before the app sees it. A field that only decorates falls back to a
+ * harmless value. A document missing something a screen depends on is reported
+ * and skipped, so one bad row can't take down a list.
+ *
+ * Timestamps become epoch ms, nested ones too. A time the server hasn't
+ * confirmed yet is estimated, so a message just sent already has a date.
+ */
+import {
+  Timestamp,
+  type DocumentSnapshot,
+  type QuerySnapshot,
+} from "firebase/firestore";
+import { z } from "zod";
+import type {
+  AppNotification,
+  Chat,
+  EventAnnouncement,
+  EventMember,
+  EventPoll,
+  EventRequest,
+  Friendship,
+  GeoPointLite,
+  LiveReaction,
+  MediaComment,
+  MediaItem,
+  Message,
+  Story,
+  TipsyEvent,
+  UserProfile,
+} from "@/types/models";
+import { AMENITIES, EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
+import { reportError } from "../errors";
+
+export type Model<T> = z.ZodType<T, z.ZodTypeDef, unknown>;
+
+// -- building blocks ---------------------------------------------------------
+
+const time = z.unknown().transform((value, ctx) => {
+  if (value instanceof Timestamp) return value.toMillis();
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  ctx.addIssue({ code: "custom", message: "Expected a time" });
+  return z.NEVER;
+});
+const timeOrNull = time.nullable().catch(null);
+
+const id = z.string().min(1);
+const count = z.number().finite().catch(0);
+const flag = (fallback: boolean) => z.boolean().catch(fallback);
+const text = z.string().catch("");
+const textOrNull = z.string().nullable().catch(null);
+const textList = z.array(z.string()).catch([]);
+const recordOf = <T extends z.ZodTypeAny>(value: T) => z.record(value).catch({});
+
+/** Keeps the values this version of the app knows. */
+const known = <T extends string>(options: readonly { id: T }[]) =>
+  z
+    .array(z.unknown())
+    .catch([])
+    .transform((list) =>
+      list.filter((v): v is T => options.some((o) => o.id === v)),
+    );
+
+const point: Model<GeoPointLite> = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+});
+
+const name = z.string().catch("Someone");
+const face = z.object({ displayName: name, avatarUrl: textOrNull });
+const person = face.extend({ handle: text });
+
+// -- models --------------------------------------------------------------------
+
+/** Lenient on purpose: without a profile, its owner can't use the app at all. */
+export const userModel: Model<UserProfile> = z.object({
+  id,
+  handle: text,
+  displayName: name,
+  bio: text,
+  avatarUrl: textOrNull,
+  coverUrl: textOrNull,
+  role: z.enum(["host", "guest", "both"]).catch("both"),
+  age: z.number().nullable().catch(null),
+  interests: textList,
+  socialLinks: z
+    .object({
+      instagram: z.string().optional().catch(undefined),
+      tiktok: z.string().optional().catch(undefined),
+      spotify: z.string().optional().catch(undefined),
+      website: z.string().optional().catch(undefined),
+    })
+    .catch({}),
+  isVerified: flag(false),
+  stats: z.preprocess(
+    (v) => v ?? {},
+    z.object({
+      hosted: count,
+      attended: count,
+      followers: count,
+      following: count,
+      rating: count,
+      ratingCount: count,
+    }),
+  ),
+  lastLocation: point.nullable().catch(null),
+  settings: z.preprocess(
+    (v) => v ?? {},
+    z.object({
+      discoverable: flag(true),
+      showDistance: flag(true),
+      allowFriendRequests: flag(true),
+      pushEnabled: flag(true),
+    }),
+  ),
+  fcmTokens: z.array(z.string()).optional().catch(undefined),
+  createdAt: time.catch(0),
+  updatedAt: time.catch(0),
+});
+
+export const eventModel: Model<TipsyEvent> = z.object({
+  id,
+  hostId: id,
+  host: person.extend({ isVerified: flag(false), rating: count }),
+  title: z.string(),
+  description: text,
+  category: z.enum(ids(EVENT_CATEGORIES)).catch("house"),
+  coverUrl: textOrNull,
+  gallery: textList,
+  startsAt: time,
+  endsAt: time,
+  timezone: z.string().catch("Europe/Athens"),
+  capacity: z.number().finite(),
+  counts: z.object({
+    approved: count,
+    pending: count,
+    interested: count,
+    media: count,
+  }),
+  minAge: z.number().nullable().catch(null),
+  maxAge: z.number().nullable().catch(null),
+  rules: textList,
+  amenities: known(AMENITIES),
+  music: known(MUSIC_GENRES),
+  playlistUrl: textOrNull,
+  dressCode: textOrNull,
+  entry: z.object({
+    type: z.enum(["free", "paid"]),
+    price: z.number().nullable().catch(null),
+    currency: z.string().catch("EUR"),
+  }),
+  visibility: z.enum(["public", "private", "inviteOnly"]),
+  status: z.enum(["draft", "upcoming", "live", "ended", "cancelled"]),
+  location: z.object({
+    approx: z.object({
+      latitude: z.number().min(-90).max(90),
+      longitude: z.number().min(-180).max(180),
+      radiusM: z.number().positive().catch(600),
+      areaLabel: text,
+    }),
+    city: text,
+    hiddenUntilApproved: flag(true),
+  }),
+  coHostIds: textList,
+  tags: textList,
+  isFeatured: flag(false),
+  createdAt: time.catch(0),
+  updatedAt: time.catch(0),
+});
+
+/** `events/{id}/private/location` */
+export const privateLocationModel: Model<{
+  exact: GeoPointLite | null;
+  address: string | null;
+  postalCode: string | null;
+}> = z.object({
+  exact: point.nullable().catch(null),
+  address: textOrNull,
+  postalCode: textOrNull,
+});
+
+export const requestModel: Model<EventRequest> = z.object({
+  id,
+  eventId: id,
+  userId: id,
+  user: person.extend({ age: z.number().nullable().catch(null), attended: count }),
+  hostId: id,
+  status: z.enum(["pending", "approved", "rejected", "cancelled", "blocked"]),
+  message: textOrNull,
+  plusOnes: count,
+  answeredAt: timeOrNull,
+  createdAt: time,
+});
+
+export const memberModel: Model<EventMember> = z.object({
+  id,
+  eventId: id,
+  userId: id,
+  role: z.enum(["host", "cohost", "guest"]),
+  user: person,
+  checkedInAt: timeOrNull,
+  joinedAt: time,
+});
+
+const messageType = z.enum(["text", "image", "video", "system", "announcement"]);
+
+export const chatModel: Model<Chat> = z.object({
+  id,
+  type: z.enum(["dm", "event", "announcements"]),
+  eventId: textOrNull,
+  name: textOrNull,
+  photoUrl: textOrNull,
+  participantIds: z.array(z.string()),
+  participants: recordOf(face),
+  lastMessage: z
+    .object({ text, senderId: text, type: messageType, at: time })
+    .nullable()
+    .catch(null),
+  unread: recordOf(count),
+  typing: recordOf(time),
+  mutedBy: textList,
+  createdAt: time.catch(0),
+  updatedAt: time,
+});
+
+export const messageModel: Model<Message> = z.object({
+  id,
+  chatId: text,
+  senderId: id,
+  sender: face,
+  type: messageType,
+  text: z.string(),
+  mediaUrl: textOrNull,
+  mediaAspectRatio: z.number().positive().nullable().catch(null),
+  replyTo: z
+    .object({ messageId: z.string(), text, senderName: name })
+    .nullable()
+    .catch(null),
+  reactions: recordOf(textList),
+  readBy: textList,
+  createdAt: time,
+});
+
+const mediaKind = z.enum(["photo", "video"]);
+
+export const mediaModel: Model<MediaItem> = z.object({
+  id,
+  eventId: id,
+  ownerId: id,
+  owner: person,
+  kind: mediaKind,
+  url: z.string(),
+  thumbUrl: textOrNull,
+  aspectRatio: z.number().positive().finite().catch(1),
+  caption: textOrNull,
+  likeCount: count,
+  commentCount: count,
+  likedBy: textList,
+  createdAt: time,
+});
+
+export const commentModel: Model<MediaComment> = z.object({
+  id,
+  mediaId: text,
+  userId: id,
+  user: face,
+  text: z.string(),
+  createdAt: time,
+});
+
+export const storyModel: Model<Story> = z.object({
+  id,
+  ownerId: id,
+  owner: person,
+  eventId: textOrNull,
+  eventTitle: textOrNull,
+  kind: mediaKind,
+  url: z.string(),
+  expiresAt: time,
+  viewedBy: textList,
+  createdAt: time,
+});
+
+export const friendshipModel: Model<Friendship> = z.object({
+  id,
+  userIds: z.tuple([z.string(), z.string()]),
+  requestedBy: id,
+  status: z.enum(["pending", "accepted"]),
+  users: z.record(person),
+  createdAt: time,
+  acceptedAt: timeOrNull,
+});
+
+export const notificationModel: Model<AppNotification> = z.object({
+  id,
+  userId: id,
+  type: z.enum([
+    "requestApproved",
+    "requestRejected",
+    "newRequest",
+    "eventReminder",
+    "eventLive",
+    "eventCancelled",
+    "eventUpdated",
+    "nearbyEvent",
+    "friendRequest",
+    "friendAccepted",
+    "newFollower",
+    "message",
+    "mention",
+    "mediaLike",
+    "mediaComment",
+    "announcement",
+  ]),
+  title: z.string(),
+  body: text,
+  imageUrl: textOrNull,
+  data: z
+    .object({
+      eventId: z.string().optional(),
+      chatId: z.string().optional(),
+      userId: z.string().optional(),
+      mediaId: z.string().optional(),
+      requestId: z.string().optional(),
+    })
+    .catch({}),
+  read: flag(false),
+  createdAt: time,
+});
+
+export const announcementModel: Model<EventAnnouncement> = z.object({
+  id,
+  eventId: id,
+  hostId: id,
+  text: z.string(),
+  pinned: flag(false),
+  createdAt: time,
+});
+
+export const pollModel: Model<EventPoll> = z.object({
+  id,
+  eventId: id,
+  createdBy: text,
+  question: z.string(),
+  options: z.array(z.object({ id: z.string(), label: text, votes: count })),
+  votedBy: recordOf(z.string()),
+  closesAt: timeOrNull,
+  createdAt: time,
+});
+
+export const reactionModel: Model<LiveReaction> = z.object({
+  id,
+  eventId: id,
+  userId: id,
+  emoji: z.string(),
+  createdAt: time,
+});
+
+// -- reading -------------------------------------------------------------------
+
+/** The document as a model, or null when it is missing or malformed. */
+export function readDoc<T>(model: Model<T>, snap: DocumentSnapshot): T | null {
+  if (!snap.exists()) return null;
+  const result = model.safeParse({
+    ...snap.data({ serverTimestamps: "estimate" }),
+    id: snap.id,
+  });
+  if (result.success) return result.data;
+  const fields = result.error.issues.map((i) => `${i.path.join(".")} (${i.message})`);
+  reportError(fields.join(", "), `skipped malformed document ${snap.ref.path}`);
+  return null;
+}
+
+/** Every well-formed document of a query, in the query's order. */
+export function readDocs<T>(model: Model<T>, snap: QuerySnapshot): T[] {
+  return snap.docs.flatMap((d) => readDoc(model, d) ?? []);
+}
+
+function ids<T extends string>(options: readonly { id: T }[]): [T, ...T[]] {
+  return options.map((o) => o.id) as [T, ...T[]];
+}

@@ -5,13 +5,16 @@ import type { Chat, Message } from "@/types/models";
 import { useMyUserId } from "@/store/authStore";
 import { useSubscription } from "./useSubscription";
 
+/** Stable, so hooks that depend on the list don't rerun until it loads. */
+const NONE: never[] = [];
+
 export function useChats() {
   const userId = useMyUserId();
   const { data, loading } = useSubscription<Chat[]>(
     userId ? (cb) => getApi().subscribeChats(userId, cb) : null,
     [userId],
   );
-  const chats = data ?? [];
+  const chats = data ?? NONE;
   const totalUnread = useMemo(
     () =>
       userId

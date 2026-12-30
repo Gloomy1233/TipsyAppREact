@@ -22,7 +22,6 @@ import { handleFromName } from "@/utils/format";
 import { storage, StorageKeys } from "@/services/storage";
 import type {
   CreateEventInput,
-  DiscoveryFilters,
   SendMessageInput,
   SignUpInput,
   TipsyApi,

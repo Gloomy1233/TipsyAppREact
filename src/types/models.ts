@@ -370,13 +370,6 @@ export interface Friendship {
   acceptedAt: number | null;
 }
 
-export interface FollowEdge {
-  id: string; // `${followerId}_${followedId}`
-  followerId: string;
-  followedId: string;
-  createdAt: number;
-}
-
 // ---------------------------------------------------------------------------
 // Notifications
 // ---------------------------------------------------------------------------
@@ -464,14 +457,3 @@ export type ReportReason =
   | "inappropriateContent"
   | "underage"
   | "other";
-
-export interface Report {
-  id: string;
-  reporterId: string;
-  targetType: "user" | "event" | "media" | "message";
-  targetId: string;
-  reason: ReportReason;
-  details: string | null;
-  status: "open" | "reviewing" | "resolved";
-  createdAt: number;
-}

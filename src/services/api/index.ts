@@ -4,13 +4,11 @@ import type { TipsyApi } from "./types";
 import { demoApi, loadDemoDb, resetDemoDb } from "./demoApi";
 
 export * from "./types";
-export { DEMO_USER_ID } from "./seed";
-export { loadDemoDb, resetDemoDb };
+export { loadDemoDb, resetDemoDb, isFirebaseConfigured };
 
 let cached: TipsyApi | null = null;
 
-function useDemoBackend(): boolean {
-  if (process.env.EXPO_PUBLIC_USE_DEMO === "1") return true;
+export function isDemoBackend(): boolean {
   if (!isFirebaseConfigured) return true;
   return storage.getString(StorageKeys.preferDemoBackend) === "1";
 }
@@ -22,10 +20,6 @@ export function setPreferDemoBackend(prefer: boolean): void {
   } else {
     storage.delete(StorageKeys.preferDemoBackend);
   }
-  resetApiCache();
-}
-
-export function resetApiCache(): void {
   cached = null;
 }
 
@@ -35,9 +29,11 @@ export function resetApiCache(): void {
  */
 export function getApi(): TipsyApi {
   if (cached) return cached;
-  if (useDemoBackend()) {
+  if (isDemoBackend()) {
     cached = demoApi;
   } else {
+    // Loaded on demand, so the demo never starts Firebase.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { firebaseApi } = require("./firebaseApi") as {
       firebaseApi: TipsyApi;
     };
@@ -45,5 +41,3 @@ export function getApi(): TipsyApi {
   }
   return cached;
 }
-
-export const isDemoBackend = () => useDemoBackend();

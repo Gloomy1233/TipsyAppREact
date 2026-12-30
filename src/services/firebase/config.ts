@@ -1,34 +1,28 @@
 /**
- * Firebase project configuration, read from EXPO_PUBLIC_* env vars.
- * When the config is incomplete (fresh clone, demo, CI) the app boots the
- * bundled demo backend instead — see src/services/api/index.ts.
+ * Which Firebase project the app talks to. The live project is the default:
+ * set EXPO_PUBLIC_USE_DEMO=1 or EXPO_PUBLIC_EMULATOR_HOST for local work.
  */
-export const firebaseConfig = {
+const liveConfig = {
   apiKey: "AIzaSyDNo3mTZs_hgq7c_kwB9WbRunoZeFd0TFc",
   authDomain: "tipsyreact.firebaseapp.com",
   projectId: "tipsyreact",
   storageBucket: "tipsyreact.firebasestorage.app",
   messagingSenderId: "352880572832",
   appId: "1:352880572832:web:f5c290ebb67063ad66ccc5",
-  measurementId: "G-8SWH2MLG0W"
+  measurementId: "G-8SWH2MLG0W",
 };
-// export const firebaseConfig = {
-//   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY ?? "",
-//   authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN ?? "",
-//   projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID ?? "",
-//   storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET ?? "",
-//   messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? "",
-//   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID ?? "",
-//   measurementId: process.env.EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID ?? "",
-// };
 
-const forceDemo = process.env.EXPO_PUBLIC_USE_DEMO === "1";
+/** Project ids starting with "demo-" can never reach a real project. */
+const emulatorConfig = {
+  apiKey: "demo",
+  projectId: "demo-tipsy",
+  storageBucket: "demo-tipsy.appspot.com",
+  appId: "demo",
+};
 
-export const isFirebaseConfigured =
-  !forceDemo &&
-  Boolean(
-    firebaseConfig.apiKey &&
-      firebaseConfig.projectId &&
-      firebaseConfig.appId &&
-      firebaseConfig.storageBucket,
-  );
+/** Host of the local Firebase emulators, e.g. 127.0.0.1. Empty: not used. */
+export const emulatorHost = process.env.EXPO_PUBLIC_EMULATOR_HOST ?? "";
+
+export const firebaseConfig = emulatorHost ? emulatorConfig : liveConfig;
+
+export const isFirebaseConfigured = process.env.EXPO_PUBLIC_USE_DEMO !== "1";

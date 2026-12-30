@@ -48,8 +48,9 @@ import {
   updateDoc,
   where,
   Timestamp,
-  type DocumentData,
-  type QueryDocumentSnapshot,
+  type DocumentReference,
+  type FirestoreError,
+  type Query,
 } from "firebase/firestore";
 import {
   getDownloadURL,
@@ -57,21 +58,7 @@ import {
   uploadBytes,
   uploadString,
 } from "firebase/storage";
-import type {
-  AppNotification,
-  Chat,
-  EventAnnouncement,
-  EventMember,
-  EventPoll,
-  EventRequest,
-  Friendship,
-  MediaComment,
-  MediaItem,
-  Message,
-  Story,
-  TipsyEvent,
-  UserProfile,
-} from "@/types/models";
+import type { TipsyEvent, UserProfile } from "@/types/models";
 import { approximateLocation, boundingBox, distanceKm } from "@/utils/geo";
 import { deriveEventState } from "@/utils/eventState";
 import { isRemoteMediaUrl } from "@/utils/mediaUrl";
@@ -81,7 +68,28 @@ import type {
   SignUpInput,
   TipsyApi,
 } from "./types";
+import { reportError } from "../errors";
 import { getDb, getFirebaseAuth, getFbStorage } from "../firebase/app";
+import {
+  announcementModel,
+  chatModel,
+  commentModel,
+  eventModel,
+  friendshipModel,
+  mediaModel,
+  memberModel,
+  messageModel,
+  notificationModel,
+  pollModel,
+  privateLocationModel,
+  reactionModel,
+  readDoc,
+  readDocs,
+  requestModel,
+  storyModel,
+  userModel,
+  type Model,
+} from "../firebase/converters";
 
 /** Read a local file:// or content:// URI into a Blob (RN-safe). */
 function readLocalUriAsBlob(uri: string): Promise<Blob> {
@@ -151,53 +159,8 @@ async function uploadLocalImage(
 }
 
 // ---------------------------------------------------------------------------
-// Converters — Firestore Timestamp <-> epoch ms
+// Reading. Every document goes through its model in ../firebase/converters.
 // ---------------------------------------------------------------------------
-
-const toMs = (v: unknown): number => {
-  if (v instanceof Timestamp) return v.toMillis();
-  if (typeof v === "number" && Number.isFinite(v)) return v;
-  // Firestore sometimes surfaces timestamps as { seconds, nanoseconds } plain objects
-  if (
-    v &&
-    typeof v === "object" &&
-    "seconds" in v &&
-    typeof (v as { seconds: unknown }).seconds === "number"
-  ) {
-    const { seconds, nanoseconds = 0 } = v as {
-      seconds: number;
-      nanoseconds?: number;
-    };
-    return seconds * 1000 + Math.floor(nanoseconds / 1e6);
-  }
-  if (typeof v === "string") {
-    const parsed = Date.parse(v);
-    if (!Number.isNaN(parsed)) return parsed;
-  }
-  return Date.now();
-};
-
-const TIMESTAMP_KEYS = [
-  "createdAt",
-  "updatedAt",
-  "answeredAt",
-  "expiresAt",
-  "joinedAt",
-  "checkedInAt",
-  "acceptedAt",
-  "closesAt",
-  "startsAt",
-  "endsAt",
-] as const;
-
-const snapToModel = <T>(snap: QueryDocumentSnapshot<DocumentData>): T => {
-  const data = snap.data();
-  const out: Record<string, unknown> = { ...data, id: snap.id };
-  for (const key of TIMESTAMP_KEYS) {
-    if (key in data && data[key] != null) out[key] = toMs(data[key]);
-  }
-  return out as T;
-};
 
 const chunk = <T>(arr: T[], size: number): T[][] => {
   const out: T[][] = [];
@@ -205,12 +168,52 @@ const chunk = <T>(arr: T[], size: number): T[][] => {
   return out;
 };
 
-/** onSnapshot with an error sink so permission denials aren't "Uncaught". */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- onSnapshot overloads are awkward to type
-const listen = (target: any, onNext: (snap: any) => void) =>
-  onSnapshot(target, onNext, (err) => {
-    console.warn("[firestore] listener error:", err.code, err.message);
-  });
+const onListenError = (what: string) => (error: FirestoreError) =>
+  reportError(error, `listener ${what}`);
+
+const watchDoc = <T>(
+  ref: DocumentReference,
+  model: Model<T>,
+  cb: (value: T | null) => void,
+) => onSnapshot(ref, (snap) => cb(readDoc(model, snap)), onListenError(ref.path));
+
+const watchList = <T>(
+  what: string,
+  target: Query,
+  model: Model<T>,
+  cb: (rows: T[]) => void,
+) => onSnapshot(target, (snap) => cb(readDocs(model, snap)), onListenError(what));
+
+const getUser = async (userId: string) =>
+  readDoc(userModel, await getDoc(doc(getDb(), "users", userId)));
+
+const requireUser = async (userId: string, message: string): Promise<UserProfile> => {
+  const user = await getUser(userId);
+  if (!user) throw new Error(message);
+  return user;
+};
+
+/** Adds the exact address when the viewer may read it, and nulls when not. */
+async function withPrivateLocation(event: TipsyEvent): Promise<TipsyEvent> {
+  let hidden = null;
+  try {
+    hidden = readDoc(
+      privateLocationModel,
+      await getDoc(doc(getDb(), "events", event.id, "private", "location")),
+    );
+  } catch {
+    // Permission denied: the viewer is not approved.
+  }
+  return {
+    ...event,
+    location: {
+      ...event.location,
+      exact: hidden?.exact ?? null,
+      address: hidden?.address ?? null,
+      postalCode: hidden?.postalCode ?? null,
+    },
+  };
+}
 
 // ---------------------------------------------------------------------------
 
@@ -298,20 +301,11 @@ export const firebaseApi: TipsyApi = {
 
   // -- users -------------------------------------------------------------------
   async getProfile(userId) {
-    const snap = await getDoc(doc(getDb(), "users", userId));
-    return snap.exists()
-      ? snapToModel<UserProfile>(snap as QueryDocumentSnapshot<DocumentData>)
-      : null;
+    return getUser(userId);
   },
 
   subscribeProfile(userId, cb) {
-    return listen(doc(getDb(), "users", userId), (snap) => {
-      cb(
-        snap.exists()
-          ? snapToModel<UserProfile>(snap as QueryDocumentSnapshot<DocumentData>)
-          : null,
-      );
-    });
+    return watchDoc(doc(getDb(), "users", userId), userModel, cb);
   },
 
   async updateProfile(userId, patch) {
@@ -334,7 +328,7 @@ export const firebaseApi: TipsyApi = {
         limit(20),
       ),
     );
-    return snap.docs.map((d) => snapToModel<UserProfile>(d));
+    return readDocs(userModel, snap);
   },
 
   async isHandleAvailable(handle) {
@@ -373,10 +367,7 @@ export const firebaseApi: TipsyApi = {
       );
     }
     const snap = await getDocs(query(collection(getDb(), "events"), ...constraints));
-    let events = snap.docs.map((d) => {
-      const e = snapToModel<TipsyEvent>(d);
-      return { ...e, startsAt: toMs(d.data().startsAt), endsAt: toMs(d.data().endsAt) };
-    });
+    let events = readDocs(eventModel, snap);
 
     // Client-side refinement (Firestore composite limits).
     if (center && filters.maxDistanceKm && filters.maxDistanceKm > 0) {
@@ -421,58 +412,23 @@ export const firebaseApi: TipsyApi = {
         limit(10),
       ),
     );
-    return snap.docs.map((d) => snapToModel<TipsyEvent>(d));
+    return readDocs(eventModel, snap);
   },
 
   async getEvent(eventId) {
-    const snap = await getDoc(doc(getDb(), "events", eventId));
-    if (!snap.exists()) return null;
-    const event = snapToModel<TipsyEvent>(snap as QueryDocumentSnapshot<DocumentData>);
-    // Exact address lives in a private subdocument; merge it if readable.
-    try {
-      const priv = await getDoc(doc(getDb(), "events", eventId, "private", "location"));
-      if (priv.exists()) {
-        event.location.exact = priv.data().exact ?? null;
-        event.location.address = priv.data().address ?? null;
-        event.location.postalCode = priv.data().postalCode ?? null;
-      }
-    } catch {
-      // Permission denied -> viewer is not approved. Keep redacted.
-      event.location.exact = null;
-      event.location.address = null;
-      event.location.postalCode = null;
-    }
-    return event;
+    const event = readDoc(eventModel, await getDoc(doc(getDb(), "events", eventId)));
+    return event && withPrivateLocation(event);
   },
 
   subscribeEvent(eventId, cb) {
-    return listen(doc(getDb(), "events", eventId), async (snap) => {
-      if (!snap.exists()) {
-        cb(null);
-        return;
-      }
-      const event = snapToModel<TipsyEvent>(snap as QueryDocumentSnapshot<DocumentData>);
-      try {
-        const priv = await getDoc(doc(getDb(), "events", eventId, "private", "location"));
-        if (priv.exists()) {
-          event.location.exact = priv.data().exact ?? null;
-          event.location.address = priv.data().address ?? null;
-          event.location.postalCode = priv.data().postalCode ?? null;
-        }
-      } catch {
-        event.location.exact = null;
-        event.location.address = null;
-        event.location.postalCode = null;
-      }
-      cb(event);
+    return watchDoc(doc(getDb(), "events", eventId), eventModel, async (event) => {
+      cb(event && (await withPrivateLocation(event)));
     });
   },
 
   async createEvent(hostId, input: CreateEventInput) {
     const db = getDb();
-    const hostSnap = await getDoc(doc(db, "users", hostId));
-    if (!hostSnap.exists()) throw new Error("Host profile missing");
-    const host = hostSnap.data() as UserProfile;
+    const host = await requireUser(hostId, "Host profile missing");
 
     const eventRef = doc(collection(db, "events"));
     const approx = approximateLocation(input.exactLocation, eventRef.id, input.areaLabel);
@@ -624,7 +580,7 @@ export const firebaseApi: TipsyApi = {
         limit(50),
       ),
     );
-    return snap.docs.map((d) => snapToModel<TipsyEvent>(d));
+    return readDocs(eventModel, snap);
   },
 
   async listEventsAttending(userId) {
@@ -636,14 +592,14 @@ export const firebaseApi: TipsyApi = {
         limit(60),
       ),
     );
-    const eventIds = memberSnap.docs.map((d) => d.data().eventId as string);
+    const eventIds = readDocs(memberModel, memberSnap).map((m) => m.eventId);
     if (eventIds.length === 0) return [];
     const events: TipsyEvent[] = [];
     for (const ids of chunk(eventIds, 10)) {
       const snap = await getDocs(
         query(collection(getDb(), "events"), where("__name__", "in", ids)),
       );
-      events.push(...snap.docs.map((d) => snapToModel<TipsyEvent>(d)));
+      events.push(...readDocs(eventModel, snap));
     }
     return events.sort((a, b) => b.startsAt - a.startsAt);
   },
@@ -651,11 +607,9 @@ export const firebaseApi: TipsyApi = {
   // -- requests -----------------------------------------------------------------
   async requestToJoin(eventId, userId, message, plusOnes) {
     const db = getDb();
-    const userSnap = await getDoc(doc(db, "users", userId));
-    if (!userSnap.exists()) throw new Error("Profile missing");
-    const user = userSnap.data() as UserProfile;
-    const eventSnap = await getDoc(doc(db, "events", eventId));
-    if (!eventSnap.exists()) throw new Error("Event missing");
+    const user = await requireUser(userId, "Profile missing");
+    const event = readDoc(eventModel, await getDoc(doc(db, "events", eventId)));
+    if (!event) throw new Error("Event missing");
     await setDoc(doc(db, "eventRequests", `${eventId}_${userId}`), {
       eventId,
       userId,
@@ -666,7 +620,7 @@ export const firebaseApi: TipsyApi = {
         age: user.age,
         attended: user.stats.attended,
       },
-      hostId: eventSnap.data().hostId,
+      hostId: event.hostId,
       status: "pending",
       message,
       plusOnes,
@@ -694,36 +648,42 @@ export const firebaseApi: TipsyApi = {
   },
 
   subscribeEventRequests(eventId, cb) {
-    return listen(
+    return watchList(
+      "eventRequests",
       query(
         collection(getDb(), "eventRequests"),
         where("eventId", "==", eventId),
         orderBy("createdAt", "desc"),
       ),
-      (snap) => cb(snap.docs.map((d) => snapToModel<EventRequest>(d))),
+      requestModel,
+      cb,
     );
   },
 
   subscribeMyRequests(userId, cb) {
-    return listen(
+    return watchList(
+      "myRequests",
       query(
         collection(getDb(), "eventRequests"),
         where("userId", "==", userId),
         orderBy("createdAt", "desc"),
         limit(50),
       ),
-      (snap) => cb(snap.docs.map((d) => snapToModel<EventRequest>(d))),
+      requestModel,
+      cb,
     );
   },
 
   subscribeMembers(eventId, cb) {
-    return listen(
+    return watchList(
+      "members",
       query(
         collection(getDb(), "eventMembers"),
         where("eventId", "==", eventId),
         orderBy("joinedAt", "asc"),
       ),
-      (snap) => cb(snap.docs.map((d) => snapToModel<EventMember>(d))),
+      memberModel,
+      cb,
     );
   },
 
@@ -735,33 +695,38 @@ export const firebaseApi: TipsyApi = {
 
   // -- chats -------------------------------------------------------------------
   subscribeChats(userId, cb) {
-    return listen(
+    return watchList(
+      "chats",
       query(
         collection(getDb(), "chats"),
         where("participantIds", "array-contains", userId),
         orderBy("updatedAt", "desc"),
         limit(50),
       ),
-      (snap) => cb(snap.docs.map((d) => snapToModel<Chat>(d))),
+      chatModel,
+      cb,
     );
   },
 
   subscribeMessages(chatId, cb) {
-    return listen(
+    return watchList(
+      "messages",
       query(
         collection(getDb(), "chats", chatId, "messages"),
         orderBy("createdAt", "asc"),
         limit(200),
       ),
-      (snap) => cb(snap.docs.map((d) => snapToModel<Message>(d))),
+      messageModel,
+      cb,
     );
   },
 
   async sendMessage(senderId, input) {
     const db = getDb();
-    const meSnap = await getDoc(doc(db, "users", senderId));
-    if (!meSnap.exists()) throw new Error("Your profile is missing — try signing out and back in.");
-    const me = meSnap.data() as UserProfile;
+    const me = await requireUser(
+      senderId,
+      "Your profile is missing — try signing out and back in.",
+    );
     const type = input.type ?? "text";
     let mediaUrl = input.mediaUrl ?? null;
     if (mediaUrl && !isRemoteMediaUrl(mediaUrl)) {
@@ -818,14 +783,10 @@ export const firebaseApi: TipsyApi = {
     const chatId = `dm_${low}_${high}`;
     const existing = await getDoc(doc(db, "chats", chatId));
     if (existing.exists()) return chatId;
-    const [meSnap, otherSnap] = await Promise.all([
-      getDoc(doc(db, "users", userId)),
-      getDoc(doc(db, "users", otherUserId)),
+    const [me, other] = await Promise.all([
+      requireUser(userId, "Your profile is missing"),
+      requireUser(otherUserId, "That user wasn't found"),
     ]);
-    if (!meSnap.exists()) throw new Error("Your profile is missing");
-    if (!otherSnap.exists()) throw new Error("That user wasn't found");
-    const me = meSnap.data() as UserProfile;
-    const other = otherSnap.data() as UserProfile;
     await setDoc(doc(db, "chats", chatId), {
       type: "dm",
       eventId: null,
@@ -851,19 +812,15 @@ export const firebaseApi: TipsyApi = {
   },
 
   async getChat(chatId) {
-    const snap = await getDoc(doc(getDb(), "chats", chatId));
-    return snap.exists()
-      ? snapToModel<Chat>(snap as QueryDocumentSnapshot<DocumentData>)
-      : null;
+    return readDoc(chatModel, await getDoc(doc(getDb(), "chats", chatId)));
   },
 
   async toggleMessageReaction(chatId, messageId, userId, emoji) {
     const ref = doc(getDb(), "chats", chatId, "messages", messageId);
     await runTransaction(getDb(), async (tx) => {
-      const snap = await tx.get(ref);
-      if (!snap.exists()) return;
-      const reactions = (snap.data().reactions ?? {}) as Record<string, string[]>;
-      const users = reactions[emoji] ?? [];
+      const message = readDoc(messageModel, await tx.get(ref));
+      if (!message) return;
+      const users = message.reactions[emoji] ?? [];
       if (users.includes(userId)) {
         tx.update(ref, { [`reactions.${emoji}`]: arrayRemove(userId) });
       } else {
@@ -874,21 +831,22 @@ export const firebaseApi: TipsyApi = {
 
   // -- media -------------------------------------------------------------------
   subscribeEventMedia(eventId, cb) {
-    return listen(
+    return watchList(
+      "eventMedia",
       query(
         collection(getDb(), "media"),
         where("eventId", "==", eventId),
         orderBy("createdAt", "desc"),
         limit(100),
       ),
-      (snap) => cb(snap.docs.map((d) => snapToModel<MediaItem>(d))),
+      mediaModel,
+      cb,
     );
   },
 
   async uploadMedia(ownerId, input) {
     const db = getDb();
-    const meSnap = await getDoc(doc(db, "users", ownerId));
-    const me = meSnap.data() as UserProfile;
+    const me = await requireUser(ownerId, "Your profile is missing");
     const mediaRef = doc(collection(db, "media"));
 
     const blob = await (await fetch(input.localUri)).blob();
@@ -929,10 +887,9 @@ export const firebaseApi: TipsyApi = {
   async toggleMediaLike(mediaId, userId) {
     const ref = doc(getDb(), "media", mediaId);
     await runTransaction(getDb(), async (tx) => {
-      const snap = await tx.get(ref);
-      if (!snap.exists()) return;
-      const likedBy = (snap.data().likedBy ?? []) as string[];
-      if (likedBy.includes(userId)) {
+      const item = readDoc(mediaModel, await tx.get(ref));
+      if (!item) return;
+      if (item.likedBy.includes(userId)) {
         tx.update(ref, { likedBy: arrayRemove(userId), likeCount: increment(-1) });
       } else {
         tx.update(ref, { likedBy: arrayUnion(userId), likeCount: increment(1) });
@@ -948,13 +905,12 @@ export const firebaseApi: TipsyApi = {
         limit(100),
       ),
     );
-    return snap.docs.map((d) => snapToModel<MediaComment>(d));
+    return readDocs(commentModel, snap);
   },
 
   async addMediaComment(mediaId, userId, text) {
     const db = getDb();
-    const meSnap = await getDoc(doc(db, "users", userId));
-    const me = meSnap.data() as UserProfile;
+    const me = await requireUser(userId, "Your profile is missing");
     await addDoc(collection(db, "media", mediaId, "comments"), {
       mediaId,
       userId,
@@ -967,26 +923,26 @@ export const firebaseApi: TipsyApi = {
 
   // -- stories ------------------------------------------------------------------
   subscribeStories(_userId, cb) {
-    return listen(
+    return watchList(
+      "stories",
       query(
         collection(getDb(), "stories"),
         where("expiresAt", ">", Timestamp.now()),
         orderBy("expiresAt", "desc"),
         limit(50),
       ),
-      (snap) => cb(snap.docs.map((d) => snapToModel<Story>(d))),
+      storyModel,
+      cb,
     );
   },
 
   async postStory(ownerId, input) {
     const db = getDb();
-    const meSnap = await getDoc(doc(db, "users", ownerId));
-    if (!meSnap.exists()) throw new Error("Your profile is missing");
-    const me = meSnap.data() as UserProfile;
+    const me = await requireUser(ownerId, "Your profile is missing");
     let eventTitle: string | null = null;
     if (input.eventId) {
-      const ev = await getDoc(doc(db, "events", input.eventId));
-      eventTitle = ev.exists() ? (ev.data().title as string) : null;
+      const event = readDoc(eventModel, await getDoc(doc(db, "events", input.eventId)));
+      eventTitle = event?.title ?? null;
     }
     const storyDoc = doc(collection(db, "stories"));
     const ext = input.kind === "video" ? "mp4" : "jpg";
@@ -1028,24 +984,24 @@ export const firebaseApi: TipsyApi = {
 
   // -- social -------------------------------------------------------------------
   subscribeFriendships(userId, cb) {
-    return listen(
+    return watchList(
+      "friendships",
       query(
         collection(getDb(), "friends"),
         where("userIds", "array-contains", userId),
       ),
-      (snap) => cb(snap.docs.map((d) => snapToModel<Friendship>(d))),
+      friendshipModel,
+      cb,
     );
   },
 
   async sendFriendRequest(fromId, toId) {
     const db = getDb();
     const [low, high] = [fromId, toId].sort();
-    const [fromSnap, toSnap] = await Promise.all([
-      getDoc(doc(db, "users", fromId)),
-      getDoc(doc(db, "users", toId)),
+    const [from, to] = await Promise.all([
+      requireUser(fromId, "Your profile is missing"),
+      requireUser(toId, "That user wasn't found"),
     ]);
-    const from = fromSnap.data() as UserProfile;
-    const to = toSnap.data() as UserProfile;
     await setDoc(doc(db, "friends", `${low}_${high}`), {
       userIds: [low, high],
       requestedBy: fromId,
@@ -1076,14 +1032,16 @@ export const firebaseApi: TipsyApi = {
 
   // -- notifications -------------------------------------------------------------
   subscribeNotifications(userId, cb) {
-    return listen(
+    return watchList(
+      "notifications",
       query(
         collection(getDb(), "notifications"),
         where("userId", "==", userId),
         orderBy("createdAt", "desc"),
         limit(60),
       ),
-      (snap) => cb(snap.docs.map((d) => snapToModel<AppNotification>(d))),
+      notificationModel,
+      cb,
     );
   },
 
@@ -1107,19 +1065,20 @@ export const firebaseApi: TipsyApi = {
 
   // -- live extras -----------------------------------------------------------------
   subscribeAnnouncements(eventId, cb) {
-    return listen(
+    return watchList(
+      "announcements",
       query(
         collection(getDb(), "events", eventId, "announcements"),
         orderBy("createdAt", "desc"),
         limit(20),
       ),
-      (snap) => {
-        const items = snap.docs.map((d) => snapToModel<EventAnnouncement>(d));
-        items.sort(
-          (a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt - a.createdAt,
-        );
-        cb(items);
-      },
+      announcementModel,
+      (items) =>
+        cb(
+          items.sort(
+            (a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt - a.createdAt,
+          ),
+        ),
     );
   },
 
@@ -1134,20 +1093,19 @@ export const firebaseApi: TipsyApi = {
   },
 
   subscribeLiveReactions(eventId, cb) {
-    const since = Timestamp.now();
-    return listen(
+    return onSnapshot(
       query(
         collection(getDb(), "events", eventId, "reactions"),
-        where("createdAt", ">", since),
+        where("createdAt", ">", Timestamp.now()),
         orderBy("createdAt", "asc"),
       ),
       (snap) => {
-        snap.docChanges().forEach((change) => {
-          if (change.type === "added") {
-            cb(snapToModel(change.doc));
-          }
-        });
+        for (const change of snap.docChanges()) {
+          const reaction = change.type === "added" && readDoc(reactionModel, change.doc);
+          if (reaction) cb(reaction);
+        }
       },
+      onListenError("liveReactions"),
     );
   },
 
@@ -1161,13 +1119,15 @@ export const firebaseApi: TipsyApi = {
   },
 
   subscribePolls(eventId, cb) {
-    return listen(
+    return watchList(
+      "polls",
       query(
         collection(getDb(), "events", eventId, "polls"),
         orderBy("createdAt", "desc"),
         limit(10),
       ),
-      (snap) => cb(snap.docs.map((d) => snapToModel<EventPoll>(d))),
+      pollModel,
+      cb,
     );
   },
 
@@ -1186,12 +1146,11 @@ export const firebaseApi: TipsyApi = {
   async votePoll(eventId, pollId, userId, optionId) {
     const ref = doc(getDb(), "events", eventId, "polls", pollId);
     await runTransaction(getDb(), async (tx) => {
-      const snap = await tx.get(ref);
-      if (!snap.exists()) return;
-      const data = snap.data() as EventPoll;
-      const prev = data.votedBy[userId];
+      const poll = readDoc(pollModel, await tx.get(ref));
+      if (!poll) return;
+      const prev = poll.votedBy[userId];
       if (prev === optionId) return;
-      const options = data.options.map((o) => {
+      const options = poll.options.map((o) => {
         if (o.id === prev) return { ...o, votes: Math.max(0, o.votes - 1) };
         if (o.id === optionId) return { ...o, votes: o.votes + 1 };
         return o;

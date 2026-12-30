@@ -15,6 +15,9 @@ import type {
 import { useMyUserId } from "@/store/authStore";
 import { useSubscription } from "./useSubscription";
 
+/** Stable, so hooks that depend on the list don't rerun until it loads. */
+const NONE: never[] = [];
+
 // -- profiles ----------------------------------------------------------------
 
 export function useProfile(userId: string | undefined) {
@@ -42,7 +45,7 @@ export function useFriendships() {
     userId ? (cb) => getApi().subscribeFriendships(userId, cb) : null,
     [userId],
   );
-  const friendships = data ?? [];
+  const friendships = data ?? NONE;
 
   const accepted = useMemo(
     () => friendships.filter((f) => f.status === "accepted"),
@@ -109,7 +112,7 @@ export function useNotifications() {
     userId ? (cb) => getApi().subscribeNotifications(userId, cb) : null,
     [userId],
   );
-  const notifications = data ?? [];
+  const notifications = data ?? NONE;
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.read).length,
     [notifications],
@@ -125,7 +128,7 @@ export function useStories() {
     userId ? (cb) => getApi().subscribeStories(userId, cb) : null,
     [userId],
   );
-  const stories = data ?? [];
+  const stories = data ?? NONE;
 
   /** Stories grouped per owner, ordered: mine first, then unseen, then seen. */
   const groups = useMemo(() => {
