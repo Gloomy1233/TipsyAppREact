@@ -23,7 +23,7 @@ const resolve = Module._resolveFilename;
 Module._resolveFilename = (request, ...rest) =>
   resolve(request.startsWith("@/") ? path.join(root, "src", request.slice(2)) : request, ...rest);
 
-const { buildDemoCity, DEMO_USER_ID: ME } = require("../src/services/api/seed");
+const { buildDemoCity, DEMO_USER_ID: ME, HALFWAY_USER_ID } = require("../src/services/api/seed");
 const { deriveEventState } = require("../src/utils/eventState");
 const constants = require("../src/constants/events");
 
@@ -172,6 +172,7 @@ function checkCity(now, label) {
   cover("a party hosted again with its album kept closed", follows.some((e) => !e.previous.albumShared));
   cover("my own party hosted again, and one I can host again", follows.some((e) => e.hostId === ME) && hosted.some((e) => state(e) === "ended" && wall(e.id).length));
   const newbie = JSON.stringify({ ...db, users: [] });
+  cover("an account whose sign-up was cut off", HALFWAY_USER_ID && !ids.users.has(HALFWAY_USER_ID));
   cover("an account with nothing in it", ids.users.has("u_newbie") && !newbie.includes("u_newbie"));
 
   // Android refuses to read back a saved value over 2 MB.

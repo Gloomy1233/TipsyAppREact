@@ -14,7 +14,7 @@ import { addPeople } from "./people";
 import { addSocial } from "./social";
 import { addTalk } from "./talk";
 
-export { DEMO_USER_ID, syncCounts, type DemoDb } from "./city";
+export { DEMO_USER_ID, HALFWAY_USER_ID, syncCounts, type DemoDb } from "./city";
 
 /** Raise this when the seed changes, so installed copies are rebuilt. */
 export const SEED_VERSION = 5;

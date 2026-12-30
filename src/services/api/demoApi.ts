@@ -36,6 +36,7 @@ import type {
 } from "./types";
 import {
   DEMO_USER_ID,
+  HALFWAY_USER_ID,
   SEED_VERSION,
   buildDemoCity,
   syncCounts,
@@ -291,7 +292,8 @@ export const demoApi: TipsyApi = {
     const byEmail = db.users.find(
       (u) => `${u.handle}@tipsy.demo` === email.toLowerCase(),
     );
-    setSession(byEmail?.id ?? DEMO_USER_ID);
+    const halfway = email.toLowerCase() === "halfway@tipsy.demo";
+    setSession(byEmail?.id ?? (halfway ? HALFWAY_USER_ID : DEMO_USER_ID));
     return currentUserId!;
   },
 

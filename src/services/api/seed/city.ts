@@ -25,6 +25,8 @@ export const HOUR = 60 * MIN;
 export const DAY = 24 * HOUR;
 
 export const DEMO_USER_ID = "u_me";
+/** Has an account but no profile: `halfway@tipsy.demo`, whose sign-up was cut off. */
+export const HALFWAY_USER_ID = "u_halfway";
 export const ME = DEMO_USER_ID;
 
 /** Everything the demo backend stores. */

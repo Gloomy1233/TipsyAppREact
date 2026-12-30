@@ -60,6 +60,21 @@ test("signing up takes two steps, and a taken handle is said before the second",
   expect(currentPath()).toBe("/home");
 });
 
+test("a sign-up that was cut off is finished before anything else", async () => {
+  await openApp("/home", "halfway");
+  expect(await screen.findByText("Almost in")).toBeOnTheScreen();
+  expect(currentPath()).toBe("/finish-profile");
+
+  fireEvent.changeText(screen.getByLabelText("Name"), "Hallie Way");
+  fireEvent.changeText(screen.getByLabelText("Handle"), "hallie");
+  expect(await screen.findByText("It's yours if you want it", {}, { timeout: 5000 })).toBeOnTheScreen();
+  fireEvent.press(screen.getByLabelText("Birthday"));
+  fireEvent(screen.getByTestId("date-picker"), "change", { type: "set" }, new Date(2000, 5, 1));
+  fireEvent.press(screen.getByText("Save and continue"));
+  await screen.findByLabelText("Host a party", {}, { timeout: 5000 });
+  expect(currentPath()).toBe("/home");
+});
+
 test("a forgotten password gets a link, without saying who has an account", async () => {
   await settle(getApi().signOut());
   await openApp("/login");
