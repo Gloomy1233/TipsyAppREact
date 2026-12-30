@@ -3,28 +3,30 @@ import type {
   EventCategory,
   MusicGenre,
 } from "@/types/models";
+import type { IconName } from "@/components/icons/glyphs";
+import type { PaintName } from "@/theme/palette";
 
 export interface CategoryMeta {
   id: EventCategory;
   label: string;
-  emoji: string;
-  /** Gradient pair used on category chips & covers. */
-  gradient: [string, string];
+  icon: IconName;
+  /** The color of its door, its wall and its place on the map. */
+  paint: PaintName;
 }
 
 export const EVENT_CATEGORIES: CategoryMeta[] = [
-  { id: "house", label: "House Party", emoji: "🏠", gradient: ["#8B5CF6", "#6366F1"] },
-  { id: "rooftop", label: "Rooftop", emoji: "🌆", gradient: ["#F59E0B", "#EF4444"] },
-  { id: "pool", label: "Pool Party", emoji: "🏊", gradient: ["#06B6D4", "#3B82F6"] },
-  { id: "beach", label: "Beach", emoji: "🏖️", gradient: ["#FBBF24", "#F97316"] },
-  { id: "bbq", label: "BBQ", emoji: "🍖", gradient: ["#EF4444", "#B91C1C"] },
-  { id: "clubbing", label: "Clubbing", emoji: "🪩", gradient: ["#D946EF", "#8B5CF6"] },
-  { id: "cocktail", label: "Cocktail Night", emoji: "🍸", gradient: ["#EC4899", "#BE185D"] },
-  { id: "games", label: "Game Night", emoji: "🎮", gradient: ["#10B981", "#059669"] },
-  { id: "outdoor", label: "Open Air", emoji: "🌲", gradient: ["#22C55E", "#15803D"] },
-  { id: "boat", label: "Boat Party", emoji: "⛵", gradient: ["#0EA5E9", "#0369A1"] },
-  { id: "festival", label: "Festival", emoji: "🎪", gradient: ["#F472B6", "#C026D3"] },
-  { id: "afterparty", label: "Afterparty", emoji: "🌙", gradient: ["#6366F1", "#312E81"] },
+  { id: "house", label: "House Party", icon: "door", paint: "coral" },
+  { id: "rooftop", label: "Rooftop", icon: "rooftop", paint: "honey" },
+  { id: "pool", label: "Pool Party", icon: "pool", paint: "pool" },
+  { id: "beach", label: "Beach", icon: "beach", paint: "honey" },
+  { id: "bbq", label: "BBQ", icon: "bbq", paint: "coral" },
+  { id: "clubbing", label: "Clubbing", icon: "disco", paint: "lilac" },
+  { id: "cocktail", label: "Cocktail Night", icon: "cocktail", paint: "rose" },
+  { id: "games", label: "Game Night", icon: "games", paint: "pistachio" },
+  { id: "outdoor", label: "Open Air", icon: "outdoor", paint: "pistachio" },
+  { id: "boat", label: "Boat Party", icon: "boat", paint: "pool" },
+  { id: "festival", label: "Festival", icon: "festival", paint: "rose" },
+  { id: "afterparty", label: "Afterparty", icon: "afterparty", paint: "lilac" },
 ];
 
 export const categoryMeta = (id: EventCategory): CategoryMeta =>
@@ -33,49 +35,49 @@ export const categoryMeta = (id: EventCategory): CategoryMeta =>
 export interface AmenityMeta {
   id: Amenity;
   label: string;
-  emoji: string;
+  icon: IconName;
 }
 
 export const AMENITIES: AmenityMeta[] = [
-  { id: "pool", label: "Pool", emoji: "🏊" },
-  { id: "dj", label: "Live DJ", emoji: "🎧" },
-  { id: "food", label: "Food", emoji: "🍕" },
-  { id: "drinks", label: "Drinks", emoji: "🍹" },
-  { id: "byob", label: "BYOB", emoji: "🍾" },
-  { id: "games", label: "Games", emoji: "🎯" },
-  { id: "smoking", label: "Smoking Area", emoji: "🚬" },
-  { id: "parking", label: "Parking", emoji: "🅿️" },
-  { id: "dancefloor", label: "Dancefloor", emoji: "🪩" },
-  { id: "karaoke", label: "Karaoke", emoji: "🎤" },
-  { id: "photobooth", label: "Photo Booth", emoji: "📸" },
-  { id: "hottub", label: "Hot Tub", emoji: "♨️" },
-  { id: "garden", label: "Garden", emoji: "🌿" },
-  { id: "view", label: "Great View", emoji: "🌇" },
-  { id: "soundsystem", label: "Sound System", emoji: "🔊" },
+  { id: "pool", label: "Pool", icon: "pool" },
+  { id: "dj", label: "Live DJ", icon: "dj" },
+  { id: "food", label: "Food", icon: "food" },
+  { id: "drinks", label: "Drinks", icon: "drinks" },
+  { id: "byob", label: "BYOB", icon: "bottle" },
+  { id: "games", label: "Games", icon: "dice" },
+  { id: "smoking", label: "Smoking Area", icon: "smoking" },
+  { id: "parking", label: "Parking", icon: "parking" },
+  { id: "dancefloor", label: "Dancefloor", icon: "disco" },
+  { id: "karaoke", label: "Karaoke", icon: "mic" },
+  { id: "photobooth", label: "Photo Booth", icon: "camera" },
+  { id: "hottub", label: "Hot Tub", icon: "hottub" },
+  { id: "garden", label: "Garden", icon: "garden" },
+  { id: "view", label: "Great View", icon: "view" },
+  { id: "soundsystem", label: "Sound System", icon: "speaker" },
 ];
 
 export const amenityMeta = (id: Amenity): AmenityMeta =>
-  AMENITIES.find((a) => a.id === id) ?? { id, label: id, emoji: "✨" };
+  AMENITIES.find((a) => a.id === id) ?? { id, label: id, icon: "star" };
 
 export interface MusicMeta {
   id: MusicGenre;
   label: string;
-  emoji: string;
+  icon: IconName;
 }
 
 export const MUSIC_GENRES: MusicMeta[] = [
-  { id: "house", label: "House", emoji: "🏡" },
-  { id: "techno", label: "Techno", emoji: "🤖" },
-  { id: "hiphop", label: "Hip-Hop", emoji: "🎤" },
-  { id: "rnb", label: "R&B", emoji: "💜" },
-  { id: "pop", label: "Pop", emoji: "🎀" },
-  { id: "latin", label: "Latin", emoji: "💃" },
-  { id: "afrobeats", label: "Afrobeats", emoji: "🥁" },
-  { id: "rock", label: "Rock", emoji: "🎸" },
-  { id: "indie", label: "Indie", emoji: "🌈" },
-  { id: "disco", label: "Disco", emoji: "🪩" },
-  { id: "greek", label: "Greek", emoji: "🇬🇷" },
-  { id: "mixed", label: "Open Format", emoji: "🎛️" },
+  { id: "house", label: "House", icon: "piano" },
+  { id: "techno", label: "Techno", icon: "beat" },
+  { id: "hiphop", label: "Hip-Hop", icon: "mic" },
+  { id: "rnb", label: "R&B", icon: "heart" },
+  { id: "pop", label: "Pop", icon: "star" },
+  { id: "latin", label: "Latin", icon: "flower" },
+  { id: "afrobeats", label: "Afrobeats", icon: "drum" },
+  { id: "rock", label: "Rock", icon: "guitar" },
+  { id: "indie", label: "Indie", icon: "music" },
+  { id: "disco", label: "Disco", icon: "disco" },
+  { id: "greek", label: "Greek", icon: "greek" },
+  { id: "mixed", label: "Open Format", icon: "mixed" },
 ];
 
 export const musicMeta = (id: MusicGenre): MusicMeta =>
@@ -95,3 +97,25 @@ export const DRESS_CODES = [
   "Costume",
   "Anything goes",
 ];
+
+const INTEREST_SIGNS: [RegExp, IconName][] = [
+  [/wine|whisky/i, "bottle"],
+  [/mixology|beer/i, "drinks"],
+  [/photo/i, "camera"],
+  [/sail|diving/i, "boat"],
+  [/board|poker/i, "dice"],
+  [/sound|synth|production|vinyl/i, "speaker"],
+  [/camping/i, "festival"],
+];
+
+/** Interests are saved as words. Null when nothing we have fits: a sign that says nothing is worse than none. */
+export const interestIcon = (interest: string): IconName | null => {
+  const known = [...MUSIC_GENRES, ...EVENT_CATEGORIES];
+  const words = interest.toLowerCase();
+  return (
+    known.find(({ label }) => label === interest)?.icon ??
+    known.find(({ label }) => words.includes(label.split(" ")[0].toLowerCase()))?.icon ??
+    INTEREST_SIGNS.find(([sign]) => sign.test(interest))?.[1] ??
+    null
+  );
+};
