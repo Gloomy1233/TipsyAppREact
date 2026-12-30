@@ -21,7 +21,7 @@ test("a host brings a past party back, and last time's guests hear about it", as
   expect(await screen.findByDisplayValue("Apartment 4B: Housewarming")).toBeOnTheScreen();
   expect(screen.getByText("Show last time's album")).toBeOnTheScreen();
   for (let i = 0; i < 3; i++) fireEvent.press(screen.getByText("Continue"));
-  fireEvent.press(await screen.findByText("Publish event"));
+  fireEvent.press(await screen.findByText("Publish party"));
 
   expect(await screen.findByText("Last time", {}, slow)).toBeOnTheScreen();
   expect(screen.getByText("Guest list")).toBeOnTheScreen();

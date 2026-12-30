@@ -141,6 +141,8 @@ export function OsmMap(props: Props) {
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
         style={{ flex: 1, backgroundColor: "transparent" }}
+        // Inside a page that scrolls, a finger on the map moves the map.
+        nestedScrollEnabled
         setSupportMultipleWindows={false}
         androidLayerType="hardware"
       />

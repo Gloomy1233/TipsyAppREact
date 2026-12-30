@@ -17,6 +17,8 @@ export interface PartyPhotoProps {
   /** The size of its sign, for a party without a photo. */
   sign?: number;
   onRatio?: (ratio: number) => void;
+  /** My own pick, still on this phone. */
+  local?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -34,11 +36,12 @@ export function PartyPhoto({
   height,
   sign = Math.min(width, height) * 0.4,
   onRatio,
+  local = false,
   style,
 }: PartyPhotoProps) {
   const { palette } = useTheme();
   const { icon, paint } = category ? categoryMeta(category) : ANY_PARTY;
-  const url = safeMediaUrl(coverUrl);
+  const url = local ? coverUrl : safeMediaUrl(coverUrl);
   // Which one, not whether: rows in a list are used again for another party.
   const [failed, setFailed] = useState<string | null>(null);
   const photo = url && failed !== url ? url : null;

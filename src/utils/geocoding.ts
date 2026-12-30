@@ -46,8 +46,8 @@ const parseParts = (
   const street = [a.road ?? a.pedestrian, a.house_number]
     .filter(Boolean)
     .join(" ");
-  const areaLabel =
-    a.suburb || a.neighbourhood || a.city_district || a.quarter || "";
+  // What people call it: in Athens the suburb is a number, the neighbourhood is Koukaki.
+  const areaLabel = a.quarter || a.neighbourhood || a.suburb || a.city_district || "";
   const city = a.city || a.town || a.village || a.municipality || "";
   return {
     address: street || raw.display_name.split(",")[0]?.trim() || "",

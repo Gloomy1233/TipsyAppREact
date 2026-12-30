@@ -20,6 +20,7 @@ export * from "./Loader";
 export * from "./LongText";
 export * from "./LookPicker";
 export * from "./PhotoViewer";
+export * from "./PickField";
 export * from "./Problem";
 export * from "./Screen";
 export * from "./SectionHeading";

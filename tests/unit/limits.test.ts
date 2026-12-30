@@ -46,17 +46,17 @@ describe("a party that is being written", () => {
   });
 
   test("can't start in the past, also when the draft is old", () => {
-    expect(stepProblem(good, "Basics", now)).toBeNull();
-    expect(firstUnfinished(good, good.startsAt + 1)).toBe(0);
+    expect(stepProblem(good, "When and where", now)).toBeNull();
+    expect(firstUnfinished(good, good.startsAt + 1)).toBe(1);
   });
 
   test("needs a pin that belongs to the address", () => {
-    expect(stepProblem({ ...good, pin: null }, "Where", now)).toMatch(/pin on the map/);
-    expect(stepProblem({ ...good, pinChecked: false }, "Where", now)).toMatch(/Check that the pin/);
+    expect(stepProblem({ ...good, pin: null }, "When and where", now)).toMatch(/pin on the map/);
+    expect(stepProblem({ ...good, pinChecked: false }, "When and where", now)).toMatch(/Check that the pin/);
   });
 
   test("needs a price when entry is paid", () => {
-    expect(stepProblem({ ...good, entryType: "paid", price: "0" }, "Rules", now)).toMatch(/price/);
+    expect(stepProblem({ ...good, entryType: "paid", price: "0" }, "Guests", now)).toMatch(/price/);
     expect(toEventInput({ ...good, entryType: "paid", price: "10,50" }).entry.price).toBe(1050);
   });
 });

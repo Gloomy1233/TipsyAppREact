@@ -42,13 +42,13 @@ export function AddressSearchField({ onSelect }: Props) {
     status === "none"
       ? "No match. Try the street and the city, or place the pin yourself"
       : status === "failed"
-        ? "The search isn't answering. Fill in the address below and place the pin"
+        ? "The search isn't answering. Tap the map, or type the address yourself"
         : "Street and city, then tap search";
 
   return (
     <View>
       <Input
-        label="Search address"
+        label="Where"
         placeholder="Dimitrakopoulou 88, Athens"
         value={query}
         onChangeText={(text) => {

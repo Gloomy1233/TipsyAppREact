@@ -3,14 +3,16 @@ import dayjs from "dayjs";
 import type { CreateEventInput } from "@/services/api";
 import type {
   Amenity,
-  TipsyEvent,
   EventCategory,
   EventVisibility,
   GeoPointLite,
   MusicGenre,
+  TipsyEvent,
+  UserProfile,
 } from "@/types/models";
 
-export const STEPS = ["Basics", "Vibe", "Where", "Rules"] as const;
+/** In the order a host thinks: what, when and where, who. The last one can be skipped. */
+export const STEPS = ["The party", "When and where", "Guests", "Extras"] as const;
 export type StepName = (typeof STEPS)[number];
 
 /** The rules hold these too: firebase/firestore.rules. */
@@ -150,26 +152,26 @@ export const linesOf = (text: string): string[] =>
 /** What keeps the host from going on, in words. Null when the step is done. */
 export function stepProblem(d: EventDraft, step: StepName, now: number = Date.now()): string | null {
   switch (step) {
-    case "Basics":
+    case "The party":
       if (d.title.trim().length < 4) return "Give it a title of at least 4 letters";
       if (d.description.trim().length < 20) return "Tell guests a bit more, at least 20 characters";
+      return null;
+    case "When and where":
       if (d.startsAt <= now) return "That time has passed. Pick a later one";
-      return null;
-    case "Vibe":
-      if (d.music.length === 0) return "Pick at least one kind of music";
-      if (d.playlistUrl.trim() && !/^https?:\/\/\S+$/i.test(d.playlistUrl.trim()))
-        return "Paste the playlist's full link, starting with https://";
-      return null;
-    case "Where":
+      if (!d.pin && !d.address.trim()) return "Say where the party is";
       if (d.address.trim().length <= 5) return "Add the street address";
       if (d.city.trim().length < 2) return "Add the city";
       if (d.areaLabel.trim().length < 2) return "Add the area guests will see";
       if (!d.pin) return "Put the pin on the map where the party is";
       if (!d.pinChecked) return "Check that the pin is at this address";
       return null;
-    case "Rules":
+    case "Guests":
       if (d.entryType === "paid" && parsePrice(d.price) === null)
         return "Set a price above 0, like 10 or 10,50";
+      return null;
+    case "Extras":
+      if (d.playlistUrl.trim() && !/^https?:\/\/\S+$/i.test(d.playlistUrl.trim()))
+        return "Paste the playlist's full link, starting with https://";
       return null;
   }
 }
@@ -211,5 +213,35 @@ export function toEventInput(d: EventDraft): CreateEventInput {
     hiddenUntilApproved: d.hiddenUntilApproved,
     tags: [],
     previous: d.previous,
+  };
+}
+
+/** The party as others will see it, before it exists. */
+export function previewOf(d: EventDraft, me: UserProfile): TipsyEvent {
+  const { exactLocation, address: _address, areaLabel, city, postalCode: _postal, hiddenUntilApproved, ...rest } =
+    toEventInput(d);
+  return {
+    ...rest,
+    id: "preview",
+    hostId: me.id,
+    host: {
+      displayName: me.displayName,
+      handle: me.handle,
+      avatarUrl: me.avatarUrl,
+      isVerified: me.isVerified,
+      rating: me.stats.rating,
+    },
+    gallery: [],
+    counts: { approved: 1, pending: 0, interested: 0, media: 0 },
+    maxAge: null,
+    status: "upcoming",
+    location: { approx: { ...exactLocation, areaLabel, radiusM: 0 }, city, hiddenUntilApproved },
+    coHostIds: [],
+    isFeatured: false,
+    guestPreview: [],
+    detailsHidden: false,
+    albumOpenTo: [],
+    createdAt: 0,
+    updatedAt: 0,
   };
 }

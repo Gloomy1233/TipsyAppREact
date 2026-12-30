@@ -41,12 +41,10 @@ test("a host publishes a party in four steps, and strangers don't see the addres
 
   // Nothing filled in yet: the wizard stays where it is, and says why.
   next();
-  expect(screen.getByText("Step 1 of 4: Basics")).toBeOnTheScreen();
+  expect(screen.getByText("Step 1 of 4: The party")).toBeOnTheScreen();
   expect(screen.getByText(/^Give it a title/)).toBeOnTheScreen();
 
   basics();
-  next();
-  fireEvent.press(await screen.findByText("Disco"));
   next();
 
   // Typing doesn't search. The button does.
@@ -56,7 +54,12 @@ test("a host publishes a party in four steps, and strangers don't see the addres
   fireEvent.press(screen.getByLabelText("Search this address"));
   fireEvent.press(await screen.findByText("Veikou 5"));
   next();
-  fireEvent.press(await screen.findByText(/^Publish event/));
+  expect(await screen.findByText("Step 3 of 4: Guests")).toBeOnTheScreen();
+  fireEvent.press(screen.getByLabelText("20 people"));
+  next();
+  // The card as others will see it, with nothing else filled in.
+  expect(await screen.findByLabelText(/^Nobody is on the list yet, 19 places/)).toBeOnTheScreen();
+  fireEvent.press(screen.getByText("Publish party"));
 
   expect(await screen.findByText("Guest list", {}, slow)).toBeOnTheScreen();
   expect(screen.getByText("Tuesday Vinyl Club")).toBeOnTheScreen();
@@ -74,14 +77,13 @@ test("an address typed by hand isn't enough without a pin", async () => {
   await openApp("/event/new", "alexp");
   basics();
   next();
-  fireEvent.press(await screen.findByText("Disco"));
-  next();
+  fireEvent.press(await screen.findByText("Type it myself"));
   fireEvent.changeText(await screen.findByLabelText("Street address"), "Veikou 5, Koukaki");
   fireEvent.changeText(screen.getByLabelText("City"), "Athens");
   fireEvent.changeText(screen.getByPlaceholderText("Koukaki"), "Koukaki");
   expect(screen.getByText("Put the pin on the map where the party is")).toBeOnTheScreen();
   next();
-  expect(screen.getByText("Step 3 of 4: Where")).toBeOnTheScreen();
+  expect(screen.getByText("Step 2 of 4: When and where")).toBeOnTheScreen();
 });
 
 test("a draft survives closing the app, and back goes one step back", async () => {
@@ -90,12 +92,12 @@ test("a draft survives closing the app, and back goes one step back", async () =
   await openApp("/event/new", "alexp");
   basics();
   next();
-  await screen.findByText("Step 2 of 4: Vibe");
+  await screen.findByText("Step 2 of 4: When and where");
   await act(() => jest.advanceTimersByTimeAsync(1000));
   screen.unmount();
 
   await openApp("/event/new", "alexp");
-  expect(await screen.findByText("Step 2 of 4: Vibe")).toBeOnTheScreen();
+  expect(await screen.findByText("Step 2 of 4: When and where")).toBeOnTheScreen();
   pressBack();
   expect(await screen.findByDisplayValue("Tuesday Vinyl Club")).toBeOnTheScreen();
   pressBack();

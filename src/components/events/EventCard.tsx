@@ -19,6 +19,8 @@ import { PartyPhoto } from "./PartyPhoto";
 
 export interface EventCardProps {
   event: TipsyEvent;
+  /** Not a party yet: shows the photo from this phone, and leads nowhere. */
+  preview?: boolean;
 }
 
 /** How far the photo reaches down behind the words. */
@@ -30,7 +32,7 @@ const SIDE = 20;
  * the bottom, where the name stands: so the name can be read on any photo.
  * Under it, who asks you in and how full it is.
  */
-export const EventCard = memo(function EventCard({ event }: EventCardProps) {
+export const EventCard = memo(function EventCard({ event, preview = false }: EventCardProps) {
   const router = useRouter();
   const { palette } = useTheme();
   const glow = useGlow();
@@ -65,6 +67,8 @@ export const EventCard = memo(function EventCard({ event }: EventCardProps) {
     <AnimatedPressable
       pressScale={0.98}
       haptic="light"
+      isStatus={preview}
+      disabled={preview}
       onPress={() => router.push(`/event/${event.id}`)}
       className={cn(
         "rounded-lg border",
@@ -79,6 +83,7 @@ export const EventCard = memo(function EventCard({ event }: EventCardProps) {
           width={width}
           height={height}
           sign={92}
+          local={preview}
         />
         <View className="absolute inset-x-3 top-3 flex-row flex-wrap items-start gap-1.5">
           <Badge label={cat.label} icon={cat.icon} paint={cat.paint} />
