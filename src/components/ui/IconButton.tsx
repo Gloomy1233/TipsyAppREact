@@ -1,6 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import { useTheme } from "@/theme/ThemeProvider";
+import { useGlow, useTheme } from "@/theme/ThemeProvider";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { cn } from "@/utils/cn";
 import { AnimatedPressable, type AnimatedPressableProps } from "./AnimatedPressable";
@@ -41,6 +41,7 @@ export function IconButton({
   ...rest
 }: IconButtonProps) {
   const { palette } = useTheme();
+  const glow = useGlow();
   const slop = Math.max(0, (48 - size) / 2);
   return (
     <AnimatedPressable
@@ -58,7 +59,7 @@ export function IconButton({
         look === "paint" && "bg-action",
         className,
       )}
-      style={[{ width: size, height: size }, style]}
+      style={[{ width: size, height: size }, look === "paint" && glow("coral", 8), style]}
       {...rest}
     >
       {loading ? (
@@ -80,9 +81,11 @@ export function IconButton({
 
 /** How many are new. Nothing at all when none are. */
 export function CountBadge({ count, className }: { count: number; className?: string }) {
+  const glow = useGlow();
   if (count <= 0) return null;
   return (
     <View
+      style={glow("coral", 5)}
       className={cn(
         "min-h-[20px] min-w-[20px] items-center justify-center rounded-full bg-action px-1",
         className,

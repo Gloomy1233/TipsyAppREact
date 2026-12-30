@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { arch } from "@/components/door/Door";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { useTheme } from "@/theme/ThemeProvider";
+import { useGlow, useShadow, useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "./AppText";
 import { AnimatedPressable } from "./AnimatedPressable";
 import { CountBadge } from "./IconButton";
@@ -24,10 +24,15 @@ export interface TabBarProps {
   onCreate: () => void;
 }
 
+/** The door in the middle. It stands on the bar and a head above it. */
+const FRONT = { width: 58, height: 72 };
+
 /** The ground floor: four places to be, and the door to your own party in the middle. */
 export function TabBar({ items, active, onSelect, onCreate }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const { palette } = useTheme();
+  const shadow = useShadow();
+  const glow = useGlow();
   const half = Math.ceil(items.length / 2);
 
   const tab = ({ name, label, icon, count = 0 }: TabItem) => {
@@ -62,7 +67,8 @@ export function TabBar({ items, active, onSelect, onCreate }: TabBarProps) {
     <View
       accessibilityRole="tablist"
       className="absolute inset-x-0 bottom-0 border-t border-line bg-elevated"
-      style={{ paddingBottom: insets.bottom }}
+      // Some phones say nothing is in the way there, and then cover it.
+      style={{ paddingBottom: Math.max(insets.bottom, 6) }}
     >
       <View className="flex-row items-end px-1">
         {items.slice(0, half).map(tab)}
@@ -71,14 +77,30 @@ export function TabBar({ items, active, onSelect, onCreate }: TabBarProps) {
           onPress={onCreate}
           haptic="medium"
           pressScale={0.92}
-          className="mx-1 items-center justify-center bg-action pt-2"
-          style={[arch(56, 0), { width: 56, height: 74, marginTop: -16 }]}
+          className="items-center px-1 pb-1.5"
+          style={{ marginTop: -26 }}
         >
-          <Icon name="plus" size={28} strokeWidth={2.5} onPaint />
+          {/* Its own front, not a hole in the bar: a lit frame, the leaf in it, and a step to stand on. */}
           <View
-            className="absolute rounded-full"
-            style={{ right: 7, bottom: 22, width: 5, height: 5, backgroundColor: palette.onPaint }}
-          />
+            className="items-center justify-end bg-honey"
+            style={[
+              arch(FRONT.width, 3),
+              { width: FRONT.width, height: FRONT.height, padding: 3, paddingBottom: 0 },
+              palette.glow ? glow("coral", 12) : { ...shadow, shadowOffset: { width: 0, height: 4 }, shadowRadius: 10 },
+            ]}
+          >
+            <View
+              className="w-full flex-1 items-center justify-center bg-action pt-1.5"
+              style={arch(FRONT.width - 6, 0)}
+            >
+              <Icon name="plus" size={28} strokeWidth={2.6} onPaint />
+              <View
+                className="absolute rounded-full bg-on-paint"
+                style={{ right: 7, bottom: 20, width: 5, height: 5 }}
+              />
+            </View>
+          </View>
+          <View className="rounded-[2px] bg-ink" style={{ width: FRONT.width + 12, height: 4 }} />
         </AnimatedPressable>
         {items.slice(half).map(tab)}
       </View>

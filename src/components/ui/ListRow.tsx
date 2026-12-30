@@ -72,7 +72,7 @@ export function ListRow({
           <Switch
             value={switchValue}
             trackColor={{ false: palette.lineStrong, true: palette.paint.pistachio }}
-            thumbColor={switchValue ? palette.onPaint : palette.isDark ? palette.ink : palette.surface}
+            thumbColor={palette.isDark ? palette.ink : switchValue ? palette.onPaint : palette.surface}
           />
         </View>
       ) : (

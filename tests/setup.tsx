@@ -35,6 +35,26 @@ jest.mock("expo-crypto", () => ({
   getRandomValues: (bytes: Uint32Array) => bytes.map((_, i) => (bytes[i] = Math.random() * 2 ** 32)),
 }));
 
+// The phone's own bar at the bottom.
+jest.mock("expo-navigation-bar", () => ({ setStyle: jest.fn() }));
+
+// A video that is always ready, eight seconds long, and shows nothing.
+jest.mock("expo-video", () => {
+  const { useState } = jest.requireActual("react");
+  const createVideoPlayer = () => ({
+    status: "readyToPlay",
+    duration: 8,
+    muted: true,
+    loop: true,
+    play: jest.fn(),
+    pause: jest.fn(),
+    release: jest.fn(),
+    addListener: () => ({ remove: () => {} }),
+    removeListener: () => {},
+  });
+  return { VideoView: () => null, createVideoPlayer, useVideoPlayer: () => useState(createVideoPlayer)[0] };
+});
+
 // Photos stay as they are.
 jest.mock("expo-image-manipulator", () => ({}));
 

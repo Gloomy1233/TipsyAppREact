@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Image } from "expo-image";
 import { Icon } from "@/components/icons/Icon";
 import { useTheme } from "@/theme/ThemeProvider";
-import { paints, type PaintName } from "@/theme/palette";
+import { PAINT_NAMES, type PaintName } from "@/theme/palette";
 import { initials } from "@/utils/format";
 import { safeMediaUrl } from "@/utils/mediaUrl";
 import { cn } from "@/utils/cn";
@@ -12,13 +12,12 @@ import { AppText } from "./AppText";
 type Size = "xs" | "sm" | "md" | "lg" | "xl" | "hero";
 
 const sizePx: Record<Size, number> = { xs: 28, sm: 36, md: 44, lg: 60, xl: 76, hero: 100 };
-const PAINTS = Object.keys(paints) as PaintName[];
 
 /** Always the same paint for the same person. */
 const paintOf = (name: string): PaintName => {
   let sum = 0;
   for (const c of name) sum += c.codePointAt(0) ?? 0;
-  return PAINTS[sum % PAINTS.length];
+  return PAINT_NAMES[sum % PAINT_NAMES.length];
 };
 
 export interface AvatarProps {

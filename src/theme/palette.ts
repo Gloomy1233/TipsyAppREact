@@ -1,27 +1,39 @@
 import { vars } from "nativewind";
 
 /**
- * Every color of the app, for day and night. The only file with color values.
+ * Every color of the app. The only file with color values.
  *
- * One idea: **the paint stays, the light changes.** Six pastel paints are the
- * same in both themes, and so is the ink written on them. Only the walls and
- * the ink on the walls turn from day to night.
+ * The app comes in two looks, and each has a day and a night:
+ * - **pastel**: painted doors. Soft, matt, lit from outside.
+ * - **neon**: signs over the same doors. Crisp, dark, lit from inside, so what
+ *   matters glows.
  *
- * A color has up to three uses, and mixing them up is what makes text
+ * One idea in both: **the paint stays, the light changes.** A look's six paints
+ * are the same by day and by night, and so is the ink written on them. Only the
+ * walls and the ink on the walls turn. The names are the same in both looks too:
+ * `coral` is the way in, whether it is painted or lit.
+ *
+ * A color has up to four uses, and mixing them up is what makes text
  * unreadable:
  * - fill (`bg-brand`): the paint itself. Text on it is always `text-on-paint`.
  * - mark (`text-brand`, `border-brand`, `palette.brand`): that hue as text or
  *   as an icon on a wall. Dark by day, the paint itself by night.
  * - wash (`bg-brand-soft`): a wall tinted with it. Text on it is ink or its mark.
+ * - stage (`bg-lilac-stage`): what a party's photo melts into. The paint by day,
+ *   its wash by night. Text on it is `text-on-stage`.
  *
  * `tests/unit/contrast.test.ts` measures all of this.
  */
 
 export type ThemeName = "light" | "dark";
+export type LookName = "pastel" | "neon";
 export type PaintName = "lilac" | "honey" | "coral" | "pistachio" | "pool" | "rose";
+export const PAINT_NAMES: PaintName[] = ["lilac", "honey", "coral", "pistachio", "pool", "rose"];
 
-/** The same by day and by night. */
-export const paints: Record<PaintName, string> = {
+type Paints = Record<PaintName, string>;
+
+/** Paint on wood. */
+const pastel: Paints = {
   lilac: "#EDCEFF",
   honey: "#E8BD7C",
   coral: "#E8827C",
@@ -29,9 +41,18 @@ export const paints: Record<PaintName, string> = {
   pool: "#A3D3E6",
   rose: "#F6B4CB",
 };
+/** Gas in a tube: violet, sodium, red, green, argon, magenta. */
+const neon: Paints = {
+  lilac: "#B57BFF",
+  honey: "#FFC93C",
+  coral: "#FF5C6C",
+  pistachio: "#4DFF9A",
+  pool: "#2FE4FF",
+  rose: "#FF6AE0",
+};
 
-/** Ink on any paint, day and night. */
-export const onPaint = "#2B1430";
+/** Ink on any paint of a look, day and night. */
+const inks: Record<LookName, string> = { pastel: "#2B1430", neon: "#14051F" };
 
 /** What a paint means when it isn't the color of a party. */
 export const roles = {
@@ -68,9 +89,9 @@ interface Walls {
   lineAlpha: number;
   lineStrongAlpha: number;
   /** The six hues as text or icons. */
-  mark: Record<PaintName, string>;
+  mark: Paints;
   /** Walls tinted with the six paints. */
-  wash: Record<PaintName, string>;
+  wash: Paints;
   danger: string;
   dangerWash: string;
   onDanger: string;
@@ -81,7 +102,7 @@ interface Walls {
   map: Record<"ground" | "building" | "road" | "lane" | "park" | "water" | "label" | "waterLabel" | "shade", string>;
 }
 
-const day: Walls = {
+const pastelDay: Walls = {
   app: "#FBF5FE",
   surface: "#FFFFFF",
   elevated: "#FFFFFF",
@@ -127,7 +148,7 @@ const day: Walls = {
   },
 };
 
-const night: Walls = {
+const pastelNight: Walls = {
   app: "#1E1026",
   surface: "#2A1834",
   elevated: "#372243",
@@ -139,7 +160,7 @@ const night: Walls = {
   lineAlpha: 0.12,
   lineStrongAlpha: 0.28,
   // Lit windows: at night the paint itself is what glows.
-  mark: paints,
+  mark: pastel,
   wash: {
     lilac: "#442A55",
     honey: "#4A3522",
@@ -150,7 +171,7 @@ const night: Walls = {
   },
   danger: "#FF9AA8",
   dangerWash: "#4F2131",
-  onDanger: onPaint,
+  onDanger: inks.pastel,
   scrim: "rgba(13,5,18,0.7)",
   shadow: "#000000",
   shadowOpacity: 0.5,
@@ -167,32 +188,148 @@ const night: Walls = {
   },
 };
 
-const build = (name: ThemeName, w: Walls) => ({
-  ...w,
-  name,
-  isDark: name === "dark",
-  line: `rgba(${w.lineRgb.replaceAll(" ", ",")},${w.lineAlpha})`,
-  lineStrong: `rgba(${w.lineRgb.replaceAll(" ", ",")},${w.lineStrongAlpha})`,
-  paint: paints,
-  onPaint,
-  /** On a photo, always over a dark scrim. */
-  onPhoto: "#FFFFFF",
-  // Marks by what they mean, for icons and native parts that take no class.
-  brand: w.mark[roles.brand],
-  action: w.mark[roles.action],
-  accent: w.mark[roles.accent],
-  success: w.mark[roles.success],
-  warning: w.mark[roles.warning],
-  info: w.mark[roles.info],
-  live: w.mark[roles.live],
-});
+/** Neon signs switched on in daylight: white acrylic, black lines, light at the edges. */
+const neonDay: Walls = {
+  app: "#F7F5FF",
+  surface: "#FFFFFF",
+  elevated: "#FFFFFF",
+  sunken: "#E9E4FF",
+  ink: "#14051F",
+  inkDim: "#4A3A66",
+  inkFaint: "#665585",
+  lineRgb: "20 5 31",
+  lineAlpha: 0.2,
+  lineStrongAlpha: 0.62,
+  mark: {
+    lilac: "#6A1FD6",
+    honey: "#7D5200",
+    coral: "#C2143A",
+    pistachio: "#00703A",
+    pool: "#00637D",
+    rose: "#A8008C",
+  },
+  wash: {
+    lilac: "#EADBFF",
+    honey: "#FFF0BD",
+    coral: "#FFDCE0",
+    pistachio: "#CDFFE1",
+    pool: "#CCF6FF",
+    rose: "#FFDAF7",
+  },
+  danger: "#B80F2E",
+  dangerWash: "#FFE0E4",
+  onDanger: "#FFFFFF",
+  scrim: "rgba(20,5,31,0.6)",
+  shadow: "#14051F",
+  shadowOpacity: 0.22,
+  map: {
+    ground: "#EFEAFF",
+    building: "#DDD3FF",
+    road: "#FFFFFF",
+    lane: "#FAF8FF",
+    park: "#C9F7DB",
+    water: "#A8EEFF",
+    label: "#4A3A66",
+    waterLabel: "#00566D",
+    shade: "rgba(0,0,0,0.34)",
+  },
+};
+
+/** The street after midnight, lit by nothing but the signs. */
+const neonNight: Walls = {
+  app: "#08040F",
+  surface: "#130A22",
+  elevated: "#1C1031",
+  sunken: "#04010A",
+  ink: "#FFFFFF",
+  inkDim: "#C6B8E4",
+  inkFaint: "#9A8BBD",
+  lineRgb: "181 123 255",
+  lineAlpha: 0.3,
+  lineStrongAlpha: 0.6,
+  // A lit tube is paler than its glow.
+  mark: {
+    lilac: "#CFA8FF",
+    honey: "#FFDA75",
+    coral: "#FF8A95",
+    pistachio: "#8DFFC0",
+    pool: "#84F0FF",
+    rose: "#FF9DEB",
+  },
+  wash: {
+    lilac: "#24104A",
+    honey: "#33240A",
+    coral: "#3D0E22",
+    pistachio: "#06301F",
+    pool: "#052C40",
+    rose: "#3A0C3B",
+  },
+  danger: "#FF8FA0",
+  dangerWash: "#430B1C",
+  onDanger: inks.neon,
+  scrim: "rgba(4,1,10,0.78)",
+  shadow: "#000000",
+  shadowOpacity: 0.7,
+  map: {
+    ground: "#0B0617",
+    building: "#180D2E",
+    road: "#46248A",
+    lane: "#2A1656",
+    park: "#07301F",
+    water: "#043A54",
+    label: "#C6B8E4",
+    waterLabel: "#84F0FF",
+    shade: "rgba(0,0,0,0.45)",
+  },
+};
+
+/** "#EDCEFF" at some strength, for gradients, glows and native parts. Classes write `/50`. */
+export const alpha = (hex: string, strength: number) =>
+  `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(",")},${strength})`;
+
+const build = (look: LookName, name: ThemeName, paint: Paints, w: Walls) => {
+  const isDark = name === "dark";
+  const onPaint = inks[look];
+  return {
+    ...w,
+    look,
+    name,
+    isDark,
+    line: `rgba(${w.lineRgb.replaceAll(" ", ",")},${w.lineAlpha})`,
+    lineStrong: `rgba(${w.lineRgb.replaceAll(" ", ",")},${w.lineStrongAlpha})`,
+    paint,
+    onPaint,
+    /** On a photo, always over a dark scrim. */
+    onPhoto: "#FFFFFF",
+    /** What a party's photo melts into, and the words on it. */
+    stage: isDark ? w.wash : paint,
+    onStage: isDark ? w.ink : onPaint,
+    onStageDim: isDark ? w.inkDim : onPaint,
+    /** How far light reaches past what is lit, from 0 to 1. Paint doesn't glow. */
+    glow: look === "neon" ? (isDark ? 1 : 0.6) : 0,
+    // Marks by what they mean, for icons and native parts that take no class.
+    brand: w.mark[roles.brand],
+    action: w.mark[roles.action],
+    accent: w.mark[roles.accent],
+    success: w.mark[roles.success],
+    warning: w.mark[roles.warning],
+    info: w.mark[roles.info],
+    live: w.mark[roles.live],
+  };
+};
 
 export type Palette = ReturnType<typeof build>;
 
-export const lightPalette = build("light", day);
-export const darkPalette = build("dark", night);
-
-export const palettes: Record<ThemeName, Palette> = { light: lightPalette, dark: darkPalette };
+export const palettes: Record<LookName, Record<ThemeName, Palette>> = {
+  pastel: {
+    light: build("pastel", "light", pastel, pastelDay),
+    dark: build("pastel", "dark", pastel, pastelNight),
+  },
+  neon: {
+    light: build("neon", "light", neon, neonDay),
+    dark: build("neon", "dark", neon, neonNight),
+  },
+};
 
 /** "#EDCEFF" as "237 206 255", which lets a class add transparency. */
 const rgb = (hex: string) =>
@@ -211,14 +348,17 @@ const buildVars = (p: Palette) => {
     "--line": p.line,
     "--line-strong": p.lineStrong,
     "--on-paint": rgb(p.onPaint),
+    "--on-stage": rgb(p.onStage),
+    "--on-stage-dim": rgb(p.onStageDim),
     "--danger": rgb(p.danger),
     "--danger-wash": rgb(p.dangerWash),
     "--on-danger": rgb(p.onDanger),
   };
-  for (const name of Object.keys(paints) as PaintName[]) {
+  for (const name of PAINT_NAMES) {
     v[`--${name}`] = rgb(p.paint[name]);
     v[`--${name}-mark`] = rgb(p.mark[name]);
     v[`--${name}-wash`] = rgb(p.wash[name]);
+    v[`--${name}-stage`] = rgb(p.stage[name]);
   }
   for (const role of Object.keys(roles) as Role[]) {
     v[`--${role}`] = v[`--${roles[role]}`];
@@ -228,22 +368,59 @@ const buildVars = (p: Palette) => {
   return vars(v);
 };
 
-export const themeVars: Record<ThemeName, ReturnType<typeof vars>> = {
-  light: buildVars(lightPalette),
-  dark: buildVars(darkPalette),
+type Vars = ReturnType<typeof vars>;
+export const themeVars: Record<LookName, Record<ThemeName, Vars>> = {
+  pastel: { light: buildVars(palettes.pastel.light), dark: buildVars(palettes.pastel.dark) },
+  neon: { light: buildVars(palettes.neon.light), dark: buildVars(palettes.neon.dark) },
 };
 
 /** Whole class names, because Tailwind only finds those. */
-export const paintClass: Record<PaintName, { fill: string; wash: string; mark: string }> = {
-  lilac: { fill: "bg-lilac", wash: "bg-lilac-soft", mark: "text-lilac" },
-  honey: { fill: "bg-honey", wash: "bg-honey-soft", mark: "text-honey" },
-  coral: { fill: "bg-coral", wash: "bg-coral-soft", mark: "text-coral" },
-  pistachio: { fill: "bg-pistachio", wash: "bg-pistachio-soft", mark: "text-pistachio" },
-  pool: { fill: "bg-pool", wash: "bg-pool-soft", mark: "text-pool" },
-  rose: { fill: "bg-rose", wash: "bg-rose-soft", mark: "text-rose" },
+export const paintClass: Record<PaintName, Record<"fill" | "wash" | "mark" | "stage" | "edge", string>> = {
+  lilac: {
+    fill: "bg-lilac",
+    wash: "bg-lilac-soft",
+    mark: "text-lilac",
+    stage: "bg-lilac-stage",
+    edge: "border-lilac",
+  },
+  honey: {
+    fill: "bg-honey",
+    wash: "bg-honey-soft",
+    mark: "text-honey",
+    stage: "bg-honey-stage",
+    edge: "border-honey",
+  },
+  coral: {
+    fill: "bg-coral",
+    wash: "bg-coral-soft",
+    mark: "text-coral",
+    stage: "bg-coral-stage",
+    edge: "border-coral",
+  },
+  pistachio: {
+    fill: "bg-pistachio",
+    wash: "bg-pistachio-soft",
+    mark: "text-pistachio",
+    stage: "bg-pistachio-stage",
+    edge: "border-pistachio",
+  },
+  pool: {
+    fill: "bg-pool",
+    wash: "bg-pool-soft",
+    mark: "text-pool",
+    stage: "bg-pool-stage",
+    edge: "border-pool",
+  },
+  rose: {
+    fill: "bg-rose",
+    wash: "bg-rose-soft",
+    mark: "text-rose",
+    stage: "bg-rose-stage",
+    edge: "border-rose",
+  },
 };
 
-/** What goes between a photo and the white words on it. The only gradients in the app. */
+/** What goes between a photo and the white words on it, in stories and live mode. */
 export const photoShade = {
   none: "rgba(0,0,0,0)",
   half: "rgba(0,0,0,0.55)",

@@ -1,5 +1,6 @@
 import React from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { useGlow } from "@/theme/ThemeProvider";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
 import { AnimatedPressable } from "./AnimatedPressable";
@@ -24,6 +25,7 @@ export function Chip({
   size = "md",
   className,
 }: ChipProps) {
+  const glow = useGlow();
   return (
     <AnimatedPressable
       accessibilityLabel={label}
@@ -33,6 +35,7 @@ export function Chip({
       pressScale={0.95}
       haptic="light"
       hitSlop={size === "md" ? 2 : 5}
+      style={selected ? glow("lilac", 7) : undefined}
       className={cn(
         "flex-row items-center gap-2 rounded-sm border",
         size === "md" ? "min-h-[44px] px-4 py-2" : "min-h-[38px] px-3 py-1.5",

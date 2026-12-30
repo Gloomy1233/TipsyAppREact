@@ -1,4 +1,4 @@
-import { palettes, paints, type PaintName, type ThemeName } from "@/theme/palette";
+import { PAINT_NAMES as PAINTS, palettes, type LookName, type ThemeName } from "@/theme/palette";
 
 /** WCAG 2.2, 1.4.3: 4.5 for text. 1.4.11: 3 for icons and what a control is made of. */
 const TEXT = 4.5;
@@ -20,12 +20,11 @@ const ratio = (a: number[], b: number[]) => {
 const over = (top: number[], alpha: number, under: number[]) =>
   top.map((c, i) => Math.round(c * alpha + under[i] * (1 - alpha)));
 
-const PAINTS = Object.keys(paints) as PaintName[];
 const contrast = (a: string, b: string) => ratio(channels(a), channels(b));
 
-/** Every pair the app puts together, in one theme. */
-function pairs(theme: ThemeName): { what: string; value: number; least: number }[] {
-  const p = palettes[theme];
+/** Every pair the app puts together, in one look and theme. */
+function pairs(look: LookName, theme: ThemeName): { what: string; value: number; least: number }[] {
+  const p = palettes[look][theme];
   const walls = { app: p.app, surface: p.surface, elevated: p.elevated, sunken: p.sunken };
   const out: { what: string; value: number; least: number }[] = [];
   const add = (what: string, value: number, least = TEXT) => out.push({ what, value, least });
@@ -42,6 +41,8 @@ function pairs(theme: ThemeName): { what: string; value: number; least: number }
     add(`ink on ${paint} wash`, contrast(p.ink, p.wash[paint]));
     add(`dim on ${paint} wash`, contrast(p.inkDim, p.wash[paint]));
     add(`${paint} mark on its wash`, contrast(p.mark[paint], p.wash[paint]));
+    add(`words on the ${paint} stage`, contrast(p.onStage, p.stage[paint]));
+    add(`small words on the ${paint} stage`, contrast(p.onStageDim, p.stage[paint]));
   }
   add("danger on its wash", contrast(p.danger, p.dangerWash));
   add("text on solid danger", contrast(p.onDanger, p.danger));
@@ -57,14 +58,19 @@ function pairs(theme: ThemeName): { what: string; value: number; least: number }
   return out;
 }
 
-test.each(["light", "dark"] as const)("everything in the %s theme can be read", (theme) => {
-  const all = pairs(theme);
+test.each([
+  ["pastel", "light"],
+  ["pastel", "dark"],
+  ["neon", "light"],
+  ["neon", "dark"],
+] as const)("everything in %s %s can be read", (look, theme) => {
+  const all = pairs(look, theme);
   const short = all.filter((x) => x.value < x.least).map((x) => `${x.what}: ${x.value.toFixed(2)}`);
   expect(short).toEqual([]);
   expect(all.length).toBeGreaterThan(70);
 });
 
-test("the paint stays when the light changes", () => {
-  expect(palettes.light.paint).toEqual(palettes.dark.paint);
-  expect(palettes.light.onPaint).toBe(palettes.dark.onPaint);
+test.each(["pastel", "neon"] as const)("in %s the paint stays when the light changes", (look) => {
+  expect(palettes[look].light.paint).toEqual(palettes[look].dark.paint);
+  expect(palettes[look].light.onPaint).toBe(palettes[look].dark.onPaint);
 });

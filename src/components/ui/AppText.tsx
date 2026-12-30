@@ -1,5 +1,7 @@
 import React from "react";
 import { Text, type TextProps } from "react-native";
+import type { PaintName } from "@/theme/palette";
+import { useTextGlow } from "@/theme/ThemeProvider";
 import { cn } from "@/utils/cn";
 
 type Variant =
@@ -35,19 +37,25 @@ const largest: Partial<Record<Variant, number>> = { hero: 1.3, title: 1.4, headi
 export interface AppTextProps extends TextProps {
   variant?: Variant;
   className?: string;
+  /** The light around it, in neon at night. Screen and party names have it anyway. `null` for none. */
+  glow?: PaintName | null;
 }
 
 export function AppText({
   variant = "body",
   className,
   children,
+  glow = variant === "hero" || variant === "title" ? "lilac" : null,
+  style,
   ...rest
 }: AppTextProps) {
+  const textGlow = useTextGlow();
   return (
     <Text
       accessibilityRole={variant === "title" || variant === "heading" || variant === "hero" ? "header" : undefined}
       maxFontSizeMultiplier={largest[variant]}
       className={cn(variantClass[variant], className)}
+      style={glow ? [textGlow(glow), style] : style}
       {...rest}
     >
       {children}

@@ -16,6 +16,7 @@ import {
   Dialog,
   Header,
   ListRow,
+  LookPicker,
   SegmentedControl,
   useToast,
 } from "@/components/ui";
@@ -57,18 +58,19 @@ export default function Settings() {
           <AppText variant="heading" className="mb-3">
             Appearance
           </AppText>
+          <LookPicker className="mb-3" />
           <SegmentedControl<ThemePreference>
               value={preference}
               onChange={setPreference}
               options={[
                 {
                   value: "light",
-                  label: "Light",
+                  label: "Day",
                   icon: "sun",
                 },
                 {
                   value: "dark",
-                  label: "Dark",
+                  label: "Night",
                   icon: "moon",
                 },
                 {

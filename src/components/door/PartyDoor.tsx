@@ -55,7 +55,7 @@ export function PartyDoor({
   const photo = url && failed !== url ? url : null;
   const shut = useSharedValue(1);
 
-  const frame = live ? 5 : 0;
+  const frame = live ? 2.5 : 0;
   const shape = {
     ...arch(width, 6),
     borderTopLeftRadius: crown,

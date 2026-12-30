@@ -136,7 +136,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     signOut: async () => {
       await getApi().signOut();
       useLocationStore.getState().forget();
-      storage.delete(StorageKeys.draftEvent);
+      storage.deleteAll(StorageKeys.draftEvent);
       enter(null);
     },
   };

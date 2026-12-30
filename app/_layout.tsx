@@ -1,9 +1,11 @@
 import "@/theme/global.css";
 import "@/theme/interop";
 import React, { useEffect, useState } from "react";
+import { Platform } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
+import * as NavigationBar from "expo-navigation-bar";
 import * as SystemUI from "expo-system-ui";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -32,7 +34,7 @@ reportUncaughtErrors();
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function ThemedShell() {
-  const { palette, isDark } = useTheme();
+  const { palette, isDark, lookChosen } = useTheme();
   const signedIn = useAuthStore((s) => !!s.userId);
   const signedOut = useAuthStore((s) => s.userId === null);
   const settledIn = useAuthStore((s) => s.onboarded && !s.profileMissing);
@@ -40,6 +42,10 @@ function ThemedShell() {
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(palette.app).catch(() => {});
   }, [palette.app]);
+  // Back, home and recents on phones that still have them lie over the page.
+  useEffect(() => {
+    if (Platform.OS === "android") NavigationBar.setStyle(isDark ? "dark" : "light");
+  }, [isDark]);
 
   return (
     <>
@@ -56,13 +62,16 @@ function ThemedShell() {
             and `index` decides where to go. New routes must be listed here:
             one that isn't can be opened without an account. */}
         <Stack.Screen name="index" options={{ animation: "fade" }} />
-        <Stack.Protected guard={signedOut}>
+        <Stack.Protected guard={!lookChosen}>
+          <Stack.Screen name="look" options={{ animation: "fade" }} />
+        </Stack.Protected>
+        <Stack.Protected guard={signedOut && lookChosen}>
           <Stack.Screen name="(auth)" options={{ animation: "fade" }} />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn && !settledIn}>
+        <Stack.Protected guard={signedIn && !settledIn && lookChosen}>
           <Stack.Screen name="(setup)" options={{ animation: "fade" }} />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn && settledIn}>
+        <Stack.Protected guard={signedIn && settledIn && lookChosen}>
           <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
           <Stack.Screen
             name="event/new"

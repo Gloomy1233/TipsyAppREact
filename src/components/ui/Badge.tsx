@@ -1,7 +1,8 @@
 import React from "react";
 import { View } from "react-native";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { useTheme } from "@/theme/ThemeProvider";
+import { paintClass, roles, type PaintName } from "@/theme/palette";
+import { useGlow, useTheme } from "@/theme/ThemeProvider";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
 
@@ -22,19 +23,25 @@ export interface BadgeProps {
   label: string;
   tone?: Tone;
   icon?: IconName;
+  /** The color of a kind of party, in place of a tone. */
+  paint?: PaintName;
   className?: string;
 }
 
-/** How something stands: live, full, cancelled. Plain facts are plain text, not badges. */
-export function Badge({ label, tone = "neutral", icon, className }: BadgeProps) {
+/** How something stands: live, full, cancelled. Also the sign of a party on its photo. Other facts are plain text. */
+export function Badge({ label, tone: given = "neutral", paint: sign, icon, className }: BadgeProps) {
   const { palette } = useTheme();
+  const glow = useGlow();
+  const tone = sign ? "brand" : given;
+  const paint: PaintName | undefined = sign ?? (tone === "danger" || tone === "neutral" ? undefined : roles[tone]);
   const text = tone === "danger" ? "text-danger" : tone === "neutral" ? "text-ink-dim" : "text-on-paint";
   const glyph = icon ?? (tone === "live" ? "live" : null);
   return (
     <View
+      style={paint && glow(paint, 5)}
       className={cn(
         "flex-row items-center gap-1.5 self-start rounded-xs px-2.5 py-1",
-        toneClass[tone],
+        sign ? paintClass[sign].fill : toneClass[tone],
         className,
       )}
     >

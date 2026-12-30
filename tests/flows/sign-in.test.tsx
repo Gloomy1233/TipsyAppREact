@@ -1,8 +1,28 @@
 import { fireEvent, screen } from "expo-router/testing-library";
 import { getApi } from "@/services/api";
+import { storage, StorageKeys } from "@/services/storage";
 import { currentPath, freshPhone, openApp, settle } from "../app";
 
 beforeEach(freshPhone);
+
+test("a phone that never ran the app asks for a look first, and keeps it", async () => {
+  storage.delete(StorageKeys.look);
+  await settle(getApi().signOut());
+  await openApp("/");
+  await screen.findByText("Pick your light");
+  expect(currentPath()).toBe("/look");
+
+  fireEvent.press(screen.getByRole("radio", { name: /^Neon/ }));
+  // Only shown so far: closing the app now asks again.
+  expect(storage.getString(StorageKeys.look)).toBeUndefined();
+  fireEvent.press(screen.getByText("Go with Neon"));
+  expect(await screen.findByText("Behind one of these doors is your night")).toBeOnTheScreen();
+  expect(storage.getString(StorageKeys.look)).toBe("neon");
+
+  screen.unmount();
+  await openApp("/");
+  await screen.findByText("Behind one of these doors is your night");
+});
 
 test("a new visitor starts at Welcome and can walk into the demo city", async () => {
   await settle(getApi().signOut());

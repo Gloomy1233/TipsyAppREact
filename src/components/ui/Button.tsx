@@ -1,6 +1,7 @@
 import React from "react";
 import { View } from "react-native";
-import { useTheme } from "@/theme/ThemeProvider";
+import type { PaintName } from "@/theme/palette";
+import { useGlow, useTheme } from "@/theme/ThemeProvider";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
@@ -52,6 +53,9 @@ const look: Record<Variant, { box: string; text: string }> = {
   glass: { box: "bg-black/55 border border-white/45", text: "text-white" },
 };
 
+/** The ones that are lit, in neon. */
+const LIT: Partial<Record<Variant, PaintName>> = { primary: "coral", live: "honey", success: "pistachio" };
+
 const OFF = { box: "bg-sunken", text: "text-ink-faint" };
 
 export function Button({
@@ -65,13 +69,16 @@ export function Button({
   disabled,
   isStatus,
   className,
+  style,
   ...rest
 }: ButtonProps) {
   const { palette } = useTheme();
+  const glow = useGlow();
   // Off, the paint goes out but the words stay readable: you still need to know what you can't do yet.
   const off = !!disabled && !isStatus && variant !== "glass";
   const { box, text } = off ? OFF : look[variant];
-  const painted = !off && (variant === "primary" || variant === "live" || variant === "success");
+  const paint = off ? undefined : LIT[variant];
+  const painted = !!paint;
   const color = off
     ? palette.inkFaint
     : painted
@@ -109,6 +116,7 @@ export function Button({
         fullWidth && "w-full self-stretch",
         className,
       )}
+      style={[paint && glow(paint, size === "sm" ? 6 : 10), style]}
       {...rest}
     >
       <View className="flex-row items-center justify-center gap-2">

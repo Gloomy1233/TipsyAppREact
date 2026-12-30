@@ -11,6 +11,8 @@ import { reportError } from "./errors";
 
 export const StorageKeys = {
   themePreference: "tipsy.theme",
+  /** Pastel or neon. Not there until someone chose. */
+  look: "tipsy.look",
   onboardingDone: "tipsy.onboarding.done",
   /** The demo's session. Firebase keeps its own. */
   authUser: "tipsy.auth.user",
@@ -19,6 +21,7 @@ export const StorageKeys = {
   locationCache: "tipsy.location.cache",
   discoveryFilters: "tipsy.discovery.filters",
   mockDb: "tipsy.mock.db",
+  /** A party hosted again adds the id of the earlier one. */
   draftEvent: "tipsy.draft.event",
   preferDemoBackend: "tipsy.backend.demo",
 } as const;
@@ -55,6 +58,10 @@ export const storage = {
   delete(key: Key): void {
     cache.delete(key);
     AsyncStorage.removeItem(key).catch((e) => reportError(e, `deleting ${key}`));
+  },
+  /** Everything whose key starts like this, such as every draft. */
+  deleteAll(prefix: Key): void {
+    [...cache.keys()].filter((key) => key.startsWith(prefix)).forEach((key) => this.delete(key));
   },
   getObject<T>(key: Key): T | undefined {
     const raw = cache.get(key);

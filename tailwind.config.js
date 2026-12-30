@@ -1,6 +1,6 @@
 /**
  * Names for what `src/theme/palette.ts` holds. No values here: change a color
- * there, and both themes, the classes and the map follow.
+ * there, and both looks, both themes, the classes and the map follow.
  *
  * `bg-brand` is the paint, `text-brand` and `border-brand` the same hue made
  * readable on a wall, `bg-brand-soft` a wall tinted with it. So a class can't
@@ -14,7 +14,10 @@ const HUES = [
 ];
 const each = (entries) => Object.assign({}, ...HUES.map(entries));
 
+const PAINTS = HUES.slice(0, 6);
 const fills = {
+  // What a party's photo melts into.
+  ...Object.assign({}, ...PAINTS.map((h) => ({ [`${h}-stage`]: color(`${h}-stage`) }))),
   ...each((h) => ({ [h]: color(h), [`${h}-soft`]: color(`${h}-wash`) })),
   danger: color("danger"),
   "danger-soft": color("danger-wash"),
@@ -40,9 +43,10 @@ module.exports = {
           inverse: color("ink-inverse"),
         },
         "on-paint": color("on-paint"),
+        "on-stage": { DEFAULT: color("on-stage"), dim: color("on-stage-dim") },
         "on-danger": color("on-danger"),
       },
-      backgroundColor: fills,
+      backgroundColor: { ...fills, "on-paint": color("on-paint") },
       textColor: marks,
       borderColor: marks,
       fontFamily: {

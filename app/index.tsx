@@ -6,11 +6,12 @@ import { useTheme } from "@/theme/ThemeProvider";
 
 /** The crossroads: everyone who isn't where they may be ends up here. */
 export default function Index() {
-  const { palette } = useTheme();
+  const { palette, lookChosen } = useTheme();
   const userId = useAuthStore((s) => s.userId);
   const profileMissing = useAuthStore((s) => s.profileMissing);
   const onboarded = useAuthStore((s) => s.onboarded);
 
+  if (!lookChosen) return <Redirect href="/look" />;
   // Not known yet, which isn't the same as signed out.
   if (userId === undefined) {
     return (

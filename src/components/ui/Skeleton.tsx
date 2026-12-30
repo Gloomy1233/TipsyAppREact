@@ -32,13 +32,16 @@ export function EventCardSkeleton() {
     <View
       accessible
       accessibilityLabel="Loading a party"
-      className="min-h-[208px] flex-row items-end gap-4 rounded-lg bg-surface pl-4"
+      className="overflow-hidden rounded-lg border border-line bg-surface"
     >
-      <Skeleton className="h-[184px] w-[130px] rounded-b-[6px]" style={{ borderTopLeftRadius: 65, borderTopRightRadius: 65 }} />
-      <View className="flex-1 gap-3 self-stretch py-4 pr-4">
-        <Skeleton className="h-5 w-1/2 rounded-sm" />
-        <Skeleton className="h-8 w-full rounded-sm" />
-        <Skeleton className="h-5 w-3/4 rounded-sm" />
+      <Skeleton className="h-[232px] w-full rounded-none" />
+      <View className="gap-3 p-4">
+        <Skeleton className="h-8 w-4/5 rounded-sm" />
+        <Skeleton className="h-4 w-1/2 rounded-sm" />
+        <View className="mt-1 flex-row items-center gap-2.5">
+          <Skeleton className="h-9 w-9 rounded-full" />
+          <Skeleton className="h-4 w-1/3 rounded-sm" />
+        </View>
       </View>
     </View>
   );

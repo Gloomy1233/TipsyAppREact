@@ -82,7 +82,7 @@ function useLook({ color, paint, onPaint, active }: IconProps, glyph: Glyph) {
   const { palette } = useTheme();
   const hue = paint === null ? null : (paint ?? glyph.paint ?? null);
   if (onPaint) {
-    return { line: color ?? palette.onPaint, patch: hue ? palette.onPhoto : null, strength: 0.45 };
+    return { line: color ?? palette.onPaint, patch: hue ? palette.onPhoto : null, strength: 0.45, halo: null };
   }
   // By day, ink over paint. By night the line itself is lit and the patch is its glow.
   const lit = palette.isDark && hue && active !== false ? palette.mark[hue] : palette.ink;
@@ -90,6 +90,8 @@ function useLook({ color, paint, onPaint, active }: IconProps, glyph: Glyph) {
     line: color ?? (active === false ? palette.inkDim : lit),
     patch: hue ? palette.paint[hue] : null,
     strength: palette.isDark ? 0.3 : 1,
+    // A neon tube: a pale line with its color hanging in the air around it.
+    halo: palette.glow === 1 && !color && hue && active !== false ? palette.paint[hue] : null,
   };
 }
 
@@ -101,6 +103,15 @@ const stroke = (color: string, width: number) =>
     strokeLinejoin: "round",
     fill: "none",
   }) as const;
+
+function Line({ d, look, width }: { d: string; look: ReturnType<typeof useLook>; width: number }) {
+  return (
+    <>
+      {look.halo ? <Path d={d} {...stroke(look.halo, width * 3.2)} opacity={0.3} /> : null}
+      <Path d={d} {...stroke(look.line, width)} />
+    </>
+  );
+}
 
 /** Printed a little off the line, like a hand-painted sign. */
 const OFF = "translate(1.4 1.4)";
@@ -137,7 +148,7 @@ export const Icon = memo(function Icon(props: IconProps) {
         {look.patch && glyph.patch ? (
           <Path d={glyph.patch} fill={look.patch} opacity={look.strength} transform={OFF} />
         ) : null}
-        <Path d={(glyph.still ?? "") + glyph.moving} {...stroke(look.line, strokeWidth)} />
+        <Line d={(glyph.still ?? "") + glyph.moving} look={look} width={strokeWidth} />
       </Svg>
     </View>
   );
@@ -209,7 +220,7 @@ function MovingIcon({
       {together ? null : patch}
       {glyph.still ? (
         <Svg width={size} height={size} viewBox="0 0 24 24" style={layer}>
-          <Path d={glyph.still} {...stroke(look.line, strokeWidth)} />
+          <Line d={glyph.still} look={look} width={strokeWidth} />
         </Svg>
       ) : null}
       <Animated.View style={[layer, { transformOrigin: origin }, partStyle]}>
@@ -218,7 +229,7 @@ function MovingIcon({
           {move === "draw" ? (
             <DrawnPath d={glyph.moving} t={t} color={look.line} width={strokeWidth} />
           ) : (
-            <Path d={glyph.moving} {...stroke(look.line, strokeWidth)} />
+            <Line d={glyph.moving} look={look} width={strokeWidth} />
           )}
         </Svg>
       </Animated.View>

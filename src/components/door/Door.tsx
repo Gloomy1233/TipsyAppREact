@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -10,7 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import type { PaintName } from "@/theme/palette";
-import { useTheme } from "@/theme/ThemeProvider";
+import { useGlow, useTheme } from "@/theme/ThemeProvider";
 import { duration, ease } from "@/theme/motion";
 
 /**
@@ -21,9 +21,9 @@ import { duration, ease } from "@/theme/motion";
  */
 export type DoorState = "closed" | "ajar" | "open" | "dark";
 
-/** How far the leaf stands open, from 0 to 1. */
-const GAP: Record<DoorState, number> = { closed: 0, ajar: 0.34, open: 1, dark: 0 };
-const OPEN_DEGREES = 74;
+/** How far the leaf stands open, from 0 to 1. It comes towards you, so less than half shows hardly any gap. */
+const GAP: Record<DoorState, number> = { closed: 0, ajar: 0.68, open: 1, dark: 0 };
+const OPEN_DEGREES = -73;
 
 export interface DoorProps {
   state?: DoorState;
@@ -33,7 +33,7 @@ export interface DoorProps {
   height?: number;
   /** The sign on the door, usually an icon. */
   sign?: React.ReactNode;
-  /** What stands in the light behind it. */
+  /** What stands in the light behind it, in the part the leaf leaves free. A mirror ball if left out. */
   children?: React.ReactNode;
   /** Knocks twice whenever this changes. */
   knock?: unknown;
@@ -50,9 +50,50 @@ export const arch = (width: number, sill = 4) => ({
   borderBottomRightRadius: sill,
 });
 
+/** The lit room: brighter towards the far wall, a floor, and a mirror ball if nobody stands there. */
+function Room({ size, height, ball }: { size: number; height: number; ball: boolean }) {
+  const { palette } = useTheme();
+  const { honey } = palette.paint;
+  const floor = height * 0.8;
+  const x = size * 0.7;
+  const y = height * 0.34;
+  const r = size * 0.1;
+  const thin = Math.max(1, size * 0.016);
+  return (
+    <Svg width={size} height={height} style={{ position: "absolute" }}>
+      <Defs>
+        <RadialGradient id="lamp" cx="68%" cy="42%" rx="62%" ry="52%">
+          <Stop offset="0" stopColor={palette.onPhoto} stopOpacity={0.85} />
+          <Stop offset="1" stopColor={palette.onPhoto} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Rect width={size} height={height} fill={honey} />
+      <Rect width={size} height={height} fill="url(#lamp)" />
+      {/* The floor runs away from you, to where the back wall stands. */}
+      <Path
+        d={`M0 ${height}L${size * 0.2} ${floor}H${size * 0.88}L${size} ${height}z`}
+        fill={palette.onPaint}
+        opacity={0.13}
+      />
+      {ball ? (
+        <>
+          <Path d={`M${x} 0V${y - r}`} stroke={palette.onPaint} strokeWidth={thin} />
+          <Circle cx={x} cy={y} r={r} fill={palette.paint.rose} stroke={palette.onPaint} strokeWidth={thin} />
+          <Path
+            d={`M${x - r} ${y}H${x + r}M${x} ${y - r}V${y + r}M${x - r * 0.8} ${y - r * 0.55}Q${x} ${y - r * 0.2} ${x + r * 0.8} ${y - r * 0.55}M${x - r * 0.8} ${y + r * 0.55}Q${x} ${y + r * 0.9} ${x + r * 0.8} ${y + r * 0.55}`}
+            stroke={palette.onPaint}
+            strokeWidth={thin * 0.8}
+            fill="none"
+          />
+        </>
+      ) : null}
+    </Svg>
+  );
+}
+
 /**
- * The front door, Tipsy's sign for "may I come in?". It swings inward on its
- * left hinge and lets the light out on the floor.
+ * The front door, Tipsy's sign for "may I come in?". It swings towards you on
+ * its left hinge and lets the light out on the floor.
  */
 export function Door({
   state = "closed",
@@ -66,6 +107,7 @@ export function Door({
   style,
 }: DoorProps) {
   const { palette } = useTheme();
+  const glow = useGlow();
   const reduced = useReducedMotion();
   const gap = useSharedValue(GAP[state]);
   const shake = useSharedValue(0);
@@ -99,14 +141,16 @@ export function Door({
       { scale: 1 - shake.get() * 0.02 },
     ],
   }));
-  // The leaf turns away from the light as it opens.
-  const shade = useAnimatedStyle(() => ({ opacity: gap.get() * 0.32 }));
+  // The leaf turns its face from the light as it opens, and its edge into it.
+  const shade = useAnimatedStyle(() => ({ opacity: gap.get() * 0.2 }));
+  const edge = useAnimatedStyle(() => ({ opacity: interpolate(gap.get(), [0, 0.3], [0, 1], "clamp") }));
+  // Light falls through the gap, so it grows from the side the door opens on.
   const spill = useAnimatedStyle(() => ({
-    opacity: interpolate(gap.get(), [0, 0.2, 1], [0, 0.7, 1]),
-    transform: [{ scaleX: interpolate(gap.get(), [0, 1], [0.25, 1]) }],
+    opacity: interpolate(gap.get(), [0, 0.4, 1], [0, 0.6, 1]),
+    transform: [{ scaleX: interpolate(gap.get(), [0, 1], [0.3, 1]) }],
   }));
 
-  const spillHeight = size * 0.2;
+  const spillHeight = size * 0.24;
   const detail = { position: "absolute", backgroundColor: palette.onPaint } as const;
 
   return (
@@ -120,10 +164,19 @@ export function Door({
     >
       {/* Light on the floor */}
       <Animated.View
-        style={[{ position: "absolute", bottom: 0, left: 0, transformOrigin: ["0%", "0%", 0] }, spill]}
+        style={[
+          { position: "absolute", bottom: 0, left: size * 0.36, transformOrigin: ["70%", "0%", 0] },
+          spill,
+        ]}
       >
-        <Svg width={size * 1.3} height={spillHeight} viewBox="0 0 130 20" preserveAspectRatio="none">
-          <Path d="M4 0H96L128 20H20z" fill={palette.paint.honey} opacity={palette.isDark ? 0.45 : 0.55} />
+        <Svg width={size} height={spillHeight} viewBox="0 0 100 24" preserveAspectRatio="none">
+          <Defs>
+            <LinearGradient id="spill" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={palette.paint.honey} stopOpacity={palette.isDark ? 0.75 : 0.95} />
+              <Stop offset="1" stopColor={palette.paint.honey} stopOpacity={0.08} />
+            </LinearGradient>
+          </Defs>
+          <Path d="M2 0H63L99 24H12z" fill="url(#spill)" />
         </Svg>
       </Animated.View>
 
@@ -136,12 +189,14 @@ export function Door({
             height,
             overflow: "hidden",
             backgroundColor: lit ? palette.paint.honey : palette.sunken,
-            alignItems: "center",
+            alignItems: "flex-end",
             justifyContent: "flex-end",
           },
+          lit ? glow(state === "closed" ? paint : "honey", size * 0.14) : null,
         ]}
       >
-        {children}
+        {state === "ajar" || state === "open" ? <Room size={size} height={height} ball={!children} /> : null}
+        {children ? <View style={{ marginRight: size * 0.06 }}>{children}</View> : null}
       </View>
 
       {/* The leaf */}
@@ -191,6 +246,20 @@ export function Door({
           style={[
             { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: palette.onPaint },
             shade,
+          ]}
+        />
+        {/* The edge of the wood, where the room's light catches it. */}
+        <Animated.View
+          style={[
+            {
+              position: "absolute",
+              top: 0,
+              right: 0,
+              bottom: 0,
+              width: Math.max(3, size * 0.07),
+              backgroundColor: palette.onPhoto,
+            },
+            edge,
           ]}
         />
       </Animated.View>

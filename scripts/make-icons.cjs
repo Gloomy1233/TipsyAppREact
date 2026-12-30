@@ -37,6 +37,11 @@ const ICONS = {
   key: ["key-round", { patch: "M22 8.500a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0z", paint: "honey", move: "swing", at: [16, 8] }],
   lock: ["lock", { patch: [0], paint: "honey", move: "travel", parts: [1], by: [0, 1.5] }],
   unlock: ["lock-open", { patch: [0], paint: "pistachio", move: "swing", parts: [1], at: [7, 11] }],
+  // Again, on film, and the two looks of the app
+  again: ["repeat", { move: "travel", by: [2, 0] }],
+  video: ["clapperboard", { patch: [3], paint: "rose", move: "swing", parts: [0, 1, 2], at: [3, 11] }],
+  brush: ["paintbrush", { patch: [2], paint: "lilac", move: "swing", at: [20, 4] }],
+  neon: ["zap", { patch: [0], paint: "honey", move: "light" }],
   knock: ["hand-fist", { patch: "M4 8h16v5a8 8 0 0 1-16 0z", paint: "coral", move: "knock" }],
 
   // Finding your way
@@ -84,6 +89,9 @@ const ICONS = {
   hide: ["eye-off", { move: "knock" }],
   flag: ["flag", { patch: [0], paint: "coral", move: "swing", at: [4, 22] }],
   play: ["play", { patch: [0], paint: "rose", move: "knock" }],
+  pause: ["pause", { patch: [0, 1], paint: "rose", move: "knock" }],
+  soundOn: ["volume-2", { patch: [0], paint: "lilac", move: "travel", parts: [1, 2], by: [1.5, 0] }],
+  soundOff: ["volume-x", { patch: [0], paint: "lilac", move: "knock", parts: [1, 2], at: [19, 12] }],
   pinned: ["pin", { patch: [1], paint: "honey", move: "travel", by: [0, 2] }],
 
   // The party

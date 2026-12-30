@@ -1,6 +1,6 @@
 import { sceneOf } from "@/components/maps/OsmMap";
 import { MAP_PAGE } from "@/components/maps/mapPage";
-import { lightPalette } from "@/theme/palette";
+import { palettes } from "@/theme/palette";
 import { buildDemoCity } from "@/services/api/seed";
 import { secureRandom } from "@/services/random";
 import { ageOn, birthDateOf } from "@/utils/age";
@@ -120,7 +120,7 @@ test("nothing in a party can become code on the map", () => {
         { id: "b", latitude: 999, longitude: 23, name: "Nowhere", category: "pool" },
       ],
     },
-    lightPalette,
+    palettes.pastel.light,
   );
   expect(scene.center).toEqual([0, 0]);
   expect(scene.markers).toHaveLength(1);

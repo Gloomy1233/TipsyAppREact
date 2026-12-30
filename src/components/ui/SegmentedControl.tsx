@@ -9,6 +9,7 @@ import Animated, {
 import * as Haptics from "expo-haptics";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { spring } from "@/theme/motion";
+import { useGlow } from "@/theme/ThemeProvider";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
 import { AnimatedPressable } from "./AnimatedPressable";
@@ -28,6 +29,7 @@ export function SegmentedControl<T extends string>({
   className,
 }: SegmentedControlProps<T>) {
   const reduced = useReducedMotion();
+  const glow = useGlow();
   const index = Math.max(0, options.findIndex((o) => o.value === value));
   // Counted in its own widths, so it is in the right place from the first
   // frame. The words on it can't be read anywhere else.
@@ -45,7 +47,7 @@ export function SegmentedControl<T extends string>({
       <View pointerEvents="none" className="absolute inset-1">
         <Animated.View
           className="h-full rounded-inner bg-brand"
-          style={[{ width: `${100 / options.length}%` }, thumbStyle]}
+          style={[{ width: `${100 / options.length}%` }, glow("lilac", 8), thumbStyle]}
         />
       </View>
       {options.map((opt) => {

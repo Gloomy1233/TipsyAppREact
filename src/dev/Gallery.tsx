@@ -6,7 +6,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Door, type DoorState } from "@/components/door/Door";
 import { PartyDoor } from "@/components/door/PartyDoor";
 import { EventCard } from "@/components/events/EventCard";
+import { Countdown } from "@/components/events/Countdown";
 import { EventRow } from "@/components/events/EventRow";
+import { GuestHouse } from "@/components/events/GuestHouse";
 import { LocationPrivacyCard } from "@/components/events/LocationPrivacyCard";
 import { PartyMap } from "@/components/events/PartyMap";
 import { ICON_NAMES } from "@/components/icons/glyphs";
@@ -14,7 +16,7 @@ import { Icon, type IconName } from "@/components/icons/Icon";
 import { EVENT_CATEGORIES } from "@/constants/events";
 import { AppError } from "@/services/errors";
 import { buildDemoCity } from "@/services/api/seed";
-import { paintClass, paints, type PaintName, type ThemeName } from "@/theme/palette";
+import { PAINT_NAMES as PAINTS, paintClass, type LookName, type ThemeName } from "@/theme/palette";
 import { ForceTheme, useTheme } from "@/theme/ThemeProvider";
 import {
   AnimatedPressable,
@@ -48,7 +50,6 @@ import {
 } from "@/components/ui";
 import { cn } from "@/utils/cn";
 
-const PAINTS = Object.keys(paints) as PaintName[];
 const none = () => {};
 
 function Block({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
@@ -468,7 +469,7 @@ function Address({ event }: { event: ReturnType<typeof useParties>["any"] }) {
 }
 
 function Parties() {
-  const { live, plain, long, full, soon, any, all } = useParties();
+  const { live, plain, long, full, soon, any, all, people } = useParties();
   return (
     <>
       <Block title="Map" note="Tap a door. Tap it again to go in.">
@@ -485,6 +486,13 @@ function Parties() {
         {[live, soon, long, full, plain].map((e) => (
           <EventCard key={e.id} event={e} />
         ))}
+      </Block>
+      <Block title="Countdown, guests">
+        <Countdown startsAt={any.startsAt} paint="pool" />
+        <Countdown startsAt={soon.startsAt} paint="rose" />
+        <GuestHouse event={any} guests={people} over={false} note="3 waiting for you" />
+        <GuestHouse event={plain} guests={[]} over={false} />
+        <GuestHouse event={full} guests={people} over={false} />
       </Block>
       <Block title="Event row">
         {[live, long, plain].map((e) => (
@@ -507,34 +515,41 @@ const PAGES = {
   parties: Parties,
 };
 type Page = keyof typeof PAGES;
-type Start = { page?: Page; theme?: ThemeName };
+type Start = { page?: Page; theme?: ThemeName; look?: LookName };
 
 /**
- * Every component in every state, by day and by night. Only in development:
- * `exp://…/--/gallery`, or `gallery?page=doors&theme=dark`.
+ * Every component in every state, in both looks, by day and by night. Only in
+ * development: `exp://…/--/gallery`, or `gallery?page=doors&theme=dark&look=neon`.
  */
 export function Gallery() {
   const start = useLocalSearchParams<Start>();
   // A new link starts over, also when the gallery is already open.
-  return <Pages key={`${start.page} ${start.theme}`} {...start} />;
+  return <Pages key={`${start.page} ${start.theme} ${start.look}`} {...start} />;
 }
 
 function Pages(start: Start) {
-  const { theme } = useTheme();
+  const { theme, look: chosen } = useTheme();
+  const [look, setLook] = useState<LookName>(start.look ?? chosen);
   const [name, setName] = useState<ThemeName>(start.theme ?? theme);
   const [page, setPage] = useState<Page>(start.page && start.page in PAGES ? start.page : "color");
   const insets = useSafeAreaInsets();
   const Content = PAGES[page];
   return (
-    <ForceTheme name={name}>
+    <ForceTheme name={name} look={look}>
       <StatusBar style={name === "dark" ? "light" : "dark"} />
       <View className="gap-3 border-b border-line bg-app pb-3" style={{ paddingTop: insets.top + 6 }}>
         <View className="flex-row items-center gap-3 px-5">
-          <AppText variant="title" className="flex-1">
-            Gallery
-          </AppText>
           <SegmentedControl
-            className="w-52"
+            className="flex-1"
+            value={look}
+            onChange={setLook}
+            options={[
+              { value: "pastel", label: "Pastel", icon: "brush" },
+              { value: "neon", label: "Neon", icon: "neon" },
+            ]}
+          />
+          <SegmentedControl
+            className="flex-1"
             value={name}
             onChange={setName}
             options={[

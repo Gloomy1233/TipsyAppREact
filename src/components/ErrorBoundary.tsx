@@ -14,7 +14,7 @@ const MESSAGE = "Something broke on this screen. Your plans are safe.";
  */
 export function AppErrorScreen({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => reportError(error, "app crashed"), [error]);
-  const colors = palettes.dark;
+  const colors = palettes.pastel.dark;
   return (
     <View
       style={{

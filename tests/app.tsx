@@ -17,7 +17,9 @@ export async function settle<T>(work: Promise<T>): Promise<T> {
 export function freshPhone() {
   jest.useFakeTimers();
   storage.delete(StorageKeys.onboardingDone);
-  storage.delete(StorageKeys.draftEvent);
+  storage.deleteAll(StorageKeys.draftEvent);
+  // Chosen already. `sign-in.test.tsx` has the phone where it isn't.
+  storage.set(StorageKeys.look, "pastel");
   resetDemoDb();
 }
 
