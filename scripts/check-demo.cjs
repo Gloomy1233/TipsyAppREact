@@ -231,6 +231,9 @@ function checkCity(now, label) {
   has(db.signals.map((s) => s.kind), ["bit", "far"], "neighbour's signal");
   cover("people who are new here", db.members.some((m) => m.checkedInAt && party(m.eventId).hostId === ME && state(party(m.eventId)) === "live" && db.users.find((u) => u.id === m.userId).stats.attended <= 1));
   cover("a host who welcomed people", db.users.some((u) => u.stats.welcomed > 0));
+  cover("a request of mine the host has seen, and one nobody looked at", ["seen", "not"].every((want) => mine.some((r) => r.status === "pending" && (want === "seen") === !!r.seenAt && !["ended", "cancelled"].includes(state(party(r.eventId))))));
+  cover("a party of mine with one request, and one with a flood", hosted.some((e) => pending(e).length === 1) && hosted.some((e) => pending(e).length === 46));
+  cover("a party I'm in that starts within two hours, and one later", ["soon", "later"].every((want) => db.events.some((e) => iAmAt(e.id) && e.hostId !== ME && e.startsAt > now && (want === "soon") === (e.startsAt - now <= 2 * 3_600_000))));
   cover("someone without pings", db.pings.some((p) => !p.parties && !p.requests && !p.messages));
   const newbie = JSON.stringify({ ...db, users: [] });
   cover("an account whose sign-up was cut off", HALFWAY_USER_ID && !ids.users.has(HALFWAY_USER_ID));

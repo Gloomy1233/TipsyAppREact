@@ -72,6 +72,8 @@ export interface DemoDb {
   liftNotes: OfParty<NeighbourNote>[];
   signals: (NeighbourSignal & { token: string })[];
   pings: Row<PingSettings & { tokens: string[] }>[];
+  /** Requests a demo host is about to look at and answer, and when. Only the demo has these. */
+  answers: Row<{ looksAt: number; at: number }>[];
 }
 
 type Row<T> = T & { id: string };
@@ -199,6 +201,7 @@ export class City {
     liftNotes: [],
     signals: [],
     pings: [],
+    answers: [],
   };
 
   private people = new Map<string, UserProfile>();

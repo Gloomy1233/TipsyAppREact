@@ -23,13 +23,14 @@ import { byStart } from "@/utils/eventFilters";
 import { fullDate } from "@/utils/datetime";
 import { deriveEventState, placesLeft } from "@/utils/eventState";
 import { approximateLocation, circleStillFits, distanceKm } from "@/utils/geo";
-import { AppError } from "@/services/errors";
+import { AppError, reportError } from "@/services/errors";
 import { ADDRESS_CLOSES, inKeyHour, jobTimes, keyOpensAt, nextTurnOfKey, JOB_KINDS } from "@/utils/night";
 import { matchesPerson } from "@/utils/search";
 import { secureRandom } from "@/services/random";
 import { storage, StorageKeys } from "@/services/storage";
 import { assertCanAsk } from "./checks";
 import { createDemoFeatures, refuse } from "./demoFeatures";
+import { demoPing, messageFrom, takeBackPing, testPings } from "./demoPings";
 import type {
   CreateEventInput,
   ProfileInput,
@@ -49,6 +50,7 @@ import {
   type DemoDb,
 } from "./seed";
 import { copy } from "@/copy";
+import { dayAndArea } from "@/utils/pings";
 
 const LATENCY_MS = 140;
 const wait = (ms = LATENCY_MS) => new Promise((r) => setTimeout(r, ms));
@@ -86,7 +88,9 @@ export function loadDemoDb() {
     (e) => e.id === "e_rooftop_live" && e.endsAt > Date.now(),
   );
   if (stillTonight) {
-    db = city;
+    // Saved before this part of the city existed.
+    db = { ...city, answers: city.answers ?? [] };
+    runAnswers();
     return;
   }
   const fresh = buildDemoCity();
@@ -172,6 +176,8 @@ let currentUserId: string | null = null;
 const authListeners = new Set<(id: string | null) => void>();
 
 const setSession = (id: string | null) => {
+  // Whoever asked has left the phone. Now you can be the host and answer yourself.
+  if (id !== currentUserId) db.answers = [];
   currentUserId = id;
   if (id) storage.set(StorageKeys.authUser, id);
   else storage.delete(StorageKeys.authUser);
@@ -425,6 +431,72 @@ const callOff = (e: TipsyEvent) => {
 // API implementation
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Hosts who answer by themselves
+// ---------------------------------------------------------------------------
+
+const LOOKS_AFTER_MS = 4000;
+const ANSWERS_AFTER_MS = 8000;
+/** Without pings there is an offer to read first, and the phone's own question. */
+const ANSWERS_WITHOUT_PINGS_MS = 20_000;
+/** Maria waits for you: ask, sign in as her, and see what the guest sees. */
+const ANSWERED_BY_HAND = "e_open_air";
+
+const answerKey = (requestId: string) => `answer:${requestId}`;
+let answerTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * The host looks after four seconds and says yes some time later. Goes by the
+ * clock, not by a timer: with the app closed, only the ping arrives on time.
+ */
+function runAnswers() {
+  if (answerTimer) clearTimeout(answerTimer);
+  answerTimer = null;
+  const now = Date.now();
+  for (const { id, looksAt, at } of [...db.answers]) {
+    const request = db.requests.find((r) => r.id === id);
+    if (request?.status !== "pending") {
+      db.answers = db.answers.filter((a) => a.id !== id);
+      continue;
+    }
+    if (!request.seenAt && now >= looksAt) {
+      request.seenAt = now;
+      notify("requests");
+    }
+    if (now >= at) {
+      db.answers = db.answers.filter((a) => a.id !== id);
+      // Somebody else may have taken the last place meanwhile.
+      demoApi.respondToRequest(id, "approved").catch((e) => reportError(e, "the demo host's answer"));
+    }
+  }
+  const next = db.answers.flatMap(({ looksAt, at }) => [looksAt, at]).filter((t) => t > now);
+  if (next.length) answerTimer = setTimeout(runAnswers, Math.min(...next) - now + 20);
+}
+
+/** Starts the wait, or starts it again. The ping is set now, or it wouldn't come once the app is closed. */
+function hostWillAnswer(request: EventRequest) {
+  const event = eventOf(request.eventId);
+  if (!event || event.id === ANSWERED_BY_HAND || 1 + request.plusOnes > placesLeft(event)) return;
+  const now = Date.now();
+  const pings = db.pings.some((p) => p.id === request.userId && p.tokens.length > 0);
+  const at = now + (pings ? ANSWERS_AFTER_MS : ANSWERS_WITHOUT_PINGS_MS);
+  const looksAt = now + LOOKS_AFTER_MS;
+  db.answers = [...db.answers.filter((a) => a.id !== request.id), { id: request.id, looksAt, at }];
+  demoPing(db, currentUserId, {
+    key: answerKey(request.id),
+    at,
+    userId: request.userId,
+    kind: "parties",
+    title: "You're in",
+    body: dayAndArea(event),
+    data: { eventId: event.id, type: "requestApproved" },
+  });
+  runAnswers();
+}
+
+/** Every ping that could arrive for whoever is signed in, for trying them out. */
+export const demoTestPings = () => testPings(db, currentUserId);
+
 const features = createDemoFeatures({
   db: () => db,
   me: () => currentUserId,
@@ -447,6 +519,13 @@ const features = createDemoFeatures({
 
 export const demoApi: TipsyApi = {
   ...features,
+
+  /** Turned on while a host is thinking: there is time again to put the phone away. */
+  async addPushToken(userId, token) {
+    await features.addPushToken(userId, token);
+    const waiting = db.answers.map((a) => db.requests.find((r) => r.id === a.id));
+    waiting.forEach((r) => r?.userId === userId && r.status === "pending" && hostWillAnswer(r));
+  },
 
   // -- auth -----------------------------------------------------------------
   onAuthChanged(cb) {
@@ -913,6 +992,7 @@ export const demoApi: TipsyApi = {
       imageUrl: user.avatarUrl,
       data: { eventId, requestId: id },
     });
+    hostWillAnswer(existing ?? request);
     notify("requests", "events");
   },
 
@@ -921,6 +1001,7 @@ export const demoApi: TipsyApi = {
     const r = db.requests.find((x) => x.id === `${eventId}_${userId}`);
     if (!r || r.status !== "pending") return;
     r.status = "cancelled";
+    takeBackPing(answerKey(r.id));
     const event = db.events.find((e) => e.id === eventId);
     if (event) event.counts.pending = Math.max(0, event.counts.pending - 1);
     notify("requests", "events");
@@ -1673,6 +1754,20 @@ const DEMO_REPLIES = [
 function scheduleDemoReply(chatId: string, senderId: string) {
   const typingDelay = 1200 + Math.random() * 800;
   const replyDelay = typingDelay + 1500 + Math.random() * 1200;
+  const open = db.chats.find((c) => c.id === chatId);
+  const sender = db.users.find((u) => u.id === senderId);
+  const reader = open?.participantIds.find((id) => id !== senderId);
+  // One for each chat, until it is opened.
+  if (open && sender && reader && !open.unread[reader] && !open.mutedBy.includes(reader) && !blockedBetween(senderId, reader)) {
+    demoPing(db, currentUserId, {
+      key: `chat:${chatId}`,
+      at: Date.now() + replyDelay,
+      userId: reader,
+      kind: "messages",
+      ...messageFrom(sender.displayName),
+      data: { chatId },
+    });
+  }
   setTimeout(() => {
     const chat = db.chats.find((c) => c.id === chatId);
     if (!chat || blockedBetween(chat.participantIds[0], chat.participantIds[1])) return;

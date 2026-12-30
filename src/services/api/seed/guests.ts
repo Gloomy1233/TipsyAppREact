@@ -52,6 +52,7 @@ export function addGuests(c: City) {
     message: "Bringing the good sunscreen and a speaker backup 🏊",
     plusOnes: 1,
     ago: 5 * HOUR,
+    extra: { seenAt: c.now - 2 * HOUR },
   });
   c.ask("e_techno_wh", ME, "approved", { ago: DAY });
   c.ask("e_soon_in", ME, "approved", { message: "I'll bring the vermouth.", plusOnes: 2, ago: 3 * DAY });
@@ -108,6 +109,7 @@ export function addGuests(c: City) {
   c.ask("e_host_tight", "u_nikos", "pending", { message: "Me and two hungry friends.", plusOnes: 2, ago: HOUR });
   c.ask("e_host_tight", "u_katerina", "pending", { message: "We are six, is that a problem?", plusOnes: 5, ago: 2 * HOUR });
   c.ask("e_host_tight", "u_sam", "pending", { ago: 3 * HOUR }); // no age, and the party is 21+
+  c.ask("e_host_one", "u_kim", "pending", { message: "Is it fun if I can't play?", ago: 6 * MIN });
   // e_host_empty and e_host_past_empty stay empty on purpose.
   ["u_maria", "u_petros", "u_katerina", ...CROWD_IDS.slice(8, 12)].forEach((id) =>
     c.ask("e_host_full", id, "approved", { ago: 4 * DAY }),

@@ -534,6 +534,18 @@ export function addParties(c: City) {
     address: "Dimitrakopoulou 88, Koukaki",
     areaLabel: "Koukaki",
   });
+  c.addParty("e_host_one", ME, {
+    title: "Backgammon and Bad Wine",
+    description: "Two boards, one trophy, no mercy.",
+    category: "games",
+    startsAt: c.at(10, 20),
+    endsAt: c.at(10, 24),
+    capacity: 8,
+    amenities: ["games", "drinks"],
+    exact: { latitude: 37.9871, longitude: 23.7347 },
+    address: "Themistokleous 61, Exarchia",
+    areaLabel: "Exarchia",
+  });
   c.addParty("e_host_full", ME, {
     title: "Rooftop Cinema: Eight Chairs",
     description: "Subtitles on, blankets shared. We sold out of chairs, not of blankets.",

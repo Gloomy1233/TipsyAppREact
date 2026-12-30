@@ -51,7 +51,7 @@ module.exports = defineConfig([
   },
   {
     files: ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx}"],
-    ignores: ["src/copy/**", "src/dev/**", "app/gallery.tsx", "src/services/api/seed/**", "src/services/api/demoApi.ts", "src/services/api/demoFeatures.ts", "src/services/firebase/converters.ts", "src/components/ui/AppText.tsx"],
+    ignores: ["src/copy/**", "src/dev/**", "app/gallery.tsx", "src/services/api/seed/**", "src/services/api/demoApi.ts", "src/services/api/demoFeatures.ts", "src/services/api/demoPings.ts", "src/services/firebase/converters.ts", "src/components/ui/AppText.tsx"],
     rules: {
       "no-restricted-syntax": [
         "error",
