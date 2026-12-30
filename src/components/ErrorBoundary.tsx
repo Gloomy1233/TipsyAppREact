@@ -34,13 +34,13 @@ export function AppErrorScreen({ error, retry }: ErrorBoundaryProps) {
         accessibilityRole="button"
         onPress={retry}
         style={{
-          borderRadius: 999,
+          borderRadius: 18,
           paddingHorizontal: 24,
           paddingVertical: 14,
-          backgroundColor: colors.brand,
+          backgroundColor: colors.paint.coral,
         }}
       >
-        <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600" }}>Try again</Text>
+        <Text style={{ color: colors.onPaint, fontSize: 15, fontWeight: "600" }}>Try again</Text>
       </Pressable>
     </View>
   );
@@ -55,7 +55,7 @@ function ScreenError({ onRetry }: { onRetry: () => void }) {
   return (
     <View className="flex-1 justify-center bg-app">
       <EmptyState
-        emoji="🫠"
+        icon="alert"
         title={TITLE}
         message={MESSAGE}
         actionTitle="Try again"

@@ -3,8 +3,9 @@ import { View, useWindowDimensions } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { Heart, MessageCircle, PlayCircle } from "lucide-react-native";
+import { Icon } from "@/components/icons/Icon";
 import type { MediaItem } from "@/types/models";
+import { useTheme } from "@/theme/ThemeProvider";
 import { compactNumber } from "@/utils/format";
 import { AnimatedPressable, AppText } from "@/components/ui";
 
@@ -48,6 +49,7 @@ const MediaTile = React.memo(function MediaTile({
   width: number;
 }) {
   const router = useRouter();
+  const { palette } = useTheme();
   const height = width / Math.max(0.5, Math.min(2, item.aspectRatio));
 
   return (
@@ -69,7 +71,9 @@ const MediaTile = React.memo(function MediaTile({
           />
           {item.kind === "video" && (
             <View className="absolute inset-0 items-center justify-center">
-              <PlayCircle size={36} color="rgba(255,255,255,0.92)" />
+              <View className="h-12 w-12 items-center justify-center rounded-md bg-black/55">
+                <Icon name="play" size={26} color={palette.onPhoto} paint={null} />
+              </View>
             </View>
           )}
         </View>
@@ -78,12 +82,12 @@ const MediaTile = React.memo(function MediaTile({
             @{item.owner.handle}
           </AppText>
           <View className="flex-row items-center gap-1">
-            <Heart size={11} color="#FB7185" fill="#FB7185" />
+            <Icon name="heart" size={16} />
             <AppText variant="micro">{compactNumber(item.likeCount)}</AppText>
           </View>
           {item.commentCount > 0 && (
             <View className="flex-row items-center gap-1">
-              <MessageCircle size={11} color="#94A3B8" />
+              <Icon name="chats" size={16} />
               <AppText variant="micro">{item.commentCount}</AppText>
             </View>
           )}

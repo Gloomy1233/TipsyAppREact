@@ -1,10 +1,8 @@
 import React from "react";
 import { View } from "react-native";
 import { Image } from "expo-image";
-import { RotateCw, X } from "lucide-react-native";
-import { AnimatedPressable, AppText } from "@/components/ui";
+import { AppText, IconButton } from "@/components/ui";
 import type { Upload } from "@/hooks/useUploads";
-import { useTheme } from "@/theme/ThemeProvider";
 
 /** What is still on its way to the wall, and what didn't make it. */
 export function UploadTray({
@@ -16,7 +14,6 @@ export function UploadTray({
   onRetry: (upload: Upload) => void;
   onRemove: (id: number) => void;
 }) {
-  const { palette } = useTheme();
   if (uploads.length === 0) return null;
   return (
     <View className="gap-2">
@@ -33,29 +30,27 @@ export function UploadTray({
               {u.error ?? `Uploading ${u.media.kind}… ${Math.round(u.progress * 100)}%`}
             </AppText>
             {!u.error && (
-              <View className="h-1 overflow-hidden rounded-full bg-sunken">
+              <View className="h-1.5 overflow-hidden rounded-full bg-sunken">
                 <View className="h-full bg-brand" style={{ width: `${u.progress * 100}%` }} />
               </View>
             )}
           </View>
           {u.error && (
-            <AnimatedPressable
-              accessibilityRole="button"
-              accessibilityLabel="Try this upload again"
+            <IconButton
+              icon="retry"
+              label="Try this upload again"
+              look="plain"
+              size={44}
               onPress={() => onRetry(u)}
-              className="h-11 w-11 items-center justify-center"
-            >
-              <RotateCw size={18} color={palette.brand} />
-            </AnimatedPressable>
+            />
           )}
-          <AnimatedPressable
-            accessibilityRole="button"
-            accessibilityLabel={u.error ? "Remove this upload" : "Cancel this upload"}
+          <IconButton
+            icon="close"
+            label={u.error ? "Remove this upload" : "Cancel this upload"}
+            look="plain"
+            size={44}
             onPress={() => onRemove(u.id)}
-            className="h-11 w-11 items-center justify-center"
-          >
-            <X size={18} color={palette.inkDim} />
-          </AnimatedPressable>
+          />
         </View>
       ))}
     </View>

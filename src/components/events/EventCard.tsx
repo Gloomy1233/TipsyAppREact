@@ -1,153 +1,102 @@
 import React, { memo } from "react";
 import { View, useWindowDimensions } from "react-native";
-import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { CalendarDays, MapPin, Users } from "lucide-react-native";
+import { PartyDoor } from "@/components/door/PartyDoor";
 import type { TipsyEvent } from "@/types/models";
 import { categoryMeta } from "@/constants/events";
+import { paintClass } from "@/theme/palette";
 import { deriveEventState } from "@/utils/eventState";
 import { eventDate } from "@/utils/datetime";
 import { distanceKm, formatDistance } from "@/utils/geo";
 import { formatPrice } from "@/utils/format";
-import { safeMediaUrl } from "@/utils/mediaUrl";
 import { useLocationStore } from "@/store/locationStore";
-import { useTheme } from "@/theme/ThemeProvider";
-import {
-  AnimatedPressable,
-  AppText,
-  Avatar,
-  Badge,
-} from "@/components/ui";
+import { AnimatedPressable, AppText, Avatar, Trait } from "@/components/ui";
+import { cn } from "@/utils/cn";
+import { EventStateBadge } from "./EventStateBadge";
 
 export interface EventCardProps {
   event: TipsyEvent;
-  /** Full-bleed hero variant for the featured carousel. */
+  /** The tall one, for the featured row. */
   hero?: boolean;
 }
 
+/**
+ * A party seen from the street: its door stands on a wall in its own color.
+ * The name is on the wall, never on the photo, so it can always be read.
+ */
 export const EventCard = memo(function EventCard({ event, hero = false }: EventCardProps) {
   const router = useRouter();
-  const { palette } = useTheme();
   const coords = useLocationStore((s) => (s.precise ? s.coords : null));
   const { width } = useWindowDimensions();
-  const state = deriveEventState(event);
+  const live = deriveEventState(event) === "live";
   const cat = categoryMeta(event.category);
-  const dist = coords ? ` · ${formatDistance(distanceKm(coords, event.location.approx))}` : "";
+  const place = coords
+    ? `${event.location.approx.areaLabel}, ${formatDistance(distanceKm(coords, event.location.approx))}`
+    : event.location.approx.areaLabel;
 
-  const cardWidth = hero ? width * 0.82 : undefined;
-  const imageHeight = hero ? 340 : 200;
-
-  return (
-    <AnimatedPressable
-      pressScale={0.975}
-      haptic="light"
-      onPress={() => router.push(`/event/${event.id}`)}
-      className="overflow-hidden rounded-xl border border-line bg-surface"
-      style={[
-        cardWidth ? { width: cardWidth } : null,
-        {
-          shadowColor: palette.shadow,
-          shadowOffset: { width: 0, height: 10 },
-          shadowOpacity: palette.isDark ? 0.45 : 0.12,
-          shadowRadius: 24,
-          elevation: 7,
-        },
-      ]}
-    >
-      <View style={{ height: imageHeight }}>
-        {safeMediaUrl(event.coverUrl) ? (
-          <Image
-            source={{ uri: safeMediaUrl(event.coverUrl)! }}
-            style={{ width: "100%", height: "100%" }}
-            contentFit="cover"
-            transition={200}
-            recyclingKey={event.id}
-          />
-        ) : (
-          <LinearGradient
-            colors={cat.gradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={{ width: "100%", height: "100%" }}
-          />
-        )}
-        <LinearGradient
-          colors={["transparent", "rgba(5,5,15,0.55)", "rgba(5,5,15,0.92)"]}
-          locations={[0.35, 0.72, 1]}
-          className="absolute inset-0"
-        />
-
-        {/* Top row: state + entry */}
-        <View className="absolute left-3 right-3 top-3 flex-row items-center justify-between">
-          {state === "live" ? (
-            <Badge label="Live now" tone="live" dot />
-          ) : state === "startingSoon" ? (
-            <Badge label="Starting soon" tone="warning" />
-          ) : state === "full" ? (
-            <Badge label="Full" tone="danger" />
-          ) : state === "cancelled" ? (
-            <Badge label="Cancelled" tone="danger" />
-          ) : (
-            <Badge label={`${cat.emoji} ${cat.label}`} tone="brand" />
-          )}
-          <View className="rounded-full bg-black/45 px-3 py-1.5 border border-white/15">
-            <AppText variant="captionMedium" className="text-white">
-              {formatPrice(event.entry.price, event.entry.currency)}
-            </AppText>
-          </View>
-        </View>
-
-        {/* Bottom overlay: title + meta */}
-        <View className="absolute inset-x-0 bottom-0 gap-2 p-4">
-          <AppText
-            variant={hero ? "title" : "heading"}
-            className="text-white"
-            numberOfLines={2}
-          >
-            {event.title}
-          </AppText>
-          <View className="flex-row items-center gap-3">
-            <View className="flex-row items-center gap-1.5">
-              <CalendarDays size={13} color="rgba(255,255,255,0.85)" />
-              <AppText variant="captionMedium" className="text-white/85">
-                {eventDate(event.startsAt, event.timezone)}
-              </AppText>
-            </View>
-            <View className="flex-row items-center gap-1.5">
-              <MapPin size={13} color="rgba(255,255,255,0.85)" />
-              <AppText variant="captionMedium" className="text-white/85">
-                {event.location.approx.areaLabel}
-                {dist}
-              </AppText>
-            </View>
-          </View>
-        </View>
+  const what = (
+    <>
+      <EventStateBadge event={event} fallback={<Trait icon={cat.icon} label={cat.label} />} />
+      <AppText variant={hero ? "title" : "heading"} numberOfLines={hero ? 2 : 3} accessibilityRole="text">
+        {event.title}
+      </AppText>
+      <View>
+        <AppText variant="captionMedium" className="text-ink">
+          {eventDate(event.startsAt, event.timezone)}
+        </AppText>
+        <AppText variant="caption" numberOfLines={1}>
+          {place}
+        </AppText>
       </View>
+    </>
+  );
+  const who = (
+    <View className="flex-row items-center gap-2">
+      <Avatar uri={event.host.avatarUrl} name={event.host.displayName} size="xs" />
+      <AppText variant="caption" className="flex-1" numberOfLines={1}>
+        {event.host.displayName}
+      </AppText>
+      <AppText variant="captionMedium" className="text-ink">
+        {formatPrice(event.entry.price, event.entry.currency)}
+      </AppText>
+    </View>
+  );
+  const press = {
+    pressScale: 0.98,
+    haptic: "light",
+    onPress: () => router.push(`/event/${event.id}`),
+  } as const;
+  const wall = cn("overflow-hidden rounded-lg", paintClass[cat.paint].wash);
 
-      {/* Footer: host + capacity */}
-      <View className="flex-row items-center gap-3 px-4 py-3">
-        <Avatar
-          uri={event.host.avatarUrl}
-          name={event.host.displayName}
-          size="sm"
-          verified={event.host.isVerified}
+  if (hero) {
+    const w = Math.min(width * 0.76, 340);
+    return (
+      <AnimatedPressable {...press} className={cn(wall, "gap-3 px-4 pb-4 pt-5")} style={{ width: w }}>
+        <PartyDoor
+          category={event.category}
+          coverUrl={event.coverUrl}
+          live={live}
+          width={w - 32}
+          height={(w - 32) * 0.92}
         />
-        <View className="flex-1">
-          <AppText variant="captionMedium" className="text-ink" numberOfLines={1}>
-            {event.host.displayName}
-          </AppText>
-          <AppText variant="micro" numberOfLines={1}>
-            @{event.host.handle}
-            {event.host.rating > 0 ? `  ·  ★ ${event.host.rating.toFixed(1)}` : ""}
-          </AppText>
-        </View>
-        <View className="flex-row items-center gap-1.5 rounded-full bg-sunken px-3 py-1.5">
-          <Users size={13} color={palette.inkDim} />
-          <AppText variant="captionMedium" className="text-ink-dim">
-            {event.counts.approved}/{event.capacity}
-          </AppText>
-        </View>
+        <View className="flex-1 gap-2">{what}</View>
+        {who}
+      </AnimatedPressable>
+    );
+  }
+  const door = Math.min(132, width * 0.32);
+  return (
+    <AnimatedPressable {...press} className={cn(wall, "min-h-[208px] flex-row items-end gap-4 pl-4")}>
+      <PartyDoor
+        category={event.category}
+        coverUrl={event.coverUrl}
+        live={live}
+        width={door}
+        height={door * 1.42}
+      />
+      <View className="flex-1 justify-between gap-3 self-stretch py-4 pr-4">
+        <View className="gap-2">{what}</View>
+        {who}
       </View>
     </AnimatedPressable>
   );

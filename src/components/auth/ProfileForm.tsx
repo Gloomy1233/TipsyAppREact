@@ -3,10 +3,8 @@ import { View } from "react-native";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { AtSign, LockKeyhole, Mail, User } from "lucide-react-native";
 import { BirthDateField, Button, Input } from "@/components/ui";
 import type { ProfileInput } from "@/services/api";
-import { useTheme } from "@/theme/ThemeProvider";
 import { ageOn, MIN_AGE } from "@/utils/age";
 import { handleFromName } from "@/utils/format";
 
@@ -43,7 +41,6 @@ interface Props {
 
 /** Name, handle and birthday: at sign-up, or later when sign-up was cut off. */
 export function ProfileForm({ newAccount, submitTitle, busy, onSubmit }: Props) {
-  const { palette } = useTheme();
   const {
     control,
     handleSubmit,
@@ -53,7 +50,6 @@ export function ProfileForm({ newAccount, submitTitle, busy, onSubmit }: Props) 
     resolver: zodResolver(newAccount ? withAccount : profileOnly),
     defaultValues: { displayName: "", handle: "", birthDate: null, email: "", password: "" },
   });
-  const faint = palette.inkFaint;
 
   return (
     <View className="mt-8 gap-5">
@@ -66,7 +62,6 @@ export function ProfileForm({ newAccount, submitTitle, busy, onSubmit }: Props) 
             placeholder="Alex Papadopoulos"
             autoComplete="name"
             maxLength={40}
-            icon={<User size={17} color={faint} />}
             value={value}
             onChangeText={(t) => {
               onChange(t);
@@ -88,7 +83,7 @@ export function ProfileForm({ newAccount, submitTitle, busy, onSubmit }: Props) 
             autoCapitalize="none"
             autoCorrect={false}
             maxLength={18}
-            icon={<AtSign size={17} color={faint} />}
+            icon="at"
             value={value}
             onChangeText={(t) => onChange(t.toLowerCase())}
             onBlur={onBlur}
@@ -121,7 +116,6 @@ export function ProfileForm({ newAccount, submitTitle, busy, onSubmit }: Props) 
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoComplete="email"
-                icon={<Mail size={17} color={faint} />}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
@@ -139,7 +133,6 @@ export function ProfileForm({ newAccount, submitTitle, busy, onSubmit }: Props) 
                 password
                 autoCapitalize="none"
                 autoComplete="new-password"
-                icon={<LockKeyhole size={17} color={faint} />}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}

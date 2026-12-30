@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { Image } from "expo-image";
-import { CheckCheck, Clock3, Megaphone } from "lucide-react-native";
+import { Icon } from "@/components/icons/Icon";
 import type { Message } from "@/types/models";
 import { shortTime } from "@/utils/datetime";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -33,24 +33,24 @@ export function MessageBubble({
   if (message.type === "system") {
     return (
       <View className="my-2 items-center">
-        <View className="rounded-full bg-sunken px-4 py-1.5">
-          <AppText variant="micro">{message.text}</AppText>
-        </View>
+        <AppText variant="caption" className="px-6 text-center">
+          {message.text}
+        </AppText>
       </View>
     );
   }
 
   if (message.type === "announcement") {
     return (
-      <View className="my-2 rounded-lg border border-brand/30 bg-brand-soft p-3.5">
+      <View className="my-2 rounded-lg bg-brand-soft p-3.5">
         <View className="mb-1 flex-row items-center gap-2">
-          <Megaphone size={14} color={palette.brand} />
-          <AppText variant="micro" className="text-brand font-sans-semibold uppercase tracking-wider">
+          <Icon name="announce" size={20} />
+          <AppText variant="captionMedium" className="text-brand">
             Host announcement
           </AppText>
         </View>
         <AppText variant="bodyMedium">{message.text}</AppText>
-        <AppText variant="micro" className="mt-1 self-end">
+        <AppText variant="micro" className="mt-1 self-end text-ink-dim">
           {shortTime(message.createdAt)}
         </AppText>
       </View>
@@ -87,10 +87,10 @@ export function MessageBubble({
         >
           <View
             className={cn(
-              "overflow-hidden rounded-[20px]",
+              "overflow-hidden rounded-lg",
               mine
-                ? "bg-brand rounded-br-md"
-                : "bg-surface border border-line rounded-bl-md",
+                ? "bg-brand rounded-br-[4px]"
+                : "bg-surface border border-line rounded-bl-[4px]",
             )}
           >
             {message.mediaUrl && message.type === "image" && (
@@ -107,22 +107,20 @@ export function MessageBubble({
             {message.replyTo && (
               <View
                 className={cn(
-                  "mx-3 mt-2.5 rounded-md border-l-2 px-2.5 py-1.5",
-                  mine
-                    ? "border-white/60 bg-white/15"
-                    : "border-brand bg-brand-soft",
+                  "mx-2 mt-2 rounded-sm px-2.5 py-1.5",
+                  mine ? "bg-on-paint/10" : "bg-brand-soft",
                 )}
               >
                 <AppText
                   variant="micro"
-                  className={mine ? "text-white/80" : "text-brand"}
+                  className={mine ? "text-on-paint" : "text-brand"}
                 >
                   {message.replyTo.senderName}
                 </AppText>
                 <AppText
                   variant="caption"
                   numberOfLines={1}
-                  className={mine ? "text-white/70" : undefined}
+                  className={mine ? "text-on-paint" : undefined}
                 >
                   {message.replyTo.text}
                 </AppText>
@@ -132,27 +130,30 @@ export function MessageBubble({
               <View className="flex-row flex-wrap items-end gap-x-2 px-3.5 py-2.5">
                 <AppText
                   variant="body"
-                  className={mine ? "text-white" : undefined}
+                  className={mine ? "text-on-paint" : undefined}
                 >
                   {message.text}
                 </AppText>
                 <View className="flex-row items-center gap-1">
                   <AppText
                     variant="micro"
-                    className={mine ? "text-white/60" : "text-ink-faint"}
+                    className={mine ? "text-on-paint/75" : "text-ink-faint"}
                   >
                     {shortTime(message.createdAt)}
                   </AppText>
-                  {mine &&
-                    (message.pending ? (
-                      <Clock3 size={12} color="rgba(255,255,255,0.6)" accessibilityLabel="Sending" />
-                    ) : (
-                      <CheckCheck
-                        size={13}
-                        accessibilityLabel={read ? "Read" : "Sent"}
-                        color={read ? "#7DD3FC" : "rgba(255,255,255,0.6)"}
+                  {mine && (
+                    <View
+                      accessible
+                      accessibilityLabel={message.pending ? "Sending" : read ? "Read" : "Sent"}
+                    >
+                      <Icon
+                        name={message.pending ? "clock" : read ? "read" : "check"}
+                        size={16}
+                        color={palette.onPaint}
+                        paint={null}
                       />
-                    ))}
+                    </View>
+                  )}
                 </View>
               </View>
             ) : null}
@@ -169,9 +170,9 @@ export function MessageBubble({
             {reactions.map(([emoji, users]) => (
               <View
                 key={emoji}
-                className="flex-row items-center gap-0.5 rounded-full border border-line bg-elevated px-1.5 py-0.5"
+                className="flex-row items-center gap-1 rounded-xs border border-line-strong bg-elevated px-1.5 py-0.5"
               >
-                <AppText style={{ fontSize: 11 }}>{emoji}</AppText>
+                <AppText className="text-[13px] leading-[18px]">{emoji}</AppText>
                 {users.length > 1 && (
                   <AppText variant="micro">{users.length}</AppText>
                 )}

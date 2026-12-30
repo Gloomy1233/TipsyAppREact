@@ -1,14 +1,13 @@
 import React, { useState } from "react";
 import { TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ImagePlus, Send, X } from "lucide-react-native";
 import type { SendMessageInput } from "@/services/api";
 import type { Message } from "@/types/models";
 import { useAction, useFail } from "@/hooks/useAction";
 import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { pickFromLibrary } from "@/hooks/useMediaPicker";
 import { useTheme } from "@/theme/ThemeProvider";
-import { AnimatedPressable, AppText } from "@/components/ui";
+import { AppText, IconButton } from "@/components/ui";
 
 /** The rules hold this too: firebase/firestore.rules. */
 const MESSAGE_MAX = 2000;
@@ -84,7 +83,7 @@ export function ChatComposer({
       style={{ paddingBottom: keyboardOpen ? 8 : Math.max(insets.bottom, 10) }}
     >
       {replyTo && (
-        <View className="mb-2 flex-row items-center gap-2 rounded-md border-l-2 border-brand bg-brand-soft px-3 py-2">
+        <View className="mb-2 flex-row items-center gap-2 rounded-sm bg-brand-soft py-1 pl-3">
           <View className="flex-1">
             <AppText variant="micro" className="text-brand">
               Replying to {replyTo.sender.displayName}
@@ -93,25 +92,26 @@ export function ChatComposer({
               {replyTo.text || "Media"}
             </AppText>
           </View>
-          <AnimatedPressable onPress={() => onReply(null)} hitSlop={8}>
-            <X size={16} color={palette.inkFaint} />
-          </AnimatedPressable>
+          <IconButton
+            icon="close"
+            label="Don't reply to this"
+            look="plain"
+            size={44}
+            onPress={() => onReply(null)}
+          />
         </View>
       )}
       <View className="flex-row items-end gap-2">
-        <AnimatedPressable
-          accessibilityRole="button"
-          accessibilityLabel="Send a photo"
+        <IconButton
+          icon="addPhoto"
+          label="Send a photo"
+          look="plain"
+          loading={attach.busy}
           onPress={() => attach.run()}
-          haptic="light"
-          className="h-11 w-11 items-center justify-center rounded-full bg-sunken"
-          disabled={attach.busy}
-        >
-          <ImagePlus size={20} color={attach.busy ? palette.inkFaint : palette.inkDim} />
-        </AnimatedPressable>
-        <View className="max-h-32 flex-1 justify-center rounded-[22px] border border-line bg-sunken">
+        />
+        <View className="max-h-32 min-h-[48px] flex-1 justify-center rounded-md border border-line-strong bg-surface">
           <TextInput
-            className="px-4 py-2 font-sans text-[15px] text-ink"
+            className="px-4 py-2 font-sans text-[16px] text-ink"
             placeholder="Message…"
             placeholderTextColor={palette.inkFaint}
             value={text}
@@ -128,23 +128,13 @@ export function ChatComposer({
             </AppText>
           )}
         </View>
-        <AnimatedPressable
-          accessibilityRole="button"
-          accessibilityLabel="Send"
-          onPress={send}
+        <IconButton
+          icon="send"
+          label="Send"
+          look={canSend ? "paint" : "plain"}
           disabled={!canSend}
-          haptic="light"
-          pressScale={0.88}
-          className={`h-11 w-11 items-center justify-center rounded-full ${
-            canSend ? "bg-brand" : "bg-sunken"
-          }`}
-        >
-          <Send
-            size={18}
-            color={canSend ? "#FFFFFF" : palette.inkFaint}
-            style={{ marginLeft: 2 }}
-          />
-        </AnimatedPressable>
+          onPress={send}
+        />
       </View>
       {attach.busy && (
         <AppText variant="micro" className="mt-1.5">

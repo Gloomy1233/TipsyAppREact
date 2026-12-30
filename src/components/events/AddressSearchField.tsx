@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
-import { MapPinned, Search } from "lucide-react-native";
+import { View } from "react-native";
+import { Icon } from "@/components/icons/Icon";
 import { searchAddresses, type AddressSuggestion } from "@/utils/geocoding";
-import { useTheme } from "@/theme/ThemeProvider";
-import { AnimatedPressable, AppText, Input } from "@/components/ui";
+import { AnimatedPressable, AppText, IconButton, Input, Loader } from "@/components/ui";
 
 interface Props {
   onSelect: (suggestion: AddressSuggestion) => void;
@@ -14,7 +13,6 @@ interface Props {
  * Nominatim, the free service behind it, forbids searching while you type.
  */
 export function AddressSearchField({ onSelect }: Props) {
-  const { palette } = useTheme();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<AddressSuggestion[]>([]);
   const [status, setStatus] = useState<"idle" | "searching" | "none" | "failed">("idle");
@@ -63,17 +61,16 @@ export function AddressSearchField({ onSelect }: Props) {
         onSubmitEditing={search}
         rightSlot={
           status === "searching" ? (
-            <ActivityIndicator size="small" color={palette.brand} />
+            <Loader size={18} label="Searching" />
           ) : (
-            <AnimatedPressable
-              accessibilityRole="button"
-              accessibilityLabel="Search this address"
+            <IconButton
+              icon="search"
+              label="Search this address"
+              look="plain"
+              className="-mr-3"
               disabled={!ready}
-              hitSlop={14}
               onPress={search}
-            >
-              <Search size={19} color={ready ? palette.brand : palette.inkFaint} />
-            </AnimatedPressable>
+            />
           )
         }
         hint={hint}
@@ -91,13 +88,13 @@ export function AddressSearchField({ onSelect }: Props) {
               }}
               className="flex-row items-start gap-2.5 border-b border-line px-3.5 py-3"
             >
-              <MapPinned size={16} color={palette.brand} style={{ marginTop: 2 }} />
+              <Icon name="place" size={20} />
               <View className="flex-1">
                 <AppText variant="bodyMedium" numberOfLines={1}>
                   {item.address || item.label.split(",")[0]}
                 </AppText>
-                <AppText variant="micro" numberOfLines={2}>
-                  {[item.areaLabel, item.postalCode, item.city].filter(Boolean).join(" · ") ||
+                <AppText variant="caption" numberOfLines={2}>
+                  {[item.areaLabel, item.postalCode, item.city].filter(Boolean).join(", ") ||
                     item.label}
                 </AppText>
               </View>

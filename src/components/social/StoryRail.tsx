@@ -1,10 +1,9 @@
 import React from "react";
 import { ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Plus } from "lucide-react-native";
+import { Icon } from "@/components/icons/Icon";
 import { useStories } from "@/hooks/useSocial";
 import { useMyProfile, useMyUserId } from "@/store/authStore";
-import { useTheme } from "@/theme/ThemeProvider";
 import { AnimatedPressable, AppText, Avatar } from "@/components/ui";
 
 export function StoryRail() {
@@ -12,7 +11,6 @@ export function StoryRail() {
   const { groups, error, retry } = useStories();
   const me = useMyProfile();
   const myId = useMyUserId();
-  const { palette } = useTheme();
   const mine = groups.find((g) => g.isMine);
 
   return (
@@ -27,6 +25,7 @@ export function StoryRail() {
           <AnimatedPressable
             pressScale={0.93}
             haptic="light"
+            accessibilityLabel={mine ? "Your story" : "Add a story"}
             onPress={() =>
               mine
                 ? router.push(`/story/${myId}`)
@@ -42,16 +41,19 @@ export function StoryRail() {
             />
           </AnimatedPressable>
           <AnimatedPressable
+            accessibilityLabel="Add to your story"
             onPress={() => router.push("/story/new")}
             haptic="light"
             pressScale={0.9}
-            className="absolute -bottom-0.5 -right-0.5 h-5 w-5 items-center justify-center rounded-full border-2 border-app"
-            style={{ backgroundColor: palette.brand }}
+            hitSlop={14}
+            className="absolute -bottom-1 -right-1 h-6 w-6 items-center justify-center rounded-xs border-2 border-app bg-brand"
           >
-            <Plus size={12} color="#FFFFFF" strokeWidth={3} />
+            <Icon name="plus" size={14} strokeWidth={3} onPaint />
           </AnimatedPressable>
         </View>
-        <AppText variant="micro">{mine ? "Your story" : "Add story"}</AppText>
+        <AppText variant="micro" className="text-ink-dim">
+          {mine ? "Your story" : "Add story"}
+        </AppText>
       </View>
 
       {groups
@@ -59,6 +61,7 @@ export function StoryRail() {
         .map((group) => (
           <AnimatedPressable
             key={group.ownerId}
+            accessibilityLabel={`${group.owner.displayName}'s story${group.allSeen ? ", seen" : ""}`}
             className="items-center gap-1.5"
             pressScale={0.93}
             haptic="light"
@@ -71,7 +74,7 @@ export function StoryRail() {
               ring
               ringSeen={group.allSeen}
             />
-            <AppText variant="micro" numberOfLines={1} className="max-w-[64px]">
+            <AppText variant="micro" numberOfLines={1} className="max-w-[72px] text-ink-dim">
               {group.owner.displayName.split(" ")[0]}
             </AppText>
           </AnimatedPressable>

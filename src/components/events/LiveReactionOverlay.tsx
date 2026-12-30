@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, useWindowDimensions } from "react-native";
 import Animated, {
-  Easing,
-  runOnJS,
   useAnimatedStyle,
+  ReduceMotion,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
+import { ease } from "@/theme/motion";
 import { getApi } from "@/services/api";
 import { reportError } from "@/services/errors";
 import { REACTION_EMOJIS } from "@/constants/events";
@@ -29,27 +31,26 @@ function FloatingEmoji({
   onDone: () => void;
 }) {
   const progress = useSharedValue(0);
+  const reduced = useReducedMotion();
 
   useEffect(() => {
-    progress.value = withTiming(
-      1,
-      { duration: 2600, easing: Easing.out(Easing.quad) },
-      (finished) => {
-        if (finished) runOnJS(onDone)();
-      },
+    progress.set(
+      // Kept moving when the phone asks for less, but only to fade in place.
+      withTiming(1, { duration: 2600, easing: ease.out, reduceMotion: ReduceMotion.Never }, (finished) => {
+        if (finished) scheduleOnRN(onDone);
+      }),
     );
   }, [onDone, progress]);
 
   const style = useAnimatedStyle(() => ({
     transform: [
-      { translateY: -progress.value * 420 },
+      { translateY: reduced ? -60 : -progress.get() * 420 },
       {
-        translateX:
-          Math.sin(progress.value * Math.PI * 2.5) * 26,
+        translateX: reduced ? 0 : Math.sin(progress.get() * Math.PI * 2.5) * 26,
       },
-      { scale: 0.9 + progress.value * 0.5 },
+      { scale: reduced ? 1 : 0.9 + progress.get() * 0.5 },
     ],
-    opacity: progress.value < 0.75 ? 1 : (1 - progress.value) * 4,
+    opacity: progress.get() < 0.75 ? 1 : (1 - progress.get()) * 4,
   }));
 
   return (
@@ -111,16 +112,19 @@ export function LiveReactionOverlay({ eventId }: { eventId: string }) {
           }
         />
       ))}
-      <View className="flex-row items-center justify-center gap-1 px-2">
+      <View className="flex-row items-center">
         {REACTION_EMOJIS.map((emoji) => (
           <AnimatedPressable
             key={emoji}
+            accessibilityLabel={`Send ${emoji}`}
             haptic="light"
             pressScale={0.7}
             onPress={() => send(emoji)}
-            className="h-10 w-10 items-center justify-center rounded-full bg-white/10"
+            className="h-12 flex-1 items-center justify-center"
           >
-            <AppText style={{ fontSize: 20 }}>{emoji}</AppText>
+            <AppText maxFontSizeMultiplier={1.3} className="text-[24px] leading-[32px]">
+              {emoji}
+            </AppText>
           </AnimatedPressable>
         ))}
       </View>
