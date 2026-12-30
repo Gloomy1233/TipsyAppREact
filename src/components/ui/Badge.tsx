@@ -1,81 +1,55 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { View } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
+import { Icon, type IconName } from "@/components/icons/Icon";
+import { useTheme } from "@/theme/ThemeProvider";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
 
-type Tone =
-  | "brand"
-  | "accent"
-  | "success"
-  | "warning"
-  | "danger"
-  | "info"
-  | "live"
-  | "neutral";
+type Tone = "brand" | "accent" | "success" | "warning" | "danger" | "info" | "live" | "neutral";
 
-const toneClass: Record<Tone, { bg: string; text: string }> = {
-  brand: { bg: "bg-brand-soft", text: "text-brand" },
-  accent: { bg: "bg-accent-soft", text: "text-accent" },
-  success: { bg: "bg-success-soft", text: "text-success" },
-  warning: { bg: "bg-warning-soft", text: "text-warning" },
-  danger: { bg: "bg-danger-soft", text: "text-danger" },
-  info: { bg: "bg-info-soft", text: "text-info" },
-  live: { bg: "bg-live", text: "text-white" },
-  neutral: { bg: "bg-sunken", text: "text-ink-dim" },
+const toneClass: Record<Tone, string> = {
+  brand: "bg-brand",
+  accent: "bg-accent",
+  success: "bg-success",
+  warning: "bg-warning",
+  info: "bg-info",
+  live: "bg-live",
+  danger: "bg-danger-soft",
+  neutral: "bg-sunken",
 };
 
 export interface BadgeProps {
   label: string;
   tone?: Tone;
-  /** Pulsing dot (used by the live badge). */
-  dot?: boolean;
+  icon?: IconName;
   className?: string;
 }
 
-function PulsingDot({ className }: { className?: string }) {
-  const scale = useSharedValue(1);
-  useEffect(() => {
-    scale.value = withRepeat(
-      withSequence(
-        withTiming(1.6, { duration: 600 }),
-        withTiming(1, { duration: 600 }),
-      ),
-      -1,
-    );
-  }, [scale]);
-  const style = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-  return (
-    <Animated.View
-      className={cn("h-1.5 w-1.5 rounded-full bg-white", className)}
-      style={style}
-    />
-  );
-}
-
-export function Badge({ label, tone = "neutral", dot, className }: BadgeProps) {
-  const t = toneClass[tone];
+/** How something stands: live, full, cancelled. Plain facts are plain text, not badges. */
+export function Badge({ label, tone = "neutral", icon, className }: BadgeProps) {
+  const { palette } = useTheme();
+  const text = tone === "danger" ? "text-danger" : tone === "neutral" ? "text-ink-dim" : "text-on-paint";
+  const glyph = icon ?? (tone === "live" ? "live" : null);
   return (
     <View
       className={cn(
-        "flex-row items-center gap-1.5 self-start rounded-full px-2.5 py-1",
-        t.bg,
+        "flex-row items-center gap-1.5 self-start rounded-xs px-2.5 py-1",
+        toneClass[tone],
         className,
       )}
     >
-      {dot && <PulsingDot />}
-      <AppText
-        variant="micro"
-        className={cn("font-sans-semibold uppercase tracking-[0.8px]", t.text)}
-      >
+      {glyph ? (
+        <Icon
+          name={glyph}
+          size={14}
+          paint={null}
+          strokeWidth={2.4}
+          color={tone === "danger" ? palette.danger : tone === "neutral" ? palette.inkDim : palette.onPaint}
+          // The lamp flickers on once. It doesn't blink all night.
+          playOnMount={tone === "live"}
+        />
+      ) : null}
+      <AppText variant="micro" className={cn("font-sans-semibold text-[13px] leading-[17px]", text)}>
         {label}
       </AppText>
     </View>

@@ -14,8 +14,10 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
-import { CheckCircle2, Info, XCircle } from "lucide-react-native";
-import { useTheme } from "@/theme/ThemeProvider";
+import { Icon, type IconName } from "@/components/icons/Icon";
+import { duration, ease } from "@/theme/motion";
+import { useShadow } from "@/theme/ThemeProvider";
+import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
 
 type ToastKind = "success" | "error" | "info";
@@ -31,6 +33,13 @@ interface ToastContextValue {
   show: (kind: ToastKind, title: string, message?: string) => void;
 }
 
+const LOOK: Record<ToastKind, { icon: IconName; box: string; rest: number }> = {
+  success: { icon: "check", box: "bg-success", rest: 3200 },
+  // What went wrong takes longer to read.
+  error: { icon: "alert", box: "bg-accent", rest: 5200 },
+  info: { icon: "info", box: "bg-info", rest: 3200 },
+};
+
 const ToastContext = createContext<ToastContextValue>({ show: () => {} });
 
 export const useToast = () => useContext(ToastContext);
@@ -39,7 +48,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const idRef = useRef(0);
   const insets = useSafeAreaInsets();
-  const { palette } = useTheme();
+  const shadow = useShadow();
 
   const show = useCallback(
     (kind: ToastKind, title: string, message?: string) => {
@@ -54,24 +63,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       );
       setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 3200);
+      }, LOOK[kind].rest);
     },
     [],
   );
 
   // The same object every time: a toast mustn't redraw every screen that can show one.
   const value = useMemo(() => ({ show }), [show]);
-
-  const iconFor = (kind: ToastKind) => {
-    switch (kind) {
-      case "success":
-        return <CheckCircle2 size={20} color={palette.success} />;
-      case "error":
-        return <XCircle size={20} color={palette.danger} />;
-      default:
-        return <Info size={20} color={palette.info} />;
-    }
-  };
 
   return (
     <ToastContext.Provider value={value}>
@@ -84,21 +82,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <Animated.View
             key={t.id}
-            entering={FadeInUp.springify().damping(18)}
-            exiting={FadeOutUp.duration(180)}
-            layout={LinearTransition.springify()}
-            className="mb-2 flex-row items-center gap-3 rounded-lg border border-line bg-elevated px-4 py-3"
-            style={{
-              shadowColor: palette.shadow,
-              shadowOffset: { width: 0, height: 6 },
-              shadowOpacity: palette.isDark ? 0.5 : 0.12,
-              shadowRadius: 16,
-              elevation: 8,
-            }}
+            accessible
+            accessibilityRole="alert"
+            accessibilityLiveRegion={t.kind === "error" ? "assertive" : "polite"}
+            entering={FadeInUp.duration(duration.room).easing(ease.out)}
+            exiting={FadeOutUp.duration(duration.quick)}
+            layout={LinearTransition.duration(duration.quick)}
+            className="mb-2 flex-row items-center gap-3 rounded-lg bg-elevated p-2.5 pr-4"
+            style={shadow}
           >
-            {iconFor(t.kind)}
+            <View className={cn("h-11 w-11 items-center justify-center rounded-sm", LOOK[t.kind].box)}>
+              <Icon name={LOOK[t.kind].icon} size={24} onPaint playOnMount />
+            </View>
             <View className="flex-1">
-              <AppText variant="bodySemibold" numberOfLines={1}>
+              <AppText variant="bodySemibold" numberOfLines={2}>
                 {t.title}
               </AppText>
               {t.message ? (

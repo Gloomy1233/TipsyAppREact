@@ -1,12 +1,10 @@
 import React from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChevronLeft } from "lucide-react-native";
-import { useTheme } from "@/theme/ThemeProvider";
 import { goBack } from "@/utils/goBack";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
-import { AnimatedPressable } from "./AnimatedPressable";
+import { IconButton } from "./IconButton";
 
 export interface HeaderProps {
   title?: string;
@@ -15,45 +13,9 @@ export interface HeaderProps {
   right?: React.ReactNode;
   showBack?: boolean;
   onBack?: () => void;
+  /** Lies on a photo. */
   transparent?: boolean;
   className?: string;
-}
-
-export function IconButton({
-  children,
-  onPress,
-  className,
-  glass = false,
-  disabled,
-  accessibilityLabel,
-}: {
-  children: React.ReactNode;
-  onPress?: () => void;
-  className?: string;
-  glass?: boolean;
-  disabled?: boolean;
-  accessibilityLabel?: string;
-}) {
-  return (
-    <AnimatedPressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      disabled={disabled}
-      onPress={onPress}
-      pressScale={0.9}
-      haptic="light"
-      hitSlop={6}
-      className={cn(
-        "h-10 w-10 items-center justify-center rounded-full",
-        glass
-          ? "bg-black/30 border border-white/20"
-          : "bg-surface border border-line",
-        className,
-      )}
-    >
-      {children}
-    </AnimatedPressable>
-  );
 }
 
 export function Header({
@@ -66,43 +28,31 @@ export function Header({
   className,
 }: HeaderProps) {
   const insets = useSafeAreaInsets();
-  const { palette } = useTheme();
-
   return (
     <View
-      className={cn(
-        "flex-row items-center gap-3 px-5 pb-3",
-        !transparent && "bg-app",
-        className,
-      )}
+      className={cn("flex-row items-center gap-3 px-4 pb-3", !transparent && "bg-app", className)}
       style={{ paddingTop: insets.top + 6 }}
     >
       {showBack && (
         <IconButton
-          glass={transparent}
+          icon="back"
+          label="Back"
+          look={transparent ? "glass" : "plain"}
           onPress={onBack ?? goBack}
-        >
-          <ChevronLeft
-            size={22}
-            color={transparent ? "#FFFFFF" : palette.ink}
-          />
-        </IconButton>
+          className={transparent ? undefined : "-ml-2 -mr-2"}
+        />
       )}
       <View className="flex-1">
         {title ? (
-          <AppText
-            variant="heading"
-            numberOfLines={1}
-            className={transparent ? "text-white" : undefined}
-          >
+          <AppText variant="heading" numberOfLines={1} className={transparent ? "text-white" : undefined}>
             {title}
           </AppText>
         ) : null}
         {subtitle ? (
           <AppText
-            variant="micro"
+            variant="caption"
             numberOfLines={1}
-            className={transparent ? "text-white/70" : undefined}
+            className={transparent ? "text-white" : undefined}
           >
             {subtitle}
           </AppText>

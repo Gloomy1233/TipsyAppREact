@@ -17,7 +17,7 @@ export function LoadError({
   const offline = error instanceof AppError && error.code === "offline";
   return (
     <EmptyState
-      emoji={offline ? "📡" : "🫠"}
+      icon={offline ? "noSignal" : "alert"}
       title={offline ? "No signal" : "Couldn't load this"}
       message={messageOf(error)}
       actionTitle="Try again"
@@ -47,7 +47,7 @@ export function NotAvailable({
         {error && !forbidden && onRetry ? (
           <LoadError error={error} onRetry={onRetry} />
         ) : (
-          <EmptyState emoji="🚪" title={title} message={message} />
+          <EmptyState icon="lock" title={title} message={message} />
         )}
       </View>
     </View>

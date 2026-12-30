@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import { Platform, View } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { Cake } from "lucide-react-native";
 import dayjs from "dayjs";
-import { useTheme } from "@/theme/ThemeProvider";
+import { Icon } from "@/components/icons/Icon";
 import { ageOn, birthDateOf, MIN_AGE } from "@/utils/age";
 import { cn } from "@/utils/cn";
 import { AnimatedPressable } from "./AnimatedPressable";
 import { AppText } from "./AppText";
+import { FieldNote } from "./FieldNote";
 
 export interface BirthDateFieldProps {
   /** Noon UTC on the day, or null. */
@@ -19,7 +19,6 @@ export interface BirthDateFieldProps {
 
 /** Picks a birthday. It can be set once, so say that in the hint. */
 export function BirthDateField({ value, onChange, error, hint }: BirthDateFieldProps) {
-  const { palette } = useTheme();
   const [open, setOpen] = useState(false);
   // The day in UTC, shown as that same day wherever the phone is.
   const day = value === null ? null : dayjs(new Date(value).toISOString().slice(0, 10));
@@ -28,17 +27,17 @@ export function BirthDateField({ value, onChange, error, hint }: BirthDateFieldP
     <View className="gap-1.5">
       <AppText variant="label">Birthday</AppText>
       <AnimatedPressable
-        accessibilityRole="button"
         accessibilityLabel="Birthday"
+        accessibilityValue={day ? { text: day.format("D MMMM YYYY") } : undefined}
         onPress={() => setOpen(true)}
         className={cn(
-          "h-[52px] flex-row items-center gap-2.5 rounded-md border bg-sunken px-4",
-          error ? "border-danger" : "border-line",
+          "min-h-[52px] flex-row items-center gap-2.5 rounded-md border-[1.5px] bg-surface px-4",
+          error ? "border-danger" : "border-line-strong",
         )}
       >
-        <Cake size={17} color={palette.inkFaint} />
+        <Icon name="cake" size={20} />
         <AppText variant="body" className={day ? "text-ink" : "text-ink-faint"}>
-          {day ? `${day.format("D MMMM YYYY")} · ${ageOn(value!)} years old` : "Pick the day"}
+          {day ? `${day.format("D MMMM YYYY")}, ${ageOn(value!)} years old` : "Pick the day"}
         </AppText>
       </AnimatedPressable>
       {open && (
@@ -54,13 +53,7 @@ export function BirthDateField({ value, onChange, error, hint }: BirthDateFieldP
           }}
         />
       )}
-      {error ? (
-        <AppText variant="micro" className="text-danger">
-          {error}
-        </AppText>
-      ) : hint ? (
-        <AppText variant="micro">{hint}</AppText>
-      ) : null}
+      <FieldNote error={error} hint={hint} />
     </View>
   );
 }

@@ -1,9 +1,9 @@
 import React from "react";
 import { View } from "react-native";
 import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
-import { BadgeCheck } from "lucide-react-native";
+import { Icon } from "@/components/icons/Icon";
 import { useTheme } from "@/theme/ThemeProvider";
+import { paints, type PaintName } from "@/theme/palette";
 import { initials } from "@/utils/format";
 import { safeMediaUrl } from "@/utils/mediaUrl";
 import { cn } from "@/utils/cn";
@@ -11,28 +11,32 @@ import { AppText } from "./AppText";
 
 type Size = "xs" | "sm" | "md" | "lg" | "xl" | "hero";
 
-const sizePx: Record<Size, number> = {
-  xs: 28,
-  sm: 36,
-  md: 44,
-  lg: 56,
-  xl: 72,
-  hero: 96,
+const sizePx: Record<Size, number> = { xs: 28, sm: 36, md: 44, lg: 60, xl: 76, hero: 100 };
+const PAINTS = Object.keys(paints) as PaintName[];
+
+/** Always the same paint for the same person. */
+const paintOf = (name: string): PaintName => {
+  let sum = 0;
+  for (const c of name) sum += c.codePointAt(0) ?? 0;
+  return PAINTS[sum % PAINTS.length];
 };
 
 export interface AvatarProps {
   uri: string | null | undefined;
   name: string;
   size?: Size;
-  /** Gradient story ring. */
+  /** Has a story. */
   ring?: boolean;
-  /** Dim ring for seen stories. */
+  /** The story was seen: the light is out. */
   ringSeen?: boolean;
   verified?: boolean;
   online?: boolean;
+  /** On its own it says who this is. Left silent where the name stands beside it. */
+  label?: string;
   className?: string;
 }
 
+/** A person. Always a circle, like someone seen through a peephole. */
 export function Avatar({
   uri,
   name,
@@ -41,106 +45,112 @@ export function Avatar({
   ringSeen = false,
   verified = false,
   online = false,
+  label,
   className,
 }: AvatarProps) {
   const { palette } = useTheme();
   const px = sizePx[size];
-  const ringPad = ring ? 3 : 0;
-  const outer = px + ringPad * 2 + (ring ? 4 : 0);
-
+  const ringWidth = ring ? 3 : 0;
+  const outer = px + (ring ? (ringWidth + 3) * 2 : 0);
   const remoteUri = safeMediaUrl(uri);
-  const core = remoteUri ? (
-    <Image
-      source={{ uri: remoteUri }}
-      style={{ width: px, height: px, borderRadius: px / 2 }}
-      contentFit="cover"
-      transition={150}
-      recyclingKey={remoteUri}
-    />
-  ) : (
-    <LinearGradient
-      colors={palette.gradientBrand}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={{
-        width: px,
-        height: px,
-        borderRadius: px / 2,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      <AppText
-        variant="bodySemibold"
-        className="text-white"
-        style={{ fontSize: px * 0.36 }}
-      >
-        {initials(name)}
-      </AppText>
-    </LinearGradient>
-  );
 
   return (
-    <View className={cn("relative", className)} style={{ width: outer, height: outer }}>
-      {ring ? (
-        <LinearGradient
-          colors={
-            ringSeen
-              ? [palette.inkFaint, palette.inkFaint]
-              : palette.gradientSunset
-          }
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={{
-            width: outer,
-            height: outer,
-            borderRadius: outer / 2,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
+    <View
+      accessible={!!label}
+      accessibilityRole={label ? "image" : undefined}
+      accessibilityLabel={label}
+      importantForAccessibility={label ? "yes" : "no-hide-descendants"}
+      className={cn("items-center justify-center", className)}
+      style={{
+        width: outer,
+        height: outer,
+        borderRadius: outer / 2,
+        borderWidth: ringWidth,
+        borderColor: ringSeen ? palette.lineStrong : palette.isDark ? palette.paint.honey : palette.mark.coral,
+      }}
+    >
+      {/* Under the photo too: it shows while the photo loads, and if it never does. */}
+      <View
+        className="items-center justify-center overflow-hidden"
+        style={{
+          width: px,
+          height: px,
+          borderRadius: px / 2,
+          backgroundColor: palette.paint[paintOf(name)],
+        }}
+      >
+        <AppText
+          className="font-display text-on-paint"
+          allowFontScaling={false}
+          style={{ fontSize: px * 0.46, lineHeight: px * 0.56 }}
         >
-          <View
-            className="bg-app items-center justify-center"
-            style={{
-              width: px + ringPad * 2,
-              height: px + ringPad * 2,
-              borderRadius: (px + ringPad * 2) / 2,
-            }}
-          >
-            {core}
-          </View>
-        </LinearGradient>
-      ) : (
-        core
-      )}
-      {verified && (
-        <View
-          className="absolute items-center justify-center rounded-full bg-app"
-          style={{
-            right: -2,
-            bottom: -2,
-            width: px * 0.42,
-            height: px * 0.42,
-          }}
-        >
-          <BadgeCheck
-            size={px * 0.38}
-            color={palette.info}
-            fill={palette.isDark ? "#0A0A14" : "#FFFFFF"}
+          {initials(name)}
+        </AppText>
+        {remoteUri ? (
+          <Image
+            source={{ uri: remoteUri }}
+            style={{ position: "absolute", width: px, height: px }}
+            contentFit="cover"
+            transition={150}
+            recyclingKey={remoteUri}
+            accessible={false}
           />
+        ) : null}
+      </View>
+      {verified ? (
+        <View
+          className="absolute items-center justify-center rounded-full bg-surface"
+          style={{ right: -3, bottom: -3, width: px * 0.44, height: px * 0.44 }}
+        >
+          <Icon name="verified" size={px * 0.38} strokeWidth={2.2} />
         </View>
-      )}
-      {online && !verified && (
+      ) : online ? (
         <View
           className="absolute rounded-full border-2 border-app bg-success"
-          style={{
-            right: 0,
-            bottom: 0,
-            width: px * 0.3,
-            height: px * 0.3,
-          }}
+          style={{ right: 0, bottom: 0, width: px * 0.3, height: px * 0.3 }}
         />
-      )}
+      ) : null}
+    </View>
+  );
+}
+
+export interface AvatarGroupProps {
+  people: { key: string; avatarUrl: string | null | undefined; displayName: string }[];
+  /** Everyone, also those not in the list. */
+  total?: number;
+  max?: number;
+  size?: "xs" | "sm" | "md";
+  className?: string;
+}
+
+/** The first few people, and how many more. */
+export function AvatarGroup({ people, total = people.length, max = 5, size = "sm", className }: AvatarGroupProps) {
+  const shown = people.slice(0, max);
+  const more = total - shown.length;
+  const px = sizePx[size];
+  // A guest list you may not see has a count but no faces, and the count is already in the text.
+  if (!shown.length) return null;
+  const names = shown.map((p) => p.displayName.split(" ")[0]).join(", ");
+  return (
+    <View
+      accessible
+      accessibilityLabel={more > 0 ? `${names} and ${more} more` : names}
+      className={cn("flex-row items-center", className)}
+    >
+      {shown.map((p, i) => (
+        <View
+          key={p.key}
+          className="rounded-full border-2 border-app bg-app"
+          style={{ marginLeft: i === 0 ? -2 : -px * 0.3 }}
+        >
+          <Avatar uri={p.avatarUrl} name={p.displayName} size={size} />
+        </View>
+      ))}
+      {more > 0 ? (
+        <AppText variant="captionMedium" className="ml-2">
+          +{more}
+        </AppText>
+      ) : null}
     </View>
   );
 }

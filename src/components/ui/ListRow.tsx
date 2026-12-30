@@ -1,20 +1,25 @@
 import React from "react";
 import { Switch, View } from "react-native";
-import { ChevronRight } from "lucide-react-native";
 import { useTheme } from "@/theme/ThemeProvider";
+import { Icon, type IconName } from "@/components/icons/Icon";
+import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
 import { AnimatedPressable } from "./AnimatedPressable";
-import { cn } from "@/utils/cn";
+import { Loader } from "./Loader";
 
 export interface ListRowProps {
-  icon?: React.ReactNode;
+  icon?: IconName;
+  /** In place of an icon, such as a person. */
+  left?: React.ReactNode;
   title: string;
   subtitle?: string;
   right?: React.ReactNode;
   chevron?: boolean;
   danger?: boolean;
+  disabled?: boolean;
+  loading?: boolean;
   onPress?: () => void;
-  /** Renders a Switch bound to these props. */
+  /** Makes the whole row a switch. */
   switchValue?: boolean;
   onSwitchChange?: (value: boolean) => void;
   className?: string;
@@ -22,66 +27,75 @@ export interface ListRowProps {
 
 export function ListRow({
   icon,
+  left,
   title,
   subtitle,
   right,
   chevron = false,
   danger = false,
+  disabled = false,
+  loading = false,
   onPress,
   switchValue,
   onSwitchChange,
   className,
 }: ListRowProps) {
   const { palette } = useTheme();
+  const isSwitch = switchValue !== undefined;
 
   const body = (
-    <View
-      className={cn(
-        "flex-row items-center gap-3 px-4 py-3.5",
-        className,
-      )}
-    >
-      {icon ? (
-        <View
-          className={cn(
-            "h-9 w-9 items-center justify-center rounded-full",
-            danger ? "bg-danger-soft" : "bg-brand-soft",
-          )}
-        >
-          {icon}
-        </View>
-      ) : null}
+    <View className={cn("min-h-[56px] flex-row items-center gap-3.5 px-4 py-3", className)}>
+      {left ??
+        (icon ? (
+          <Icon
+            name={icon}
+            size={24}
+            color={danger ? palette.danger : undefined}
+            paint={danger ? null : undefined}
+          />
+        ) : null)}
       <View className="flex-1">
-        <AppText
-          variant="bodyMedium"
-          className={danger ? "text-danger" : undefined}
-          numberOfLines={1}
-        >
+        <AppText variant="bodyMedium" className={danger ? "text-danger" : undefined} numberOfLines={2}>
           {title}
         </AppText>
         {subtitle ? (
-          <AppText variant="caption" numberOfLines={2}>
+          <AppText variant="caption" numberOfLines={3}>
             {subtitle}
           </AppText>
         ) : null}
       </View>
-      {switchValue !== undefined ? (
-        <Switch
-          value={switchValue}
-          onValueChange={onSwitchChange}
-          trackColor={{ false: palette.sunken, true: palette.brand }}
-          thumbColor="#FFFFFF"
-        />
+      {loading ? (
+        <Loader size={16} />
+      ) : isSwitch ? (
+        // The row is what you tap and what is read out. This shows how it stands.
+        <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
+          <Switch
+            value={switchValue}
+            trackColor={{ false: palette.lineStrong, true: palette.paint.pistachio }}
+            thumbColor={switchValue ? palette.onPaint : palette.isDark ? palette.ink : palette.surface}
+          />
+        </View>
       ) : (
         right
       )}
-      {chevron && <ChevronRight size={18} color={palette.inkFaint} />}
+      {chevron ? <Icon name="forward" size={18} color={palette.inkFaint} /> : null}
     </View>
   );
 
-  if (!onPress) return body;
+  if (!onPress && !isSwitch) return body;
   return (
-    <AnimatedPressable onPress={onPress} pressScale={0.985}>
+    <AnimatedPressable
+      accessibilityRole={isSwitch ? "switch" : "button"}
+      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      accessibilityState={{ disabled: disabled || loading, busy: loading, ...(isSwitch && { checked: switchValue }) }}
+      disabled={disabled || loading}
+      isStatus={loading}
+      haptic={isSwitch ? "light" : false}
+      onPress={isSwitch ? () => onSwitchChange?.(!switchValue) : onPress}
+      // Wide things dim. If they shrank, the whole screen would seem to.
+      pressScale={1}
+      pressOpacity={0.6}
+    >
       {body}
     </AnimatedPressable>
   );

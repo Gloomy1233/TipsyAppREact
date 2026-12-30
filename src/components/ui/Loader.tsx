@@ -1,0 +1,62 @@
+import React, { useEffect } from "react";
+import { View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+  type SharedValue,
+} from "react-native-reanimated";
+import { useTheme } from "@/theme/ThemeProvider";
+
+const WINDOWS = [0, 1, 2];
+
+function Window({ i, t, color, size }: { i: number; t: SharedValue<number>; color: string; size: number }) {
+  // Each is brightest a third of the round after the one before.
+  const style = useAnimatedStyle(() => {
+    const phase = (t.get() - i / 3 + 1) % 1;
+    return { opacity: 0.25 + 0.75 * Math.max(0, Math.cos(phase * Math.PI * 2)) };
+  });
+  return (
+    <Animated.View
+      style={[
+        {
+          width: size * 0.42,
+          height: size * 0.72,
+          borderTopLeftRadius: size,
+          borderTopRightRadius: size,
+          borderBottomLeftRadius: 1,
+          borderBottomRightRadius: 1,
+          backgroundColor: color,
+        },
+        style,
+      ]}
+    />
+  );
+}
+
+/** Someone's coming: three windows light up in turn. In place of every spinner. */
+export function Loader({ size = 18, color, label = "Loading" }: { size?: number; color?: string; label?: string }) {
+  const { palette } = useTheme();
+  const reduced = useReducedMotion();
+  const t = useSharedValue(0);
+  useEffect(() => {
+    if (reduced) return;
+    t.set(withRepeat(withTiming(1, { duration: 1100, easing: Easing.linear }), -1));
+  }, [reduced, t]);
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      className="flex-row items-end"
+      style={{ gap: size * 0.16 }}
+    >
+      {WINDOWS.map((i) => (
+        <Window key={i} i={i} t={t} color={color ?? palette.brand} size={size} />
+      ))}
+    </View>
+  );
+}

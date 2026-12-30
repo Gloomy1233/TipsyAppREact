@@ -1,15 +1,22 @@
 import React from "react";
-import { ActivityIndicator, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import { View } from "react-native";
 import { useTheme } from "@/theme/ThemeProvider";
+import { Icon, type IconName } from "@/components/icons/Icon";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
+import { Loader } from "./Loader";
 import {
   AnimatedPressable,
   type AnimatedPressableProps,
 } from "./AnimatedPressable";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "glass" | "live";
+/**
+ * - `primary`: the way in. One on a screen, in coral like a front door.
+ * - `live`: into a party that is on now.
+ * - `success`: say yes to someone. `secondary`: everything else. `ghost`: small, inside a card or an empty list.
+ * - `danger`: can't be undone. `glass`: on a photo.
+ */
+type Variant = "primary" | "success" | "secondary" | "ghost" | "danger" | "glass" | "live";
 type Size = "sm" | "md" | "lg";
 
 export interface ButtonProps extends Omit<AnimatedPressableProps, "children"> {
@@ -17,22 +24,35 @@ export interface ButtonProps extends Omit<AnimatedPressableProps, "children"> {
   variant?: Variant;
   size?: Size;
   loading?: boolean;
-  icon?: React.ReactNode;
-  iconRight?: React.ReactNode;
+  icon?: IconName;
+  iconRight?: IconName;
   fullWidth?: boolean;
 }
 
+// At least this high, and higher when the text is large.
 const sizeClass: Record<Size, string> = {
-  sm: "h-9 px-4 rounded-full",
-  md: "h-12 px-6 rounded-full",
-  lg: "h-14 px-7 rounded-full",
+  sm: "min-h-[40px] px-4 py-2 rounded-sm",
+  md: "min-h-[48px] px-5 py-2.5 rounded-md",
+  lg: "min-h-[56px] px-6 py-3 rounded-md",
+};
+const textSize: Record<Size, string> = {
+  sm: "text-[14px] leading-[19px]",
+  md: "",
+  lg: "text-[17px] leading-[23px]",
+};
+const iconSize: Record<Size, number> = { sm: 16, md: 20, lg: 22 };
+
+const look: Record<Variant, { box: string; text: string }> = {
+  primary: { box: "bg-action", text: "text-on-paint" },
+  live: { box: "bg-live", text: "text-on-paint" },
+  success: { box: "bg-success", text: "text-on-paint" },
+  secondary: { box: "bg-surface border border-line-strong", text: "text-ink" },
+  ghost: { box: "bg-brand-soft", text: "text-brand" },
+  danger: { box: "bg-danger", text: "text-on-danger" },
+  glass: { box: "bg-black/55 border border-white/45", text: "text-white" },
 };
 
-const textSize: Record<Size, string> = {
-  sm: "text-[13px]",
-  md: "text-[15px]",
-  lg: "text-[16px]",
-};
+const OFF = { box: "bg-sunken", text: "text-ink-faint" };
 
 export function Button({
   title,
@@ -43,105 +63,65 @@ export function Button({
   iconRight,
   fullWidth,
   disabled,
+  isStatus,
   className,
   ...rest
 }: ButtonProps) {
   const { palette } = useTheme();
-  const isDisabled = disabled || loading;
-
-  const content = (
-    <View className="flex-row items-center justify-center gap-2">
-      {loading ? (
-        <ActivityIndicator
-          size="small"
-          color={
-            variant === "primary" || variant === "danger" || variant === "live"
-              ? "#FFFFFF"
-              : palette.brand
-          }
-        />
-      ) : (
-        icon
-      )}
-      <AppText
-        variant="bodySemibold"
-        className={cn(
-          textSize[size],
-          variant === "primary" || variant === "danger" || variant === "live"
-            ? "text-white"
-            : variant === "secondary"
-              ? "text-ink"
-              : variant === "glass"
-                ? "text-white"
-                : "text-brand",
-        )}
-        numberOfLines={1}
-      >
-        {title}
-      </AppText>
-      {!loading && iconRight}
-    </View>
+  // Off, the paint goes out but the words stay readable: you still need to know what you can't do yet.
+  const off = !!disabled && !isStatus && variant !== "glass";
+  const { box, text } = off ? OFF : look[variant];
+  const painted = !off && (variant === "primary" || variant === "live" || variant === "success");
+  const color = off
+    ? palette.inkFaint
+    : painted
+      ? palette.onPaint
+      : variant === "danger"
+        ? palette.onDanger
+        : variant === "glass"
+          ? palette.onPhoto
+          : variant === "ghost"
+            ? palette.brand
+            : palette.ink;
+  const glyph = (name: IconName) => (
+    <Icon
+      name={name}
+      size={iconSize[size]}
+      onPaint={painted}
+      color={color}
+      paint={!off && (painted || variant === "secondary") ? undefined : null}
+    />
   );
-
-  const base = cn(
-    sizeClass[size],
-    "items-center justify-center overflow-hidden",
-    fullWidth && "w-full self-stretch",
-    className,
-  );
-
-  if (variant === "primary") {
-    return (
-      <AnimatedPressable
-        disabled={isDisabled}
-        haptic="light"
-        className={base}
-        {...rest}
-      >
-        <LinearGradient
-          colors={palette.gradientBrand}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          className="absolute inset-0"
-        />
-        {content}
-      </AnimatedPressable>
-    );
-  }
-
-  if (variant === "live") {
-    return (
-      <AnimatedPressable
-        disabled={isDisabled}
-        haptic="medium"
-        className={base}
-        {...rest}
-      >
-        <LinearGradient
-          colors={[palette.live, palette.accent]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          className="absolute inset-0"
-        />
-        {content}
-      </AnimatedPressable>
-    );
-  }
 
   return (
     <AnimatedPressable
-      disabled={isDisabled}
-      haptic="light"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: !!disabled || loading, busy: loading }}
+      disabled={disabled || loading}
+      // Dimming is for what has no look of its own when it's off.
+      isStatus={off || isStatus || loading}
+      haptic={variant === "live" ? "medium" : "light"}
+      hitSlop={size === "sm" ? 4 : 0}
       className={cn(
-        base,
-        variant === "secondary" && "bg-surface border border-line-strong",
-        variant === "ghost" && "bg-brand-soft",
-        variant === "glass" && "bg-white/15 border border-white/25",
-        variant === "danger" && "bg-danger",
+        "items-center justify-center",
+        sizeClass[size],
+        box,
+        fullWidth && "w-full self-stretch",
+        className,
       )}
       {...rest}
     >
-      {content}
+      <View className="flex-row items-center justify-center gap-2">
+        {loading ? <Loader size={iconSize[size]} color={color} /> : icon ? glyph(icon) : null}
+        <AppText
+          variant="bodySemibold"
+          className={cn("shrink text-center", textSize[size], text)}
+          numberOfLines={2}
+        >
+          {title}
+        </AppText>
+        {!loading && iconRight ? glyph(iconRight) : null}
+      </View>
     </AnimatedPressable>
   );
 }

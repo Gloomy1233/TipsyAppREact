@@ -1,10 +1,8 @@
 import React from "react";
 import { View } from "react-native";
-import { Minus, Plus } from "lucide-react-native";
-import { useTheme } from "@/theme/ThemeProvider";
-import { AppText } from "./AppText";
-import { AnimatedPressable } from "./AnimatedPressable";
 import { cn } from "@/utils/cn";
+import { AppText } from "./AppText";
+import { IconButton } from "./IconButton";
 
 export interface StepperProps {
   value: number;
@@ -12,6 +10,8 @@ export interface StepperProps {
   min?: number;
   max?: number;
   step?: number;
+  /** What is counted, for screen readers. */
+  label?: string;
   className?: string;
 }
 
@@ -21,38 +21,38 @@ export function Stepper({
   min = 0,
   max = 999,
   step = 1,
+  label = "Number",
   className,
 }: StepperProps) {
-  const { palette } = useTheme();
-  const dec = () => onChange(Math.max(min, value - step));
-  const inc = () => onChange(Math.min(max, value + step));
-
   return (
-    <View
-      className={cn(
-        "flex-row items-center gap-4 self-start rounded-full border border-line bg-sunken p-1",
-        className,
-      )}
-    >
-      <AnimatedPressable
-        onPress={dec}
-        haptic="light"
+    <View className={cn("flex-row items-center gap-1 self-start rounded-md bg-sunken p-1", className)}>
+      <IconButton
+        icon="minus"
+        label={`${label}: one less`}
+        size={44}
+        iconSize={20}
+        className="rounded-inner"
         disabled={value <= min}
-        className="h-9 w-9 items-center justify-center rounded-full bg-surface border border-line"
+        onPress={() => onChange(Math.max(min, value - step))}
+      />
+      <AppText
+        variant="heading"
+        accessibilityRole="text"
+        accessibilityLabel={`${label}: ${value}`}
+        accessibilityLiveRegion="polite"
+        className="min-w-[44px] text-center"
       >
-        <Minus size={16} color={palette.ink} />
-      </AnimatedPressable>
-      <AppText variant="subheading" className="min-w-[36px] text-center">
         {value}
       </AppText>
-      <AnimatedPressable
-        onPress={inc}
-        haptic="light"
+      <IconButton
+        icon="plus"
+        label={`${label}: one more`}
+        size={44}
+        iconSize={20}
+        className="rounded-inner"
         disabled={value >= max}
-        className="h-9 w-9 items-center justify-center rounded-full bg-surface border border-line"
-      >
-        <Plus size={16} color={palette.ink} />
-      </AnimatedPressable>
+        onPress={() => onChange(Math.min(max, value + step))}
+      />
     </View>
   );
 }

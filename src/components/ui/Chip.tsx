@@ -1,57 +1,55 @@
 import React from "react";
-import { View } from "react-native";
+import { Icon, type IconName } from "@/components/icons/Icon";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
 import { AnimatedPressable } from "./AnimatedPressable";
 
 export interface ChipProps {
   label: string;
-  emoji?: string;
-  icon?: React.ReactNode;
+  icon?: IconName;
   selected?: boolean;
-  onPress?: () => void;
+  onPress: () => void;
+  disabled?: boolean;
   size?: "sm" | "md";
   className?: string;
 }
 
+/** Something to pick, one or several. What can't be tapped is a `Fact`, not a chip. */
 export function Chip({
   label,
-  emoji,
   icon,
   selected = false,
   onPress,
+  disabled,
   size = "md",
   className,
 }: ChipProps) {
-  const inner = (
-    <View
+  return (
+    <AnimatedPressable
+      accessibilityLabel={label}
+      accessibilityState={{ selected, disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      pressScale={0.95}
+      haptic="light"
+      hitSlop={size === "md" ? 2 : 5}
       className={cn(
-        "flex-row items-center gap-1.5 rounded-full border",
-        size === "md" ? "h-10 px-4" : "h-8 px-3",
-        selected
-          ? "bg-brand border-brand"
-          : "bg-surface border-line-strong",
+        "flex-row items-center gap-2 rounded-sm border",
+        size === "md" ? "min-h-[44px] px-4 py-2" : "min-h-[38px] px-3 py-1.5",
+        selected ? "border-brand bg-brand" : "border-line-strong bg-surface",
         className,
       )}
     >
-      {icon}
-      {emoji ? (
-        <AppText style={{ fontSize: size === "md" ? 14 : 12 }}>{emoji}</AppText>
+      {icon ? (
+        <Icon name={icon} size={size === "md" ? 20 : 18} onPaint={selected} play={selected} />
       ) : null}
       <AppText
-        variant={size === "md" ? "captionMedium" : "micro"}
-        className={selected ? "text-white" : "text-ink-dim"}
-        numberOfLines={1}
+        variant="captionMedium"
+        className={cn("shrink", selected ? "text-on-paint" : "text-ink")}
+        numberOfLines={2}
       >
         {label}
       </AppText>
-    </View>
-  );
-
-  if (!onPress) return inner;
-  return (
-    <AnimatedPressable onPress={onPress} pressScale={0.94} haptic="light">
-      {inner}
     </AnimatedPressable>
   );
 }

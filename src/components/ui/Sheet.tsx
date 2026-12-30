@@ -8,17 +8,17 @@ import {
 } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
-  runOnJS,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { duration, ease, spring } from "@/theme/motion";
 import { useTheme } from "@/theme/ThemeProvider";
 import { cn } from "@/utils/cn";
-
-const SPRING = { damping: 26, stiffness: 300, mass: 0.9 };
 
 export interface SheetProps {
   visible: boolean;
@@ -26,26 +26,30 @@ export interface SheetProps {
   children: React.ReactNode;
   /** Extra classes for the sheet body. */
   className?: string;
+  /** What it is for, read out when it opens. */
+  label?: string;
   /** Disable drag-to-close (e.g. while submitting). */
   locked?: boolean;
 }
 
 /**
- * Bottom sheet: backdrop fade, spring slide-up, drag handle with
- * gesture-driven dismissal. Content sizes itself (wrap in a max-height
- * scroll view for long content).
+ * Bottom sheet: comes up from the floor, and goes back down with a flick of its
+ * handle, a tap beside it or the back button. Content sizes itself (wrap it in
+ * a max-height scroll view if it can be long).
  */
 export function Sheet({
   visible,
   onClose,
   children,
   className,
+  label,
   locked = false,
 }: SheetProps) {
   const { height: screenH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { palette } = useTheme();
   const [mounted, setMounted] = useState(visible);
+  const reduced = useReducedMotion();
   const translateY = useSharedValue(screenH);
   const backdrop = useSharedValue(0);
 
@@ -56,14 +60,17 @@ export function Sheet({
       setMounted(true);
       // next frame so the modal is mounted before animating
       requestAnimationFrame(() => {
-        translateY.value = withSpring(0, SPRING);
-        backdrop.value = withTiming(1, { duration: 220 });
+        // Without movement it fades in where it belongs.
+        translateY.set(reduced ? 0 : withSpring(0, spring.firm));
+        backdrop.set(withTiming(1, { duration: duration.quick }));
       });
     } else if (mounted) {
-      backdrop.value = withTiming(0, { duration: 200 });
-      translateY.value = withTiming(screenH, { duration: 240 }, (done) => {
-        if (done) runOnJS(finishClose)();
-      });
+      backdrop.set(withTiming(0, { duration: duration.quick }));
+      translateY.set(
+        withTiming(screenH, { duration: duration.room, easing: ease.out }, (done) => {
+          if (done) scheduleOnRN(finishClose);
+        }),
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
@@ -80,21 +87,23 @@ export function Sheet({
   const pan = Gesture.Pan()
     .enabled(!locked)
     .onUpdate((e) => {
-      translateY.value = Math.max(0, e.translationY);
+      // Pulled up, it gives a little and no more.
+      translateY.set(e.translationY > 0 ? e.translationY : e.translationY / 8);
     })
     .onEnd((e) => {
       if (e.translationY > 120 || e.velocityY > 900) {
-        runOnJS(onClose)();
+        scheduleOnRN(onClose);
       } else {
-        translateY.value = withSpring(0, SPRING);
+        translateY.set(withSpring(0, { ...spring.settle, velocity: e.velocityY }));
       }
     });
 
   const sheetStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
+    opacity: reduced ? backdrop.get() : 1,
+    transform: [{ translateY: translateY.get() }],
   }));
   const backdropStyle = useAnimatedStyle(() => ({
-    opacity: backdrop.value,
+    opacity: backdrop.get(),
   }));
 
   if (!mounted) return null;
@@ -105,6 +114,7 @@ export function Sheet({
       visible
       animationType="none"
       statusBarTranslucent
+      navigationBarTranslucent
       onRequestClose={onClose}
     >
       {/* A Modal is its own window: without a root of its own, Android sees no gestures. */}
@@ -113,19 +123,27 @@ export function Sheet({
           className="absolute inset-0"
           style={[{ backgroundColor: palette.scrim }, backdropStyle]}
         >
-          <Pressable className="flex-1" onPress={locked ? undefined : onClose} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            className="flex-1"
+            onPress={locked ? undefined : onClose}
+          />
         </Animated.View>
         <Animated.View
+          accessibilityViewIsModal
+          accessibilityLabel={label}
           className={cn(
-            "rounded-t-2xl border-t border-x border-line bg-elevated px-5",
+            "rounded-t-2xl bg-elevated px-5",
             className,
           )}
-          style={[{ paddingBottom: Math.max(insets.bottom, 16) }, sheetStyle]}
+          // The extra floor shows when a flick makes it bounce.
+          style={[{ paddingBottom: Math.max(insets.bottom, 16) + 24, marginBottom: -24 }, sheetStyle]}
         >
           {/* Only the handle drags, so lists inside still scroll. */}
           <GestureDetector gesture={pan}>
-            <View className="items-center pb-3 pt-2">
-              <View className="h-1.5 w-12 rounded-full bg-line-strong" />
+            <View className="-mx-5 items-center pb-4 pt-3">
+              <View className="h-1.5 w-12 rounded-full bg-ink-faint" />
             </View>
           </GestureDetector>
           {children}

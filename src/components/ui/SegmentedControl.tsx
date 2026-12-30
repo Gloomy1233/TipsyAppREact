@@ -1,76 +1,74 @@
-import React, { useState } from "react";
-import { View, type LayoutChangeEvent } from "react-native";
+import React, { useEffect } from "react";
+import { View } from "react-native";
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import { Icon, type IconName } from "@/components/icons/Icon";
+import { spring } from "@/theme/motion";
+import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
 import { AnimatedPressable } from "./AnimatedPressable";
-import { cn } from "@/utils/cn";
 
 export interface SegmentedControlProps<T extends string> {
-  options: { value: T; label: string; icon?: React.ReactNode }[];
+  options: { value: T; label: string; icon?: IconName }[];
   value: T;
   onChange: (value: T) => void;
   className?: string;
 }
 
+/** One of two to four. More than that is a list. */
 export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
   className,
 }: SegmentedControlProps<T>) {
-  const [width, setWidth] = useState(0);
-  const index = Math.max(
-    0,
-    options.findIndex((o) => o.value === value),
-  );
-  const x = useSharedValue(0);
-  const segW = width / options.length;
-
-  React.useEffect(() => {
-    x.value = withSpring(index * segW, { damping: 22, stiffness: 280 });
-  }, [index, segW, x]);
-
-  const thumbStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: x.value }],
-  }));
-
-  const onLayout = (e: LayoutChangeEvent) =>
-    setWidth(e.nativeEvent.layout.width - 8); // padding 4+4
+  const reduced = useReducedMotion();
+  const index = Math.max(0, options.findIndex((o) => o.value === value));
+  // Counted in its own widths, so it is in the right place from the first
+  // frame. The words on it can't be read anywhere else.
+  const at = useSharedValue(index);
+  useEffect(() => {
+    at.set(reduced ? index : withSpring(index, spring.firm));
+  }, [index, reduced, at]);
+  const thumbStyle = useAnimatedStyle(() => ({ transform: [{ translateX: `${at.get() * 100}%` }] }));
 
   return (
     <View
-      onLayout={onLayout}
-      className={cn(
-        "h-11 flex-row items-center rounded-full border border-line bg-sunken p-1",
-        className,
-      )}
+      accessibilityRole="tablist"
+      className={cn("min-h-[48px] flex-row items-stretch rounded-md bg-sunken p-1", className)}
     >
-      {width > 0 && (
+      <View pointerEvents="none" className="absolute inset-1">
         <Animated.View
-          className="absolute left-1 top-1 bottom-1 rounded-full bg-surface border border-line-strong"
-          style={[{ width: segW }, thumbStyle]}
+          className="h-full rounded-inner bg-brand"
+          style={[{ width: `${100 / options.length}%` }, thumbStyle]}
         />
-      )}
+      </View>
       {options.map((opt) => {
         const selected = opt.value === value;
         return (
           <AnimatedPressable
             key={opt.value}
-            className="h-full flex-1 flex-row items-center justify-center gap-1.5"
+            accessibilityRole="tab"
+            accessibilityLabel={opt.label}
+            accessibilityState={{ selected }}
+            hitSlop={{ top: 4, bottom: 4 }} // to the rim
+            className="flex-1 flex-row items-center justify-center gap-1.5 px-1"
             onPress={() => {
-              Haptics.selectionAsync();
+              if (!selected) Haptics.selectionAsync();
               onChange(opt.value);
             }}
           >
-            {opt.icon}
+            {opt.icon ? <Icon name={opt.icon} size={18} onPaint={selected} play={selected} /> : null}
             <AppText
               variant="captionMedium"
-              className={selected ? "text-ink" : "text-ink-faint"}
+              maxFontSizeMultiplier={1.5}
+              className={cn("shrink", selected ? "text-on-paint" : "text-ink-dim")}
+              numberOfLines={1}
             >
               {opt.label}
             </AppText>

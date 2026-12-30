@@ -7,18 +7,19 @@ import {
 } from "react-native";
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import { duration, ease } from "@/theme/motion";
 
 const AnimatedPressableBase = Animated.createAnimatedComponent(Pressable);
 
 export interface AnimatedPressableProps extends PressableProps {
   /** Scale applied while pressed. */
   pressScale?: number;
-  /** Optional opacity dip while pressed. */
+  /** Optional opacity dip while pressed. For wide rows, which shouldn't shrink. */
   pressOpacity?: number;
   /** Says how things are ("You're in"), so it stays readable while disabled. */
   isStatus?: boolean;
@@ -29,8 +30,8 @@ export interface AnimatedPressableProps extends PressableProps {
 }
 
 /**
- * Base interactive surface: spring scale-down on press + optional haptics.
- * Every button, card and list row in the app builds on this.
+ * Base of everything you can tap: it gives a little under the finger, and can
+ * answer with a tap of its own. A button for screen readers unless told otherwise.
  */
 export function AnimatedPressable({
   pressScale = 0.97,
@@ -45,33 +46,27 @@ export function AnimatedPressable({
   ...rest
 }: AnimatedPressableProps) {
   const pressed = useSharedValue(0);
+  const reduced = useReducedMotion();
   const dimmed = !!rest.disabled && !isStatus;
+  // Without movement the press must still show.
+  const down = reduced ? Math.min(pressOpacity, 0.7) : pressOpacity;
 
   // Here and not in a class: this opacity would win from it.
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        scale: withSpring(pressed.value ? pressScale : 1, {
-          damping: 18,
-          stiffness: 320,
-        }),
-      },
-    ],
-    opacity: withTiming(dimmed ? 0.45 : pressed.value ? pressOpacity : 1, { duration: 90 }),
+    transform: [{ scale: 1 - pressed.get() * (reduced ? 0 : 1 - pressScale) }],
+    opacity: withTiming(dimmed ? 0.45 : 1 - pressed.get() * (1 - down), { duration: 90 }),
   }));
 
   const handlePress = useCallback<NonNullable<PressableProps["onPress"]>>(
     (e) => {
-      if (haptic) {
-        const style =
+      if (haptic === "success") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      } else if (haptic) {
+        Haptics.impactAsync(
           haptic === "medium"
             ? Haptics.ImpactFeedbackStyle.Medium
-            : Haptics.ImpactFeedbackStyle.Light;
-        if (haptic === "success") {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        } else {
-          Haptics.impactAsync(style);
-        }
+            : Haptics.ImpactFeedbackStyle.Light,
+        );
       }
       onPress?.(e);
     },
@@ -80,13 +75,15 @@ export function AnimatedPressable({
 
   return (
     <AnimatedPressableBase
+      accessibilityRole="button"
+      pressRetentionOffset={16}
       style={[animatedStyle, style]}
       onPressIn={(e) => {
-        pressed.value = 1;
+        pressed.set(withTiming(1, { duration: duration.press, easing: ease.out }));
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        pressed.value = 0;
+        pressed.set(withTiming(0, { duration: duration.quick, easing: ease.out }));
         onPressOut?.(e);
       }}
       onPress={handlePress}
