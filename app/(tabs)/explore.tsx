@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FlashList } from "@shopify/flash-list";
 import { EVENT_CATEGORIES } from "@/constants/events";
 import { useDiscoveryEvents } from "@/hooks/useEvents";
+import { usePull } from "@/hooks/usePull";
 import { messageOf } from "@/services/errors";
 import { useDiscoveryStore } from "@/store/discoveryStore";
 import { useLocationStore } from "@/store/locationStore";
@@ -40,7 +41,8 @@ export default function Explore() {
   const [returns, setReturns] = useState(0);
 
   const all = useMemo(() => ({ ...filters, query: search || undefined }), [filters, search]);
-  const { events, error, isLoading, refetch, isRefetching } = useDiscoveryEvents(all);
+  const { events, error, isLoading, refetch } = useDiscoveryEvents(all);
+  const pull = usePull(refetch);
   const count = activeFilterCount();
   const narrowed = count > 0 || !!search || !!filters.when || !!filters.categories?.length;
   const failed = !!error && events.length === 0;
@@ -186,8 +188,7 @@ export default function Explore() {
                 <EventCard event={item} />
               </View>
             )}
-            onRefresh={refetch}
-            refreshing={isRefetching}
+            {...pull}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingBottom: TABS + 80, paddingTop: 4 }}
             ListHeaderComponent={

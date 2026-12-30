@@ -18,6 +18,7 @@ import {
 } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
 import { useDiscoveryEvents } from "@/hooks/useEvents";
+import { usePull } from "@/hooks/usePull";
 import { useMyNights } from "@/hooks/useMyNights";
 import { useNow } from "@/hooks/useNow";
 import { useNotifications } from "@/hooks/useSocial";
@@ -66,6 +67,11 @@ export default function Home() {
   const quiet = nearby.isSuccess && !nearby.isPlaceholderData && nearby.events.length === 0;
   const anywhere = useDiscoveryEvents({ maxDistanceKm: 0 }, quiet);
   const shown = quiet ? anywhere : nearby;
+
+  const pull = usePull(() => {
+    mine.retry();
+    return shown.refetch();
+  });
 
   useEffect(() => {
     refreshLocation();
@@ -120,11 +126,9 @@ export default function Home() {
         }
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingTop: insets.top + 10, paddingBottom: 120 }}
-        refreshing={shown.isRefetching}
-        onRefresh={() => {
-          shown.refetch();
-          mine.retry();
-        }}
+        {...pull}
+        // Below the clock.
+        progressViewOffset={insets.top}
         ListHeaderComponent={header}
         ListFooterComponent={
           <>
