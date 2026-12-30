@@ -27,6 +27,7 @@
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut as fbSignOut,
 } from "firebase/auth";
@@ -325,6 +326,15 @@ export const firebaseApi: TipsyApi = {
 
   async signOut() {
     await fbSignOut(getFirebaseAuth());
+  },
+
+  async sendPasswordReset(email) {
+    try {
+      await sendPasswordResetEmail(getFirebaseAuth(), email);
+    } catch (e) {
+      // Saying so would tell anyone who has an account here.
+      if ((e as { code?: string }).code !== "auth/user-not-found") throw e;
+    }
   },
 
   async signInAsDemo() {

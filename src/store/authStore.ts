@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { getApi, isDemoBackend, setPreferDemoBackend, type SignUpInput } from "@/services/api";
+import { getApi, isDemoBackend, isFirebaseConfigured, setPreferDemoBackend, type SignUpInput } from "@/services/api";
 import { reportError } from "@/services/errors";
 import { queryClient } from "@/services/queryClient";
 import { storage, StorageKeys } from "@/services/storage";
@@ -12,14 +12,13 @@ interface AuthState {
   profile: UserProfile | null;
   /** The account exists and its profile doesn't: sign-up was cut off halfway. */
   profileMissing: boolean;
-  onboarded: boolean;
   initialized: boolean;
   start: (force?: boolean) => void;
   restart: () => void;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: SignUpInput) => Promise<void>;
   signInAsDemo: () => Promise<void>;
-  finishOnboarding: () => void;
+  sendPasswordReset: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -28,20 +27,7 @@ let authUnsub: (() => void) | null = null;
 /** While an account is being made, its profile isn't missing, just not there yet. */
 let signingUp = false;
 
-const onboardedIds = (): string[] => {
-  const saved = storage.getObject<unknown>(StorageKeys.onboardingDone);
-  return Array.isArray(saved) ? saved.filter((id) => typeof id === "string") : [];
-};
-
-/** Before step 06 this was one "1" for the whole phone. It belongs to whoever is signed in. */
-const wasOnboarded = (userId: string): boolean => {
-  if (storage.getString(StorageKeys.onboardingDone) === "1") {
-    storage.setObject(StorageKeys.onboardingDone, [userId]);
-  }
-  return onboardedIds().includes(userId);
-};
-
-const SIGNED_OUT = { userId: null, profile: null, profileMissing: false, onboarded: false };
+const SIGNED_OUT = { userId: null, profile: null, profileMissing: false };
 
 export const useAuthStore = create<AuthState>((set, get) => {
   const enter = (userId: string | null) => {
@@ -60,7 +46,6 @@ export const useAuthStore = create<AuthState>((set, get) => {
     }
     set({
       userId,
-      onboarded: wasOnboarded(userId),
       ...(before !== userId && { profile: null, profileMissing: false }),
     });
     profileUnsub = getApi().subscribeProfile(
@@ -71,17 +56,20 @@ export const useAuthStore = create<AuthState>((set, get) => {
   };
 
   const chooseBackend = (demo: boolean) => {
-    if (isDemoBackend() === demo) return;
+    if (!isFirebaseConfigured || isDemoBackend() === demo) return;
+    // Someone who is signed out stays on the screen they are on, also when
+    // what they typed there turns out to be wrong.
+    const signedOut = get().userId === null;
     setPreferDemoBackend(demo);
     queryClient.clear();
     get().restart();
+    if (signedOut && get().userId === undefined) set({ userId: null });
   };
 
   return {
     userId: undefined,
     profile: null,
     profileMissing: false,
-    onboarded: false,
     initialized: false,
 
     start: (force = false) => {
@@ -90,7 +78,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       // On a slow connection Firebase takes long to say who this is. It is
       // almost always who it was, so open the app for them meanwhile.
       const last = isDemoBackend() ? undefined : storage.getString(StorageKeys.lastUser);
-      if (last) set({ userId: last, onboarded: wasOnboarded(last) });
+      if (last) set({ userId: last });
       authUnsub?.();
       authUnsub = getApi().onAuthChanged((userId) => {
         if (!signingUp) enter(userId);
@@ -126,11 +114,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
       await getApi().signInAsDemo();
     },
 
-    finishOnboarding: () => {
-      const { userId } = get();
-      if (!userId) return;
-      storage.setObject(StorageKeys.onboardingDone, [...new Set([...onboardedIds(), userId])]);
-      set({ onboarded: true });
+    sendPasswordReset: async (email) => {
+      chooseBackend(false);
+      await getApi().sendPasswordReset(email);
     },
 
     signOut: async () => {
@@ -138,6 +124,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
       useLocationStore.getState().forget();
       storage.deleteAll(StorageKeys.draftEvent);
       enter(null);
+      // A visit to the demo city ends here: what comes next is a real account.
+      chooseBackend(false);
     },
   };
 });

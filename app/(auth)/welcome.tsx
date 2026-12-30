@@ -6,7 +6,6 @@ import { Door } from "@/components/door/Door";
 import { PartyDoor } from "@/components/door/PartyDoor";
 import { Icon } from "@/components/icons/Icon";
 import { useAction } from "@/hooks/useAction";
-import { isFirebaseConfigured } from "@/services/api";
 import { useAuthStore } from "@/store/authStore";
 import { AppText, Button } from "@/components/ui";
 
@@ -61,25 +60,25 @@ export default function Welcome() {
             onPress={() => router.push("/(auth)/register")}
           />
           <Button
-            title="I already have an account"
+            title="Sign in"
             variant="secondary"
             size="lg"
             fullWidth
             onPress={() => router.push("/(auth)/login")}
           />
-          <Button
-            title="Explore the demo city"
-            variant="ghost"
-            size="lg"
-            fullWidth
-            loading={demo.busy}
-            onPress={() => demo.run()}
-          />
-          {isFirebaseConfigured && (
+          <View className="mt-1 gap-2">
+            <Button
+              title="Look around first"
+              variant="ghost"
+              size="lg"
+              fullWidth
+              loading={demo.busy}
+              onPress={() => demo.run()}
+            />
             <AppText variant="caption" className="text-center">
-              The demo is a made-up Athens. No account needed.
+              A made-up Athens full of parties. No account needed.
             </AppText>
-          )}
+          </View>
         </View>
       </View>
     </ScrollView>

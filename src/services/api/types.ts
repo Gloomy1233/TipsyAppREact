@@ -115,6 +115,8 @@ export interface TipsyApi {
   /** The second half of signing up, also for an account where it once failed. */
   createProfile(userId: string, input: ProfileInput): Promise<void>;
   signOut(): Promise<void>;
+  /** Emails a link to choose a new password. Never says whether the account exists. */
+  sendPasswordReset(email: string): Promise<void>;
   /** Instant demo session (demo backend only; throws on firebase). */
   signInAsDemo(): Promise<string>;
 

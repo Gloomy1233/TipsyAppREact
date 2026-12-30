@@ -321,6 +321,10 @@ export const demoApi: TipsyApi = {
     setSession(null);
   },
 
+  async sendPasswordReset() {
+    await wait(400);
+  },
+
   async signInAsDemo() {
     await wait(350);
     setSession(DEMO_USER_ID);

@@ -37,7 +37,7 @@ function ThemedShell() {
   const { palette, isDark, lookChosen } = useTheme();
   const signedIn = useAuthStore((s) => !!s.userId);
   const signedOut = useAuthStore((s) => s.userId === null);
-  const settledIn = useAuthStore((s) => s.onboarded && !s.profileMissing);
+  const profileMissing = useAuthStore((s) => s.profileMissing);
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(palette.app).catch(() => {});
@@ -68,10 +68,10 @@ function ThemedShell() {
         <Stack.Protected guard={signedOut && lookChosen}>
           <Stack.Screen name="(auth)" options={{ animation: "fade" }} />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn && !settledIn && lookChosen}>
+        <Stack.Protected guard={signedIn && profileMissing && lookChosen}>
           <Stack.Screen name="(setup)" options={{ animation: "fade" }} />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn && settledIn && lookChosen}>
+        <Stack.Protected guard={signedIn && !profileMissing && lookChosen}>
           <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
           <Stack.Screen
             name="event/new"

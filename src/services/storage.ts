@@ -13,7 +13,6 @@ export const StorageKeys = {
   themePreference: "tipsy.theme",
   /** Pastel or neon. Not there until someone chose. */
   look: "tipsy.look",
-  onboardingDone: "tipsy.onboarding.done",
   /** The demo's session. Firebase keeps its own. */
   authUser: "tipsy.auth.user",
   /** Who was signed in to the live backend last. */

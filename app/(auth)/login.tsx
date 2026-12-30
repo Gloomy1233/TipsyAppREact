@@ -1,32 +1,29 @@
-import React from "react";
+import React, { useState } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { useForm, Controller } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { ResetSheet } from "@/components/auth/ResetSheet";
+import { AppText, BottomBar, Button, Header, Input, KeyboardSpace, Screen } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
 import { useAuthStore } from "@/store/authStore";
-import {
-  AppText,
-  Button,
-  Header,
-  Input,
-  KeyboardSpace,
-  Screen,
-} from "@/components/ui";
 
 const schema = z.object({
   email: z.string().trim().email("Enter a valid email"),
-  password: z.string().min(6, "At least 6 characters"),
+  password: z.string().min(1, "Enter your password"),
 });
 
 type FormValues = z.infer<typeof schema>;
 
 export default function Login() {
   const router = useRouter();
+  const [forgot, setForgot] = useState(false);
   const {
     control,
     handleSubmit,
+    getValues,
+    setFocus,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -35,27 +32,31 @@ export default function Login() {
 
   // The navigator moves on by itself once someone is signed in.
   const signIn = useAction(useAuthStore.getState().signIn, { title: "Couldn't sign you in" });
+  const submit = handleSubmit(({ email, password }) => signIn.run(email.trim(), password));
 
   return (
     <KeyboardSpace>
-      <Header title="" transparent={false} />
+      <Header />
       <Screen safeTop={false} scroll>
-        <AppText variant="title">Welcome back</AppText>
-        <AppText variant="caption" className="mt-1">
-          The city kept partying while you were gone.
-        </AppText>
-
-        <View className="mt-8 gap-5">
+        <View className="gap-1.5 pb-7 pt-4">
+          <AppText variant="title">Welcome back</AppText>
+          <AppText className="text-ink-dim">The city kept partying while you were gone.</AppText>
+        </View>
+        <View className="gap-5">
           <Controller
             control={control}
             name="email"
-            render={({ field: { onChange, onBlur, value } }) => (
+            render={({ field: { onChange, onBlur, value, ref } }) => (
               <Input
+                ref={ref}
                 label="Email"
                 placeholder="you@night.life"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoComplete="email"
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => setFocus("password")}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
@@ -66,12 +67,16 @@ export default function Login() {
           <Controller
             control={control}
             name="password"
-            render={({ field: { onChange, onBlur, value } }) => (
+            render={({ field: { onChange, onBlur, value, ref } }) => (
               <Input
+                ref={ref}
                 label="Password"
                 placeholder="••••••••"
                 password
+                autoCapitalize="none"
                 autoComplete="password"
+                returnKeyType="go"
+                onSubmitEditing={submit}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
@@ -79,22 +84,21 @@ export default function Login() {
               />
             )}
           />
-          <Button
-            title="Sign in"
-            size="lg"
-            fullWidth
-            loading={signIn.busy}
-            onPress={handleSubmit(({ email, password }) => signIn.run(email.trim(), password))}
-            className="mt-2"
-          />
-          <Button
-            title="New here? Create an account"
-            variant="ghost"
-            fullWidth
-            onPress={() => router.replace("/(auth)/register")}
-          />
+          <View className="flex-row flex-wrap gap-2.5">
+            <Button title="Forgot password?" variant="ghost" size="sm" onPress={() => setForgot(true)} />
+            <Button
+              title="I'm new here"
+              variant="ghost"
+              size="sm"
+              onPress={() => router.replace("/(auth)/register")}
+            />
+          </View>
         </View>
       </Screen>
+      <BottomBar>
+        <Button title="Sign in" size="lg" className="flex-1" loading={signIn.busy} onPress={submit} />
+      </BottomBar>
+      <ResetSheet visible={forgot} email={getValues("email")} onClose={() => setForgot(false)} />
     </KeyboardSpace>
   );
 }

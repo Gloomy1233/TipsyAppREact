@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "expo-router/testing-library";
+import { act, fireEvent, screen } from "expo-router/testing-library";
 import { getApi } from "@/services/api";
 import { storage, StorageKeys } from "@/services/storage";
 import { currentPath, freshPhone, openApp, settle } from "../app";
@@ -29,9 +29,46 @@ test("a new visitor starts at Welcome and can walk into the demo city", async ()
   await openApp("/");
   expect(await screen.findByText("Behind one of these doors is your night")).toBeOnTheScreen();
 
-  fireEvent.press(screen.getByText("Explore the demo city"));
-  await screen.findByText("Continue", {}, { timeout: 5000 });
-  expect(currentPath()).toBe("/onboarding");
+  // No account and no questions: straight to the parties.
+  fireEvent.press(screen.getByText("Look around first"));
+  await screen.findByLabelText("Host a party", {}, { timeout: 5000 });
+  expect(currentPath()).toBe("/home");
+});
+
+test("signing up takes two steps, and a taken handle is said before the second", async () => {
+  await settle(getApi().signOut());
+  await openApp("/register");
+  fireEvent.press(await screen.findByText("Continue"));
+  expect(await screen.findByText("Tell us your name")).toBeOnTheScreen();
+
+  fireEvent.changeText(screen.getByLabelText("Name"), "Maria K");
+  fireEvent.changeText(screen.getByLabelText("Handle"), "maria.k");
+  expect(await screen.findByText(/^Someone has that one/, {}, { timeout: 5000 })).toBeOnTheScreen();
+  fireEvent.press(screen.getByLabelText("Birthday"));
+  fireEvent(screen.getByTestId("date-picker"), "change", { type: "set" }, new Date(2000, 5, 1));
+  fireEvent.press(screen.getByText("Continue"));
+  await act(() => jest.advanceTimersByTimeAsync(500));
+  expect(screen.queryByLabelText("Email")).toBeNull();
+
+  fireEvent.changeText(screen.getByLabelText("Handle"), "maria.kk");
+  expect(await screen.findByText("It's yours if you want it", {}, { timeout: 5000 })).toBeOnTheScreen();
+  fireEvent.press(screen.getByText("Continue"));
+  fireEvent.changeText(await screen.findByLabelText("Email"), "maria@example.com");
+  fireEvent.changeText(screen.getByLabelText("Password"), "long-enough");
+  fireEvent.press(screen.getByText("Create account"));
+  await screen.findByLabelText("Host a party", {}, { timeout: 5000 });
+  expect(currentPath()).toBe("/home");
+});
+
+test("a forgotten password gets a link, without saying who has an account", async () => {
+  await settle(getApi().signOut());
+  await openApp("/login");
+  fireEvent.changeText(screen.getByPlaceholderText("you@night.life"), "someone@example.com");
+  fireEvent.press(screen.getByText("Forgot password?"));
+  expect(await screen.findByLabelText("Your email")).toHaveProp("value", "someone@example.com");
+  fireEvent.press(screen.getByText("Send the link"));
+  expect(await screen.findByText("Check your inbox", {}, { timeout: 5000 })).toBeOnTheScreen();
+  expect(screen.getByText(/^If someone@example.com has an account/)).toBeOnTheScreen();
 });
 
 test("someone with an account signs in and lands on Home", async () => {

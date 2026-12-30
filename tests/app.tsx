@@ -16,7 +16,6 @@ export async function settle<T>(work: Promise<T>): Promise<T> {
 /** A fresh demo city, signed out, on a phone that never ran the app. */
 export function freshPhone() {
   jest.useFakeTimers();
-  storage.delete(StorageKeys.onboardingDone);
   storage.deleteAll(StorageKeys.draftEvent);
   // Chosen already. `sign-in.test.tsx` has the phone where it isn't.
   storage.set(StorageKeys.look, "pastel");
@@ -28,9 +27,7 @@ export async function openApp(url: string, handle?: string) {
   // A second visit starts like a cold start: nothing kept in memory.
   queryClient.clear();
   if (handle) {
-    const id = await settle(getApi().signIn(`${handle}@tipsy.demo`, "any"));
-    const seen = storage.getObject<string[]>(StorageKeys.onboardingDone) ?? [];
-    storage.setObject(StorageKeys.onboardingDone, [...seen, id]);
+    await settle(getApi().signIn(`${handle}@tipsy.demo`, "any"));
   }
   useAuthStore.getState().restart();
   renderRouter("./app", { initialUrl: url });
