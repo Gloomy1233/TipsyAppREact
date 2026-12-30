@@ -103,6 +103,10 @@ export function addGuests(c: City) {
     ago: 90 * MIN,
   });
   c.ask("e_house_next", "u_zoe", "approved", { message: "YES. Finally.", ago: 6 * HOUR });
+  CROWD_IDS.slice(1, 5).forEach((id) => c.ask("e_host_tight", id, "approved", { ago: 2 * DAY }));
+  c.ask("e_host_tight", "u_nikos", "pending", { message: "Me and two hungry friends.", plusOnes: 2, ago: HOUR });
+  c.ask("e_host_tight", "u_katerina", "pending", { message: "We are six, is that a problem?", plusOnes: 5, ago: 2 * HOUR });
+  c.ask("e_host_tight", "u_sam", "pending", { ago: 3 * HOUR }); // no age, and the party is 21+
   // e_host_empty and e_host_past_empty stay empty on purpose.
   ["u_maria", "u_petros", "u_katerina", ...CROWD_IDS.slice(8, 12)].forEach((id) =>
     c.ask("e_host_full", id, "approved", { ago: 4 * DAY }),
@@ -166,6 +170,8 @@ export function addGuests(c: City) {
   fill(c, "e_withdrawn", 13, 40);
   fill(c, "e_long", 48, 5);
   fill(c, "e_far", 9, 46);
+  fill(c, "e_lisbon", 12, 9);
+  fill(c, "e_private_new", 5, 16);
   fill(c, "e_cancelled_in", 12, 6);
   ["u_long", "u_eleni_gr", "u_sam"].forEach((id) => c.join("e_past_in", id));
   fill(c, "e_past_in", 40, 0, c.party("e_past_in").startsAt + 30 * MIN);

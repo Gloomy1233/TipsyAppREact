@@ -22,6 +22,8 @@ Every state of the app, ready to open. It runs on the phone alone and never touc
 | Almost nothing filled in, 2 spots, no cover | `e_first` |
 | Longest title, text, rules, 3 days, 500 spots, €125 | `e_long` |
 | In another city | `e_far` |
+| On another clock (times are Lisbon's), €10.50 | `e_lisbon` |
+| Private, not asked yet: plan, rules and guest list are closed | `e_private_new` |
 | Cancelled after Alex was in | `e_cancelled_in` |
 | Over: 66 photos and 260 messages | `e_past_in` |
 | Over, and the host never answered | `e_past_unanswered` |
@@ -33,6 +35,7 @@ Every state of the app, ready to open. It runs on the phone alone and never touc
 | **46 requests waiting**, 14 in, 4 passed, 3 blocked, 1 withdrawn | `e_host_busy` |
 | 2 waiting, with a co-host | `e_house_next` |
 | Full with 5 still waiting | `e_host_full` |
+| 3 places left: a group that fits, one that doesn't, one without an age | `e_host_tight` |
 | Live, nothing posted yet, 2 at the door | `e_host_live` |
 | Cancelled | `e_host_cancelled` |
 | Over with photos, and over with no guests and no photos | `e_house_past`, `e_host_past_empty` |
@@ -66,14 +69,14 @@ In `e_past_in`, except where noted.
 | Party chats | `c_event_<event id>`. Busy: `c_event_e_rooftop_live`. 260 messages, 128 unread: `c_event_e_past_in`. Muted: `c_event_e_cancelled_in`. Silent: `c_event_e_host_empty` |
 
 ## Stories, friends, inbox, live mode
-- `story/u_zoe`: 12 stories, half seen. Also a video, one that ends in 4 minutes, and two by Alex.
+- `story/u_zoe`: 12 stories, half seen. Also a video, one that ends in 4 minutes, one that never loads (`story/u_ryan_c`), and two by Alex.
 - `friends`: 18 friends, 7 asking, 3 asked. `notifications`: all 16 kinds, 13 unread.
 - `event/e_rooftop_live/live`: 7 announcements (2 pinned) and 4 polls: open, already voted, empty with 6 options, closed.
 
 ## People to be
 | Handle | Who |
 |---|---|
-| `newbie` | Nothing at all: every list is empty |
+| `newbie` | Nothing at all: every list is empty. No birthday, so an 18+ party asks for it |
 | `kim.alone` | Knows nobody, no photo, asks for the first time |
 | `thanos.first` | Hosts for the first time |
 | `konstantinos.alexandros` | Longest name and bio |
@@ -81,4 +84,4 @@ In `e_past_in`, except where noted.
 | `maria.k` | Hosts the live rooftop party, with 6 people waiting |
 | `sofia.laz` | Can answer Alex's waiting request for `e_pool_sat` |
 | `eleni_p` | Greek letters in the name and bio |
-| `ghost.mode` | Hidden: not discoverable, no distance, no friend requests |
+| `ghost.mode` | Hidden: not discoverable, no friend requests |

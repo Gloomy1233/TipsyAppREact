@@ -63,6 +63,9 @@ test("a good party arrives whole, with times as epoch ms", () => {
   expect(readDoc(eventModel, snap("e1", party))).toEqual({
     ...party,
     id: "e1",
+    // Added here: what outsiders see of the guests, and whether the details are closed to me.
+    guestPreview: [],
+    detailsHidden: false,
     startsAt: at.toMillis(),
     endsAt: at.toMillis(),
     createdAt: at.toMillis(),

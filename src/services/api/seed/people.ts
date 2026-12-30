@@ -161,7 +161,6 @@ export function addPeople(c: City) {
     role: "guest",
     age: null,
     interests: [],
-    lastLocation: null,
     stats: { hosted: 0, attended: 0, followers: 0, following: 0, rating: 0, ratingCount: 0 },
     createdAt: c.now - 60_000,
   });
@@ -208,7 +207,7 @@ export function addPeople(c: City) {
     bio: "Not looking to be found.",
     avatarUrl: face(41),
     age: 28,
-    settings: { discoverable: false, showDistance: false, allowFriendRequests: false, pushEnabled: false },
+    settings: { discoverable: false, allowFriendRequests: false, pushEnabled: false },
   });
   /** Adult, but too young for the 21+ parties. */
   c.addUser("u_iris", "iris19", "Iris Kalou", {

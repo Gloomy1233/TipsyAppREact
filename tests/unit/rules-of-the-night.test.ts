@@ -51,7 +51,7 @@ test("dates", () => {
   expect(eventDateRange(start, start + HOUR)).toBe("Fri 15 Jan · 22:00–23:00");
   expect(eventDateRange(start, start + 5 * HOUR)).toBe("15 Jan 22:00 → 16 Jan 03:00");
   jest.useFakeTimers({ now });
-  expect([start, start + 24 * HOUR].map(dayLabel)).toEqual(["Today", "Tomorrow"]);
+  expect([start, start + 24 * HOUR].map((ms) => dayLabel(ms))).toEqual(["Today", "Tomorrow"]);
   expect(countdownParts(now + 26 * HOUR + 61_000)).toMatchObject({ days: 1, hours: 2, minutes: 1, seconds: 1 });
   expect(countdownParts(now - HOUR).done).toBe(true);
 });

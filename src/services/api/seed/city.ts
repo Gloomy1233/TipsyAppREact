@@ -97,6 +97,12 @@ export const SHOTS = [
 export const pick = <T>(list: readonly T[], i: number): T =>
   list[((i % list.length) + list.length) % list.length];
 
+/** Random numbers that are the same at every start, so the demo's circles stay put. */
+const dice = (seed: string) => {
+  let state = [...seed].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  return () => (state = (state * 1_103_515_245 + 12_345) >>> 0) / 2 ** 32;
+};
+
 export type PartyInput = Partial<Omit<TipsyEvent, "location" | "counts">> & {
   title: string;
   startsAt: number;
@@ -200,10 +206,8 @@ export class City {
         rating: 4.6,
         ratingCount: 12,
       },
-      lastLocation: { latitude: 37.9755, longitude: 23.7348 },
       settings: {
         discoverable: true,
-        showDistance: true,
         allowFriendRequests: true,
         pushEnabled: true,
       },
@@ -248,13 +252,15 @@ export class City {
         exact,
         address,
         postalCode: null,
-        approx: approximateLocation(exact, id, areaLabel),
+        approx: approximateLocation(exact, areaLabel, dice(id)),
         city: city ?? "Athens",
         hiddenUntilApproved: !openAddress,
       },
       coHostIds: [],
       tags: [],
       isFeatured: false,
+      guestPreview: [],
+      detailsHidden: false,
       createdAt: this.now - 6 * DAY,
       updatedAt: this.now - HOUR,
       ...rest,
@@ -271,6 +277,7 @@ export class City {
       participants: {},
       lastMessage: null,
       unread: {},
+      readAt: {},
       typing: {},
       mutedBy: [],
       createdAt: event.createdAt,
@@ -286,6 +293,7 @@ export class City {
     userId: string,
     opts: {
       role?: EventMember["role"];
+      plusOnes?: number;
       checkedInAt?: number | null;
       joinedAt?: number;
     } = {},
@@ -296,6 +304,7 @@ export class City {
       userId,
       role: opts.role ?? "guest",
       user: this.snap(userId),
+      plusOnes: opts.plusOnes ?? 0,
       checkedInAt: opts.checkedInAt ?? null,
       joinedAt: opts.joinedAt ?? this.now - 2 * DAY + this.db.members.length * MIN,
     });
@@ -336,6 +345,7 @@ export class City {
     });
     if (status === "approved") {
       this.join(eventId, userId, {
+        plusOnes: opts.plusOnes,
         checkedInAt: opts.checkedInAt,
         joinedAt: answeredAt ?? createdAt,
       });
@@ -359,6 +369,7 @@ export class City {
       participants: { [a]: this.who(a), [b]: this.who(b) },
       lastMessage: null,
       unread: {},
+      readAt: {},
       typing: {},
       mutedBy: [],
       createdAt: this.now - 30 * DAY,
@@ -385,7 +396,7 @@ export class City {
       mediaAspectRatio: null,
       replyTo: null,
       reactions: {},
-      readBy: [senderId],
+      pending: false,
       createdAt: this.now - ago,
       ...extra,
     };
@@ -441,7 +452,8 @@ export class City {
   addStory(
     ownerId: string,
     input: {
-      shot: string;
+      shot?: string;
+      url?: string;
       ago: number;
       eventId?: string;
       viewedBy?: string[];
@@ -456,7 +468,7 @@ export class City {
       eventId: input.eventId ?? null,
       eventTitle: input.eventId ? this.party(input.eventId).title : null,
       kind: input.kind ?? "photo",
-      url: photo(input.shot, 900),
+      url: input.url ?? photo(input.shot ?? SHOTS[0], 900),
       expiresAt: createdAt + DAY,
       viewedBy: input.viewedBy ?? [],
       createdAt,
@@ -545,15 +557,10 @@ export class City {
 
 /** Recomputes every counter and preview from the rows they summarize. */
 export function syncCounts(db: DemoDb) {
-  const plusOnes = new Map(
-    db.requests
-      .filter((r) => r.status === "approved")
-      .map((r) => [r.id, r.plusOnes]),
-  );
   for (const e of db.events) {
     e.counts.approved = db.members
       .filter((m) => m.eventId === e.id)
-      .reduce((sum, m) => sum + 1 + (plusOnes.get(m.id) ?? 0), 0);
+      .reduce((sum, m) => sum + 1 + m.plusOnes, 0);
     e.counts.pending = db.requests.filter(
       (r) => r.eventId === e.id && r.status === "pending",
     ).length;

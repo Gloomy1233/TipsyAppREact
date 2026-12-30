@@ -5,13 +5,31 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 // Maps are a web page in a WebView: nothing to render here.
 jest.mock("react-native-webview", () => ({ WebView: () => null }));
 
-// The system's own date dialog.
-jest.mock("@react-native-community/datetimepicker", () => ({ __esModule: true, default: () => null }));
+// The system's own date dialog. A test picks with `fireEvent(picker, "change", { type: "set" }, date)`.
+jest.mock("@react-native-community/datetimepicker", () => {
+  const { createElement } = jest.requireActual("react");
+  const { View } = jest.requireActual("react-native");
+  return { __esModule: true, default: (props: object) => createElement(View, { testID: "date-picker", ...props }) };
+});
 
-// Location refused, so the app uses its Athens default.
+// Location not asked yet, and refused when asked: the app shows Athens.
 jest.mock("expo-location", () => ({
+  Accuracy: { Balanced: 3 },
+  getForegroundPermissionsAsync: async () => ({ status: "undetermined" }),
   requestForegroundPermissionsAsync: async () => ({ status: "denied" }),
 }));
+
+// Always online. Tests about losing the connection set it themselves.
+jest.mock("@react-native-community/netinfo", () =>
+  jest.requireActual("@react-native-community/netinfo/jest/netinfo-mock"),
+);
+
+jest.mock("expo-crypto", () => ({
+  getRandomValues: (bytes: Uint32Array) => bytes.map((_, i) => (bytes[i] = Math.random() * 2 ** 32)),
+}));
+
+// Photos stay as they are.
+jest.mock("expo-image-manipulator", () => ({}));
 
 // No test may depend on a server.
 global.fetch = jest.fn(async () => {

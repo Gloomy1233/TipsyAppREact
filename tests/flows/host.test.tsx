@@ -1,37 +1,147 @@
-import { fireEvent, screen } from "expo-router/testing-library";
+import { act, fireEvent, screen } from "expo-router/testing-library";
+import { BackHandler } from "react-native";
+import { getApi } from "@/services/api";
 import { currentPath, freshPhone, openApp } from "../app";
 
 beforeEach(freshPhone);
+afterEach(() => jest.restoreAllMocks());
 
-test("a host publishes a party in four steps, and strangers don't see the address", async () => {
-  await openApp("/event/new", "alexp");
-  const next = () => fireEvent.press(screen.getByText("Continue"));
+const slow = { timeout: 5000 };
+const next = () => fireEvent.press(screen.getByText("Continue"));
 
-  // Nothing filled in yet: the wizard stays where it is.
-  next();
-  expect(screen.getByText("Step 1 of 4 · Basics")).toBeOnTheScreen();
+/** What the address search answers. */
+const nominatim = () =>
+  jest.spyOn(global, "fetch").mockImplementation(
+    async () =>
+      ({
+        ok: true,
+        json: async () => [
+          {
+            place_id: 1,
+            display_name: "5, Veikou, Koukaki, Athens, 117 42, Greece",
+            lat: "37.9655",
+            lon: "23.7262",
+            address: { road: "Veikou", house_number: "5", suburb: "Koukaki", city: "Athens", postcode: "117 42" },
+          },
+        ],
+      }) as Response,
+  );
 
+const basics = () => {
   fireEvent.changeText(screen.getByPlaceholderText(/^Neon Nights/), "Tuesday Vinyl Club");
   fireEvent.changeText(
     screen.getByPlaceholderText(/^What should guests expect/),
     "Bring one record you love and one you regret.",
   );
+};
+
+test("a host publishes a party in four steps, and strangers don't see the address", async () => {
+  const search = nominatim();
+  await openApp("/event/new", "alexp");
+
+  // Nothing filled in yet: the wizard stays where it is, and says why.
+  next();
+  expect(screen.getByText("Step 1 of 4 · Basics")).toBeOnTheScreen();
+  expect(screen.getByText(/^Give it a title/)).toBeOnTheScreen();
+
+  basics();
   next();
   fireEvent.press(await screen.findByText("Disco"));
   next();
-  fireEvent.changeText(await screen.findByPlaceholderText(/^Dimitrakopoulou/), "Veikou 5, Koukaki");
-  fireEvent.changeText(screen.getByPlaceholderText("Koukaki"), "Koukaki");
+
+  // Typing doesn't search. The button does.
+  fireEvent.changeText(await screen.findByPlaceholderText("Dimitrakopoulou 88, Athens"), "Veikou 5");
+  await act(() => jest.advanceTimersByTimeAsync(2000));
+  expect(search).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByLabelText("Search this address"));
+  fireEvent.press(await screen.findByText("Veikou 5"));
   next();
   fireEvent.press(await screen.findByText(/^Publish event/));
 
-  expect(await screen.findByText("Manage requests", {}, { timeout: 5000 })).toBeOnTheScreen();
+  expect(await screen.findByText("Manage requests", {}, slow)).toBeOnTheScreen();
   expect(screen.getByText("Tuesday Vinyl Club")).toBeOnTheScreen();
-  expect(screen.getByText("Veikou 5, Koukaki")).toBeOnTheScreen();
+  expect(screen.getByText("Veikou 5")).toBeOnTheScreen();
   const party = currentPath();
   screen.unmount();
 
-  await openApp(party, "newbie");
+  await openApp(party, "maria.k");
   expect(await screen.findByText("Tuesday Vinyl Club")).toBeOnTheScreen();
   expect(screen.getByText("Request to join")).toBeOnTheScreen();
-  expect(screen.queryByText("Veikou 5, Koukaki")).toBeNull();
+  expect(screen.queryByText("Veikou 5")).toBeNull();
+});
+
+test("an address typed by hand isn't enough without a pin", async () => {
+  await openApp("/event/new", "alexp");
+  basics();
+  next();
+  fireEvent.press(await screen.findByText("Disco"));
+  next();
+  fireEvent.changeText(await screen.findByLabelText("Street address"), "Veikou 5, Koukaki");
+  fireEvent.changeText(screen.getByLabelText("City"), "Athens");
+  fireEvent.changeText(screen.getByPlaceholderText("Koukaki"), "Koukaki");
+  expect(screen.getByText("Put the pin on the map where the party is")).toBeOnTheScreen();
+  next();
+  expect(screen.getByText("Step 3 of 4 · Where")).toBeOnTheScreen();
+});
+
+test("a draft survives closing the app, and back goes one step back", async () => {
+  const listen = jest.spyOn(BackHandler, "addEventListener");
+  const pressBack = () => act(() => void listen.mock.calls.at(-1)![1]());
+  await openApp("/event/new", "alexp");
+  basics();
+  next();
+  await screen.findByText("Step 2 of 4 · Vibe");
+  await act(() => jest.advanceTimersByTimeAsync(1000));
+  screen.unmount();
+
+  await openApp("/event/new", "alexp");
+  expect(await screen.findByText("Step 2 of 4 · Vibe")).toBeOnTheScreen();
+  pressBack();
+  expect(await screen.findByDisplayValue("Tuesday Vinyl Club")).toBeOnTheScreen();
+  pressBack();
+  expect(await screen.findByText("Keep this draft?")).toBeOnTheScreen();
+});
+
+test("a group that doesn't fit can't be let in, one that fits can", async () => {
+  await openApp("/event/e_host_tight/requests", "alexp");
+  expect(await screen.findByText("6 people won't fit: 3 places left.")).toBeOnTheScreen();
+  expect(screen.getByText("Age not given")).toBeOnTheScreen();
+  const [three, six] = screen.getAllByRole("button", { name: "Approve" });
+  expect(six).toBeDisabled();
+  fireEvent.press(three!);
+  expect(await screen.findByText("Nikos Vlahos is in 🎊", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText(/0 places left$/, {}, slow)).toBeOnTheScreen();
+});
+
+test("a guest who is removed loses the address and the chat", async () => {
+  await openApp("/event/e_house_next/requests", "alexp");
+  fireEvent.press(await screen.findByText("In"));
+  fireEvent.press(await screen.findByText("Remove"));
+  fireEvent.press(await screen.findByText("Remove from the party"));
+  expect(await screen.findByText("Zoe Manou is off the list", {}, slow)).toBeOnTheScreen();
+  screen.unmount();
+
+  await openApp("/event/e_house_next", "zoe.m");
+  expect(await screen.findByText("This one's closed to you")).toBeOnTheScreen();
+  expect(screen.getByText("Address hidden")).toBeOnTheScreen();
+});
+
+test("changes are saved, and a failed save says so and keeps them", async () => {
+  await openApp("/event/e_house_next/edit", "alexp");
+  fireEvent.changeText(await screen.findByLabelText("Title"), "Neon Nights, second try");
+  jest.spyOn(console, "warn").mockImplementation(() => {});
+  const save = jest.spyOn(getApi(), "updateEvent").mockRejectedValueOnce(new Error("boom"));
+  fireEvent.press(screen.getByText("Save changes"));
+  expect(await screen.findByText("Couldn't save", {}, slow)).toBeOnTheScreen();
+  expect(screen.queryByText("boom")).toBeNull();
+  expect(screen.getByDisplayValue("Neon Nights, second try")).toBeOnTheScreen();
+  save.mockRestore();
+});
+
+test("strangers can't open the host's screens", async () => {
+  await openApp("/event/e_house_next/requests", "zoe.m");
+  expect(await screen.findByText("Host only")).toBeOnTheScreen();
+  screen.unmount();
+  await openApp("/event/e_house_next/edit", "zoe.m");
+  expect(await screen.findByText("Host only")).toBeOnTheScreen();
 });

@@ -9,6 +9,7 @@
 import type {
   AppNotification,
   Chat,
+  EventMember,
   EventRequest,
   LiveReaction,
   MediaItem,
@@ -16,12 +17,17 @@ import type {
   TipsyEvent,
   UserProfile,
 } from "@/types/models";
-import { distanceKm, approximateLocation } from "@/utils/geo";
-import { deriveEventState } from "@/utils/eventState";
-import { handleFromName } from "@/utils/format";
+import { ageOn } from "@/utils/age";
+import { byStart } from "@/utils/eventFilters";
+import { deriveEventState, placesLeft } from "@/utils/eventState";
+import { approximateLocation, circleStillFits, distanceKm } from "@/utils/geo";
+import { AppError } from "@/services/errors";
+import { secureRandom } from "@/services/random";
 import { storage, StorageKeys } from "@/services/storage";
+import { ALREADY_ANSWERED, PARTY_OVER, assertCanAsk, fullMessage } from "./checks";
 import type {
   CreateEventInput,
+  ProfileInput,
   SendMessageInput,
   SignUpInput,
   TipsyApi,
@@ -44,17 +50,23 @@ const uid = () => `id_${Date.now().toString(36)}_${Math.random().toString(36).sl
 // Database + pub/sub
 // ---------------------------------------------------------------------------
 
-let db: DemoDb = buildDemoCity();
+/** Built on first use, so the live app doesn't pay for a city nobody visits. */
+let db: DemoDb = null as unknown as DemoDb;
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Records made in the app carry an id from `uid()`; the seed never uses one. */
 const madeHere = (x: { id: string }) => /(^|_)id_/.test(x.id);
+
+export function openDemoDb() {
+  if (!db) loadDemoDb();
+}
 
 /**
  * Restores the saved city. Once tonight's party is over the city is rebuilt
  * around the current time, keeping only what was created in the app.
  */
 export function loadDemoDb() {
+  currentUserId = storage.getString(StorageKeys.authUser) ?? null;
   const saved = storage.getObject<DemoDb & { __v?: number }>(StorageKeys.mockDb);
   if (saved?.__v !== SEED_VERSION) {
     db = buildDemoCity();
@@ -80,7 +92,7 @@ export function loadDemoDb() {
 
 /** Puts the city back to its original state and refreshes every open screen. */
 export function resetDemoDb() {
-  const me = db.users.find((u) => u.id === currentUserId);
+  const me = db?.users.find((u) => u.id === currentUserId);
   db = buildDemoCity();
   if (me && madeHere(me)) db.users.push(me);
   notify(...(listeners.keys() as Iterable<Topic>));
@@ -130,8 +142,8 @@ const reactionListeners = new Map<string, Set<(r: LiveReaction) => void>>();
 // Auth session
 // ---------------------------------------------------------------------------
 
-let currentUserId: string | null =
-  storage.getString(StorageKeys.authUser) ?? null;
+/** Read from storage in `loadDemoDb`: before that, storage hasn't loaded. */
+let currentUserId: string | null = null;
 const authListeners = new Set<(id: string | null) => void>();
 
 const setSession = (id: string | null) => {
@@ -151,9 +163,11 @@ const userSnap = (u: UserProfile) => ({
   avatarUrl: u.avatarUrl,
 });
 
+const faceOf = (u: UserProfile) => ({ displayName: u.displayName, avatarUrl: u.avatarUrl });
+
 const getUser = (id: string): UserProfile => {
   const u = db.users.find((x) => x.id === id);
-  if (!u) throw new Error(`User ${id} not found`);
+  if (!u) throw new AppError("That person isn't here anymore.");
   return u;
 };
 
@@ -169,24 +183,85 @@ const pushNotification = (
   notify("notifications");
 };
 
+const eventOf = (id: string) => db.events.find((e) => e.id === id);
+
+const isHost = (event: TipsyEvent, userId: string | null) =>
+  userId !== null && (event.hostId === userId || event.coHostIds.includes(userId));
+
+const isInside = (event: TipsyEvent, userId: string | null) =>
+  isHost(event, userId) ||
+  db.members.some((m) => m.eventId === event.id && m.userId === userId);
+
+const ADDRESS_CLOSES = 48 * 3600_000;
+
 /**
- * Strips exact location for viewers who aren't approved (mirrors rules).
- * Returns a new object, as Firestore does, so React sees the change.
+ * The party as this person may see it, like the live rules: the address, a
+ * private party's details and the guest list are for people who are in.
+ * Always a new object, as Firestore does, so React sees the change.
  */
-const redactEvent = (event: TipsyEvent, viewerId: string | null): TipsyEvent => {
-  if (!event.location.hiddenUntilApproved) return { ...event };
-  const isHost =
-    viewerId != null &&
-    (event.hostId === viewerId || event.coHostIds.includes(viewerId));
-  const isApproved =
-    viewerId != null &&
-    db.members.some((m) => m.eventId === event.id && m.userId === viewerId);
-  if (isHost || isApproved) return { ...event };
+const seenBy = (event: TipsyEvent, viewerId: string | null): TipsyEvent => {
+  const host = isHost(event, viewerId);
+  const inside = isInside(event, viewerId);
+  const open = Date.now() < event.endsAt + ADDRESS_CLOSES;
+  const address =
+    host || (open && (inside || (!event.location.hiddenUntilApproved && event.visibility !== "inviteOnly")));
+  const detailsHidden = event.visibility === "private" && !inside;
   return {
     ...event,
-    location: { ...event.location, exact: null, address: null },
+    ...(detailsHidden && { description: "", rules: [], playlistUrl: null, dressCode: null }),
+    detailsHidden,
+    guestPreview:
+      event.visibility === "public"
+        ? db.members
+            .filter((m) => m.eventId === event.id)
+            .sort((a, b) => a.joinedAt - b.joinedAt)
+            .slice(0, 6)
+            .map((m) => ({
+              displayName: m.user.displayName.split(" ")[0],
+              avatarUrl: m.user.avatarUrl,
+            }))
+        : [],
+    location: address
+      ? { ...event.location }
+      : { ...event.location, exact: null, address: null, postalCode: null },
   };
 };
+
+const mayOpen = (event: TipsyEvent, viewerId: string | null) =>
+  event.visibility !== "inviteOnly" || isInside(event, viewerId);
+
+const NO_ACCESS = () =>
+  new AppError("You don't have access to this. It may have changed or been removed.", "forbidden");
+
+/** Requests that nobody can answer anymore are closed. Returns who was waiting. */
+const closePending = (eventId: string): string[] => {
+  const open = db.requests.filter((r) => r.eventId === eventId && r.status === "pending");
+  open.forEach((r) => {
+    r.status = "cancelled";
+    r.answeredAt = Date.now();
+  });
+  const event = eventOf(eventId);
+  if (event) event.counts.pending = 0;
+  return open.map((r) => r.userId);
+};
+
+const profileOf = (id: string, input: ProfileInput): UserProfile => ({
+  id,
+  handle: input.handle.toLowerCase(),
+  displayName: input.displayName,
+  bio: "",
+  avatarUrl: null,
+  coverUrl: null,
+  role: input.role,
+  age: input.birthDate === null ? null : ageOn(input.birthDate),
+  interests: input.interests,
+  socialLinks: {},
+  isVerified: false,
+  stats: { hosted: 0, attended: 0, followers: 0, following: 0, rating: 0, ratingCount: 0 },
+  settings: { discoverable: true, allowFriendRequests: true, pushEnabled: true },
+  createdAt: Date.now(),
+  updatedAt: Date.now(),
+});
 
 // ---------------------------------------------------------------------------
 // API implementation
@@ -213,41 +288,23 @@ export const demoApi: TipsyApi = {
 
   async signUp(input: SignUpInput) {
     await wait(500);
+    if (!(await demoApi.isHandleAvailable(input.handle))) {
+      throw new AppError("That handle is taken");
+    }
     const id = `u_${uid()}`;
-    const profile: UserProfile = {
-      id,
-      handle: input.handle || handleFromName(input.displayName),
-      displayName: input.displayName,
-      bio: "",
-      avatarUrl: null,
-      coverUrl: null,
-      role: input.role,
-      age: input.age,
-      interests: input.interests,
-      socialLinks: {},
-      isVerified: false,
-      stats: {
-        hosted: 0,
-        attended: 0,
-        followers: 0,
-        following: 0,
-        rating: 0,
-        ratingCount: 0,
-      },
-      lastLocation: null,
-      settings: {
-        discoverable: true,
-        showDistance: true,
-        allowFriendRequests: true,
-        pushEnabled: true,
-      },
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-    db.users.push(profile);
+    db.users.push(profileOf(id, input));
     notify("users");
     setSession(id);
     return id;
+  },
+
+  async createProfile(userId, input) {
+    await wait(300);
+    if (!(await demoApi.isHandleAvailable(input.handle))) {
+      throw new AppError("That handle is taken");
+    }
+    db.users = [...db.users.filter((u) => u.id !== userId), profileOf(userId, input)];
+    notify("users");
   },
 
   async signOut() {
@@ -290,18 +347,40 @@ export const demoApi: TipsyApi = {
         };
       }
     });
-    notify("users", "events");
+    db.chats.forEach((c) => {
+      if (c.participants[userId]) c.participants[userId] = faceOf(u);
+    });
+    db.friendships.forEach((f) => {
+      if (f.users[userId]) f.users[userId] = userSnap(u);
+    });
+    notify("users", "events", "chats", "friendships");
+  },
+
+  /** The demo only knows ages. The date is made up to fit. */
+  async getBirthDate(userId) {
+    const { age } = getUser(userId);
+    if (age === null) return null;
+    const day = new Date();
+    return Date.UTC(day.getUTCFullYear() - age, 0, 1, 12);
+  },
+
+  async setBirthDate(userId, birthDate) {
+    await wait();
+    const u = getUser(userId);
+    if (u.age !== null) throw new AppError("Your birthday is already set.");
+    u.age = ageOn(birthDate);
+    notify("users");
   },
 
   async searchUsers(query) {
     await wait();
-    const q = query.trim().toLowerCase();
+    const q = query.trim().toLowerCase().replace(/^@/, "");
     if (!q) return [];
     return db.users
       .filter(
         (u) =>
-          u.displayName.toLowerCase().includes(q) ||
-          u.handle.toLowerCase().includes(q),
+          u.settings.discoverable &&
+          (u.displayName.toLowerCase().includes(q) || u.handle.toLowerCase().includes(q)),
       )
       .slice(0, 20);
   },
@@ -314,109 +393,44 @@ export const demoApi: TipsyApi = {
   },
 
   // -- events -------------------------------------------------------------------
-  async listDiscoveryEvents(center, filters) {
+  async listDiscoveryEvents(center, maxDistanceKm) {
     await wait(250);
-    let events = db.events.filter((e) => {
-      const state = deriveEventState(e);
-      if (state === "ended" || state === "cancelled") return false;
-      if (e.status === "draft") return false;
-      // invite-only events stay off discovery feeds
-      if (e.visibility === "inviteOnly" && e.hostId !== currentUserId) {
-        return false;
-      }
-      return true;
-    });
-
-    if (filters.categories?.length) {
-      events = events.filter((e) => filters.categories!.includes(e.category));
-    }
-    if (filters.music?.length) {
-      events = events.filter((e) =>
-        e.music.some((m) => filters.music!.includes(m)),
-      );
-    }
-    if (filters.visibility && filters.visibility !== "all") {
-      events = events.filter((e) => e.visibility === filters.visibility);
-    }
-    if (filters.freeOnly) {
-      events = events.filter((e) => e.entry.type === "free");
-    }
-    if (filters.from) {
-      events = events.filter((e) => e.endsAt >= filters.from!);
-    }
-    if (filters.to) {
-      events = events.filter((e) => e.startsAt <= filters.to!);
-    }
-    if (filters.query) {
-      const q = filters.query.toLowerCase();
-      events = events.filter(
-        (e) =>
-          e.title.toLowerCase().includes(q) ||
-          e.description.toLowerCase().includes(q) ||
-          e.tags.some((t) => t.toLowerCase().includes(q)) ||
-          e.location.city.toLowerCase().includes(q),
-      );
-    }
-    if (filters.friendsAttending && currentUserId) {
-      const friendIds = new Set(
-        db.friendships
-          .filter(
-            (f) =>
-              f.status === "accepted" && f.userIds.includes(currentUserId!),
-          )
-          .flatMap((f) => f.userIds)
-          .filter((id) => id !== currentUserId),
-      );
-      events = events.filter((e) =>
-        db.members.some(
-          (m) => m.eventId === e.id && friendIds.has(m.userId),
-        ),
-      );
-    }
-    if (center && filters.maxDistanceKm && filters.maxDistanceKm > 0) {
-      events = events.filter(
-        (e) =>
-          distanceKm(center, e.location.approx) <= filters.maxDistanceKm!,
-      );
-    }
-
-    events.sort((a, b) => {
-      const stateOrder = (e: TipsyEvent) =>
-        deriveEventState(e) === "live" ? 0 : 1;
-      return stateOrder(a) - stateOrder(b) || a.startsAt - b.startsAt;
-    });
-
-    return events.map((e) => redactEvent(e, currentUserId));
+    return db.events
+      .filter((e) => {
+        const state = deriveEventState(e);
+        return (
+          state !== "ended" &&
+          state !== "cancelled" &&
+          e.status !== "draft" &&
+          e.visibility !== "inviteOnly" &&
+          (!center || maxDistanceKm <= 0 || distanceKm(center, e.location.approx) <= maxDistanceKm)
+        );
+      })
+      .sort(byStart)
+      .map((e) => seenBy(e, currentUserId));
   },
 
-  async listFeaturedEvents(center) {
-    await wait(200);
-    const events = db.events
-      .filter((e) => {
-        const s = deriveEventState(e);
-        return e.isFeatured && s !== "ended" && s !== "cancelled";
-      })
-      .sort((a, b) => a.startsAt - b.startsAt);
-    void center;
-    return events.map((e) => redactEvent(e, currentUserId));
+  async listFeaturedEvents() {
+    const events = await demoApi.listDiscoveryEvents(null, 0);
+    return events.filter((e) => e.isFeatured);
   },
 
   async getEvent(eventId) {
     await wait();
-    const e = db.events.find((x) => x.id === eventId);
-    return e ? redactEvent(e, currentUserId) : null;
+    const e = eventOf(eventId);
+    if (e && !mayOpen(e, currentUserId)) throw NO_ACCESS();
+    return e ? seenBy(e, currentUserId) : null;
   },
 
-  subscribeEvent(eventId, cb) {
-    const off1 = on("events", () => {
-      const e = db.events.find((x) => x.id === eventId);
-      cb(e ? redactEvent(e, currentUserId) : null);
-    });
-    // membership changes affect redaction
-    const off2 = on("members", () => {
-      const e = db.events.find((x) => x.id === eventId);
-      cb(e ? redactEvent(e, currentUserId) : null);
-    });
+  subscribeEvent(eventId, cb, onError) {
+    const send = () => {
+      const e = eventOf(eventId);
+      if (e && !mayOpen(e, currentUserId)) onError?.(NO_ACCESS());
+      else cb(e ? seenBy(e, currentUserId) : null);
+    };
+    const off1 = on("events", send);
+    // Being let in, or removed, changes what is shown.
+    const off2 = on("members", send);
     return () => {
       off1();
       off2();
@@ -444,7 +458,7 @@ export const demoApi: TipsyApi = {
       gallery: [],
       startsAt: input.startsAt,
       endsAt: input.endsAt,
-      timezone: "Europe/Athens",
+      timezone: input.timezone,
       capacity: input.capacity,
       counts: { approved: 1, pending: 0, interested: 0, media: 0 },
       minAge: input.minAge,
@@ -461,13 +475,15 @@ export const demoApi: TipsyApi = {
         exact: input.exactLocation,
         address: input.address,
         postalCode: input.postalCode || null,
-        approx: approximateLocation(input.exactLocation, id, input.areaLabel),
+        approx: approximateLocation(input.exactLocation, input.areaLabel, secureRandom),
         city: input.city,
         hiddenUntilApproved: input.hiddenUntilApproved,
       },
       coHostIds: [],
       tags: input.tags,
       isFeatured: false,
+      guestPreview: [],
+      detailsHidden: false,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
@@ -478,6 +494,7 @@ export const demoApi: TipsyApi = {
       userId: hostId,
       role: "host",
       user: userSnap(host),
+      plusOnes: 0,
       checkedInAt: null,
       joinedAt: Date.now(),
     });
@@ -489,9 +506,10 @@ export const demoApi: TipsyApi = {
       name: input.title,
       photoUrl: input.coverUrl,
       participantIds: [hostId],
-      participants: { [hostId]: userSnap(host) },
+      participants: { [hostId]: faceOf(host) },
       lastMessage: null,
       unread: {},
+      readAt: {},
       typing: {},
       mutedBy: [],
       createdAt: Date.now(),
@@ -504,40 +522,53 @@ export const demoApi: TipsyApi = {
 
   async updateEvent(eventId, patch) {
     await wait(300);
-    const e = db.events.find((x) => x.id === eventId);
-    if (!e) throw new Error("Event not found");
-    const { exactLocation, address, city, areaLabel, hiddenUntilApproved, status, ...rest } =
-      patch;
+    const e = eventOf(eventId);
+    if (!e) throw new AppError("This party isn't available anymore.");
+    const {
+      exactLocation,
+      address,
+      postalCode,
+      city,
+      areaLabel,
+      hiddenUntilApproved,
+      status,
+      ...rest
+    } = patch;
     Object.assign(e, rest, { updatedAt: Date.now() });
     if (status) e.status = status;
     if (exactLocation) {
+      const { approx } = e.location;
       e.location.exact = exactLocation;
-      e.location.approx = approximateLocation(
-        exactLocation,
-        eventId,
-        areaLabel ?? e.location.approx.areaLabel,
-      );
+      e.location.approx = circleStillFits(exactLocation, approx)
+        ? { ...approx, areaLabel: areaLabel ?? approx.areaLabel }
+        : approximateLocation(exactLocation, areaLabel ?? approx.areaLabel, secureRandom);
     }
     if (address !== undefined) e.location.address = address;
-    if (city !== undefined && city) e.location.city = city;
+    if (postalCode !== undefined) e.location.postalCode = postalCode || null;
+    if (city) e.location.city = city;
     if (hiddenUntilApproved !== undefined) {
       e.location.hiddenUntilApproved = hiddenUntilApproved;
     }
-    notify("events");
+    const chat = db.chats.find((c) => c.eventId === eventId);
+    if (chat) Object.assign(chat, { name: e.title, photoUrl: e.coverUrl });
+    notify("events", "chats");
   },
 
   async cancelEvent(eventId) {
     await wait(300);
-    const e = db.events.find((x) => x.id === eventId);
+    const e = eventOf(eventId);
     if (!e) return;
+    if (deriveEventState(e) === "ended") {
+      throw new AppError("This party is over, so there's nothing to cancel.");
+    }
     e.status = "cancelled";
     e.updatedAt = Date.now();
-    // notify approved members
-    db.members
-      .filter((m) => m.eventId === eventId && m.userId !== e.hostId)
-      .forEach((m) => {
+    const guests = db.members.filter((m) => m.eventId === eventId).map((m) => m.userId);
+    [...guests, ...closePending(eventId)]
+      .filter((userId) => userId !== e.hostId)
+      .forEach((userId) => {
         pushNotification({
-          userId: m.userId,
+          userId,
           type: "eventCancelled",
           title: "Event cancelled",
           body: `${e.title} was cancelled by the host.`,
@@ -545,14 +576,16 @@ export const demoApi: TipsyApi = {
           data: { eventId },
         });
       });
-    notify("events");
+    notify("events", "requests");
   },
 
   async listEventsHostedBy(userId) {
     await wait();
     return db.events
       .filter((e) => e.hostId === userId && e.status !== "draft")
-      .sort((a, b) => b.startsAt - a.startsAt);
+      .filter((e) => userId === currentUserId || e.visibility !== "inviteOnly")
+      .sort((a, b) => b.startsAt - a.startsAt)
+      .map((e) => seenBy(e, currentUserId));
   },
 
   async listEventsAttending(userId) {
@@ -565,18 +598,21 @@ export const demoApi: TipsyApi = {
     return db.events
       .filter((e) => eventIds.has(e.id))
       .sort((a, b) => b.startsAt - a.startsAt)
-      .map((e) => redactEvent(e, userId));
+      .map((e) => seenBy(e, userId));
   },
 
   // -- requests ------------------------------------------------------------------
   async requestToJoin(eventId, userId, message, plusOnes) {
     await wait(300);
-    const event = db.events.find((e) => e.id === eventId);
-    if (!event) throw new Error("Event not found");
     const user = getUser(userId);
+    const found = eventOf(eventId) ?? null;
+    assertCanAsk(found, userId, user.age);
+    const event = found!;
     const id = `${eventId}_${userId}`;
     const existing = db.requests.find((r) => r.id === id);
-    if (existing && existing.status === "pending") return;
+    if (existing?.status === "pending") return;
+    // After a "no", or once in, asking again changes nothing.
+    if (existing && existing.status !== "cancelled") throw NO_ACCESS();
     const request: EventRequest = {
       id,
       eventId,
@@ -622,15 +658,41 @@ export const demoApi: TipsyApi = {
   async respondToRequest(requestId, decision) {
     await wait(300);
     const r = db.requests.find((x) => x.id === requestId);
-    if (!r) throw new Error("Request not found");
-    const event = db.events.find((e) => e.id === r.eventId);
-    if (!event) throw new Error("Event not found");
+    const event = r && eventOf(r.eventId);
+    if (!r || !event) throw new AppError("This request isn't there anymore.");
+    if (r.status === decision) return;
+    const removed = r.status === "approved" && decision === "blocked";
+    if (r.status !== "pending" && !removed) throw new AppError(ALREADY_ANSWERED);
+    if (["ended", "cancelled"].includes(deriveEventState(event))) throw new AppError(PARTY_OVER);
+    const people = 1 + r.plusOnes;
+    if (decision === "approved" && people > placesLeft(event)) {
+      throw new AppError(fullMessage(placesLeft(event)), "full");
+    }
     r.status = decision;
     r.answeredAt = Date.now();
-    event.counts.pending = Math.max(0, event.counts.pending - 1);
+    const chat = db.chats.find((c) => c.eventId === r.eventId);
+
+    if (removed) {
+      event.counts.approved -= people;
+      db.members = db.members.filter((m) => m.id !== requestId);
+      if (chat) {
+        chat.participantIds = chat.participantIds.filter((id) => id !== r.userId);
+        delete chat.participants[r.userId];
+      }
+      pushNotification({
+        userId: r.userId,
+        type: "requestRejected",
+        title: "You're off the guest list",
+        body: `The host removed you from ${event.title}.`,
+        imageUrl: event.coverUrl,
+        data: { eventId: r.eventId },
+      });
+    } else {
+      event.counts.pending = Math.max(0, event.counts.pending - 1);
+    }
 
     if (decision === "approved") {
-      event.counts.approved += 1 + r.plusOnes;
+      event.counts.approved += people;
       const user = getUser(r.userId);
       db.members.push({
         id: `${r.eventId}_${r.userId}`,
@@ -638,16 +700,14 @@ export const demoApi: TipsyApi = {
         userId: r.userId,
         role: "guest",
         user: userSnap(user),
+        plusOnes: r.plusOnes,
         checkedInAt: null,
         joinedAt: Date.now(),
       });
-      // add to event chat
-      const chat = db.chats.find((c) => c.eventId === r.eventId);
       if (chat && !chat.participantIds.includes(r.userId)) {
         chat.participantIds.push(r.userId);
-        chat.participants[r.userId] = userSnap(user);
+        chat.participants[r.userId] = faceOf(user);
       }
-      user.stats.attended += 1;
       pushNotification({
         userId: r.userId,
         type: "requestApproved",
@@ -674,7 +734,8 @@ export const demoApi: TipsyApi = {
       cb(
         db.requests
           .filter((r) => r.eventId === eventId)
-          .sort((a, b) => b.createdAt - a.createdAt),
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .map((r) => ({ ...r })),
       );
     });
   },
@@ -684,17 +745,31 @@ export const demoApi: TipsyApi = {
       cb(
         db.requests
           .filter((r) => r.userId === userId)
-          .sort((a, b) => b.createdAt - a.createdAt),
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .map((r) => ({ ...r })),
       );
     });
   },
 
-  subscribeMembers(eventId, cb) {
+  subscribeMyMembership(eventId, userId, cb) {
     return on("members", () => {
+      const mine = db.members.find((m) => m.eventId === eventId && m.userId === userId);
+      cb(mine ? { ...mine } : null);
+    });
+  },
+
+  subscribeMembers(eventId, cb, onError) {
+    return on("members", () => {
+      const event = eventOf(eventId);
+      if (!event || !isInside(event, currentUserId)) {
+        onError?.(NO_ACCESS());
+        return;
+      }
       cb(
         db.members
           .filter((m) => m.eventId === eventId)
-          .sort((a, b) => a.joinedAt - b.joinedAt),
+          .sort((a, b) => a.joinedAt - b.joinedAt)
+          .map((m): EventMember => ({ ...m })),
       );
     });
   },
@@ -702,10 +777,14 @@ export const demoApi: TipsyApi = {
   async checkIn(eventId, userId) {
     await wait();
     const m = db.members.find((x) => x.id === `${eventId}_${userId}`);
-    if (m && !m.checkedInAt) {
-      m.checkedInAt = Date.now();
-      notify("members");
+    const event = eventOf(eventId);
+    if (!m || !event || m.checkedInAt) return;
+    if (deriveEventState(event) !== "live") {
+      throw new AppError("Check-in opens when the party starts.");
     }
+    m.checkedInAt = Date.now();
+    if (m.role === "guest") getUser(userId).stats.attended += 1;
+    notify("members", "users");
   },
 
   // -- chats -----------------------------------------------------------------
@@ -720,12 +799,14 @@ export const demoApi: TipsyApi = {
     });
   },
 
-  subscribeMessages(chatId, cb) {
+  subscribeMessages(chatId, count, cb) {
     return on("messages", () => {
       cb(
         db.messages
           .filter((m) => m.chatId === chatId)
-          .sort((a, b) => a.createdAt - b.createdAt),
+          .sort((a, b) => a.createdAt - b.createdAt)
+          .slice(-count)
+          .map((m) => ({ ...m, reactions: { ...m.reactions } })),
       );
     });
   },
@@ -733,19 +814,19 @@ export const demoApi: TipsyApi = {
   async sendMessage(senderId, input: SendMessageInput) {
     const sender = getUser(senderId);
     const chat = db.chats.find((c) => c.id === input.chatId);
-    if (!chat) throw new Error("Chat not found");
+    if (!chat) throw new AppError("This chat isn't there anymore.");
     const msg: Message = {
       id: uid(),
       chatId: input.chatId,
       senderId,
       sender: { displayName: sender.displayName, avatarUrl: sender.avatarUrl },
       type: input.type ?? "text",
-      text: input.text,
+      text: input.text ?? "",
       mediaUrl: input.mediaUrl ?? null,
       mediaAspectRatio: input.mediaAspectRatio ?? null,
       replyTo: input.replyTo ?? null,
       reactions: {},
-      readBy: [senderId],
+      pending: false,
       createdAt: Date.now(),
     };
     db.messages.push(msg);
@@ -779,12 +860,9 @@ export const demoApi: TipsyApi = {
   async markChatRead(chatId, userId) {
     const chat = db.chats.find((c) => c.id === chatId);
     if (!chat) return;
-    if ((chat.unread[userId] ?? 0) === 0) return;
     chat.unread[userId] = 0;
-    db.messages
-      .filter((m) => m.chatId === chatId && !m.readBy.includes(userId))
-      .forEach((m) => m.readBy.push(userId));
-    notify("chats", "messages");
+    chat.readAt[userId] = Date.now();
+    notify("chats");
   },
 
   async setTyping(chatId, userId, typing) {
@@ -814,11 +892,12 @@ export const demoApi: TipsyApi = {
       photoUrl: null,
       participantIds: [userId, otherUserId],
       participants: {
-        [userId]: userSnap(me),
-        [otherUserId]: userSnap(other),
+        [userId]: faceOf(me),
+        [otherUserId]: faceOf(other),
       },
       lastMessage: null,
       unread: {},
+      readAt: {},
       typing: {},
       mutedBy: [],
       createdAt: Date.now(),
@@ -850,18 +929,30 @@ export const demoApi: TipsyApi = {
   },
 
   // -- media -----------------------------------------------------------------
-  subscribeEventMedia(eventId, cb) {
+  subscribeEventMedia(eventId, count, cb) {
     return on("media", () => {
       cb(
         db.media
           .filter((m) => m.eventId === eventId)
-          .sort((a, b) => b.createdAt - a.createdAt),
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .slice(0, count)
+          .map((m) => ({ ...m, likedBy: [...m.likedBy] })),
       );
     });
   },
 
-  async uploadMedia(ownerId, input: UploadMediaInput) {
-    await wait(900); // simulate upload
+  async getMedia(mediaId) {
+    await wait();
+    const m = db.media.find((x) => x.id === mediaId);
+    return m ? { ...m } : null;
+  },
+
+  async uploadMedia(ownerId, input: UploadMediaInput, options) {
+    for (const done of [0.3, 0.6, 1]) {
+      await wait(300); // simulate upload
+      if (options?.signal?.aborted) throw new AppError("Upload cancelled.", "cancelled");
+      options?.onProgress?.(done);
+    }
     const owner = getUser(ownerId);
     const item: MediaItem = {
       id: uid(),
@@ -966,7 +1057,8 @@ export const demoApi: TipsyApi = {
       cb(
         db.stories
           .filter((s) => s.expiresAt > Date.now())
-          .sort((a, b) => b.createdAt - a.createdAt),
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .map((s) => ({ ...s, viewedBy: [...s.viewedBy] })),
       );
     });
   },
@@ -1008,7 +1100,7 @@ export const demoApi: TipsyApi = {
     const idx = db.stories.findIndex((x) => x.id === storyId);
     if (idx < 0) return;
     if (db.stories[idx].ownerId !== userId) {
-      throw new Error("You can only remove your own stories");
+      throw new AppError("You can only remove your own stories.");
     }
     db.stories.splice(idx, 1);
     notify("stories");
@@ -1020,7 +1112,8 @@ export const demoApi: TipsyApi = {
       cb(
         db.friendships
           .filter((f) => f.userIds.includes(userId))
-          .sort((a, b) => b.createdAt - a.createdAt),
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .map((f) => ({ ...f })),
       );
     });
   },
@@ -1032,6 +1125,9 @@ export const demoApi: TipsyApi = {
     if (db.friendships.some((f) => f.id === id)) return;
     const from = getUser(fromId);
     const to = getUser(toId);
+    if (!to.settings.allowFriendRequests) {
+      throw new AppError(`${to.displayName} isn't taking friend requests right now.`);
+    }
     db.friendships.push({
       id,
       userIds: [low, high],
@@ -1100,7 +1196,8 @@ export const demoApi: TipsyApi = {
       cb(
         db.notifications
           .filter((n) => n.userId === userId)
-          .sort((a, b) => b.createdAt - a.createdAt),
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .map((n) => ({ ...n })),
       );
     });
   },
@@ -1190,7 +1287,8 @@ export const demoApi: TipsyApi = {
       cb(
         db.polls
           .filter((p) => p.eventId === eventId)
-          .sort((a, b) => b.createdAt - a.createdAt),
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .map((p) => ({ ...p, votedBy: { ...p.votedBy } })),
       );
     });
   },
@@ -1281,7 +1379,7 @@ function scheduleDemoReply(chatId: string, senderId: string) {
       mediaAspectRatio: null,
       replyTo: null,
       reactions: {},
-      readBy: [senderId],
+      pending: false,
       createdAt: Date.now(),
     };
     db.messages.push(msg);

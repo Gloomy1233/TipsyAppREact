@@ -15,8 +15,10 @@ test("a new visitor starts at Welcome and can walk into the demo city", async ()
 });
 
 test("someone with an account signs in and lands on Home", async () => {
-  await openApp("/login", "maria.k");
+  await openApp("/home", "maria.k");
+  screen.unmount();
   await settle(getApi().signOut());
+  await openApp("/login");
 
   fireEvent.changeText(screen.getByPlaceholderText("you@night.life"), "maria.k@tipsy.demo");
   fireEvent.changeText(screen.getByPlaceholderText("••••••••"), "secret-1");

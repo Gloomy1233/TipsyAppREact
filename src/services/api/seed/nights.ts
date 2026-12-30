@@ -100,6 +100,7 @@ export function addNights(c: City) {
   c.addStory("u_long", { shot: SHOTS[17], ago: 7 * HOUR, eventId: "e_long" });
   c.addStory("u_thodoris", { shot: SHOTS[19], ago: 8 * HOUR });
   c.addStory("u_aris", { shot: "1485872299829-c673f5194813", ago: 9 * HOUR, eventId: "e_cancelled_in" });
+  c.addStory("u_ryan_c", { url: "https://images.unsplash.com/photo-missing-on-purpose", ago: 10 * HOUR }); // never loads
   c.addStory("u_luna", { shot: SHOTS[12], ago: HOUR, kind: "video" });
   c.addStory("u_petros", { shot: SHOTS[25], ago: DAY - 4 * MIN }); // disappears in 4 minutes
   c.addStory("u_giannis", { shot: SHOTS[25], ago: DAY + HOUR }); // expired: must not show

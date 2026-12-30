@@ -1,5 +1,6 @@
 import { act, renderRouter, screen } from "expo-router/testing-library";
 import { getApi, resetDemoDb } from "@/services/api";
+import { queryClient } from "@/services/queryClient";
 import { storage, StorageKeys } from "@/services/storage";
 import { useAuthStore } from "@/store/authStore";
 
@@ -16,14 +17,18 @@ export async function settle<T>(work: Promise<T>): Promise<T> {
 export function freshPhone() {
   jest.useFakeTimers();
   storage.delete(StorageKeys.onboardingDone);
+  storage.delete(StorageKeys.draftEvent);
   resetDemoDb();
 }
 
 /** Opens the real app at a route. `handle` is a person from docs/renewal/DEMO.md. */
 export async function openApp(url: string, handle?: string) {
+  // A second visit starts like a cold start: nothing kept in memory.
+  queryClient.clear();
   if (handle) {
-    storage.set(StorageKeys.onboardingDone, "1");
-    await settle(getApi().signIn(`${handle}@tipsy.demo`, "any"));
+    const id = await settle(getApi().signIn(`${handle}@tipsy.demo`, "any"));
+    const seen = storage.getObject<string[]>(StorageKeys.onboardingDone) ?? [];
+    storage.setObject(StorageKeys.onboardingDone, [...seen, id]);
   }
   useAuthStore.getState().restart();
   renderRouter("./app", { initialUrl: url });

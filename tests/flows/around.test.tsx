@@ -1,0 +1,73 @@
+import { act, fireEvent, screen } from "expo-router/testing-library";
+import { getApi } from "@/services/api";
+import { AppError } from "@/services/errors";
+import { freshPhone, openApp } from "../app";
+
+beforeEach(freshPhone);
+afterEach(() => jest.restoreAllMocks());
+
+const slow = { timeout: 5000 };
+const quiet = () => jest.spyOn(console, "warn").mockImplementation(() => {});
+
+test("a list that can't load says so, and never pretends to be empty", async () => {
+  quiet();
+  const list = jest
+    .spyOn(getApi(), "listDiscoveryEvents")
+    .mockRejectedValue(new AppError("You're offline. Try again once you have a signal.", "offline"));
+  await openApp("/home", "alexp");
+  expect(await screen.findByText("No signal", {}, { timeout: 20_000 })).toBeOnTheScreen();
+  expect(screen.queryByText(/^Quiet night/)).toBeNull();
+  list.mockRestore();
+  fireEvent.press(screen.getByText("Try again"));
+  expect(await screen.findByText("Happening soon", {}, slow)).toBeOnTheScreen();
+});
+
+test("without a location the app says it shows Athens, and no made-up distances", async () => {
+  await openApp("/home", "alexp");
+  expect(await screen.findByText(/^Showing Athens/)).toBeOnTheScreen();
+  expect(screen.queryByText(/\d(m|km)$/)).toBeNull();
+});
+
+test("search finds parties by any word, and people who want to be found", async () => {
+  await openApp("/search", "alexp");
+  const box = await screen.findByPlaceholderText("People, parties, areas…");
+  fireEvent.changeText(box, "ghost");
+  expect(await screen.findByText("No one found", {}, slow)).toBeOnTheScreen();
+  fireEvent.press(screen.getByText("Events"));
+  fireEvent.changeText(box, "pangrati karaoke");
+  expect(await screen.findByText("Karaoke Without Shame", {}, slow)).toBeOnTheScreen();
+});
+
+test("removing a friend asks first", async () => {
+  await openApp("/friends", "alexp");
+  fireEvent.press((await screen.findAllByText("Remove"))[0]!);
+  expect(await screen.findByText("Stay friends")).toBeOnTheScreen();
+  fireEvent.press(screen.getByText("Remove friend"));
+  expect(await screen.findByText("Friend removed", {}, slow)).toBeOnTheScreen();
+});
+
+test("a profile saves without empty links, and a new birthday counts once", async () => {
+  const save = jest.spyOn(getApi(), "updateProfile");
+  await openApp("/edit-profile", "newbie");
+  fireEvent.changeText(await screen.findByPlaceholderText("Instagram username"), "@nia");
+  fireEvent.press(screen.getByLabelText("Birthday"));
+  fireEvent(screen.getByTestId("date-picker"), "change", { type: "set" }, new Date(2000, 5, 1));
+  fireEvent.press(screen.getByText("Save profile"));
+  expect(await screen.findByText("Profile updated", {}, slow)).toBeOnTheScreen();
+  expect(save.mock.calls[0]![1].socialLinks).toEqual({ instagram: "nia" });
+});
+
+test("settings only promise what they do", async () => {
+  await openApp("/settings", "alexp");
+  expect(await screen.findByText("Discoverable profile")).toBeOnTheScreen();
+  expect(screen.queryByText("Show my distance")).toBeNull();
+  expect(screen.queryByText("Push notifications")).toBeNull();
+});
+
+test("signing out leads to Welcome", async () => {
+  await openApp("/settings", "alexp");
+  fireEvent.press(await screen.findByText("Sign out"));
+  fireEvent.press((await screen.findAllByText("Sign out")).at(-1)!);
+  await act(() => jest.advanceTimersByTimeAsync(2000));
+  expect(await screen.findByText("Find your night.", {}, slow)).toBeOnTheScreen();
+});

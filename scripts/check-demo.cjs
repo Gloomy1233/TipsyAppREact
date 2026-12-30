@@ -143,6 +143,13 @@ function checkCity(now, label) {
   cover("a chat nobody wrote in", db.chats.some((c) => c.participantIds.includes(ME) && !messages(c.id).length));
   cover("more than 99 unread", db.chats.some((c) => c.unread[ME] > 99));
   cover("an empty poll, a closed poll, one I voted in", db.polls.some((p) => !Object.keys(p.votedBy).length) && db.polls.some((p) => p.closesAt && p.closesAt < now) && db.polls.some((p) => p.votedBy[ME]));
+  cover("a party on another clock", db.events.some((e) => e.timezone !== "Europe/Athens"));
+  cover("a price with cents", db.events.some((e) => e.entry.price % 100));
+  cover("a private party I have not asked to join", db.events.some((e) => e.visibility === "private" && e.hostId !== ME && !db.requests.some((r) => r.id === `${e.id}_${ME}`) && !ids.members.has(`${e.id}_${ME}`)));
+  const room = (e) => e.capacity - e.counts.approved;
+  cover("a group that fits and one that doesn't at the same party", hosted.some((e) => room(e) > 0 && pending(e).some((r) => 1 + r.plusOnes > room(e)) && pending(e).some((r) => 1 + r.plusOnes <= room(e))));
+  cover("a request without an age for a party with an age limit", hosted.some((e) => e.minAge && pending(e).some((r) => r.user.age == null)));
+  cover("a story that doesn't load", db.stories.some((s) => s.url.includes("missing-on-purpose")));
   const stories = db.stories.filter((s) => s.expiresAt > now);
   cover("my story, 10 in a row, a video story, an expired one", stories.some((s) => s.ownerId === ME) && stories.filter((s) => s.ownerId === "u_zoe").length >= 10 && stories.some((s) => s.kind === "video") && stories.length < db.stories.length);
   const friends = db.friendships.filter((f) => f.userIds.includes(ME));

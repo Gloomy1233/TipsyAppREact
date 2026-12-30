@@ -4,7 +4,7 @@
  * `docs/renewal/DEMO.md` lists which one to open for which case.
  */
 import { AMENITIES, MUSIC_GENRES } from "@/constants/events";
-import { DAY, HOUR, ME, MIN, photo, type City } from "./city";
+import { DAY, HOUR, ME, MIN, SHOTS, photo, type City } from "./city";
 
 const paid = (price: number) =>
   ({ type: "paid", price, currency: "EUR" }) as const;
@@ -401,6 +401,42 @@ export function addParties(c: City) {
     city: "Thessaloniki",
   });
 
+  // Another clock: the times shown are Lisbon's. Also a price with cents.
+  c.addParty("e_lisbon", "u_marta_b", {
+    title: "Alfama Rooftop Fado & Funk",
+    description: "Two hours behind Athens and in no hurry. Fado until it gets sad, then funk until it doesn't.",
+    category: "rooftop",
+    coverUrl: photo(SHOTS[14]),
+    startsAt: c.next(6, 23),
+    endsAt: c.next(6, 23) + 5 * HOUR,
+    timezone: "Europe/Lisbon",
+    capacity: 45,
+    entry: paid(1050),
+    music: ["disco"],
+    amenities: ["drinks"],
+    exact: { latitude: 38.7118, longitude: -9.1301 },
+    address: "Rua dos Remédios 44, Alfama",
+    areaLabel: "Alfama",
+    city: "Lisbon",
+  });
+  // Private and not asked yet: the plan and the guest list stay closed.
+  c.addParty("e_private_new", "u_danae_l", {
+    title: "Danae's Listening Room",
+    description: "Only guests read this: we play one record start to finish and nobody talks until side B.",
+    category: "house",
+    coverUrl: photo(SHOTS[9]),
+    startsAt: c.next(4, 20.5),
+    endsAt: c.next(4, 20.5) + 4 * HOUR,
+    capacity: 14,
+    visibility: "private",
+    dressCode: "Casual",
+    rules: ["Phones in the bowl", "Shoes off"],
+    music: ["mixed"],
+    amenities: [],
+    exact: { latitude: 37.9712, longitude: 23.7421 },
+    address: "Fokianou 12, Mets",
+    areaLabel: "Mets",
+  });
   // -- cancelled and over -------------------------------------------------------
   c.addParty("e_cancelled_in", "u_aris", {
     title: "Storm-Watching on the Terrace",
@@ -512,6 +548,20 @@ export function addParties(c: City) {
     address: "Dionysiou Areopagitou 9, Makrygianni",
     areaLabel: "Makrygianni",
     minAge: null,
+  });
+  // 3 places left: one group fits, the other doesn't.
+  c.addParty("e_host_tight", ME, {
+    title: "Eight Chairs, One Table",
+    description: "A long dinner with exactly eight chairs. I counted. Twice.",
+    category: "house",
+    coverUrl: photo(SHOTS[25]),
+    startsAt: c.next(3, 20),
+    endsAt: c.next(3, 20) + 4 * HOUR,
+    capacity: 8,
+    minAge: 21,
+    exact: { latitude: 37.9791, longitude: 23.7502 },
+    address: "Alopekis 31, Kolonaki",
+    areaLabel: "Kolonaki",
   });
   c.addParty("e_host_cancelled", ME, {
     title: "Paella for Forty",

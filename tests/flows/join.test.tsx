@@ -36,8 +36,9 @@ test("guest asks, host approves, guest gets the address and the chat", async () 
 test("a declined guest never sees the address", async () => {
   await openApp("/event/e_house_next/requests", "alexp");
   fireEvent.press(screen.getAllByText("Pass")[0]!);
+  // Under "Passed" there is one more now.
   fireEvent.press(await screen.findByText("Passed"));
-  expect(await screen.findByText("rejected", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("Petros Georgiou", {}, slow)).toBeOnTheScreen();
 });
 
 test("a guest can take a request back", async () => {
@@ -50,4 +51,47 @@ test("a full party can't be requested", async () => {
   await openApp("/event/e_full", "alexp");
   expect(await screen.findByText("Event is full")).toBeOnTheScreen();
   expect(screen.queryByText(/^Request spot/)).toBeNull();
+});
+
+test("a party with an age limit asks for a birthday, and holds to it", async () => {
+  await openApp("/event/e_pool_sat", "newbie"); // 21+
+  fireEvent.press(await screen.findByText(/^Request spot/));
+  fireEvent.press(await screen.findByLabelText("Birthday"));
+  fireEvent(screen.getByTestId("date-picker"), "change", { type: "set" }, new Date(2010, 0, 1));
+  fireEvent.press(screen.getByText("Send request"));
+  // Told in the sheet, which covers everything else.
+  expect((await screen.findAllByText("This party is for 21 and over.", {}, slow)).length).toBeGreaterThan(0);
+  expect(screen.getByText("Send request")).toBeOnTheScreen();
+});
+
+test("a private party keeps its plan and its guest list to itself", async () => {
+  await openApp("/event/e_private_new", "alexp");
+  expect(await screen.findByText(/^This one's private/)).toBeOnTheScreen();
+  expect(screen.queryByText(/nobody talks until side B/)).toBeNull();
+  expect(screen.queryByText("Phones in the bowl")).toBeNull();
+});
+
+test("the answer no is said, and there is nothing left to press", async () => {
+  await openApp("/event/e_boat_sat", "alexp");
+  expect(await screen.findByText("The host passed this time")).toBeOnTheScreen();
+  expect(screen.queryByText(/^Request spot/)).toBeNull();
+});
+
+test("a full party stays full once it is live", async () => {
+  await openApp("/event/e_live_full", "alexp");
+  expect(await screen.findByText("Event is full")).toBeOnTheScreen();
+});
+
+test("a party that isn't there, or isn't mine to see, says so", async () => {
+  await openApp("/event/nothing_here", "alexp");
+  expect(await screen.findByText("This party isn't here")).toBeOnTheScreen();
+  screen.unmount();
+  await openApp("/event/e_games_thu", "alexp");
+  expect(await screen.findByText("This party isn't here")).toBeOnTheScreen();
+});
+
+// It starts at 23:00 in Athens.
+test("the times of a party abroad are its own", async () => {
+  await openApp("/event/e_lisbon", "alexp");
+  expect(await screen.findByText(/21:00.*Lisbon time$/)).toBeOnTheScreen();
 });
