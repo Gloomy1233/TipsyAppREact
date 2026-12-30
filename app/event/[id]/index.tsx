@@ -17,6 +17,7 @@ import {
   useMyRequestFor,
 } from "@/hooks/useEvents";
 import { useAction } from "@/hooks/useAction";
+import { useGuestKey } from "@/hooks/useKeys";
 import { useNow } from "@/hooks/useNow";
 import { useOpenEventChat } from "@/hooks/useOpenChat";
 import { useMyUserId } from "@/store/authStore";
@@ -27,6 +28,7 @@ import { amenityMeta, categoryMeta, musicMeta } from "@/constants/events";
 import { deriveEventState, isEventHost, placesLeft } from "@/utils/eventState";
 import { eventHours, dayLabel, zoneNote } from "@/utils/datetime";
 import { formatPrice } from "@/utils/format";
+import { withoutAddress } from "@/utils/night";
 import { OsmMap } from "@/components/maps/OsmMap";
 import { Countdown } from "@/components/events/Countdown";
 import { COVER_OVERLAP, EventCover, useCoverHeight } from "@/components/events/EventCover";
@@ -72,7 +74,11 @@ export default function EventDetails() {
   const userId = useMyUserId();
 
   const { membership, loading: memberLoading } = useMyMembership(id);
-  const { event, loading, error, retry } = useEvent(id, !!membership);
+  const { event: found, loading, error, retry } = useEvent(id, !!membership);
+  const guest = useGuestKey(found, membership);
+  // Not before the key has turned, and not after it went back.
+  const shut = guest?.stage === "turning" || guest?.stage === "back";
+  const event = found && shut ? withoutAddress(found) : found;
   const { request: myRequest, loading: requestLoading } = useMyRequestFor(id);
   const cancelRequest = useCancelJoinRequest(id ?? "");
   const openChat = useOpenEventChat();
@@ -301,10 +307,23 @@ export default function EventDetails() {
 
   // For who is going, or waiting to hear, the address is what they came for.
   const over = state === "ended" || state === "cancelled";
-  const addressFirst = (isInside || isPending) && !over;
+  // Until the key goes back, someone may still be looking for the door.
+  const keyStillOpen = guest?.stage === "coming" && state === "ended";
+  const addressFirst = (isInside || isPending) && (!over || keyStillOpen);
   const where = (
     <View className="gap-3">
-      <LocationPrivacyCard event={event} isInside={isInside} pending={isPending} onRetry={retry} />
+      <LocationPrivacyCard
+        event={event}
+        isInside={isInside}
+        pending={isPending}
+        guest={guest}
+        onWhosComing={
+          isHost && event.keyHour && state !== "cancelled"
+            ? () => router.push(`/event/${event.id}/requests?tab=approved`)
+            : undefined
+        }
+        onRetry={retry}
+      />
       <View className="h-48 overflow-hidden rounded-lg bg-sunken">
         <OsmMap
           still
@@ -487,7 +506,13 @@ export default function EventDetails() {
       <BottomBar
         floating
         note={
-          !isHost && !membership && isPending && !over ? <SeenLine host={hostName} seen={!!myRequest?.seenAt} /> : null
+          isHost || membership || over ? null : isPending ? (
+            <SeenLine host={hostName} seen={!!myRequest?.seenAt} />
+          ) : myRequest?.takenBack ? (
+            copy.keyHour.tookYourSpotBack(hostName)
+          ) : myRequest?.left ? (
+            copy.keyHour.youToldThem(hostName)
+          ) : null
         }
       >
         {primaryAction()}

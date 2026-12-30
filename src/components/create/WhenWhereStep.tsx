@@ -4,13 +4,13 @@ import dayjs from "dayjs";
 import { Icon } from "@/components/icons/Icon";
 import { AddressSearchField } from "@/components/events/AddressSearchField";
 import { OsmMap } from "@/components/maps/OsmMap";
-import { AnimatedPressable, AppText, Button, Input, PickField, Stepper } from "@/components/ui";
+import { AppText, Button, Input, PickField, Stepper } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
 import type { useEventDraft } from "@/hooks/useEventDraft";
 import { AppError } from "@/services/errors";
 import { useLocationStore } from "@/store/locationStore";
-import { cn } from "@/utils/cn";
 import { LIMITS } from "@/utils/eventDraft";
+import { AddressChoice } from "./AddressChoice";
 import type { StepProps } from "./Question";
 import { copy } from "@/copy";
 
@@ -174,32 +174,7 @@ export function WhenWhereStep({ draft, set, now, typeAddress, chooseAddress, pla
         </View>
       ) : null}
 
-      <AnimatedPressable
-        accessibilityRole="switch"
-        accessibilityLabel={copy.whenWhereStep.hideTheAddressUntil}
-        accessibilityState={{ checked: draft.hiddenUntilApproved }}
-        onPress={() => set({ hiddenUntilApproved: !draft.hiddenUntilApproved })}
-        className={cn(
-          "flex-row items-center gap-3 rounded-lg border-2 p-4",
-          draft.hiddenUntilApproved ? "border-brand bg-brand-soft" : "border-line bg-surface",
-        )}
-      >
-        <Icon
-          name={draft.hiddenUntilApproved ? "door" : "doorOpen"}
-          size={34}
-          play={draft.hiddenUntilApproved}
-        />
-        <View className="flex-1">
-          <AppText variant="subheading">
-            {draft.hiddenUntilApproved ? copy.whenWhereStep.hiddenAddress : copy.whenWhereStep.publicAddress}
-          </AppText>
-          <AppText variant="caption">
-            {draft.hiddenUntilApproved
-              ? copy.whenWhereStep.peopleSeeTheRough
-              : copy.whenWhereStep.everyoneSeesTheExact}
-          </AppText>
-        </View>
-      </AnimatedPressable>
+      <AddressChoice draft={draft} set={set} />
     </>
   );
 }

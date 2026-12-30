@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { Door, type DoorState } from "@/components/door/Door";
 import { Icon } from "@/components/icons/Icon";
 import { AnimatedPressable, AppText, Button, CountBadge, SectionHeading, Skeleton } from "@/components/ui";
 import { categoryMeta } from "@/constants/events";
+import { useUnanswered } from "@/hooks/useKeys";
 import type { MyNight, useMyNights } from "@/hooks/useMyNights";
 import { eventDate } from "@/utils/datetime";
 import { deriveEventState } from "@/utils/eventState";
@@ -17,24 +18,25 @@ const useDoorWidth = () => WIDTH * Math.min(1.5, Math.max(1, useWindowDimensions
 const MOST = 10;
 
 /** How my door stands, what to say about it, and where it leads. */
-function standing({ event, as }: MyNight): { door: DoorState; words: string; to: Href; loud: boolean } {
+function standing({ event, as }: MyNight, asked: boolean): { door: DoorState; words: string; to: Href; loud: boolean } {
   const live = deriveEventState(event) === "live";
   const { pending } = event.counts;
   const when = eventDate(event.startsAt, event.timezone);
   const page: Href = `/event/${event.id}`;
   if (as === "waiting") return { door: "ajar", words: copy.common.youKnocked, to: page, loud: false };
+  if (asked) return { door: "ajar", words: copy.myNights.stillComing, to: page, loud: true };
   if (as === "host" && pending > 0)
     return { door: live ? "open" : "closed", words: copy.myNights.knocking(pending), to: `/event/${event.id}/requests`, loud: true };
   if (live) return { door: "open", words: copy.common.onNow, to: `/event/${event.id}/live`, loud: true };
   return { door: as === "guest" ? "open" : "closed", words: when, to: page, loud: false };
 }
 
-function NightDoor({ night }: { night: MyNight }) {
+function NightDoor({ night, asked }: { night: MyNight; asked: boolean }) {
   const router = useRouter();
   const width = useDoorWidth();
   const { event, as } = night;
   const { icon, paint } = categoryMeta(event.category);
-  const { door, words, to, loud } = standing(night);
+  const { door, words, to, loud } = standing(night, asked);
   const role = { host: copy.myNights.yours, guest: copy.common.youreIn, waiting: copy.myNights.waitingForTheHost }[as];
   return (
     <AnimatedPressable
@@ -73,6 +75,8 @@ function NightDoor({ night }: { night: MyNight }) {
  */
 export function MyNights({ nights, hasAsked, loading, error, retry }: ReturnType<typeof useMyNights>) {
   const router = useRouter();
+  const going = useMemo(() => nights.filter((n) => n.as === "guest").map((n) => n.event), [nights]);
+  const asked = useUnanswered(going);
   if (nights.length === 0 && !loading && !error && !hasAsked) return null;
   return (
     <View className="gap-3">
@@ -85,7 +89,7 @@ export function MyNights({ nights, hasAsked, loading, error, retry }: ReturnType
       {nights.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3 px-5 pt-1.5">
           {nights.slice(0, MOST).map((n) => (
-            <NightDoor key={n.event.id} night={n} />
+            <NightDoor key={n.event.id} night={n} asked={asked.has(n.event.id)} />
           ))}
         </ScrollView>
       ) : loading ? (

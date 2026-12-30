@@ -7,14 +7,18 @@ import { Icon } from "@/components/icons/Icon";
 import type { TipsyEvent } from "@/types/models";
 import { categoryMeta } from "@/constants/events";
 import { paintClass } from "@/theme/palette";
-import { eventDate } from "@/utils/datetime";
+import { dayAndTime } from "@/utils/datetime";
 import { deriveEventState } from "@/utils/eventState";
-import { inKeyHour, keyOpensAt } from "@/utils/night";
+import { keyLocksAt, opensWhen } from "@/utils/night";
+import { useNow } from "@/hooks/useNow";
 import { useAction } from "@/hooks/useAction";
+import type { GuestKeyState, KeyStage } from "@/hooks/useKeys";
+import { useWillPing } from "@/hooks/usePings";
 import { openDirections } from "@/utils/directions";
 import { AppText, Button, IconButton, useToast } from "@/components/ui";
 import { cn } from "@/utils/cn";
 import { copy } from "@/copy";
+import { GuestKeyPanel } from "./GuestKeyPanel";
 
 /**
  * The hidden address, as the door it belongs to: closed until you ask, ajar
@@ -27,6 +31,8 @@ export function LocationPrivacyCard({
   event,
   isInside,
   pending = false,
+  guest = null,
+  onWhosComing,
   onRetry,
 }: {
   event: TipsyEvent;
@@ -34,32 +40,51 @@ export function LocationPrivacyCard({
   isInside: boolean;
   /** Asked, and waiting for the host. */
   pending?: boolean;
+  /** On the guest list: how my key stands. */
+  guest?: GuestKeyState | null;
+  /** For the host of a party with a key hour: to the answers. */
+  onWhosComing?: () => void;
   onRetry: () => void;
 }) {
   const toast = useToast();
   const { address } = event.location;
   const directions = useAction(() => openDirections(event.location), { title: copy.locationPrivacyCard.noMapsAppAnswered });
+  const willPing = useWillPing("parties");
   const unlocked = !!address;
-  const opensAt = keyOpensAt(event);
   const mayKnow = isInside || !event.location.hiddenUntilApproved;
   const over = ["ended", "cancelled"].includes(deriveEventState(event));
   const area = `${event.location.approx.areaLabel}, ${event.location.city}`;
+  const words = copy.locationPrivacyCard;
+  const key = copy.keyHour;
+  const now = useNow(event.endsAt, keyLocksAt(event));
+  const opens = opensWhen(event, now);
+  const locks = event.keyHour ? dayAndTime(keyLocksAt(event), event.timezone) : null;
 
-  const [door, title, caption]: [DoorState, string, string] = unlocked
-    ? isInside
-      ? ["open", copy.locationPrivacyCard.addressUnlocked, copy.locationPrivacyCard.onlyPeopleOnThe]
-      : ["open", copy.locationPrivacyCard.openAddress, copy.locationPrivacyCard.theHostSharesIt]
-    : over
-      ? ["dark", copy.locationPrivacyCard.addressClosed, copy.locationPrivacyCard.theAddressIsHidden]
-      : isInside && opensAt && opensAt > Date.now()
-        ? ["ajar", copy.locationPrivacyCard.theAddressOpens(eventDate(opensAt, event.timezone)), copy.locationPrivacyCard.onceYouSayYoure]
-        : isInside && inKeyHour(event)
-          ? ["ajar", copy.locationPrivacyCard.addressStillClosed, copy.locationPrivacyCard.itOpensOnceYou]
-          : mayKnow
-            ? ["closed", copy.locationPrivacyCard.addressDidntLoad, copy.locationPrivacyCard.checkYourSignalAnd]
-            : pending
-              ? ["ajar", copy.common.youKnocked, copy.locationPrivacyCard.theAddressAppearsHere]
-              : ["closed", copy.locationPrivacyCard.addressHidden, copy.locationPrivacyCard.revealedOnceTheHost];
+  type Look = [DoorState, string, string];
+  /** What a guest's key says about the door. The rest goes by what was read. */
+  const byKey: Partial<Record<KeyStage, Look>> = guest
+    ? {
+        early: ["ajar", key.yourKeyOpens(opens ?? ""), `${key.youSayIfYoureComing}${willPing ? ` ${key.wellRemindYou}` : ""}`],
+        ask: ["ajar", key.stillComing, (guest.key?.askedAgainAt ? key.isCountingHeads : key.sayYesAndHosts)(guest.host)],
+        turning: ["ajar", key.turningYourKey, key.theStreetIsOnIts],
+        opening: ["ajar", key.openingTheDoor, key.theStreetIsOnIts],
+        back: ["dark", key.theKeyIsBack(guest.host), key.theStreetIsClosed],
+      }
+    : {};
+  const known = guest && !guest.loading && !guest.error ? byKey[guest.stage] : undefined;
+
+  const read = (): Look => {
+    if (unlocked) {
+      if (onWhosComing) return ["open", words.addressUnlocked, now >= keyLocksAt(event) ? key.noGuestSeesIt : opens ? key.guestsSeeItFrom(opens) : key.guestsWhoSayYes];
+      if (isInside) return ["open", words.addressUnlocked, guest && locks ? key.closes(locks) : words.onlyPeopleOnThe];
+      return ["open", words.openAddress, words.theHostSharesIt];
+    }
+    if (over) return ["dark", words.addressClosed, words.theAddressIsHidden];
+    if (mayKnow) return ["closed", words.addressDidntLoad, words.checkYourSignalAnd];
+    if (pending) return ["ajar", copy.common.youKnocked, event.keyHour ? key.onceYoureIn(opens) : words.theAddressAppearsHere];
+    return ["closed", words.addressHidden, event.keyHour ? key.opensOnTheDay(opens) : words.revealedOnceTheHost];
+  };
+  const [door, title, caption] = known ?? read();
 
   // The door opened while you were standing in front of it.
   const before = useRef(door);
@@ -72,61 +97,67 @@ export function LocationPrivacyCard({
   const { icon, paint } = categoryMeta(event.category);
 
   return (
-    <View
-      className={cn(
-        "flex-row items-end gap-5 overflow-hidden rounded-lg pl-5 pr-4 pt-5",
-        door === "dark" ? "bg-sunken" : paintClass[paint].wash,
-      )}
-    >
-      <Door
-        size={76}
-        state={door}
-        paint={paint}
-        knock={pending}
-        sign={<Icon name={icon} size={30} onPaint={door !== "dark"} />}
-      >
-        <Icon name="place" size={32} paint="coral" onPaint style={{ marginBottom: 26 }} />
-      </Door>
-      <View className="flex-1 gap-1 self-center pb-5" accessibilityLiveRegion="polite">
-        <AppText variant="heading">{title}</AppText>
-        {unlocked ? (
-          <AppText variant="subheading" selectable>
-            {address}
-          </AppText>
-        ) : (
-          <AppText variant="bodyMedium">{copy.locationPrivacyCard.around(area)}</AppText>
-        )}
-        <AppText variant="caption">{caption}</AppText>
-        {unlocked ? (
-          <View className="mt-2.5 flex-row items-center gap-2">
+    <View className={cn("overflow-hidden rounded-lg", door === "dark" ? "bg-sunken" : paintClass[paint].wash)}>
+      <View className="flex-row items-end gap-5 pl-5 pr-4 pt-5">
+        <Door
+          size={76}
+          state={door}
+          paint={paint}
+          knock={pending}
+          sign={<Icon name={icon} size={30} onPaint={door !== "dark"} />}
+        >
+          <Icon name="place" size={32} paint="coral" onPaint style={{ marginBottom: 26 }} />
+        </Door>
+        <View className="flex-1 gap-1 self-center pb-5" accessibilityLiveRegion="polite">
+          <AppText variant="heading">{title}</AppText>
+          {unlocked ? (
+            <AppText variant="subheading" selectable>
+              {address}
+            </AppText>
+          ) : (
+            <AppText variant="bodyMedium">{copy.locationPrivacyCard.around(area)}</AppText>
+          )}
+          <AppText variant="caption">{caption}</AppText>
+          {unlocked ? (
+            <View className="mt-2.5 flex-row items-center gap-2">
+              <Button
+                title={copy.locationPrivacyCard.directions}
+                variant="secondary"
+                icon="map"
+                className="shrink px-4"
+                onPress={() => directions.run()}
+              />
+              <IconButton
+                icon="copy"
+                label={copy.locationPrivacyCard.copyTheAddress}
+                onPress={async () => {
+                  await Clipboard.setStringAsync(address);
+                  toast.show("success", copy.locationPrivacyCard.addressCopied);
+                }}
+              />
+            </View>
+          ) : null}
+          {!unlocked && mayKnow && !over && !known ? (
             <Button
-              title={copy.locationPrivacyCard.directions}
+              title={copy.common.tryAgain}
               variant="secondary"
-              icon="map"
-              className="shrink px-4"
-              onPress={() => directions.run()}
+              size="sm"
+              icon="retry"
+              className="mt-2 self-start"
+              onPress={() => {
+                  guest?.retry();
+                  onRetry();
+                }}
             />
-            <IconButton
-              icon="copy"
-              label={copy.locationPrivacyCard.copyTheAddress}
-              onPress={async () => {
-                await Clipboard.setStringAsync(address);
-                toast.show("success", copy.locationPrivacyCard.addressCopied);
-              }}
-            />
-          </View>
-        ) : null}
-        {!unlocked && mayKnow && !over ? (
-          <Button
-            title={copy.common.tryAgain}
-            variant="secondary"
-            size="sm"
-            icon="retry"
-            className="mt-2 self-start"
-            onPress={onRetry}
-          />
-        ) : null}
+          ) : null}
+        </View>
       </View>
+      {guest ? <GuestKeyPanel event={event} guest={guest} /> : null}
+      {onWhosComing ? (
+        <View className="px-5 pb-5">
+          <Button title={key.whosComing} icon="people" variant="secondary" size="sm" className="self-start" onPress={onWhosComing} />
+        </View>
+      ) : null}
     </View>
   );
 }

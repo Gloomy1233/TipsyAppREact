@@ -58,8 +58,9 @@ function RequestRow({ request }: { request: EventRequest }) {
   const { door, words } = STANDING[request.status];
   const { icon, paint } = categoryMeta(event?.category ?? "house");
   const gone = !event && !isPending;
+  const left = request.takenBack ? copy.knocked.theHostTookItBack : request.left ? copy.knocked.youCouldntMakeIt : words;
   const said =
-    state === "cancelled" ? copy.knocked.calledOff : over && request.status === "pending" ? copy.knocked.theNightPassedWithout : words;
+    state === "cancelled" ? copy.knocked.calledOff : over && request.status === "pending" ? copy.knocked.theNightPassedWithout : left;
 
   return (
     <View className="flex-row items-center gap-3">

@@ -4,6 +4,7 @@ import { useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Door, type DoorState } from "@/components/door/Door";
+import { NameKey } from "@/components/door/NameKey";
 import { PartyDoor } from "@/components/door/PartyDoor";
 import { EventCard } from "@/components/events/EventCard";
 import { Countdown } from "@/components/events/Countdown";
@@ -425,6 +426,7 @@ function Doors() {
   const [knocks, setKnocks] = useState(0);
   const { any, live, plain } = useParties();
   const [again, setAgain] = useState(0);
+  const [turning, setTurning] = useState(false);
   return (
     <>
       <Block title="Door" note="What the whole app is about: may I come in?">
@@ -469,6 +471,14 @@ function Doors() {
         <Address event={any} />
         <LocationPrivacyCard event={{ ...any, status: "ended" }} isInside={false} onRetry={none} />
         <LocationPrivacyCard event={any} isInside onRetry={none} />
+      </Block>
+      <Block title="Key" note="Not cut yet, cut, and turned: in, and once around.">
+        <NameKey name="Alex" cut={false} />
+        <NameKey name="Konstantinos-Alexandros" cut />
+        <View className="flex-row items-center justify-between">
+          <NameKey name="Alex" cut turning={turning} />
+          <Button title={turning ? "Back" : "Turn"} size="sm" variant="ghost" onPress={() => setTurning((t) => !t)} />
+        </View>
       </Block>
     </>
   );

@@ -8,12 +8,17 @@ import {
   useEventRequests,
   useRespondToRequest,
 } from "@/hooks/useEvents";
+import { HeadCount } from "@/components/events/HeadCount";
 import { useAction } from "@/hooks/useAction";
+import { useEventKeys } from "@/hooks/useKeys";
+import { useNow } from "@/hooks/useNow";
+import { getApi } from "@/services/api";
 import { useOpenDm } from "@/hooks/useOpenChat";
 import { useMarkSeen } from "@/hooks/usePings";
 import { deriveEventState, isEventHost, placesLeft } from "@/utils/eventState";
 import { useMyUserId } from "@/store/authStore";
 import { fromNow } from "@/utils/datetime";
+import { countHeads, inKeyHour, keyLocksAt, keyOpensAt, type Head } from "@/utils/night";
 import {
   AnimatedPressable,
   AppText,
@@ -29,6 +34,7 @@ import {
   NotAvailable,
   RowSkeleton,
   Screen,
+  SectionHeading,
   SegmentedControl,
   useToast,
 } from "@/components/ui";
@@ -37,23 +43,57 @@ import { copy } from "@/copy";
 /** Most of the card is there to be read. How long it takes: `useMarkSeen`. */
 const LOOKED_AT = { itemVisiblePercentThreshold: 60, minimumViewTime: 100 };
 
+type Confirm = "remove" | "block" | "release";
+
+const ASKS: Record<Confirm, { title: (name: string) => string; message: string; yes: string; no: string }> = {
+  remove: {
+    title: copy.door.takeOffTheList,
+    message: copy.door.theyLoseTheChat,
+    yes: copy.door.removeFromTheParty,
+    no: copy.door.keepThemIn,
+  },
+  block: {
+    title: copy.door.askBlock,
+    message: copy.door.theyCantAskAgainFor,
+    yes: copy.door.block,
+    no: copy.door.notNow,
+  },
+  release: {
+    title: (name) => copy.keyHour.takeSpotBack(name.split(" ")[0]!),
+    message: copy.keyHour.theyLeaveTheList,
+    yes: copy.keyHour.takeTheSpotBack,
+    no: copy.keyHour.keepItForThem,
+  },
+};
+
 /** What the host should know before letting someone in. */
 function ageNote(age: number | null, minAge: number | null): string | null {
   if (age === null) return minAge ? copy.door.ageNotGiven : null;
   return minAge && age < minAge ? copy.door.under(minAge) : null;
 }
 
-function RequestCard({ request, event }: { request: EventRequest; event: TipsyEvent | null }) {
+/** `head`: at a party with a key hour, what this guest said to "Still coming?". `asking`: they can say it now. */
+function RequestCard({
+  request,
+  event,
+  head,
+  asking = false,
+}: {
+  request: EventRequest;
+  event: TipsyEvent | null;
+  head?: Head;
+  asking?: boolean;
+}) {
   const router = useRouter();
   const toast = useToast();
   const respond = useRespondToRequest();
   const openDm = useOpenDm();
-  // Neither can be undone, so both ask first.
-  const [confirm, setConfirm] = useState<"remove" | "block">("remove");
-  const [asking, setAsking] = useState(false);
-  const ask = (what: "remove" | "block") => {
+  // None can be undone, so all ask first.
+  const [confirm, setConfirm] = useState<Confirm>("remove");
+  const [confirming, setConfirming] = useState(false);
+  const ask = (what: Confirm) => {
     setConfirm(what);
-    setAsking(true);
+    setConfirming(true);
   };
   const people = 1 + request.plusOnes;
   const fits = !event || people <= placesLeft(event);
@@ -61,10 +101,11 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
   const warning = ageNote(request.user.age, event?.minAge ?? null);
 
   const answer = useAction(
-    async (decision: "approved" | "rejected" | "blocked") => {
+    async (decision: "approved" | "rejected" | "blocked" | "released") => {
       await respond.mutateAsync({ requestId: request.id, decision });
-      setAsking(false);
+      setConfirming(false);
       if (decision === "approved") toast.show("success", copy.door.isIn(request.user.displayName));
+      else if (decision === "released") toast.show("info", copy.keyHour.spotIsFree(people));
       else if (request.status === "approved")
         toast.show("info", copy.door.isOffTheList(request.user.displayName));
       else if (decision === "blocked") toast.show("info", copy.door.theyCantAskAgain);
@@ -72,6 +113,16 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
     { title: copy.door.thatDidntGoThrough },
   );
   const act = answer.run;
+  const askAgain = useAction(
+    async () => {
+      await getApi().askAgain(request.eventId, request.userId);
+      toast.show("info", copy.keyHour.youAsked(request.user.displayName.split(" ")[0]!));
+    },
+    { title: copy.keyHour.couldntAsk },
+  );
+  const silent = asking && !over && head?.answer === "silent";
+  const askedAt = head?.key?.askedAgainAt;
+  const brings = head?.answer === "coming" ? head.key!.plusOnes : request.plusOnes;
   const message = () => openDm.run(request.userId);
   const waiting = request.status === "pending";
   const canLetIn = (waiting || request.status === "rejected") && !over;
@@ -100,8 +151,13 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
             </AppText>
             {request.plusOnes > 0 ? (
               <AppText variant="captionMedium" className="mt-0.5 text-ink">
-                {copy.door.brings(request.plusOnes)}
+                {brings < request.plusOnes
+                  ? copy.keyHour.bringsFewer(brings, request.plusOnes)
+                  : copy.door.brings(request.plusOnes)}
               </AppText>
+            ) : null}
+            {silent && askedAt ? (
+              <AppText variant="caption">{copy.keyHour.askedAgain(fromNow(askedAt))}</AppText>
             ) : null}
             {warning && (
               <AppText variant="captionMedium" className="mt-0.5 text-warning">
@@ -109,21 +165,22 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
               </AppText>
             )}
           </View>
-          {request.status === "pending" || request.status === "approved" ? null : (
+          {/* Counting heads, the heading says it. */}
+          {request.status === "pending" || request.status === "approved" || head ? null : (
             <Badge
-              label={{ rejected: copy.door.passed, blocked: copy.door.blocked, cancelled: copy.door.withdrawn }[request.status]}
+              label={{ rejected: copy.door.passed, blocked: copy.door.blocked, cancelled: request.takenBack ? copy.keyHour.spotTakenBack : request.left ? copy.keyHour.cantCome : copy.door.withdrawn }[request.status]}
               tone={request.status === "blocked" ? "danger" : "neutral"}
             />
           )}
         </AnimatedPressable>
-        {waiting && !over ? (
+        {(waiting && !over) || silent ? (
           <IconButton
-            icon="hide"
-            label={copy.door.blockFromThisParty(request.user.displayName)}
+            icon={silent ? "close" : "hide"}
+            label={silent ? copy.keyHour.takeOff(request.user.displayName) : copy.door.blockFromThisParty(request.user.displayName)}
             look="plain"
             className="-mr-2.5 -mt-2.5"
             disabled={answer.busy}
-            onPress={() => ask("block")}
+            onPress={() => ask(silent ? "remove" : "block")}
           />
         ) : null}
       </View>
@@ -172,7 +229,34 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
         </View>
       ) : null}
 
-      {request.status === "approved" && !over ? (
+      {silent ? (
+        <View className="flex-row flex-wrap gap-2">
+          {askedAt ? null : (
+            <Button
+              title={copy.keyHour.askAgain}
+              icon="bell"
+              variant="secondary"
+              className="grow px-3"
+              loading={askAgain.busy}
+              onPress={() => askAgain.run()}
+            />
+          )}
+          <Button
+            title={copy.keyHour.takeTheSpotBack}
+            variant="ghost"
+            className="grow px-3"
+            onPress={() => ask("release")}
+          />
+          <IconButton
+            icon="chats"
+            label={copy.door.message(request.user.displayName)}
+            loading={openDm.busy}
+            onPress={message}
+          />
+        </View>
+      ) : null}
+
+      {request.status === "approved" && !over && !silent ? (
         <View className="flex-row gap-2">
           <Button
             title={copy.common.message}
@@ -187,52 +271,82 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
       ) : null}
 
       <Dialog
-        visible={asking}
-        onClose={() => setAsking(false)}
-        icon="door"
-        title={
-          confirm === "remove"
-            ? copy.door.takeOffTheList(request.user.displayName)
-            : copy.door.askBlock(request.user.displayName)
-        }
-        message={
-          confirm === "remove"
-            ? copy.door.theyLoseTheChat
-            : copy.door.theyCantAskAgainFor
-        }
-        confirmTitle={confirm === "remove" ? copy.door.removeFromTheParty : copy.door.block}
-        onConfirm={() => act("blocked")}
-        danger
+        // An answer that arrives meanwhile answers this too.
+        visible={confirming && (confirm !== "release" || silent)}
+        onClose={() => setConfirming(false)}
+        icon={confirm === "release" ? "key" : "door"}
+        title={ASKS[confirm].title(request.user.displayName)}
+        message={ASKS[confirm].message}
+        confirmTitle={ASKS[confirm].yes}
+        onConfirm={() => act(confirm === "release" ? "released" : "blocked")}
+        danger={confirm !== "release"}
         loading={answer.busy}
         error={answer.error}
-        closeTitle={confirm === "remove" ? copy.door.keepThemIn : copy.door.notNow}
+        closeTitle={ASKS[confirm].no}
       />
     </Card>
   );
 }
 
+type Tab = "pending" | "approved" | "rejected";
+type Row =
+  | { type: "count"; key: string }
+  | { type: "heading"; key: string; title: string }
+  | { type: "request"; key: string; request: EventRequest; head?: Head };
+
+const asRow = (request: EventRequest): Row => ({ type: "request", key: request.id, request });
+
 export default function EventRequests() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, tab: first } = useLocalSearchParams<{ id: string; tab?: string }>();
   const userId = useMyUserId();
   const { event, loading: eventLoading, error: eventError, retry: retryEvent } = useEvent(id);
   const isHost = isEventHost(event, userId);
   const { requests, loading, error, retry } = useEventRequests(isHost ? id : undefined);
-  const [tab, setTab] = useState<"pending" | "approved" | "rejected">("pending");
+  const [tab, setTab] = useState<Tab>(first === "approved" ? "approved" : "pending");
 
-  const filtered = useMemo(
-    () =>
-      requests.filter((r) =>
-        tab === "pending"
-          ? r.status === "pending"
-          : tab === "approved"
-            ? r.status === "approved"
-            : r.status === "rejected" || r.status === "blocked",
-      ),
-    [requests, tab],
+  const counts = !!event?.keyHour && event.status !== "cancelled";
+  const answers = useEventKeys(isHost && counts ? id : undefined);
+  const now = useNow(...(event?.keyHour ? [keyOpensAt(event)!, keyLocksAt(event)] : []));
+  const asking = counts && inKeyHour(event!, now);
+  const heads = useMemo(() => countHeads(requests, answers.keys), [requests, answers.keys]);
+  const counting = counts && tab === "approved";
+
+  const rows = useMemo<Row[]>(() => {
+    if (counting) {
+      if (answers.loading || answers.error) return [];
+      const group = (title: (n: number) => string, list: Head[]): Row[] =>
+        list.length === 0
+          ? []
+          : [
+              { type: "heading", key: `${list[0]!.answer} heading`, title: title(list.length) },
+              ...list.map((head): Row => ({ type: "request", key: head.request.id, request: head.request, head })),
+            ];
+      const { coming, silent, cant, takenBack, friends } = heads;
+      const groups = [
+        ...group((n) => copy.keyHour.coming(n, friends.coming), coming),
+        // Before the hour nobody can answer, so nobody is silent.
+        ...group(asking || coming.length > 0 ? copy.keyHour.noAnswerYet : copy.keyHour.onTheList, silent),
+        ...group(copy.keyHour.cantMakeIt, cant),
+        ...group(copy.keyHour.spotsYouTookBack, takenBack),
+      ];
+      return groups.length > 0 ? [{ type: "count", key: "count" }, ...groups] : [];
+    }
+    return requests
+      .filter((r) =>
+        tab === "rejected" ? r.status === "rejected" || r.status === "blocked" : r.status === tab,
+      )
+      .map(asRow);
+  }, [requests, tab, counting, answers.loading, answers.error, heads, asking]);
+
+  // Only what waits is marked as seen, and there the rows are the requests.
+  const waiting = useMemo(
+    () => (tab === "pending" ? rows.flatMap((row) => (row.type === "request" ? [row.request] : [])) : []),
+    [rows, tab],
   );
-  const onViewableItemsChanged = useMarkSeen(filtered);
+  const onViewableItemsChanged = useMarkSeen(waiting);
   const pendingCount = requests.filter((r) => r.status === "pending").length;
   const inCount = requests.filter((r) => r.status === "approved").length;
+  const failed = error ?? (counting ? answers.error : null);
 
   if (!eventLoading && !isHost) {
     return (
@@ -268,37 +382,58 @@ export default function EventRequests() {
           />
         </View>
         <FlashList
-          data={filtered}
+          data={rows}
           maintainVisibleContentPosition={{ disabled: true }}
-          keyExtractor={(r) => r.id}
+          keyExtractor={(row) => row.key}
+          getItemType={(row) => row.type}
           viewabilityConfig={LOOKED_AT}
           onViewableItemsChanged={onViewableItemsChanged}
+          // The hour can begin while the list stands still.
+          extraData={asking}
           renderItem={({ item }) => (
             <View className="px-5">
-              <RequestCard request={item} event={event} />
+              {item.type === "count" ? (
+                <HeadCount event={event!} heads={heads} now={now} />
+              ) : item.type === "heading" ? (
+                <SectionHeading title={item.title} className="pb-3 pt-4" />
+              ) : (
+                <RequestCard key={item.key} request={item.request} event={event} head={item.head} asking={asking} />
+              )}
             </View>
           )}
           contentContainerStyle={{ paddingBottom: 40, paddingTop: 4 }}
           ListEmptyComponent={
-            error ? (
-              <LoadError error={error} onRetry={retry} />
-            ) : loading || eventLoading ? (
+            failed ? (
+              <LoadError
+                error={failed}
+                onRetry={() => {
+                  retry();
+                  answers.retry();
+                }}
+              />
+            ) : loading || eventLoading || (counting && answers.loading) ? (
               <View className="px-5">
                 <RowSkeleton />
                 <RowSkeleton />
               </View>
             ) : (
-            <EmptyState
-              icon={tab === "pending" ? "knock" : "inbox"}
-              title={{ pending: copy.door.nobodyWaiting, approved: copy.door.nobodyInYet, rejected: copy.door.youTurnedNobodyAway }[tab]}
-              message={
-                {
-                  pending: copy.door.whenSomeoneKnocksThey,
-                  approved: copy.door.whoeverYouLetIn,
-                  rejected: copy.door.changedYourMindAbout,
-                }[tab]
-              }
-            />
+              <EmptyState
+                icon={{ pending: "knock" as const, approved: counting ? ("key" as const) : ("inbox" as const), rejected: "inbox" as const }[tab]}
+                title={
+                  {
+                    pending: copy.door.nobodyWaiting,
+                    approved: counting ? copy.keyHour.nobodyHasAKey : copy.door.nobodyInYet,
+                    rejected: copy.door.youTurnedNobodyAway,
+                  }[tab]
+                }
+                message={
+                  {
+                    pending: copy.door.whenSomeoneKnocksThey,
+                    approved: counting ? copy.keyHour.whoeverYouLetIn : copy.door.whoeverYouLetIn,
+                    rejected: copy.door.changedYourMindAbout,
+                  }[tab]
+                }
+              />
             )
           }
         />

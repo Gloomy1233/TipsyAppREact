@@ -12,6 +12,7 @@ import type { TipsyEvent } from "@/types/models";
 import { placesLeft } from "@/utils/eventState";
 import { formatPrice } from "@/utils/format";
 import { knockKnock } from "@/utils/haptics";
+import { opensWhen } from "@/utils/night";
 import { AppText, BirthDateField, Button, Input, Sheet, Stepper } from "@/components/ui";
 import { copy } from "@/copy";
 
@@ -48,9 +49,11 @@ export function JoinSheet({
   const willPing = useWillPing("parties");
 
   let title: string = copy.joinSheet.requestASpot;
-  let line: string = event.location.hiddenUntilApproved
-    ? copy.joinSheet.theExactAddressUnlocks
-    : copy.joinSheet.theHostReviewsEvery;
+  let line: string = !event.location.hiddenUntilApproved
+    ? copy.joinSheet.theHostReviewsEvery
+    : event.keyHour
+      ? copy.keyHour.onceYoureIn(opensWhen(event))
+      : copy.joinSheet.theExactAddressUnlocks;
   if (knocked) {
     title = answered ? copy.joinSheet.hasAnswered(host) : copy.common.youKnocked;
     if (answered) line = copy.joinSheet.whileYouWereReading;
