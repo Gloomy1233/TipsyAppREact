@@ -9,6 +9,7 @@ const require = createRequire(new URL("../functions/package.json", import.meta.u
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const logic = require("../functions/lib/logic.js");
+const { repair, givesAddressAway } = require("../functions/lib/repair.js");
 
 // Its own project, so it can run next to rules.test.mjs.
 initializeApp({ projectId: "demo-tipsy-functions" });
@@ -312,3 +313,61 @@ describe("changes that have to reach copies", () => {
   });
 });
 
+describe("repairing old data", () => {
+  const exact = { latitude: 37.9636, longitude: 23.7236 };
+  // What the app wrote before: a fixed distance, in a direction anyone could work out.
+  const old = (() => {
+    const degrees = (600 * 0.45) / 111_320;
+    return {
+      latitude: exact.latitude + Math.sin(2) * degrees,
+      longitude: exact.longitude + (Math.cos(2) * degrees) / Math.cos((exact.latitude * Math.PI) / 180),
+      radiusM: 600,
+      areaLabel: "Koukaki",
+    };
+  })();
+  const add = async (id, x) => {
+    await db.doc(`events/${id}`).set(party({ location: { approx: old, city: "Athens" }, ...x }));
+    await db.doc(`events/${id}/private/location`).set({ exact, address: "Dimitrakopoulou 88" });
+  };
+
+  beforeEach(async () => {
+    await add("open", { description: "Bring snacks" });
+    await add("closed", { visibility: "private", description: "Code 2580", rules: ["Shoes off"] });
+    await db.doc("events/junk").set({ title: "?" });
+    await db.doc("users/ann").set({ handle: "ann", stats: {} });
+    await db.doc("users/bob").set({ handle: "taken", stats: {} });
+    await db.doc("handles/taken").set({ userId: "zed" });
+    await db.doc("chats/dm_ann_bob").set({ type: "dm", participantIds: ["ann", "bob"] });
+    await db.doc("chats/dm_ann_zed").set({ type: "dm", participantIds: ["ann", "mallory"] });
+  });
+
+  test("says what is wrong and changes nothing unless told to", async () => {
+    const before = await get("events/closed");
+    const report = await repair(db, false);
+    assert.deepEqual(report.points.sort(), ["closed", "open"]);
+    assert.deepEqual(report.details, ["closed"]);
+    assert.deepEqual(report.handles.sort(), ["alice", "ann", "host"]);
+    assert.equal(report.handlesTaken.length, 1);
+    assert.deepEqual(report.chats, ["dm_ann_zed"]);
+    assert.deepEqual(report.broken.sort(), ["events/e", "events/junk"]);
+    assert.deepEqual(await get("events/closed"), before);
+    assert.equal(await get("handles/ann"), undefined);
+  });
+
+  test("moves the point and the plan, reserves names, and is done after one run", async () => {
+    await repair(db, true);
+    const closed = await get("events/closed");
+    assert.equal(givesAddressAway(exact, closed.location.approx), false);
+    assert.equal(closed.location.approx.areaLabel, "Koukaki");
+    assert.equal(closed.description, "");
+    assert.deepEqual((await get("events/closed/private/details")).rules, ["Shoes off"]);
+    assert.equal((await get("events/open")).description, "Bring snacks");
+    assert.equal((await get("handles/ann")).userId, "ann");
+    assert.equal((await get("handles/taken")).userId, "zed");
+
+    const again = await repair(db, true);
+    assert.deepEqual([again.points, again.details, again.handles], [[], [], []]);
+    assert.deepEqual(await get("events/closed"), closed);
+    assert.equal((await get("events/closed/private/details")).description, "Code 2580");
+  });
+});
