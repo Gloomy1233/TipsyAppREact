@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
+import { PartyDoor } from "@/components/door/PartyDoor";
+import { Icon } from "@/components/icons/Icon";
 import type { Chat, Message } from "@/types/models";
 import {
   useChat,
@@ -150,17 +152,19 @@ export default function ChatScreen() {
                     : undefined
               }
             >
-              <Avatar
-                uri={
-                  chat.type === "dm"
-                    ? (Object.entries(chat.participants).find(
-                        ([pid]) => pid !== userId,
-                      )?.[1]?.avatarUrl ?? null)
-                    : chat.photoUrl
-                }
-                name={title}
-                size="sm"
-              />
+              {chat.type === "event" ? (
+                <PartyDoor coverUrl={chat.photoUrl} width={34} height={44} />
+              ) : (
+                <Avatar
+                  uri={
+                    chat.type === "dm"
+                      ? Object.entries(chat.participants).find(([pid]) => pid !== userId)?.[1]?.avatarUrl
+                      : chat.photoUrl
+                  }
+                  name={title}
+                  size="sm"
+                />
+              )}
             </AnimatedPressable>
           ) : undefined
         }
@@ -174,9 +178,7 @@ export default function ChatScreen() {
         renderItem={({ item }) =>
           item.kind === "day" ? (
             <View className="my-3 items-center">
-              <View className="rounded-full bg-sunken px-3.5 py-1">
-                <AppText variant="micro">{item.label}</AppText>
-              </View>
+              <AppText variant="captionMedium">{item.label}</AppText>
             </View>
           ) : (
             <View className="px-4">
@@ -201,12 +203,12 @@ export default function ChatScreen() {
             <LoadError error={error} onRetry={retry} />
           ) : loading || chatLoading ? (
             <View className="gap-3 px-4 pt-4">
-              <Skeleton className="h-10 w-2/3 rounded-[20px]" />
-              <Skeleton className="h-10 w-1/2 self-end rounded-[20px]" />
-              <Skeleton className="h-10 w-3/5 rounded-[20px]" />
+              <Skeleton className="h-10 w-2/3 rounded-lg" />
+              <Skeleton className="h-10 w-1/2 self-end rounded-lg" />
+              <Skeleton className="h-10 w-3/5 rounded-lg" />
             </View>
           ) : (
-            <EmptyState emoji="👋" title="Say hi" message="Someone has to go first." />
+            <EmptyState icon="chats" title="Say hi" message="Someone has to go first." />
           )
         }
       />
@@ -227,13 +229,14 @@ export default function ChatScreen() {
                 {REACTION_EMOJIS.map((emoji) => (
                   <AnimatedPressable
                     key={emoji}
+                    accessibilityLabel={`React with ${emoji}`}
                     haptic="light"
                     pressScale={0.8}
                     onPress={() => {
                       react.run(reactTarget.id, emoji);
                       setReactTarget(null);
                     }}
-                    className="h-12 w-12 items-center justify-center rounded-full bg-sunken"
+                    className="h-12 w-12 items-center justify-center rounded-md bg-sunken"
                   >
                     <AppText style={{ fontSize: 24 }}>{emoji}</AppText>
                   </AnimatedPressable>
@@ -245,9 +248,10 @@ export default function ChatScreen() {
                 setReplyTo(reactTarget);
                 setReactTarget(null);
               }}
-              className="flex-row items-center gap-3 rounded-md bg-sunken px-4 py-3.5"
+              className="min-h-[52px] flex-row items-center gap-3 rounded-md bg-sunken px-4 py-3"
             >
-              <AppText variant="bodyMedium">↩️ Reply</AppText>
+              <Icon name="reply" size={22} />
+              <AppText variant="bodyMedium">Reply</AppText>
               <AppText variant="caption" numberOfLines={1} className="flex-1">
                 {reactTarget.text || "Media"}
               </AppText>

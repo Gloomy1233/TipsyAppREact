@@ -5,8 +5,8 @@ import { useIsFocused } from "@react-navigation/native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import Animated, { FadeInRight } from "react-native-reanimated";
-import { Camera, ChevronLeft, Eye, ImagePlus, Lock, MapPin, X } from "lucide-react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { Icon } from "@/components/icons/Icon";
 import dayjs from "dayjs";
 import { AMENITIES, DRESS_CODES, EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
 import type { EventVisibility } from "@/types/models";
@@ -21,7 +21,7 @@ import { AddressSearchField } from "@/components/events/AddressSearchField";
 import { OsmMap } from "@/components/maps/OsmMap";
 import { firstUnfinished, LIMITS, STEPS, stepProblem, toEventInput } from "@/utils/eventDraft";
 import { goBack } from "@/utils/goBack";
-import { useTheme } from "@/theme/ThemeProvider";
+import { duration } from "@/theme/motion";
 import {
   AnimatedPressable,
   AppText,
@@ -44,7 +44,6 @@ export default function CreateEvent() {
   const router = useRouter();
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
-  const { palette } = useTheme();
   const toast = useToast();
   const { coords, precise } = useLocationStore();
   const createEvent = useCreateEvent();
@@ -102,7 +101,7 @@ export default function CreateEvent() {
       discard();
       toast.show(
         "success",
-        "Your party is up 🎉",
+        "Your party is up",
         draft.visibility === "inviteOnly" ? "Only you can see it for now." : "Guests nearby can now find it.",
       );
       router.replace(`/event/${id}`);
@@ -117,17 +116,15 @@ export default function CreateEvent() {
         className="flex-row items-center gap-3 px-5 pb-3"
         style={{ paddingTop: insets.top + 6 }}
       >
-        <IconButton onPress={back}>
-          {step === 0 ? (
-            <X size={20} color={palette.ink} />
-          ) : (
-            <ChevronLeft size={20} color={palette.ink} />
-          )}
-        </IconButton>
+        <IconButton
+          icon={step === 0 ? "close" : "back"}
+          label={step === 0 ? "Close" : "Back"}
+          onPress={back}
+        />
         <View className="flex-1">
           <AppText variant="heading">New event</AppText>
-          <AppText variant="micro">
-            Step {step + 1} of {STEPS.length} · {stepName}
+          <AppText variant="caption">
+            Step {step + 1} of {STEPS.length}: {stepName}
           </AppText>
         </View>
       </View>
@@ -138,7 +135,7 @@ export default function CreateEvent() {
           <View
             key={s}
             className={cn(
-              "h-1 flex-1 rounded-full",
+              "h-1.5 flex-1 rounded-full",
               i <= step ? "bg-brand" : "bg-sunken",
             )}
           />
@@ -154,13 +151,13 @@ export default function CreateEvent() {
         {stepName === "Basics" && (
           <Animated.View
             key="basics"
-            entering={FadeInRight.springify().damping(18)}
+            entering={FadeIn.duration(duration.quick)}
             className="gap-5"
           >
             {/* Cover */}
             <AnimatedPressable
               onPress={() => pickCover.run()}
-              className="h-48 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-line-strong bg-surface"
+              className="h-48 items-center justify-center overflow-hidden rounded-lg border-2 border-dashed border-line-strong bg-surface"
             >
               {draft.coverUri ? (
                 <>
@@ -169,15 +166,15 @@ export default function CreateEvent() {
                     style={{ width: "100%", height: "100%" }}
                     contentFit="cover"
                   />
-                  <View className="absolute bottom-2 right-2 rounded-full bg-black/55 p-2">
-                    <Camera size={16} color="#FFF" />
+                  <View className="absolute bottom-2 right-2 rounded-sm bg-brand p-2.5">
+                    <Icon name="camera" size={22} onPaint />
                   </View>
                 </>
               ) : (
                 <View className="items-center gap-2">
-                  <ImagePlus size={28} color={palette.inkFaint} />
-                  <AppText variant="captionMedium">Add a cover photo</AppText>
-                  <AppText variant="micro">Optional. Shows on the card and the party page</AppText>
+                  <Icon name="addPhoto" size={40} />
+                  <AppText variant="bodyMedium">Add a cover photo</AppText>
+                  <AppText variant="caption">Optional. Shows on the card and the party page</AppText>
                 </View>
               )}
             </AnimatedPressable>
@@ -213,7 +210,7 @@ export default function CreateEvent() {
                   <Chip
                     key={c.id}
                     label={c.label}
-                    emoji={c.emoji}
+                    icon={c.icon}
                     selected={draft.category === c.id}
                     onPress={() => set({ category: c.id })}
                   />
@@ -228,19 +225,19 @@ export default function CreateEvent() {
               </AppText>
               <View className="flex-row gap-2.5">
                 <AnimatedPressable
-                  className="flex-1 rounded-md border border-line bg-sunken px-4 py-3.5"
+                  className="flex-1 rounded-md border border-line-strong bg-surface px-4 py-3"
                   onPress={() => setShowDatePicker(true)}
                 >
-                  <AppText variant="micro">Date</AppText>
+                  <AppText variant="caption">Date</AppText>
                   <AppText variant="bodyMedium">
                     {dayjs(draft.startsAt).format("ddd, D MMM YYYY")}
                   </AppText>
                 </AnimatedPressable>
                 <AnimatedPressable
-                  className="flex-1 rounded-md border border-line bg-sunken px-4 py-3.5"
+                  className="flex-1 rounded-md border border-line-strong bg-surface px-4 py-3"
                   onPress={() => setShowTimePicker(true)}
                 >
-                  <AppText variant="micro">Doors open</AppText>
+                  <AppText variant="caption">Doors open</AppText>
                   <AppText variant="bodyMedium">
                     {dayjs(draft.startsAt).format("HH:mm")}
                   </AppText>
@@ -296,7 +293,7 @@ export default function CreateEvent() {
               <View className="mt-3 flex-row items-center justify-between">
                 <AppText variant="bodyMedium">Duration</AppText>
                 <View className="flex-row items-center gap-3">
-                  <Stepper value={draft.durationH} onChange={(durationH) => set({ durationH })} min={1} max={24} />
+                  <Stepper label="Hours" value={draft.durationH} onChange={(durationH) => set({ durationH })} min={1} max={24} />
                   <AppText variant="caption">hours</AppText>
                 </View>
               </View>
@@ -307,19 +304,19 @@ export default function CreateEvent() {
         {stepName === "Vibe" && (
           <Animated.View
             key="vibe"
-            entering={FadeInRight.springify().damping(18)}
+            entering={FadeIn.duration(duration.quick)}
             className="gap-6"
           >
             <View>
               <AppText variant="label" className="mb-2.5">
-                Music · pick at least one
+                Music, pick at least one
               </AppText>
               <View className="flex-row flex-wrap gap-2">
                 {MUSIC_GENRES.map((m) => (
                   <Chip
                     key={m.id}
                     label={m.label}
-                    emoji={m.emoji}
+                    icon={m.icon}
                     selected={draft.music.includes(m.id)}
                     onPress={() => set({ music: toggle(draft.music, m.id) })}
                   />
@@ -345,7 +342,7 @@ export default function CreateEvent() {
                   <Chip
                     key={a.id}
                     label={a.label}
-                    emoji={a.emoji}
+                    icon={a.icon}
                     selected={draft.amenities.includes(a.id)}
                     onPress={() => set({ amenities: toggle(draft.amenities, a.id) })}
                   />
@@ -374,19 +371,19 @@ export default function CreateEvent() {
         {stepName === "Where" && (
           <Animated.View
             key="where"
-            entering={FadeInRight.springify().damping(18)}
+            entering={FadeIn.duration(duration.quick)}
             className="gap-5"
           >
             <AddressSearchField onSelect={chooseAddress} />
 
-            <View className="h-64 overflow-hidden rounded-xl border border-line bg-sunken">
+            <View className="h-64 overflow-hidden rounded-lg border border-line bg-sunken">
               <OsmMap center={draft.pin ?? coords} pin={draft.pin ?? undefined} onPinChange={placePin} />
               <View
-                className="absolute bottom-2 left-2 flex-row items-center gap-1.5 rounded-full bg-black/65 px-3 py-1.5"
+                className="absolute bottom-2 left-2 flex-row items-center gap-1.5 rounded-sm bg-elevated px-3 py-1.5"
                 pointerEvents="none"
               >
-                <MapPin size={12} color="#FFF" />
-                <AppText variant="micro" className="text-white">
+                <Icon name="place" size={18} />
+                <AppText variant="captionMedium" className="text-ink">
                   {draft.pin ? "Tap or drag to move the pin" : "Tap the map where the party is"}
                 </AppText>
               </View>
@@ -396,7 +393,7 @@ export default function CreateEvent() {
                 title="It's where I am now"
                 variant="secondary"
                 size="sm"
-                icon={<MapPin size={14} color={palette.brand} />}
+                icon="place"
                 onPress={() => placePin(coords)}
               />
             )}
@@ -455,6 +452,9 @@ export default function CreateEvent() {
             />
 
             <AnimatedPressable
+              accessibilityRole="switch"
+              accessibilityLabel="Hide the address until I approve someone"
+              accessibilityState={{ checked: draft.hiddenUntilApproved }}
               onPress={() => set({ hiddenUntilApproved: !draft.hiddenUntilApproved })}
               className={cn(
                 "flex-row items-center gap-3 rounded-lg border-2 p-4",
@@ -463,13 +463,7 @@ export default function CreateEvent() {
                   : "border-line bg-surface",
               )}
             >
-              <View className="h-11 w-11 items-center justify-center rounded-full bg-brand-soft">
-                {draft.hiddenUntilApproved ? (
-                  <Lock size={19} color={palette.brand} />
-                ) : (
-                  <Eye size={19} color={palette.inkDim} />
-                )}
-              </View>
+              <Icon name={draft.hiddenUntilApproved ? "door" : "doorOpen"} size={34} play={draft.hiddenUntilApproved} />
               <View className="flex-1">
                 <AppText variant="subheading">
                   {draft.hiddenUntilApproved ? "Hidden address" : "Public address"}
@@ -487,7 +481,7 @@ export default function CreateEvent() {
         {stepName === "Rules" && (
           <Animated.View
             key="rules"
-            entering={FadeInRight.springify().damping(18)}
+            entering={FadeIn.duration(duration.quick)}
             className="gap-6"
           >
             <View className="flex-row items-center justify-between">
@@ -495,7 +489,7 @@ export default function CreateEvent() {
                 <AppText variant="bodyMedium">Capacity</AppText>
                 <AppText variant="caption">Including you</AppText>
               </View>
-              <Stepper value={draft.capacity} onChange={(capacity) => set({ capacity })} min={2} max={500} step={5} />
+              <Stepper label="Guests" value={draft.capacity} onChange={(capacity) => set({ capacity })} min={2} max={500} step={5} />
             </View>
 
             <View>
@@ -508,12 +502,13 @@ export default function CreateEvent() {
                     key={String(age)}
                     label={age ? `${age}+` : "None"}
                     selected={draft.minAge === age}
+                    className="flex-1 justify-center px-1"
                     onPress={() => set({ minAge: age })}
                   />
                 ))}
               </View>
               {draft.minAge && (
-                <AppText variant="micro" className="mt-2">
+                <AppText variant="caption" className="mt-2">
                   Guests need a birthday on their profile to ask. We can&apos;t check it&apos;s true, so
                   look at IDs at the door.
                 </AppText>
@@ -533,12 +528,12 @@ export default function CreateEvent() {
                   { value: "inviteOnly", label: "Invite only" },
                 ]}
               />
-              <AppText variant="micro" className="mt-2">
+              <AppText variant="caption" className="mt-2">
                 {draft.visibility === "public"
                   ? "Anyone nearby can discover and request."
                   : draft.visibility === "private"
                     ? "Anyone can find the title, cover, time and area. The description, house rules and guest list open once you approve."
-                    : "Completely hidden from feeds — you send the invites."}
+                    : "Completely hidden from feeds. You send the invites."}
               </AppText>
             </View>
 
@@ -568,7 +563,7 @@ export default function CreateEvent() {
             </View>
 
             <Input
-              label="House rules · one per line"
+              label="House rules, one per line"
               multiline
               multilineHeight={100}
               value={draft.rulesText}
@@ -585,7 +580,7 @@ export default function CreateEvent() {
         style={{ paddingBottom: keyboardOpen ? 10 : Math.max(insets.bottom, 14) }}
       >
         {problem && (
-          <AppText variant="micro" className="mb-2 text-center" accessibilityLiveRegion="polite">
+          <AppText variant="caption" className="mb-2 text-center" accessibilityLiveRegion="polite">
             {problem}
           </AppText>
         )}
@@ -594,7 +589,7 @@ export default function CreateEvent() {
             step === STEPS.length - 1
               ? publish.busy
                 ? "Publishing…"
-                : "Publish event 🎉"
+                : "Publish event"
               : "Continue"
           }
           size="lg"

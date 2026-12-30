@@ -1,20 +1,23 @@
 import React from "react";
 import { View } from "react-native";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
-import { CheckCheck } from "lucide-react-native";
+import { PartyDoor } from "@/components/door/PartyDoor";
+import { Icon, type IconName } from "@/components/icons/Icon";
 import type { AppNotification } from "@/types/models";
 import { useAction } from "@/hooks/useAction";
 import { useNotifications } from "@/hooks/useSocial";
 import { getApi } from "@/services/api";
 import { reportError } from "@/services/errors";
 import { useMyUserId } from "@/store/authStore";
-import { useTheme } from "@/theme/ThemeProvider";
 import { fromNow } from "@/utils/datetime";
+import { safeMediaUrl } from "@/utils/mediaUrl";
 import {
   AnimatedPressable,
   AppText,
   Avatar,
+  Button,
   EmptyState,
   Header,
   LoadError,
@@ -22,24 +25,52 @@ import {
 } from "@/components/ui";
 import { cn } from "@/utils/cn";
 
-const typeEmoji: Partial<Record<AppNotification["type"], string>> = {
-  requestApproved: "🎊",
-  requestRejected: "😕",
-  newRequest: "✋",
-  eventReminder: "⏰",
-  eventLive: "🔴",
-  eventCancelled: "🚫",
-  eventUpdated: "✏️",
-  nearbyEvent: "📍",
-  friendRequest: "🤝",
-  friendAccepted: "🎉",
-  newFollower: "➕",
-  message: "💬",
-  mention: "@",
-  mediaLike: "❤️",
-  mediaComment: "💭",
-  announcement: "📢",
+const LOOK: Partial<Record<AppNotification["type"], IconName>> = {
+  requestApproved: "doorOpen",
+  requestRejected: "door",
+  newRequest: "knock",
+  eventReminder: "clock",
+  eventLive: "live",
+  eventCancelled: "close",
+  eventUpdated: "edit",
+  nearbyEvent: "place",
+  friendRequest: "addPerson",
+  friendAccepted: "isFriend",
+  newFollower: "person",
+  message: "chats",
+  mention: "at",
+  mediaLike: "heart",
+  mediaComment: "chats",
+  announcement: "announce",
 };
+
+const FROM_PEOPLE: AppNotification["type"][] = [
+  "newRequest",
+  "friendRequest",
+  "friendAccepted",
+  "newFollower",
+  "message",
+  "mention",
+];
+
+/** A face in a circle, a party behind its door, a photo as a photo. */
+function Picture({ item }: { item: AppNotification }) {
+  if (FROM_PEOPLE.includes(item.type)) return <Avatar uri={item.imageUrl} name={item.title} />;
+  if (item.type === "mediaLike" || item.type === "mediaComment")
+    return (
+      <Image
+        source={{ uri: safeMediaUrl(item.imageUrl) ?? undefined }}
+        style={{ width: 44, height: 44, borderRadius: 10 }}
+        contentFit="cover"
+        accessible={false}
+      />
+    );
+  return (
+    <View className="w-11 items-center">
+      <PartyDoor coverUrl={item.imageUrl} width={42} height={54} />
+    </View>
+  );
+}
 
 function NotificationRow({ item }: { item: AppNotification }) {
   const router = useRouter();
@@ -64,18 +95,17 @@ function NotificationRow({ item }: { item: AppNotification }) {
   return (
     <AnimatedPressable
       onPress={open}
-      pressScale={0.985}
+      pressScale={1}
+      pressOpacity={0.6}
       className={cn(
-        "flex-row items-start gap-3 px-5 py-3.5",
-        !item.read && "bg-brand-soft/40",
+        "flex-row items-start gap-4 px-5 py-3.5",
+        !item.read && "bg-brand-soft",
       )}
     >
       <View className="relative">
-        <Avatar uri={item.imageUrl} name={item.title} size="md" />
-        <View className="absolute -bottom-1 -right-1 h-5 w-5 items-center justify-center rounded-full bg-app">
-          <AppText style={{ fontSize: 11 }}>
-            {typeEmoji[item.type] ?? "🔔"}
-          </AppText>
+        <Picture item={item} />
+        <View className="absolute -bottom-2 -right-2 rounded-xs bg-elevated p-1">
+          <Icon name={LOOK[item.type] ?? "bell"} size={18} />
         </View>
       </View>
       <View className="flex-1">
@@ -85,11 +115,13 @@ function NotificationRow({ item }: { item: AppNotification }) {
         <AppText variant="caption" numberOfLines={2} className="mt-0.5">
           {item.body}
         </AppText>
-        <AppText variant="micro" className="mt-1">
+        <AppText variant="micro" className="mt-1 text-ink-dim">
           {fromNow(item.createdAt)}
         </AppText>
       </View>
-      {!item.read && <View className="mt-2 h-2.5 w-2.5 rounded-full bg-brand" />}
+      {!item.read && (
+        <View accessible accessibilityLabel="Unread" className="mt-2 h-2.5 w-2.5 rounded-full bg-action" />
+      )}
     </AnimatedPressable>
   );
 }
@@ -101,7 +133,6 @@ export default function Notifications() {
     () => (userId ? getApi().markAllNotificationsRead(userId) : undefined),
     { title: "Couldn't mark them read" },
   );
-  const { palette } = useTheme();
 
   return (
     <View className="flex-1 bg-app">
@@ -112,16 +143,14 @@ export default function Notifications() {
         }
         right={
           unreadCount > 0 ? (
-            <AnimatedPressable
-              disabled={readAll.busy}
+            <Button
+              title="Read all"
+              variant="ghost"
+              size="sm"
+              icon="read"
+              loading={readAll.busy}
               onPress={() => readAll.run()}
-              className="flex-row items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2"
-            >
-              <CheckCheck size={14} color={palette.brand} />
-              <AppText variant="captionMedium" className="text-brand">
-                Read all
-              </AppText>
-            </AnimatedPressable>
+            />
           ) : undefined
         }
       />
@@ -141,7 +170,7 @@ export default function Notifications() {
             </View>
           ) : (
             <EmptyState
-              emoji="🔕"
+              icon="bell"
               title="Nothing yet"
               message="Approvals, friend requests and event updates will land here."
             />

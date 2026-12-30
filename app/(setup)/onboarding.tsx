@@ -1,13 +1,14 @@
 import React, { useState } from "react";
 import { View } from "react-native";
-import Animated, { FadeInDown, FadeInRight } from "react-native-reanimated";
-import { MapPin, PartyPopper, Users } from "lucide-react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { Door } from "@/components/door/Door";
+import { Icon, type IconName } from "@/components/icons/Icon";
 import { EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
 import { getApi } from "@/services/api";
 import { useAction } from "@/hooks/useAction";
 import { useAuthStore } from "@/store/authStore";
 import { useLocationStore } from "@/store/locationStore";
-import { useTheme } from "@/theme/ThemeProvider";
+import { duration } from "@/theme/motion";
 import type { UserRole } from "@/types/models";
 import {
   AnimatedPressable,
@@ -19,10 +20,10 @@ import {
 import { cn } from "@/utils/cn";
 
 type Step = "role" | "interests" | "location";
+const STEPS: Step[] = ["role", "interests", "location"];
 
 export default function Onboarding() {
   const { userId, finishOnboarding, signOut } = useAuthStore();
-  const { palette } = useTheme();
   const requestLocation = useLocationStore((s) => s.request);
   const [step, setStep] = useState<Step>("role");
   const [role, setRole] = useState<UserRole>("both");
@@ -51,81 +52,77 @@ export default function Onboarding() {
     value: UserRole;
     title: string;
     caption: string;
-    emoji: string;
+    icon: IconName;
   }[] = [
     {
       value: "guest",
       title: "I'm here to party",
       caption: "Discover events, request spots, meet people",
-      emoji: "🕺",
+      icon: "disco",
     },
     {
       value: "host",
       title: "I throw the parties",
       caption: "Create events, manage guest lists, build a following",
-      emoji: "🎉",
+      icon: "party",
     },
     {
       value: "both",
       title: "Both, obviously",
       caption: "Host legendary nights and crash everyone else's",
-      emoji: "🔥",
+      icon: "star",
     },
   ];
 
   return (
     <Screen scroll safeBottom>
-      {/* Progress dots */}
-      <View className="mb-8 mt-2 flex-row gap-1.5">
-        {(["role", "interests", "location"] as Step[]).map((s) => (
+      <View
+        accessible
+        accessibilityLabel={`Step ${STEPS.indexOf(step) + 1} of ${STEPS.length}`}
+        className="mb-8 mt-4 flex-row gap-1.5"
+      >
+        {STEPS.map((s, i) => (
           <View
             key={s}
             className={cn(
-              "h-1 flex-1 rounded-full",
-              step === s ? "bg-brand" : "bg-sunken",
+              "h-1.5 flex-1 rounded-full",
+              i <= STEPS.indexOf(step) ? "bg-brand" : "bg-sunken",
             )}
           />
         ))}
       </View>
 
       {step === "role" && (
-        <Animated.View entering={FadeInRight.springify().damping(18)}>
+        <Animated.View entering={FadeIn.duration(duration.quick)}>
           <AppText variant="title">How will you Tipsy?</AppText>
           <AppText variant="caption" className="mt-1">
-            You can switch anytime — most people end up doing both.
+            You can switch anytime. Most people end up doing both.
           </AppText>
           <View className="mt-8 gap-3">
-            {roles.map((r, i) => (
-              <Animated.View
-                key={r.value}
-                entering={FadeInDown.delay(120 + i * 90).springify().damping(16)}
-              >
+            {roles.map((r) => {
+              const mine = role === r.value;
+              return (
                 <AnimatedPressable
+                  key={r.value}
+                  accessibilityRole="radio"
+                  accessibilityLabel={`${r.title}. ${r.caption}`}
+                  accessibilityState={{ checked: mine }}
                   onPress={() => setRole(r.value)}
                   haptic="light"
                   className={cn(
-                    "flex-row items-center gap-4 rounded-lg border-2 bg-surface p-4",
-                    role === r.value ? "border-brand" : "border-line",
+                    "flex-row items-center gap-4 rounded-lg border-2 p-4",
+                    mine ? "border-brand bg-brand-soft" : "border-line bg-surface",
                   )}
                 >
-                  <View className="h-12 w-12 items-center justify-center rounded-full bg-brand-soft">
-                    <AppText style={{ fontSize: 22 }}>{r.emoji}</AppText>
-                  </View>
+                  <Icon name={r.icon} size={32} active={mine} />
                   <View className="flex-1">
                     <AppText variant="subheading">{r.title}</AppText>
                     <AppText variant="caption">{r.caption}</AppText>
                   </View>
-                  <View
-                    className={cn(
-                      "h-5 w-5 rounded-full border-2",
-                      role === r.value
-                        ? "border-brand bg-brand"
-                        : "border-line-strong",
-                    )}
-                  />
+                  {mine ? <Icon name="check" size={22} playOnMount /> : null}
                 </AnimatedPressable>
-              </Animated.View>
-            ))}
+              );
+            })}
           </View>
           <Button
             title="Continue"
@@ -138,7 +135,7 @@ export default function Onboarding() {
       )}
 
       {step === "interests" && (
-        <Animated.View entering={FadeInRight.springify().damping(18)}>
+        <Animated.View entering={FadeIn.duration(duration.quick)}>
           <AppText variant="title">Pick your vibe</AppText>
           <AppText variant="caption" className="mt-1">
             We&apos;ll tune your feed. Choose up to 8.
@@ -152,7 +149,7 @@ export default function Onboarding() {
               <Chip
                 key={c.id}
                 label={c.label}
-                emoji={c.emoji}
+                icon={c.icon}
                 selected={selected.includes(c.label)}
                 onPress={() => toggleInterest(c.label)}
               />
@@ -167,7 +164,7 @@ export default function Onboarding() {
               <Chip
                 key={m.id}
                 label={m.label}
-                emoji={m.emoji}
+                icon={m.icon}
                 selected={selected.includes(m.label)}
                 onPress={() => toggleInterest(m.label)}
               />
@@ -189,28 +186,18 @@ export default function Onboarding() {
       )}
 
       {step === "location" && (
-        <Animated.View entering={FadeInRight.springify().damping(18)}>
+        <Animated.View entering={FadeIn.duration(duration.quick)}>
           <AppText variant="title">Parties near you</AppText>
           <AppText variant="caption" className="mt-1">
             Tipsy uses your location to surface what&apos;s happening around
-            you. Exact addresses stay hidden until hosts approve you — yours
+            you. Exact addresses stay hidden until hosts approve you, yours
             included.
           </AppText>
 
-          <View className="mt-10 items-center gap-6 py-6">
-            <View className="h-24 w-24 items-center justify-center rounded-full bg-brand-soft">
-              <MapPin size={44} color={palette.brand} />
-            </View>
-            <View className="flex-row gap-8">
-              <View className="items-center gap-1">
-                <PartyPopper size={20} color={palette.accent} />
-                <AppText variant="micro">Nearby feed</AppText>
-              </View>
-              <View className="items-center gap-1">
-                <Users size={20} color={palette.accent} />
-                <AppText variant="micro">Friends&apos; plans</AppText>
-              </View>
-            </View>
+          <View className="mt-8 flex-row items-end justify-center gap-5 py-6">
+            <Door size={64} paint="lilac" sign={<Icon name="disco" size={26} onPaint />} />
+            <Door size={88} paint="coral" state="ajar" sign={<Icon name="place" size={34} onPaint />} />
+            <Door size={64} paint="pool" sign={<Icon name="pool" size={26} onPaint />} />
           </View>
 
           <View className="mt-6 gap-3">

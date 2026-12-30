@@ -2,17 +2,6 @@ import React from "react";
 import { ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  Eye,
-  LogOut,
-  Moon,
-  ShieldCheck,
-  Smartphone,
-  Sun,
-  Trash2,
-  UserRoundPen,
-  Users,
-} from "lucide-react-native";
 import { useAction } from "@/hooks/useAction";
 import { useAuthStore, useMyProfile, useMyUserId } from "@/store/authStore";
 import {
@@ -24,17 +13,16 @@ import { useTheme, type ThemePreference } from "@/theme/ThemeProvider";
 import {
   AppText,
   Card,
+  Dialog,
   Header,
   ListRow,
   SegmentedControl,
-  Sheet,
-  Button,
   useToast,
 } from "@/components/ui";
 
 export default function Settings() {
   const router = useRouter();
-  const { palette, preference, setPreference } = useTheme();
+  const { preference, setPreference } = useTheme();
   const me = useMyProfile();
   const userId = useMyUserId();
   const signOut = useAuthStore((s) => s.signOut);
@@ -66,42 +54,40 @@ export default function Settings() {
       >
         {/* Appearance */}
         <View>
-          <AppText variant="label" className="mb-2.5">
+          <AppText variant="heading" className="mb-3">
             Appearance
           </AppText>
-          <Card className="p-4">
-            <SegmentedControl<ThemePreference>
+          <SegmentedControl<ThemePreference>
               value={preference}
               onChange={setPreference}
               options={[
                 {
                   value: "light",
                   label: "Light",
-                  icon: <Sun size={14} color={preference === "light" ? palette.ink : palette.inkFaint} />,
+                  icon: "sun",
                 },
                 {
                   value: "dark",
                   label: "Dark",
-                  icon: <Moon size={14} color={preference === "dark" ? palette.ink : palette.inkFaint} />,
+                  icon: "moon",
                 },
                 {
                   value: "system",
                   label: "Auto",
-                  icon: <Smartphone size={14} color={preference === "system" ? palette.ink : palette.inkFaint} />,
+                  icon: "phone",
                 },
               ]}
             />
-          </Card>
         </View>
 
         {/* Account */}
         <View>
-          <AppText variant="label" className="mb-2.5">
+          <AppText variant="heading" className="mb-3">
             Account
           </AppText>
           <Card>
             <ListRow
-              icon={<UserRoundPen size={17} color={palette.brand} />}
+              icon="edit"
               title="Edit profile"
               subtitle="Photo, bio, socials, interests"
               chevron
@@ -109,7 +95,7 @@ export default function Settings() {
             />
             <View className="mx-4 h-px bg-line" />
             <ListRow
-              icon={<Users size={17} color={palette.brand} />}
+              icon="people"
               title="Friends"
               chevron
               onPress={() => router.push("/friends")}
@@ -120,12 +106,12 @@ export default function Settings() {
         {/* Privacy */}
         {me && (
           <View>
-            <AppText variant="label" className="mb-2.5">
-              Privacy & discovery
+            <AppText variant="heading" className="mb-3">
+              Who can find you
             </AppText>
             <Card>
               <ListRow
-                icon={<Eye size={17} color={palette.brand} />}
+                icon="show"
                 title="Discoverable profile"
                 subtitle="Appear when people search"
                 switchValue={me.settings.discoverable}
@@ -133,7 +119,7 @@ export default function Settings() {
               />
               <View className="mx-4 h-px bg-line" />
               <ListRow
-                icon={<Users size={17} color={palette.brand} />}
+                icon="people"
                 title="Allow friend requests"
                 switchValue={me.settings.allowFriendRequests}
                 onSwitchChange={(v) => updateSetting.run("allowFriendRequests", v)}
@@ -144,12 +130,12 @@ export default function Settings() {
 
         {/* About */}
         <View>
-          <AppText variant="label" className="mb-2.5">
+          <AppText variant="heading" className="mb-3">
             About
           </AppText>
           <Card>
             <ListRow
-              icon={<ShieldCheck size={17} color={palette.brand} />}
+              icon="safe"
               title={isDemoBackend() ? "Demo city" : "Live"}
               subtitle={
                 isDemoBackend()
@@ -160,12 +146,25 @@ export default function Settings() {
           </Card>
         </View>
 
+        {/* Never in a release build: the route itself isn't there. */}
+        {__DEV__ && (
+          <Card>
+            <ListRow
+              icon="dice"
+              title="Design gallery"
+              subtitle="Every component, by day and by night"
+              chevron
+              onPress={() => router.push("/gallery")}
+            />
+          </Card>
+        )}
+
         {/* Danger */}
         <Card>
           {isDemoBackend() && (
             <>
           <ListRow
-            icon={<Trash2 size={17} color={palette.danger} />}
+            icon="remove"
             title="Reset demo data"
             subtitle="Restore the sample city to its original state"
             danger
@@ -179,43 +178,29 @@ export default function Settings() {
             </>
           )}
           <ListRow
-            icon={<LogOut size={17} color={palette.danger} />}
+            icon="signOut"
             title="Sign out"
-            danger
             onPress={() => setConfirmSignOut(true)}
           />
         </Card>
 
         <AppText variant="micro" className="text-center">
-          Tipsy v1.0.0 · made for good nights
+          Tipsy 1.0.0, made for good nights
         </AppText>
       </ScrollView>
 
-      <Sheet visible={confirmSignOut} onClose={() => setConfirmSignOut(false)}>
-        <AppText variant="heading" className="mb-2">
-          Sign out?
-        </AppText>
-        <AppText variant="caption" className="mb-6">
-          Your profile and events stay safe. See you at the next one.
-        </AppText>
-        <View className="gap-3">
-          <Button
-            title="Sign out"
-            variant="danger"
-            size="lg"
-            fullWidth
-            loading={leave.busy}
-            onPress={() => leave.run()}
-          />
-          <Button
-            title="Stay"
-            variant="secondary"
-            size="lg"
-            fullWidth
-            onPress={() => setConfirmSignOut(false)}
-          />
-        </View>
-      </Sheet>
+      <Dialog
+        visible={confirmSignOut}
+        onClose={() => setConfirmSignOut(false)}
+        icon="signOut"
+        title="Sign out?"
+        message="Your profile and events stay safe. See you at the next one."
+        confirmTitle="Sign out"
+        onConfirm={() => leave.run()}
+        loading={leave.busy}
+        error={leave.error}
+        closeTitle="Stay"
+      />
     </View>
   );
 }

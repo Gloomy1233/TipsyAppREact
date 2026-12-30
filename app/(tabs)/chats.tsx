@@ -3,16 +3,16 @@ import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FlashList } from "@shopify/flash-list";
-import { SquarePen } from "lucide-react-native";
+import { PartyDoor } from "@/components/door/PartyDoor";
 import type { Chat } from "@/types/models";
 import { useChats, useTypingUsers } from "@/hooks/useChats";
 import { useMyUserId } from "@/store/authStore";
-import { useTheme } from "@/theme/ThemeProvider";
 import { chatTimestamp } from "@/utils/datetime";
 import {
   AnimatedPressable,
   AppText,
   Avatar,
+  CountBadge,
   EmptyState,
   IconButton,
   LoadError,
@@ -38,17 +38,24 @@ function ChatRow({ chat }: { chat: Chat }) {
     ? `${typingNames[0]} is typing…`
     : chat.lastMessage
       ? `${chat.lastMessage.senderId === userId ? "You: " : ""}${chat.lastMessage.text}`
-      : "Say hi 👋";
+      : "Say hi";
 
   return (
     <AnimatedPressable
-      pressScale={0.985}
+      pressScale={1}
+      pressOpacity={0.6}
       onPress={() => router.push(`/chat/${chat.id}`)}
       className="flex-row items-center gap-3 px-5 py-3"
     >
-      <Avatar uri={photo} name={title} size="lg" />
+      {chat.type === "event" ? (
+        <View className="w-[60px] items-center">
+          <PartyDoor coverUrl={photo} width={46} height={58} />
+        </View>
+      ) : (
+        <Avatar uri={photo} name={title} size="lg" />
+      )}
       <View className="flex-1">
-        <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center gap-2">
           <AppText variant="bodySemibold" className="flex-1" numberOfLines={1}>
             {title}
           </AppText>
@@ -57,11 +64,6 @@ function ChatRow({ chat }: { chat: Chat }) {
           </AppText>
         </View>
         <View className="mt-0.5 flex-row items-center gap-2">
-          {chat.type === "event" && (
-            <AppText variant="micro" className="text-brand">
-              🎉
-            </AppText>
-          )}
           <AppText
             variant="caption"
             className={
@@ -75,13 +77,7 @@ function ChatRow({ chat }: { chat: Chat }) {
           >
             {preview}
           </AppText>
-          {unread > 0 && (
-            <View className="h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5">
-              <AppText variant="micro" className="text-white font-sans-semibold">
-                {unread > 99 ? "99+" : unread}
-              </AppText>
-            </View>
-          )}
+          <CountBadge count={unread} />
         </View>
       </View>
     </AnimatedPressable>
@@ -91,7 +87,6 @@ function ChatRow({ chat }: { chat: Chat }) {
 export default function Chats() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { palette } = useTheme();
   const { chats, loading, error, retry } = useChats();
   const [tab, setTab] = useState<"all" | "dms" | "events">("all");
 
@@ -105,9 +100,7 @@ export default function Chats() {
     <View className="flex-1 bg-app" style={{ paddingTop: insets.top + 8 }}>
       <View className="flex-row items-center justify-between px-5 pb-3">
         <AppText variant="title">Messages</AppText>
-        <IconButton onPress={() => router.push("/search")}>
-          <SquarePen size={19} color={palette.ink} />
-        </IconButton>
+        <IconButton icon="edit" label="New message" onPress={() => router.push("/search")} />
       </View>
 
       <View className="px-5 pb-3">
@@ -138,7 +131,7 @@ export default function Chats() {
           contentContainerStyle={{ paddingBottom: 120 }}
           ListEmptyComponent={
             <EmptyState
-              emoji="💬"
+              icon="chats"
               title="No conversations yet"
               message="Join an event to unlock its group chat, or message someone from their profile."
             />

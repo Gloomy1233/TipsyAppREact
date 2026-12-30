@@ -8,19 +8,20 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
   cancelAnimation,
   Easing,
-  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { Plus, Trash2, X } from "lucide-react-native";
+import { scheduleOnRN } from "react-native-worklets";
+import { Icon } from "@/components/icons/Icon";
 import { useStories } from "@/hooks/useSocial";
 import { useAction } from "@/hooks/useAction";
 import { getApi } from "@/services/api";
 import { reportError } from "@/services/errors";
 import { useMyUserId } from "@/store/authStore";
 import { fromNow } from "@/utils/datetime";
-import { AnimatedPressable, AppText, Avatar, Skeleton, useToast } from "@/components/ui";
+import { palettes, photoShade } from "@/theme/palette";
+import { AnimatedPressable, AppText, Avatar, IconButton, Skeleton, useToast } from "@/components/ui";
 
 const STORY_MS = 5000;
 
@@ -89,7 +90,7 @@ export default function StoryViewer() {
       1,
       { duration: STORY_MS * (1 - progress.value), easing: Easing.linear },
       (done) => {
-        if (done) runOnJS(next)();
+        if (done) scheduleOnRN(next);
       },
     );
     return () => cancelAnimation(progress);
@@ -166,7 +167,7 @@ export default function StoryViewer() {
         </View>
       )}
       <LinearGradient
-        colors={["rgba(0,0,0,0.55)", "transparent", "rgba(0,0,0,0.45)"]}
+        colors={[photoShade.half, photoShade.none, photoShade.half]}
         locations={[0, 0.25, 1]}
         className="absolute inset-0"
       />
@@ -191,7 +192,7 @@ export default function StoryViewer() {
         {group.items.map((s, i) => (
           <View
             key={s.id}
-            className="h-0.5 flex-1 overflow-hidden rounded-full bg-white/30"
+            className="h-1 flex-1 overflow-hidden rounded-full bg-white/35"
           >
             {i < index ? (
               <View className="h-full w-full bg-white" />
@@ -211,32 +212,30 @@ export default function StoryViewer() {
           <AppText variant="bodySemibold" className="text-white">
             {isMine ? "Your story" : group.owner.displayName}
           </AppText>
-          <AppText variant="micro" className="text-white/70">
+          <AppText variant="micro" className="text-white">
             {fromNow(story.createdAt)}
-            {story.eventTitle ? ` · at ${story.eventTitle}` : ""}
+            {story.eventTitle ? `, at ${story.eventTitle}` : ""}
           </AppText>
         </View>
         {isMine && (
           <>
-            <AnimatedPressable
+            <IconButton
+              icon="plus"
+              label="Add to your story"
+              look="glass"
+              size={44}
               onPress={() => router.push("/story/new")}
-              hitSlop={10}
-              className="rounded-full bg-white/15 p-2"
-            >
-              <Plus size={20} color="#FFF" />
-            </AnimatedPressable>
-            <AnimatedPressable
+            />
+            <IconButton
+              icon="remove"
+              label="Remove this story"
+              look="glass"
+              size={44}
               onPress={removeCurrent}
-              hitSlop={10}
-              className="rounded-full bg-white/15 p-2"
-            >
-              <Trash2 size={20} color="#FFF" />
-            </AnimatedPressable>
+            />
           </>
         )}
-        <AnimatedPressable onPress={close} hitSlop={10} className="p-1">
-          <X size={24} color="#FFF" />
-        </AnimatedPressable>
+        <IconButton icon="close" label="Close" look="glass" size={44} onPress={close} />
       </View>
 
       {story.eventId && (
@@ -245,11 +244,12 @@ export default function StoryViewer() {
             close();
             router.push(`/event/${story.eventId}`);
           }}
-          className="absolute inset-x-10 flex-row items-center justify-center gap-2 rounded-full border border-white/25 bg-white/15 py-3"
+          className="absolute inset-x-10 flex-row items-center justify-center gap-2 min-h-[48px] rounded-md border border-white/45 bg-black/55 px-4 py-2.5"
           style={{ bottom: insets.bottom + 20, maxWidth: width - 80 }}
         >
-          <AppText variant="captionMedium" className="text-white" numberOfLines={1}>
-            🎉 {story.eventTitle} — view event
+          <Icon name="doorOpen" size={20} color={palettes.dark.onPhoto} paint={null} />
+          <AppText variant="captionMedium" className="shrink text-white" numberOfLines={1}>
+            Go to {story.eventTitle}
           </AppText>
         </AnimatedPressable>
       )}

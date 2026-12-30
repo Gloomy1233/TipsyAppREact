@@ -9,17 +9,11 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-} from "@expo-google-fonts/inter";
-import {
-  Unbounded_500Medium,
-  Unbounded_600SemiBold,
-  Unbounded_700Bold,
-} from "@expo-google-fonts/unbounded";
+// One file each: the packages' index would put every weight in the app.
+import { Commissioner_400Regular } from "@expo-google-fonts/commissioner/400Regular";
+import { Commissioner_500Medium } from "@expo-google-fonts/commissioner/500Medium";
+import { Commissioner_600SemiBold } from "@expo-google-fonts/commissioner/600SemiBold";
+import { SofiaSansExtraCondensed_800ExtraBold } from "@expo-google-fonts/sofia-sans-extra-condensed/800ExtraBold";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 import { ToastProvider } from "@/components/ui";
 import { OfflineBanner } from "@/components/OfflineBanner";
@@ -95,6 +89,10 @@ function ThemedShell() {
           <Stack.Screen name="search" />
           <Stack.Screen name="settings" />
         </Stack.Protected>
+        {/* Every component on one page. Not in a release build. */}
+        <Stack.Protected guard={__DEV__}>
+          <Stack.Screen name="gallery" options={{ animation: "none" }} />
+        </Stack.Protected>
       </Stack>
       <OfflineBanner />
     </>
@@ -104,13 +102,10 @@ function ThemedShell() {
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
   const [fontsLoaded, fontError] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-    Unbounded_500Medium,
-    Unbounded_600SemiBold,
-    Unbounded_700Bold,
+    Commissioner_400Regular,
+    Commissioner_500Medium,
+    Commissioner_600SemiBold,
+    SofiaSansExtraCondensed_800ExtraBold,
   });
 
   useEffect(() => {

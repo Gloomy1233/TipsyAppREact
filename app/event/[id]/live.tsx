@@ -4,15 +4,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  Camera,
-  ChevronLeft,
-  Megaphone,
-  MessageCircle,
-  Pin,
-  Plus,
-  UserCheck,
-} from "lucide-react-native";
+import { Icon } from "@/components/icons/Icon";
 import { StatusBar } from "expo-status-bar";
 import { FlashList } from "@shopify/flash-list";
 import { useAction } from "@/hooks/useAction";
@@ -26,6 +18,7 @@ import { getApi } from "@/services/api";
 import type { EventAnnouncement, EventMember, EventPoll } from "@/types/models";
 import { useMyUserId } from "@/store/authStore";
 import { goBack } from "@/utils/goBack";
+import { photoShade } from "@/theme/palette";
 import { ForceTheme, useTheme } from "@/theme/ThemeProvider";
 import { deriveEventState, isEventHost } from "@/utils/eventState";
 import { fromNow } from "@/utils/datetime";
@@ -39,6 +32,7 @@ import {
   AnimatedPressable,
   AppText,
   Avatar,
+  AvatarGroup,
   Badge,
   Button,
   Card,
@@ -217,23 +211,24 @@ function LiveMode() {
           />
         )}
         <LinearGradient
-          colors={["rgba(10,10,20,0.5)", "rgba(10,10,20,0.75)", palette.app]}
+          colors={[photoShade.half, photoShade.deep, palette.app]}
           className="absolute inset-0"
         />
         <View
           className="absolute inset-x-4 flex-row items-center gap-3"
           style={{ top: insets.top + 6 }}
         >
-          <IconButton glass onPress={goBack}>
-            <ChevronLeft size={22} color="#FFF" />
-          </IconButton>
+          <IconButton icon="back" label="Back" look="glass" onPress={goBack} />
           <View className="flex-1">
-            <Badge label="Live now" tone="live" dot />
+            <Badge label="Live now" tone="live" />
           </View>
           {isHost && (
-            <IconButton glass onPress={() => setShowAnnounce(true)}>
-              <Megaphone size={19} color="#FFF" />
-            </IconButton>
+            <IconButton
+              icon="announce"
+              label="Announce to everyone"
+              look="glass"
+              onPress={() => setShowAnnounce(true)}
+            />
           )}
         </View>
         <View className="absolute inset-x-4 bottom-3 gap-1">
@@ -241,15 +236,13 @@ function LiveMode() {
             {event.title}
           </AppText>
           <View className="flex-row items-center gap-2">
-            <View className="flex-row">
-              {checkedIn.slice(0, 5).map((m, i) => (
-                <View key={m.id} style={{ marginLeft: i === 0 ? 0 : -8 }}>
-                  <Avatar uri={m.user.avatarUrl} name={m.user.displayName} size="xs" />
-                </View>
-              ))}
-            </View>
-            <AppText variant="caption" className="text-white/75">
-              {checkedIn.length} here · {event.counts.approved} going
+            <AvatarGroup
+              people={checkedIn.map((m) => ({ key: m.id, ...m.user }))}
+              total={Math.min(5, checkedIn.length)}
+              size="xs"
+            />
+            <AppText variant="captionMedium" className="text-white">
+              {checkedIn.length} here, {event.counts.approved} going
             </AppText>
           </View>
         </View>
@@ -260,14 +253,15 @@ function LiveMode() {
         <AnimatedPressable
           accessibilityRole="button"
           disabled={checkIn.busy}
+          haptic="success"
           onPress={() => checkIn.run()}
-          className="mx-4 mt-3 flex-row items-center gap-3 rounded-lg border border-success/40 bg-success-soft px-4 py-3"
+          className="mx-4 mt-3 min-h-[56px] flex-row items-center gap-3 rounded-lg bg-success-soft px-4 py-2.5"
         >
-          <UserCheck size={18} color={palette.success} />
+          <Icon name="doorOpen" size={26} />
           <AppText variant="bodyMedium" className="flex-1">
             Arrived? Check in so friends can find you
           </AppText>
-          <AppText variant="captionMedium" style={{ color: palette.success }}>
+          <AppText variant="bodySemibold" className="text-success">
             Check in
           </AppText>
         </AnimatedPressable>
@@ -306,7 +300,7 @@ function LiveMode() {
                   variant="secondary"
                   size="sm"
                   className="flex-1"
-                  icon={<Megaphone size={14} color={palette.brand} />}
+                  icon="announce"
                   onPress={() => setShowAnnounce(true)}
                 />
                 <Button
@@ -314,7 +308,7 @@ function LiveMode() {
                   variant="secondary"
                   size="sm"
                   className="flex-1"
-                  icon={<Plus size={14} color={palette.brand} />}
+                  icon="plus"
                   onPress={() => setShowPoll(true)}
                 />
               </View>
@@ -322,14 +316,14 @@ function LiveMode() {
 
             {/* Announcements */}
             {feed.map((a) => (
-              <Card key={a.id} className="gap-1.5 p-4" elevated>
+              <Card key={a.id} className="gap-1.5 p-4">
                 <View className="flex-row items-center gap-2">
                   {a.pinned ? (
-                    <Pin size={13} color={palette.warning} />
+                    <Icon name="pinned" size={20} />
                   ) : (
-                    <Megaphone size={13} color={palette.brand} />
+                    <Icon name="announce" size={20} />
                   )}
-                  <AppText variant="micro" className="uppercase tracking-wider text-brand font-sans-semibold">
+                  <AppText variant="captionMedium" className="text-brand">
                     Host announcement
                   </AppText>
                   <AppText variant="micro" className="ml-auto">
@@ -350,11 +344,9 @@ function LiveMode() {
             {/* Event chat entry */}
             <AnimatedPressable
               onPress={() => openChat.run(event.id)}
-              className="flex-row items-center gap-3 rounded-lg border border-line bg-surface p-4"
+              className="flex-row items-center gap-4 rounded-lg border border-line bg-surface p-4"
             >
-              <View className="h-10 w-10 items-center justify-center rounded-full bg-brand-soft">
-                <MessageCircle size={18} color={palette.brand} />
-              </View>
+              <Icon name="chats" size={28} />
               <View className="flex-1">
                 <AppText variant="bodySemibold">
                   Party group chat
@@ -375,7 +367,7 @@ function LiveMode() {
               <Skeleton className="h-24 w-full rounded-lg" />
             ) : feed.length === 0 && votes.length === 0 ? (
               <EmptyState
-                emoji="🎛️"
+                icon="dj"
                 title="The night is young"
                 message={
                   isHost
@@ -400,7 +392,7 @@ function LiveMode() {
               <Skeleton className="h-52 w-full rounded-md" />
             ) : (
               <EmptyState
-                emoji="📸"
+                icon="camera"
                 title="Nothing on the wall yet"
                 message="Be the one who captures the first moment of the night."
                 actionTitle="Add a photo"
@@ -422,23 +414,23 @@ function LiveMode() {
 
       {/* Bottom: camera + reactions */}
       <View
-        className="absolute inset-x-0 bottom-0 gap-3 border-t border-white/10 bg-app px-4 pt-3"
+        className="absolute inset-x-0 bottom-0 gap-3 border-t border-line bg-app px-4 pt-2"
         style={{ paddingBottom: Math.max(insets.bottom, 14) }}
       >
         <LiveReactionOverlay eventId={event.id} />
         <View className="flex-row gap-2.5">
           <Button
             title="Camera"
-            variant="glass"
+            variant="secondary"
             className="flex-1"
-            icon={<Camera size={16} color="#FFF" />}
+            icon="camera"
             onPress={() => share.run("camera")}
           />
           <Button
             title="Add to wall"
             variant="live"
             className="flex-1"
-            icon={<Plus size={16} color="#FFF" />}
+            icon="plus"
             onPress={() => share.run("library")}
           />
         </View>
@@ -483,7 +475,7 @@ function LiveMode() {
           containerClassName="mb-4"
         />
         <Input
-          label="Options · one per line"
+          label="Options, one per line"
           placeholder={"Keep the disco going\nSwitch to techno"}
           multiline
           multilineHeight={90}

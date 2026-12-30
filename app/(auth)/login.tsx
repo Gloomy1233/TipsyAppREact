@@ -4,10 +4,8 @@ import { useRouter } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Mail, LockKeyhole } from "lucide-react-native";
 import { useAction } from "@/hooks/useAction";
 import { useAuthStore } from "@/store/authStore";
-import { useTheme } from "@/theme/ThemeProvider";
 import {
   AppText,
   Button,
@@ -26,7 +24,6 @@ type FormValues = z.infer<typeof schema>;
 
 export default function Login() {
   const router = useRouter();
-  const { palette } = useTheme();
   const {
     control,
     handleSubmit,
@@ -59,7 +56,6 @@ export default function Login() {
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoComplete="email"
-                icon={<Mail size={17} color={palette.inkFaint} />}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
@@ -76,7 +72,6 @@ export default function Login() {
                 placeholder="••••••••"
                 password
                 autoComplete="password"
-                icon={<LockKeyhole size={17} color={palette.inkFaint} />}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}

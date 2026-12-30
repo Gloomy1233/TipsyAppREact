@@ -2,13 +2,12 @@ import React, { useEffect, useMemo } from "react";
 import { ScrollView, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { useRouter } from "expo-router";
-import { Bell, Inbox, Search } from "lucide-react-native";
+import { Icon } from "@/components/icons/Icon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMyProfile } from "@/store/authStore";
 import { useLocationStore } from "@/store/locationStore";
 import { useDiscoveryEvents, useFeaturedEvents, useMyRequests } from "@/hooks/useEvents";
 import { useNotifications } from "@/hooks/useSocial";
-import { useTheme } from "@/theme/ThemeProvider";
 import { deriveEventState } from "@/utils/eventState";
 import { pluralize } from "@/utils/format";
 import type { TipsyEvent } from "@/types/models";
@@ -46,7 +45,7 @@ function HomeRow({ row }: { row: Row }) {
   if (row.type === "heading") {
     return (
       <View className="flex-row items-center gap-2 px-5 pb-3 pt-3">
-        {row.live && <View className="h-2 w-2 rounded-full bg-live" />}
+        {row.live && <Icon name="live" size={24} playOnMount />}
         <AppText variant="heading">{row.title}</AppText>
       </View>
     );
@@ -55,7 +54,7 @@ function HomeRow({ row }: { row: Row }) {
     <View className="pb-4 pt-3">
       <View className="mb-3 flex-row items-center justify-between px-5">
         <AppText variant="heading">Featured</AppText>
-        <AnimatedPressable onPress={() => router.push("/(tabs)/explore")}>
+        <AnimatedPressable hitSlop={14} onPress={() => router.push("/(tabs)/explore")}>
           <AppText variant="captionMedium" className="text-brand">
             See all
           </AppText>
@@ -80,7 +79,6 @@ export default function Home() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const me = useMyProfile();
-  const { palette } = useTheme();
   const refreshLocation = useLocationStore((s) => s.refresh);
   const { unreadCount } = useNotifications();
   const { requests } = useMyRequests();
@@ -132,23 +130,15 @@ export default function Home() {
       <View className="flex-row items-center gap-3 px-5 pb-4">
         <View className="flex-1">
           <AppText variant="caption">{greeting},</AppText>
-          <AppText variant="title">{firstName} 🥂</AppText>
+          <AppText variant="title">{firstName}</AppText>
         </View>
-        <IconButton onPress={() => router.push("/search")}>
-          <Search size={20} color={palette.ink} />
-        </IconButton>
-        <View className="relative">
-          <IconButton onPress={() => router.push("/notifications")}>
-            <Bell size={20} color={palette.ink} />
-          </IconButton>
-          {unreadCount > 0 && (
-            <View className="absolute -right-1 -top-1 h-5 min-w-5 items-center justify-center rounded-full bg-live px-1 border-2 border-app">
-              <AppText variant="micro" className="text-white font-sans-semibold">
-                {unreadCount > 9 ? "9+" : unreadCount}
-              </AppText>
-            </View>
-          )}
-        </View>
+        <IconButton icon="search" label="Search" onPress={() => router.push("/search")} />
+        <IconButton
+          icon="bell"
+          label="Notifications"
+          count={unreadCount}
+          onPress={() => router.push("/notifications")}
+        />
       </View>
 
       {/* Stories */}
@@ -158,9 +148,9 @@ export default function Home() {
       {pendingCount > 0 && (
         <AnimatedPressable
           onPress={() => router.push("/requests")}
-          className="mx-5 mt-4 flex-row items-center gap-3 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3"
+          className="mx-5 mt-4 flex-row items-center gap-3 min-h-[48px] rounded-md bg-warning-soft px-4 py-2"
         >
-          <Inbox size={18} color={palette.warning} />
+          <Icon name="knock" size={22} />
           <AppText variant="captionMedium" className="flex-1 text-ink">
             {pluralize(pendingCount, "request")} waiting for a host
           </AppText>
@@ -199,8 +189,8 @@ export default function Home() {
             </View>
           ) : (
             <EmptyState
-              emoji="🌃"
-              title="Quiet night… for now"
+              icon="home"
+              title="Quiet night, for now"
               message="No parties coming up yet. Someone has to start one."
               actionTitle="Host something"
               onAction={() => router.push("/event/new")}

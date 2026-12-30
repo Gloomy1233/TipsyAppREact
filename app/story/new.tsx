@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { Image } from "expo-image";
-import { Camera, ImagePlus } from "lucide-react-native";
+import { Icon } from "@/components/icons/Icon";
 import { useAttendingEvents, useHostedEvents } from "@/hooks/useEvents";
 import { useAction } from "@/hooks/useAction";
 import { captureWithCamera, pickFromLibrary, recoverPicked, type PickedMedia } from "@/hooks/useMediaPicker";
@@ -9,7 +9,6 @@ import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
 import { deriveEventState } from "@/utils/eventState";
 import { goBack } from "@/utils/goBack";
-import { useTheme } from "@/theme/ThemeProvider";
 import {
   AppText,
   Button,
@@ -21,7 +20,6 @@ import {
 export default function NewStory() {
   const userId = useMyUserId();
   const toast = useToast();
-  const { palette } = useTheme();
   const [media, setMedia] = useState<PickedMedia | null>(null);
   const [eventId, setEventId] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
@@ -84,7 +82,7 @@ export default function NewStory() {
         contentContainerClassName="gap-5 px-5 pb-16 pt-2"
         showsVerticalScrollIndicator={false}
       >
-        <View className="h-[420px] items-center justify-center overflow-hidden rounded-2xl border border-line bg-surface">
+        <View className="h-[420px] items-center justify-center overflow-hidden rounded-lg border border-line bg-surface">
           {media ? (
             <Image
               source={{ uri: media.uri }}
@@ -93,7 +91,7 @@ export default function NewStory() {
             />
           ) : (
             <View className="items-center gap-3">
-              <ImagePlus size={34} color={palette.inkFaint} />
+              <Icon name="addPhoto" size={44} />
               <AppText variant="caption">Pick a photo or video</AppText>
             </View>
           )}
@@ -104,14 +102,14 @@ export default function NewStory() {
             title="Camera"
             variant="secondary"
             className="flex-1"
-            icon={<Camera size={15} color={palette.brand} />}
+            icon="camera"
             onPress={() => pick.run("camera")}
           />
           <Button
             title="Gallery"
             variant="secondary"
             className="flex-1"
-            icon={<ImagePlus size={15} color={palette.brand} />}
+            icon="addPhoto"
             onPress={() => pick.run("gallery")}
           />
         </View>
@@ -119,14 +117,14 @@ export default function NewStory() {
         {taggable.length > 0 && (
           <View>
             <AppText variant="label" className="mb-2.5">
-              Tag an event (optional)
+              Which party? (optional)
             </AppText>
             <View className="flex-row flex-wrap gap-2">
               {taggable.map((e) => (
                 <Chip
                   key={e.id}
                   label={e.title}
-                  emoji="🎉"
+                  icon="party"
                   selected={eventId === e.id}
                   onPress={() => setEventId(eventId === e.id ? null : e.id)}
                 />

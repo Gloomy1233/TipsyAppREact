@@ -1,7 +1,6 @@
 import React from "react";
 import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { ImagePlus } from "lucide-react-native";
 import { useEvent, useMyMembership } from "@/hooks/useEvents";
 import { useEventMedia } from "@/hooks/useSocial";
 import { useAction } from "@/hooks/useAction";
@@ -55,7 +54,7 @@ export default function EventAlbum() {
           <Button
             title="Add"
             size="sm"
-            icon={<ImagePlus size={14} color="#FFF" />}
+            icon="addPhoto"
             onPress={() => upload.run()}
           />
         }
@@ -68,7 +67,7 @@ export default function EventAlbum() {
             <UploadTray uploads={uploads} onRetry={retryUpload} onRemove={remove} />
             {event && media.length > 0 && (
               <AppText variant="caption">
-                {pluralize(Math.max(event.counts.media, media.length), "memory", "memories")} · shared
+                {pluralize(Math.max(event.counts.media, media.length), "memory", "memories")}, shared
                 by guests
               </AppText>
             )}
@@ -84,7 +83,7 @@ export default function EventAlbum() {
             </View>
           ) : (
             <EmptyState
-              emoji="🖼️"
+              icon="photo"
               title="Album is empty"
               message="Photos and videos shared at this party live here."
               actionTitle="Add the first one"

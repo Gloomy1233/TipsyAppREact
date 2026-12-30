@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { Search as SearchIcon } from "lucide-react-native";
 import { useUserSearch } from "@/hooks/useSocial";
 import { useDiscoveryEvents } from "@/hooks/useEvents";
-import { useTheme } from "@/theme/ThemeProvider";
 import { UserRow } from "@/components/social/UserRow";
 import { EventRow } from "@/components/events/EventRow";
+import { pluralize } from "@/utils/format";
 import {
   EmptyState,
   Header,
@@ -16,7 +15,6 @@ import {
 } from "@/components/ui";
 
 export default function Search() {
-  const { palette } = useTheme();
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<"people" | "events">("people");
 
@@ -39,7 +37,7 @@ export default function Search() {
           autoFocus
           value={query}
           onChangeText={setQuery}
-          icon={<SearchIcon size={17} color={palette.inkFaint} />}
+          icon="search"
         />
         <SegmentedControl
           value={tab}
@@ -58,7 +56,7 @@ export default function Search() {
       >
         {query.trim().length < 2 ? (
           <EmptyState
-            emoji="🔍"
+            icon="search"
             title="Find your people"
             message="Search by name, handle, party title or neighborhood."
           />
@@ -71,7 +69,7 @@ export default function Search() {
           ) : users.error ? (
             <LoadError error={users.error} onRetry={users.refetch} />
           ) : (users.data ?? []).length === 0 ? (
-            <EmptyState emoji="🫥" title="No one found" />
+            <EmptyState icon="person" title="No one found" />
           ) : (
             (users.data ?? []).map((u) => (
               <UserRow
@@ -81,7 +79,7 @@ export default function Search() {
                 handle={u.handle}
                 avatarUrl={u.avatarUrl}
                 verified={u.isVerified}
-                subtitle={`@${u.handle} · ${u.stats.attended} parties`}
+                subtitle={`@${u.handle}, ${pluralize(u.stats.attended, "party", "parties")}`}
               />
             ))
           )
@@ -94,7 +92,7 @@ export default function Search() {
           ) : events.error && events.events.length === 0 ? (
             <LoadError error={events.error} onRetry={events.refetch} />
           ) : events.events.length === 0 ? (
-            <EmptyState emoji="🫧" title="No events match" />
+            <EmptyState icon="party" title="No events match" />
           ) : (
             <View className="gap-3">
               {events.events.map((e) => (

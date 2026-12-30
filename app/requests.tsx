@@ -1,14 +1,14 @@
 import React from "react";
 import { View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
-import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import type { EventRequest } from "@/types/models";
 import { useMyRequests } from "@/hooks/useEvents";
 import { getApi } from "@/services/api";
 import { fromNow, eventDate } from "@/utils/datetime";
-import { safeMediaUrl } from "@/utils/mediaUrl";
+import { Door } from "@/components/door/Door";
+import { PartyDoor } from "@/components/door/PartyDoor";
 import {
   AnimatedPressable,
   AppText,
@@ -31,18 +31,16 @@ function RequestRow({ request }: { request: EventRequest }) {
   return (
     <AnimatedPressable
       onPress={() => router.push(`/event/${request.eventId}`)}
-      className="flex-row gap-3 rounded-lg border border-line bg-surface p-3"
+      className="flex-row items-center gap-4 py-2"
     >
-      <View className="h-20 w-20 overflow-hidden rounded-md bg-sunken">
-        {safeMediaUrl(event?.coverUrl) ? (
-          <Image
-            source={{ uri: safeMediaUrl(event?.coverUrl)! }}
-            style={{ width: "100%", height: "100%" }}
-            contentFit="cover"
-          />
+      <View className="h-24 w-16">
+        {event ? (
+          <PartyDoor category={event.category} coverUrl={event.coverUrl} width={64} height={96} />
         ) : isPending ? (
-          <Skeleton className="h-full w-full" />
-        ) : null}
+          <Skeleton className="h-24 w-16 rounded-t-full" />
+        ) : (
+          <Door state="dark" size={64} />
+        )}
       </View>
       <View className="flex-1 gap-1.5">
         <View className="flex-row items-center justify-between gap-2">
@@ -51,27 +49,30 @@ function RequestRow({ request }: { request: EventRequest }) {
               request.status === "pending"
                 ? "Waiting for host"
                 : request.status === "approved"
-                  ? "You're in 🎉"
+                  ? "You're in"
                   : request.status === "blocked"
                     ? "Blocked"
                     : "Declined"
+            }
+            icon={
+              request.status === "pending" ? "knock" : request.status === "approved" ? "doorOpen" : undefined
             }
             tone={
               request.status === "pending"
                 ? "warning"
                 : request.status === "approved"
                   ? "success"
-                  : "danger"
+                  : "neutral"
             }
           />
           <AppText variant="micro">{fromNow(request.createdAt)}</AppText>
         </View>
-        <AppText variant="bodySemibold" numberOfLines={1}>
+        <AppText variant="subheading" numberOfLines={2}>
           {event?.title ?? (isPending ? "Loading…" : "This party isn't here anymore")}
         </AppText>
         <AppText variant="caption" numberOfLines={1}>
           {event
-            ? `${eventDate(event.startsAt, event.timezone)} · ${event.location.approx.areaLabel}`
+            ? `${eventDate(event.startsAt, event.timezone)}, ${event.location.approx.areaLabel}`
             : ""}
         </AppText>
       </View>
@@ -107,7 +108,7 @@ export default function MyRequests() {
             </>
           ) : (
             <EmptyState
-              emoji="🎟️"
+              icon="ticket"
               title="No requests yet"
               message="Find a party you like and ask for a spot. You'll follow it here."
               actionTitle="Explore parties"

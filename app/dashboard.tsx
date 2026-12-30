@@ -1,17 +1,9 @@
 import React, { useMemo } from "react";
 import { ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
-import {
-  CalendarPlus,
-  Inbox,
-  Radio,
-  Star,
-  TrendingUp,
-  Users,
-} from "lucide-react-native";
+import { Icon } from "@/components/icons/Icon";
 import { useMyProfile, useMyUserId } from "@/store/authStore";
 import { useHostedEvents } from "@/hooks/useEvents";
-import { useTheme } from "@/theme/ThemeProvider";
 import { deriveEventState } from "@/utils/eventState";
 import { compactNumber } from "@/utils/format";
 import { EventRow } from "@/components/events/EventRow";
@@ -28,7 +20,6 @@ import {
 
 export default function HostDashboard() {
   const router = useRouter();
-  const { palette } = useTheme();
   const me = useMyProfile();
   const userId = useMyUserId();
   const hosted = useHostedEvents(userId ?? undefined);
@@ -59,7 +50,7 @@ export default function HostDashboard() {
           <Button
             title="New event"
             size="sm"
-            icon={<CalendarPlus size={14} color="#FFF" />}
+            icon="calendar"
             onPress={() => router.push("/event/new")}
           />
         }
@@ -71,21 +62,21 @@ export default function HostDashboard() {
         {/* KPI cards */}
         <View className="flex-row gap-3">
           <Card className="flex-1 gap-1 p-4">
-            <Users size={18} color={palette.brand} />
+            <Icon name="people" size={24} />
             <AppText variant="title">{compactNumber(totalGuests)}</AppText>
-            <AppText variant="micro">Guests let in</AppText>
+            <AppText variant="caption">Guests let in</AppText>
           </Card>
           <Card className="flex-1 gap-1 p-4">
-            <Inbox size={18} color={palette.warning} />
+            <Icon name="inbox" size={24} />
             <AppText variant="title">{totalPending}</AppText>
-            <AppText variant="micro">Pending requests</AppText>
+            <AppText variant="caption">Pending requests</AppText>
           </Card>
           <Card className="flex-1 gap-1 p-4">
-            <Star size={18} color={palette.accent} />
+            <Icon name="star" size={24} />
             <AppText variant="title">
-              {me && me.stats.rating > 0 ? me.stats.rating.toFixed(1) : "—"}
+              {me && me.stats.rating > 0 ? me.stats.rating.toFixed(1) : "0"}
             </AppText>
-            <AppText variant="micro">
+            <AppText variant="caption">
               {me?.stats.ratingCount ?? 0} ratings
             </AppText>
           </Card>
@@ -95,7 +86,7 @@ export default function HostDashboard() {
         {live.length > 0 && (
           <View>
             <View className="mb-3 flex-row items-center gap-2">
-              <Radio size={16} color={palette.live} />
+              <Icon name="live" size={24} playOnMount />
               <AppText variant="heading">Live right now</AppText>
             </View>
             <View className="gap-3">
@@ -112,10 +103,9 @@ export default function HostDashboard() {
 
         {/* Upcoming with pending requests surfaced */}
         <View>
-          <View className="mb-3 flex-row items-center gap-2">
-            <TrendingUp size={16} color={palette.brand} />
-            <AppText variant="heading">Upcoming</AppText>
-          </View>
+          <AppText variant="heading" className="mb-3">
+            Upcoming
+          </AppText>
           {hosted.error && !hosted.data ? (
             <LoadError error={hosted.error} onRetry={hosted.refetch} />
           ) : hosted.isLoading ? (
@@ -125,7 +115,7 @@ export default function HostDashboard() {
             </>
           ) : upcoming.length === 0 ? (
             <EmptyState
-              emoji="🗓️"
+              icon="calendar"
               title="Nothing on the calendar"
               message="Your next legendary night starts with one tap."
               actionTitle="Create an event"
@@ -157,9 +147,7 @@ export default function HostDashboard() {
             "Drop a poll mid-party to read the room on music.",
           ].map((tip, i) => (
             <View key={i} className="flex-row items-start gap-2">
-              <AppText variant="body" className="text-brand">
-                ·
-              </AppText>
+              <Icon name="check" size={18} />
               <AppText variant="caption" className="flex-1">
                 {tip}
               </AppText>

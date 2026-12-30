@@ -2,14 +2,13 @@ import React, { useEffect, useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
 import { usePreventRemove } from "@react-navigation/native";
 import { useNavigation } from "expo-router";
-import { AtSign, Camera, Music2 } from "lucide-react-native";
+import { Icon } from "@/components/icons/Icon";
 import { EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
 import { useMyProfile, useMyUserId } from "@/store/authStore";
 import { getApi } from "@/services/api";
 import { useAction } from "@/hooks/useAction";
 import { pickFromLibrary } from "@/hooks/useMediaPicker";
 import { goBack } from "@/utils/goBack";
-import { useTheme } from "@/theme/ThemeProvider";
 import {
   AnimatedPressable,
   AppText,
@@ -28,7 +27,6 @@ export default function EditProfile() {
   const me = useMyProfile();
   const userId = useMyUserId();
   const toast = useToast();
-  const { palette } = useTheme();
 
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
@@ -133,6 +131,7 @@ export default function EditProfile() {
         {/* Avatar */}
         <View className="items-center">
           <AnimatedPressable
+            accessibilityLabel="Change your photo"
             onPress={() => pickAvatar.run()}
             className="relative"
           >
@@ -142,14 +141,13 @@ export default function EditProfile() {
               size="hero"
             />
             <View
-              className="absolute bottom-0 right-0 h-8 w-8 items-center justify-center rounded-full border-2 border-app"
-              style={{ backgroundColor: palette.brand }}
+              className="absolute bottom-0 right-0 h-10 w-10 items-center justify-center rounded-sm border-2 border-app bg-brand"
             >
-              <Camera size={14} color="#FFF" />
+              <Icon name="camera" size={20} onPaint />
             </View>
           </AnimatedPressable>
           <AppText variant="micro" className="mt-2">
-            @{me.handle} · handle can&apos;t change
+            @{me.handle}, which can&apos;t change
           </AppText>
         </View>
 
@@ -180,7 +178,7 @@ export default function EditProfile() {
             <Input
               placeholder="Instagram username"
               autoCapitalize="none"
-              icon={<AtSign size={16} color={palette.accent} />}
+              icon="at"
               value={instagram}
               onChangeText={setInstagram}
               maxLength={200}
@@ -195,7 +193,7 @@ export default function EditProfile() {
             <Input
               placeholder="Spotify profile"
               autoCapitalize="none"
-              icon={<Music2 size={16} color={palette.success} />}
+              icon="music"
               value={spotify}
               onChangeText={setSpotify}
               maxLength={200}
@@ -205,22 +203,19 @@ export default function EditProfile() {
 
         <View>
           <AppText variant="label" className="mb-2.5">
-            Interests · up to 10
+            Interests, up to 10
           </AppText>
           <View className="flex-row flex-wrap gap-2">
-            {[...EVENT_CATEGORIES.map((c) => ({ label: c.label, emoji: c.emoji })),
-              ...MUSIC_GENRES.map((m) => ({ label: m.label, emoji: m.emoji }))].map(
-              (item) => (
-                <Chip
-                  key={item.label}
-                  label={item.label}
-                  emoji={item.emoji}
-                  size="sm"
-                  selected={interests.includes(item.label)}
-                  onPress={() => toggleInterest(item.label)}
-                />
-              ),
-            )}
+            {[...EVENT_CATEGORIES, ...MUSIC_GENRES].map((item) => (
+              <Chip
+                key={item.label}
+                label={item.label}
+                icon={item.icon}
+                size="sm"
+                selected={interests.includes(item.label)}
+                onPress={() => toggleInterest(item.label)}
+              />
+            ))}
           </View>
         </View>
 

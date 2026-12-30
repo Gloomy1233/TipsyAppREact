@@ -1,25 +1,16 @@
 import React, { useMemo, useRef, useState } from "react";
-import { ScrollView, View, useWindowDimensions } from "react-native";
-import { useRouter } from "expo-router";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
-import {
-  LayoutList,
-  Map as MapIcon,
-  SlidersHorizontal,
-  X,
-} from "lucide-react-native";
-import { categoryMeta, EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
+import { EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
 import { useDiscoveryEvents } from "@/hooks/useEvents";
 import { useDiscoveryStore } from "@/store/discoveryStore";
 import { useLocationStore } from "@/store/locationStore";
-import { useTheme } from "@/theme/ThemeProvider";
 import type { TipsyEvent } from "@/types/models";
 import { EventCard } from "@/components/events/EventCard";
 import { LocationNotice } from "@/components/events/LocationNotice";
-import { OsmMap } from "@/components/maps/OsmMap";
+import { PartyMap } from "@/components/events/PartyMap";
 import {
-  AnimatedPressable,
   AppText,
   Button,
   Chip,
@@ -34,10 +25,7 @@ import {
 } from "@/components/ui";
 
 export default function Explore() {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { palette } = useTheme();
-  const { width } = useWindowDimensions();
   const coords = useLocationStore((s) => s.coords);
   const { filters, setFilters, resetFilters, view, setView, activeFilterCount } =
     useDiscoveryStore();
@@ -68,22 +56,12 @@ export default function Explore() {
             {
               value: "list",
               label: "List",
-              icon: (
-                <LayoutList
-                  size={14}
-                  color={view === "list" ? palette.ink : palette.inkFaint}
-                />
-              ),
+              icon: "list",
             },
             {
               value: "map",
               label: "Map",
-              icon: (
-                <MapIcon
-                  size={14}
-                  color={view === "map" ? palette.ink : palette.inkFaint}
-                />
-              ),
+              icon: "map",
             },
           ]}
         />
@@ -93,31 +71,32 @@ export default function Explore() {
       <View className="flex-row items-center gap-2.5 px-5 pb-3">
         <View className="flex-1">
           <Input
-            placeholder="Search parties, areas, tags…"
+            icon="search"
+            accessibilityLabel="Search parties, areas and tags"
+            placeholder="Parties, areas, tags"
             value={search}
             onChangeText={setSearch}
             returnKeyType="search"
             rightSlot={
               search ? (
-                <AnimatedPressable onPress={() => setSearch("")} hitSlop={8}>
-                  <X size={16} color={palette.inkFaint} />
-                </AnimatedPressable>
+                <IconButton
+                  icon="close"
+                  label="Clear the search"
+                  look="plain"
+                  className="-mr-3"
+                  onPress={() => setSearch("")}
+                />
               ) : undefined
             }
           />
         </View>
-        <View className="relative">
-          <IconButton onPress={() => setShowFilters(true)} className="h-[52px] w-[52px] rounded-md">
-            <SlidersHorizontal size={20} color={palette.ink} />
-          </IconButton>
-          {filterCount > 0 && (
-            <View className="absolute -right-1.5 -top-1.5 h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 border-2 border-app">
-              <AppText variant="micro" className="text-white font-sans-semibold">
-                {filterCount}
-              </AppText>
-            </View>
-          )}
-        </View>
+        <IconButton
+          icon="filters"
+          label={filterCount > 0 ? `Filters, ${filterCount} on` : "Filters"}
+          size={52}
+          badge={filterCount}
+          onPress={() => setShowFilters(true)}
+        />
       </View>
 
       {/* Category quick chips */}
@@ -133,7 +112,7 @@ export default function Explore() {
               <Chip
                 key={c.id}
                 label={c.label}
-                emoji={c.emoji}
+                icon={c.icon}
                 size="sm"
                 selected={selected}
                 onPress={() =>
@@ -174,7 +153,7 @@ export default function Explore() {
               <LoadError error={error} onRetry={refetch} />
             ) : (
               <EmptyState
-                emoji="🔭"
+                icon="explore"
                 title="Nothing matches"
                 message="Try widening the distance or clearing some filters."
                 actionTitle="Reset filters"
@@ -187,48 +166,7 @@ export default function Explore() {
           }
         />
       ) : (
-        <View className="flex-1 overflow-hidden rounded-t-2xl bg-sunken">
-          <OsmMap
-            center={coords}
-            markers={events.map((e) => ({
-              id: e.id,
-              latitude: e.location.approx.latitude,
-              longitude: e.location.approx.longitude,
-              label: categoryMeta(e.category).emoji,
-            }))}
-            onMarkerPress={(id) => router.push(`/event/${id}`)}
-          />
-
-          {/* Bottom map cards */}
-          <View className="absolute bottom-28 left-0 right-0">
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              snapToInterval={width * 0.78 + 12}
-              decelerationRate="fast"
-              contentContainerClassName="gap-3 px-5"
-            >
-              {events.slice(0, 10).map((e) => (
-                <AnimatedPressable
-                  key={e.id}
-                  className="w-[78vw] max-w-[340px] rounded-lg border border-line bg-elevated p-3"
-                  style={{ width: width * 0.78 }}
-                  onPress={() => router.push(`/event/${e.id}`)}
-                  pressScale={0.97}
-                >
-                  <AppText variant="bodySemibold" numberOfLines={1}>
-                    {e.title}
-                  </AppText>
-                  <AppText variant="caption" numberOfLines={1}>
-                    {e.location.approx.areaLabel} ·{" "}
-                    {categoryMeta(e.category).label} · {e.counts.approved}/
-                    {e.capacity} going
-                  </AppText>
-                </AnimatedPressable>
-              ))}
-            </ScrollView>
-          </View>
-        </View>
+        <PartyMap events={events} center={coords} bottom={96} />
       )}
 
       {/* Filters sheet */}
@@ -257,7 +195,7 @@ export default function Explore() {
                 <Chip
                   key={m.id}
                   label={m.label}
-                  emoji={m.emoji}
+                  icon={m.icon}
                   size="sm"
                   selected={selected}
                   onPress={() =>
@@ -291,7 +229,7 @@ export default function Explore() {
           <View className="mb-2 flex-row flex-wrap gap-2">
             <Chip
               label="Free entry only"
-              emoji="🎟️"
+              icon="ticket"
               selected={!!filters.freeOnly}
               onPress={() => setFilters({ freeOnly: !filters.freeOnly })}
             />

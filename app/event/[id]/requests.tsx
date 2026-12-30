@@ -2,7 +2,6 @@ import React, { useMemo, useState } from "react";
 import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
-import { Check, MessageCircle, ShieldBan, X } from "lucide-react-native";
 import type { EventRequest, TipsyEvent } from "@/types/models";
 import {
   useEvent,
@@ -14,7 +13,6 @@ import { useOpenDm } from "@/hooks/useOpenChat";
 import { deriveEventState, isEventHost, placesLeft } from "@/utils/eventState";
 import { pluralize } from "@/utils/format";
 import { useMyUserId } from "@/store/authStore";
-import { useTheme } from "@/theme/ThemeProvider";
 import { fromNow } from "@/utils/datetime";
 import {
   AnimatedPressable,
@@ -23,14 +21,15 @@ import {
   Badge,
   Button,
   Card,
+  Dialog,
   EmptyState,
   Header,
+  IconButton,
   LoadError,
   NotAvailable,
   RowSkeleton,
   Screen,
   SegmentedControl,
-  Sheet,
   useToast,
 } from "@/components/ui";
 
@@ -42,7 +41,6 @@ function ageNote(age: number | null, minAge: number | null): string | null {
 
 function RequestCard({ request, event }: { request: EventRequest; event: TipsyEvent | null }) {
   const router = useRouter();
-  const { palette } = useTheme();
   const toast = useToast();
   const respond = useRespondToRequest();
   const openDm = useOpenDm();
@@ -56,7 +54,7 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
     async (decision: "approved" | "rejected" | "blocked") => {
       await respond.mutateAsync({ requestId: request.id, decision });
       setConfirmRemove(false);
-      if (decision === "approved") toast.show("success", `${request.user.displayName} is in 🎊`);
+      if (decision === "approved") toast.show("success", `${request.user.displayName} is in`);
       else if (request.status === "approved")
         toast.show("info", `${request.user.displayName} is off the list`);
       else if (decision === "blocked") toast.show("info", "They can't ask again for this party");
@@ -79,17 +77,16 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
         />
         <View className="flex-1">
           <AppText variant="bodySemibold">{request.user.displayName}</AppText>
-          <AppText variant="micro">
+          <AppText variant="caption">
             @{request.user.handle}
-            {request.user.age ? ` · ${request.user.age}` : ""} ·{" "}
-            {request.user.attended} parties attended
+            {request.user.age ? `, ${request.user.age}` : ""}, {request.user.attended} parties attended
           </AppText>
-          <AppText variant="micro" className="mt-0.5">
+          <AppText variant="caption">
             {fromNow(request.createdAt)}
-            {request.plusOnes > 0 ? ` · brings +${request.plusOnes}` : ""}
+            {request.plusOnes > 0 ? `, brings +${request.plusOnes}` : ""}
           </AppText>
           {warning && (
-            <AppText variant="micro" className="mt-0.5 text-warning font-sans-semibold">
+            <AppText variant="captionMedium" className="mt-0.5 text-warning">
               {warning}
             </AppText>
           )}
@@ -114,7 +111,7 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
 
       {request.message ? (
         <View className="rounded-md bg-sunken px-3.5 py-2.5">
-          <AppText variant="body" className="text-ink-dim">
+          <AppText variant="body">
             “{request.message}”
           </AppText>
         </View>
@@ -128,49 +125,29 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
 
       {request.status === "pending" && !over && (
         <View className="flex-row gap-2">
-          <AnimatedPressable
-            accessibilityRole="button"
+          <Button
+            title="Approve"
+            variant="success"
+            icon="doorOpen"
+            className="flex-[2] px-2"
+            haptic="success"
             disabled={answer.busy || !fits}
             onPress={() => act("approved")}
-            haptic="success"
-            className="h-11 flex-[2] flex-row items-center justify-center gap-1.5 rounded-full bg-success"
-          >
-            <Check size={16} color="#FFF" strokeWidth={3} />
-            <AppText variant="bodySemibold" className="text-white">
-              Approve
-            </AppText>
-          </AnimatedPressable>
-          <AnimatedPressable
-            accessibilityRole="button"
+          />
+          <Button
+            title="Pass"
+            variant="secondary"
+            className="flex-1 px-2"
             disabled={answer.busy}
             onPress={() => act("rejected")}
-            haptic="light"
-            className="h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-full border border-line bg-surface"
-          >
-            <X size={16} color={palette.inkDim} />
-            <AppText variant="bodyMedium" className="text-ink-dim">
-              Pass
-            </AppText>
-          </AnimatedPressable>
-          <AnimatedPressable
-            accessibilityRole="button"
-            accessibilityLabel="Message"
-            onPress={message}
-            haptic="light"
-            className="h-11 w-11 items-center justify-center rounded-full border border-line bg-surface"
-          >
-            <MessageCircle size={17} color={palette.brand} />
-          </AnimatedPressable>
-          <AnimatedPressable
-            accessibilityRole="button"
-            accessibilityLabel="Block from this party"
+          />
+          <IconButton icon="chats" label="Message" loading={openDm.busy} onPress={message} />
+          <IconButton
+            icon="hide"
+            label="Block from this party"
             disabled={answer.busy}
             onPress={() => act("blocked")}
-            haptic="light"
-            className="h-11 w-11 items-center justify-center rounded-full border border-danger/30 bg-danger-soft"
-          >
-            <ShieldBan size={17} color={palette.danger} />
-          </AnimatedPressable>
+          />
         </View>
       )}
 
@@ -187,32 +164,19 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
         </View>
       )}
 
-      <Sheet visible={confirmRemove} onClose={() => setConfirmRemove(false)}>
-        <AppText variant="heading" className="mb-2">
-          Take {request.user.displayName} off the list?
-        </AppText>
-        <AppText variant="caption" className="mb-6">
-          They lose the chat and the address, get a message about it, and can&apos;t ask again. If
-          they already read the address, they still know it.
-        </AppText>
-        <View className="gap-3">
-          <Button
-            title="Remove from the party"
-            variant="danger"
-            size="lg"
-            fullWidth
-            loading={answer.busy}
-            onPress={() => act("blocked")}
-          />
-          <Button
-            title="Keep them in"
-            variant="secondary"
-            size="lg"
-            fullWidth
-            onPress={() => setConfirmRemove(false)}
-          />
-        </View>
-      </Sheet>
+      <Dialog
+        visible={confirmRemove}
+        onClose={() => setConfirmRemove(false)}
+        icon="door"
+        title={`Take ${request.user.displayName} off the list?`}
+        message="They lose the chat and the address, get a message about it, and can't ask again. If they already read the address, they still know it."
+        confirmTitle="Remove from the party"
+        onConfirm={() => act("blocked")}
+        danger
+        loading={answer.busy}
+        error={answer.error}
+        closeTitle="Keep them in"
+      />
     </Card>
   );
 }
@@ -255,7 +219,7 @@ export default function EventRequests() {
         title="Join requests"
         subtitle={
           event
-            ? `${event.title} · ${event.counts.approved} in, ${pluralize(placesLeft(event), "place")} left`
+            ? `${event.title}: ${event.counts.approved} in, ${pluralize(placesLeft(event), "place")} left`
             : undefined
         }
       />
@@ -290,7 +254,7 @@ export default function EventRequests() {
               </View>
             ) : (
             <EmptyState
-              emoji={tab === "pending" ? "📭" : "🗂️"}
+              icon={tab === "pending" ? "knock" : "inbox"}
               title={
                 tab === "pending" ? "No requests waiting" : "Nothing here yet"
               }

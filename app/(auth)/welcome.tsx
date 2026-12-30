@@ -1,73 +1,59 @@
 import React from "react";
-import { View } from "react-native";
-import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
+import { ScrollView, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
-import { PartyPopper } from "lucide-react-native";
+import { Door } from "@/components/door/Door";
+import { PartyDoor } from "@/components/door/PartyDoor";
+import { Icon } from "@/components/icons/Icon";
 import { useAction } from "@/hooks/useAction";
 import { isFirebaseConfigured } from "@/services/api";
 import { useAuthStore } from "@/store/authStore";
 import { AppText, Button } from "@/components/ui";
 
 const HERO =
-  "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?q=80&w=1400&auto=format&fit=crop";
+  "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?q=80&w=1000&auto=format&fit=crop";
 
+/** Three doors on a street, and the middle one opens onto a party. That is the whole app. */
 export default function Welcome() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
   const demo = useAction(useAuthStore.getState().signInAsDemo, { title: "The demo won't open" });
 
+  const middle = Math.min(width * 0.52, height * 0.28);
+  const side = middle * 0.62;
+
   return (
-    <View className="flex-1 bg-[#0A0A14]">
-      <Image
-        source={{ uri: HERO }}
-        style={{ position: "absolute", width: "100%", height: "100%" }}
-        contentFit="cover"
-      />
-      <LinearGradient
-        colors={[
-          "rgba(10,10,20,0.25)",
-          "rgba(10,10,20,0.55)",
-          "rgba(10,10,20,0.97)",
-        ]}
-        locations={[0, 0.5, 0.86]}
-        className="absolute inset-0"
-      />
-
+    <ScrollView
+      className="flex-1 bg-app"
+      bounces={false}
+      contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 20 }}
+    >
       <View
-        className="flex-1 justify-end px-6"
-        style={{ paddingBottom: insets.bottom + 28 }}
+        className="flex-1 flex-row items-end justify-center gap-4 overflow-hidden bg-brand-soft"
+        style={{ paddingTop: insets.top + 32, minHeight: middle * 1.5 + insets.top + 32 }}
       >
-        <Animated.View
-          entering={FadeInDown.delay(120).springify().damping(16)}
-          className="mb-3 h-14 w-14 items-center justify-center rounded-2xl bg-white/10 border border-white/20"
-        >
-          <PartyPopper size={28} color="#F0479C" />
-        </Animated.View>
+        <Door size={side} paint="pool" sign={<Icon name="pool" size={side * 0.4} onPaint />} style={{ marginBottom: -side * 0.2 }} />
+        <PartyDoor category="house" coverUrl={HERO} width={middle} height={middle * 1.5} swings />
+        <Door
+          size={side}
+          paint="pistachio"
+          sign={<Icon name="games" size={side * 0.4} onPaint />}
+          style={{ marginBottom: -side * 0.2 }}
+        />
+      </View>
 
-        <Animated.View entering={FadeInDown.delay(220).springify().damping(16)}>
-          <AppText variant="hero" className="text-white">
+      <View className="gap-7 px-6 pt-7">
+        <View className="gap-2">
+          <AppText variant="hero" className="text-[60px] leading-[58px]">
             Tipsy
           </AppText>
-          <AppText variant="hero" className="text-white/90 -mt-2">
-            Find your night.
+          <AppText variant="heading">Behind one of these doors is your night</AppText>
+          <AppText className="text-ink-dim">
+            Find parties near you and ask for a spot. The address opens when the host lets you in.
           </AppText>
-        </Animated.View>
-
-        <Animated.View entering={FadeInDown.delay(320).springify().damping(16)}>
-          <AppText variant="body" className="mt-3 text-white/70">
-            House parties, rooftops, boats and beach bonfires near you.
-            Request a spot, unlock the address, live the night — all in one
-            app.
-          </AppText>
-        </Animated.View>
-
-        <Animated.View
-          entering={FadeInUp.delay(460).springify().damping(16)}
-          className="mt-8 gap-3"
-        >
+        </View>
+        <View className="gap-3">
           <Button
             title="Create account"
             size="lg"
@@ -76,26 +62,26 @@ export default function Welcome() {
           />
           <Button
             title="I already have an account"
-            variant="glass"
+            variant="secondary"
             size="lg"
             fullWidth
             onPress={() => router.push("/(auth)/login")}
           />
           <Button
             title="Explore the demo city"
-            variant="glass"
+            variant="ghost"
             size="lg"
             fullWidth
             loading={demo.busy}
             onPress={() => demo.run()}
           />
           {isFirebaseConfigured && (
-            <AppText variant="caption" className="text-center text-white/50">
-              Demo uses the bundled Athens sample — no account needed.
+            <AppText variant="caption" className="text-center">
+              The demo is a made-up Athens. No account needed.
             </AppText>
           )}
-        </Animated.View>
+        </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }

@@ -1,19 +1,7 @@
 import React from "react";
 import { ScrollView, View } from "react-native";
-import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  AtSign,
-  Check,
-  ChevronLeft,
-  Clock4,
-  Flag,
-  MessageCircle,
-  Music2,
-  UserPlus,
-} from "lucide-react-native";
 import { useProfile, useFriendshipWith, useSendFriendRequest, useRespondFriendRequest } from "@/hooks/useSocial";
 import { useHostedEvents } from "@/hooks/useEvents";
 import { useAction } from "@/hooks/useAction";
@@ -21,17 +9,14 @@ import { useOpenDm } from "@/hooks/useOpenChat";
 import { useMyUserId } from "@/store/authStore";
 import { getApi } from "@/services/api";
 import { goBack } from "@/utils/goBack";
-import { useTheme } from "@/theme/ThemeProvider";
-import { compactNumber } from "@/utils/format";
 import { deriveEventState } from "@/utils/eventState";
-import { safeMediaUrl } from "@/utils/mediaUrl";
 import { EventRow } from "@/components/events/EventRow";
+import { ProfileCover, StatRow, Traits } from "@/components/social/ProfileParts";
 import {
   AppText,
   Avatar,
   Badge,
   Button,
-  Chip,
   EmptyState,
   IconButton,
   LoadError,
@@ -44,7 +29,6 @@ import {
 export default function UserProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const { palette } = useTheme();
   const toast = useToast();
   const myId = useMyUserId();
 
@@ -58,7 +42,7 @@ export default function UserProfileScreen() {
     async () => {
       if (friendship.status === "incoming" && friendship.friendship) {
         await respondFriend.mutateAsync({ id: friendship.friendship.id, accept: true });
-        toast.show("success", "You're now friends 🎉");
+        toast.show("success", "You're now friends");
       } else if (id) {
         await sendFriendRequest.mutateAsync(id);
         toast.show("success", "Friend request sent");
@@ -110,7 +94,7 @@ export default function UserProfileScreen() {
             title="Friends"
             variant="secondary"
             size="sm"
-            icon={<Check size={14} color={palette.success} />}
+            icon="check"
             disabled
             isStatus
           />
@@ -121,7 +105,7 @@ export default function UserProfileScreen() {
             title="Requested"
             variant="secondary"
             size="sm"
-            icon={<Clock4 size={14} color={palette.inkDim} />}
+            icon="clock"
             disabled
             isStatus
           />
@@ -142,7 +126,7 @@ export default function UserProfileScreen() {
           <Button
             title="Add friend"
             size="sm"
-            icon={<UserPlus size={14} color="#FFF" />}
+            icon="addPerson"
             loading={befriend.busy}
             onPress={() => befriend.run()}
           />
@@ -156,46 +140,18 @@ export default function UserProfileScreen() {
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: 60 }}
     >
-      {/* Cover */}
-      <View style={{ height: 190 + insets.top }}>
-        {safeMediaUrl(profile.coverUrl) ? (
-          <Image
-            source={{ uri: safeMediaUrl(profile.coverUrl)! }}
-            style={{ width: "100%", height: "100%" }}
-            contentFit="cover"
-          />
-        ) : (
-          <LinearGradient
-            colors={palette.gradientNight}
-            style={{ width: "100%", height: "100%" }}
+      <ProfileCover url={profile.coverUrl}>
+        <IconButton icon="back" label="Back" look="glass" onPress={goBack} />
+        {!isMe && (
+          <IconButton
+            icon="flag"
+            label="Report"
+            look="glass"
+            loading={report.busy}
+            onPress={() => report.run()}
           />
         )}
-        <LinearGradient
-          colors={["rgba(5,5,15,0.3)", "transparent", palette.app]}
-          locations={[0, 0.5, 1]}
-          className="absolute inset-0"
-        />
-        <View
-          className="absolute left-5 right-5 flex-row items-center justify-between"
-          style={{ top: insets.top + 6 }}
-        >
-          <IconButton
-            glass
-            onPress={goBack}
-          >
-            <ChevronLeft size={22} color="#FFF" />
-          </IconButton>
-          {!isMe && (
-            <IconButton
-              glass
-              accessibilityLabel="Report"
-              onPress={() => report.run()}
-            >
-              <Flag size={18} color="#FFF" />
-            </IconButton>
-          )}
-        </View>
-      </View>
+      </ProfileCover>
 
       <View className="-mt-12 px-5">
         <View className="flex-row items-end justify-between">
@@ -209,12 +165,11 @@ export default function UserProfileScreen() {
             {friendButton()}
             {!isMe && (
               <IconButton
-                accessibilityLabel="Message"
-                disabled={openDm.busy}
+                icon="chats"
+                label="Message"
+                loading={openDm.busy}
                 onPress={() => openDm.run(profile.id)}
-              >
-                <MessageCircle size={18} color={palette.brand} />
-              </IconButton>
+              />
             )}
           </View>
         </View>
@@ -225,7 +180,7 @@ export default function UserProfileScreen() {
         </View>
         <AppText variant="caption">
           @{profile.handle}
-          {profile.age ? ` · ${profile.age}` : ""}
+          {profile.age ? `, ${profile.age}` : ""}
         </AppText>
         {profile.bio ? (
           <AppText variant="body" className="mt-2">
@@ -233,65 +188,16 @@ export default function UserProfileScreen() {
           </AppText>
         ) : null}
 
-        {(profile.socialLinks.instagram || profile.socialLinks.spotify || profile.socialLinks.tiktok) && (
-          <View className="mt-3 flex-row flex-wrap gap-2">
-            {profile.socialLinks.instagram && (
-              <Chip
-                label={`@${profile.socialLinks.instagram}`}
-                size="sm"
-                icon={<AtSign size={12} color={palette.accent} />}
-              />
-            )}
-            {profile.socialLinks.tiktok && (
-              <Chip label={`tiktok/${profile.socialLinks.tiktok}`} size="sm" />
-            )}
-            {profile.socialLinks.spotify && (
-              <Chip
-                label="Spotify"
-                size="sm"
-                icon={<Music2 size={12} color={palette.success} />}
-              />
-            )}
-          </View>
-        )}
+        <Traits profile={profile} />
 
-        {/* Stats */}
-        <View className="mt-5 flex-row rounded-lg border border-line bg-surface py-4">
-          {[
-            { label: "Hosted", value: compactNumber(profile.stats.hosted) },
-            { label: "Attended", value: compactNumber(profile.stats.attended) },
-            { label: "Followers", value: compactNumber(profile.stats.followers) },
-            {
-              label: "Rating",
-              value:
-                profile.stats.rating > 0
-                  ? `${profile.stats.rating.toFixed(1)} ★`
-                  : "—",
-            },
-          ].map((s, i) => (
-            <View
-              key={s.label}
-              className={`flex-1 items-center gap-0.5 ${i > 0 ? "border-l border-line" : ""}`}
-            >
-              <AppText variant="subheading">{s.value}</AppText>
-              <AppText variant="micro">{s.label}</AppText>
-            </View>
-          ))}
-        </View>
-
-        {/* Interests */}
-        {profile.interests.length > 0 && (
-          <View className="mt-5">
-            <AppText variant="label" className="mb-2.5">
-              Into
-            </AppText>
-            <View className="flex-row flex-wrap gap-2">
-              {profile.interests.map((i) => (
-                <Chip key={i} label={i} size="sm" />
-              ))}
-            </View>
-          </View>
-        )}
+        <StatRow
+          stats={[
+            { label: "Hosted", value: profile.stats.hosted },
+            { label: "Attended", value: profile.stats.attended },
+            { label: "Followers", value: profile.stats.followers },
+            { label: "Rating", value: profile.stats.rating > 0 ? profile.stats.rating.toFixed(1) : "None" },
+          ]}
+        />
 
         {/* Upcoming hosted events */}
         <View className="mt-7">
@@ -304,7 +210,7 @@ export default function UserProfileScreen() {
             <RowSkeleton />
           ) : upcomingHosted.length === 0 ? (
             <EmptyState
-              emoji="🗓️"
+              icon="calendar"
               title="Nothing scheduled"
               message={
                 isMe

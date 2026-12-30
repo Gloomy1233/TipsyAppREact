@@ -2,24 +2,22 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
-import { Check, MessageCircle, Search, X } from "lucide-react-native";
 import { useAction } from "@/hooks/useAction";
 import { useOpenDm } from "@/hooks/useOpenChat";
 import { useFriendships, useRemoveFriend, useRespondFriendRequest } from "@/hooks/useSocial";
 import { useMyUserId } from "@/store/authStore";
-import { useTheme } from "@/theme/ThemeProvider";
 import type { Friendship } from "@/types/models";
 import { UserRow } from "@/components/social/UserRow";
 import {
-  AnimatedPressable,
   AppText,
   Button,
+  Dialog,
   EmptyState,
   Header,
+  IconButton,
   LoadError,
   RowSkeleton,
   SegmentedControl,
-  Sheet,
   useToast,
 } from "@/components/ui";
 
@@ -39,7 +37,6 @@ function FriendRow({
   friendship: Friendship;
   onRemove: (friendship: Friendship) => void;
 }) {
-  const { palette } = useTheme();
   const toast = useToast();
   const myId = useMyUserId();
   const respond = useRespondFriendRequest();
@@ -47,7 +44,7 @@ function FriendRow({
   const answer = useAction(
     async (accept: boolean) => {
       await respond.mutateAsync({ id: friendship.id, accept });
-      if (accept) toast.show("success", "Friend added 🎉");
+      if (accept) toast.show("success", "Friend added");
     },
     { title: "Couldn't answer" },
   );
@@ -64,46 +61,32 @@ function FriendRow({
       right={
         type === "friend" ? (
           <View className="flex-row items-center gap-2">
-            <AnimatedPressable
-              accessibilityRole="button"
-              accessibilityLabel="Message"
-              disabled={openDm.busy}
+            <IconButton
+              icon="chats"
+              label="Message"
+              size={44}
+              loading={openDm.busy}
               onPress={() => openDm.run(otherId)}
-              className="h-9 w-9 items-center justify-center rounded-full border border-line bg-surface"
-            >
-              <MessageCircle size={16} color={palette.brand} />
-            </AnimatedPressable>
-            <AnimatedPressable
-              accessibilityRole="button"
-              onPress={() => onRemove(friendship)}
-              className="rounded-full border border-line bg-surface px-3 py-1.5"
-            >
-              <AppText variant="micro" className="text-ink-dim">
-                Remove
-              </AppText>
-            </AnimatedPressable>
+            />
+            <Button title="Remove" variant="ghost" size="sm" onPress={() => onRemove(friendship)} />
           </View>
         ) : type === "incoming" ? (
           <View className="flex-row gap-2">
-            <AnimatedPressable
-              haptic="success"
-              accessibilityRole="button"
-              accessibilityLabel="Accept"
-              disabled={answer.busy}
-              onPress={() => answer.run(true)}
-              className="h-9 w-9 items-center justify-center rounded-full bg-success"
-            >
-              <Check size={16} color="#FFF" strokeWidth={3} />
-            </AnimatedPressable>
-            <AnimatedPressable
-              accessibilityRole="button"
-              accessibilityLabel="Decline"
+            <IconButton
+              icon="close"
+              label="Decline"
+              size={44}
               disabled={answer.busy}
               onPress={() => answer.run(false)}
-              className="h-9 w-9 items-center justify-center rounded-full border border-line bg-surface"
-            >
-              <X size={16} color={palette.inkDim} />
-            </AnimatedPressable>
+            />
+            <Button
+              title="Accept"
+              variant="success"
+              size="sm"
+              haptic="success"
+              loading={answer.busy}
+              onPress={() => answer.run(true)}
+            />
           </View>
         ) : undefined
       }
@@ -114,7 +97,6 @@ function FriendRow({
 export default function Friends() {
   const router = useRouter();
   const myId = useMyUserId();
-  const { palette } = useTheme();
   const toast = useToast();
   const { accepted, incoming, outgoing, loading, error, retry } = useFriendships();
   const removeFriend = useRemoveFriend();
@@ -151,7 +133,7 @@ export default function Friends() {
             title="Find people"
             size="sm"
             variant="ghost"
-            icon={<Search size={14} color={palette.brand} />}
+            icon="search"
             onPress={() => router.push("/search")}
           />
         }
@@ -176,7 +158,7 @@ export default function Friends() {
         getItemType={(row) => row.type}
         renderItem={({ item }) =>
           item.type === "heading" ? (
-            <AppText variant="label" className="mb-2 mt-3">
+            <AppText variant="heading" className="mb-1 mt-3">
               {item.title}
             </AppText>
           ) : (
@@ -195,7 +177,7 @@ export default function Friends() {
             </>
           ) : tab === "friends" ? (
             <EmptyState
-              emoji="👯"
+              icon="people"
               title="No friends yet"
               message="Add the people you keep running into on the dance floor."
               actionTitle="Find people"
@@ -203,7 +185,7 @@ export default function Friends() {
             />
           ) : (
             <EmptyState
-              emoji="📮"
+              icon="mail"
               title="No pending requests"
               message="Friend requests you send and receive show up here."
             />
@@ -211,31 +193,18 @@ export default function Friends() {
         }
       />
 
-      <Sheet visible={!!leaving} onClose={() => setLeaving(null)}>
-        <AppText variant="heading" className="mb-2">
-          Remove {leavingName}?
-        </AppText>
-        <AppText variant="caption" className="mb-6">
-          They don&apos;t get a message about it. You can always ask again.
-        </AppText>
-        <View className="gap-3">
-          <Button
-            title="Remove friend"
-            variant="danger"
-            size="lg"
-            fullWidth
-            loading={remove.busy}
-            onPress={() => remove.run()}
-          />
-          <Button
-            title="Stay friends"
-            variant="secondary"
-            size="lg"
-            fullWidth
-            onPress={() => setLeaving(null)}
-          />
-        </View>
-      </Sheet>
+      <Dialog
+        visible={!!leaving}
+        onClose={() => setLeaving(null)}
+        icon="people"
+        title={`Remove ${leavingName}?`}
+        message="They don't get a message about it. You can always ask again."
+        confirmTitle="Remove friend"
+        onConfirm={() => remove.run()}
+        loading={remove.busy}
+        error={remove.error}
+        closeTitle="Stay friends"
+      />
     </View>
   );
 }

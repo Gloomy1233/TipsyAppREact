@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
-import { Heart, Send, Trash2 } from "lucide-react-native";
+import { Icon } from "@/components/icons/Icon";
 import {
   useAddMediaComment,
   useEventMedia,
@@ -16,21 +16,20 @@ import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
 import { goBack } from "@/utils/goBack";
-import { useTheme } from "@/theme/ThemeProvider";
 import { fromNow } from "@/utils/datetime";
 import { compactNumber } from "@/utils/format";
 import {
   AnimatedPressable,
   AppText,
   Avatar,
-  Button,
+  Dialog,
   Header,
+  IconButton,
   Input,
   KeyboardSpace,
   LoadError,
   NotAvailable,
   RowSkeleton,
-  Sheet,
   Skeleton,
   useToast,
 } from "@/components/ui";
@@ -39,7 +38,6 @@ import {
 export default function MediaViewer() {
   const { id, eventId } = useLocalSearchParams<{ id: string; eventId?: string }>();
   const { width } = useWindowDimensions();
-  const { palette } = useTheme();
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardHeight() > 0;
   const toast = useToast();
@@ -91,7 +89,7 @@ export default function MediaViewer() {
       return (
         <View className="flex-1 bg-app">
           <Header />
-          <Skeleton className="w-full" height={width} />
+          <Skeleton className="w-full" style={{ height: width }} />
         </View>
       );
     }
@@ -115,12 +113,7 @@ export default function MediaViewer() {
         subtitle={fromNow(found.createdAt)}
         right={
           isOwner ? (
-            <AnimatedPressable
-              onPress={() => setConfirmDelete(true)}
-              className="h-10 w-10 items-center justify-center rounded-full border border-danger/30 bg-danger-soft"
-            >
-              <Trash2 size={17} color={palette.danger} />
-            </AnimatedPressable>
+            <IconButton icon="remove" label="Remove this" onPress={() => setConfirmDelete(true)} />
           ) : undefined
         }
       />
@@ -141,14 +134,12 @@ export default function MediaViewer() {
           <AnimatedPressable
             haptic="light"
             pressScale={0.8}
+            accessibilityLabel={`Like, ${found.likeCount} so far`}
+            accessibilityState={{ selected: liked }}
             onPress={() => like.run(found.id)}
-            className="flex-row items-center gap-2"
+            className="min-h-[48px] min-w-[48px] flex-row items-center gap-2"
           >
-            <Heart
-              size={24}
-              color={liked ? palette.live : palette.ink}
-              fill={liked ? palette.live : "transparent"}
-            />
+            <Icon name="heart" size={28} paint="coral" active={liked} />
             <AppText variant="bodyMedium">
               {compactNumber(found.likeCount)}
             </AppText>
@@ -171,7 +162,7 @@ export default function MediaViewer() {
           {(comments.data ?? []).map((c) => (
             <View key={c.id} className="flex-row gap-3">
               <Avatar uri={c.user.avatarUrl} name={c.user.displayName} size="sm" />
-              <View className="flex-1 rounded-lg rounded-tl-sm bg-surface border border-line px-3.5 py-2.5">
+              <View className="flex-1 rounded-lg rounded-tl-[4px] border border-line bg-surface px-3.5 py-2.5">
                 <AppText variant="captionMedium" className="text-ink">
                   {c.user.displayName}
                   <AppText variant="micro">  {fromNow(c.createdAt)}</AppText>
@@ -196,36 +187,31 @@ export default function MediaViewer() {
           onChangeText={setText}
           maxLength={500}
           rightSlot={
-            <AnimatedPressable
-              accessibilityRole="button"
-              accessibilityLabel="Post comment"
-              disabled={!text.trim() || comment.busy}
+            <IconButton
+              icon="send"
+              label="Post comment"
+              look="plain"
+              className="-mr-3"
+              disabled={!text.trim()}
+              loading={comment.busy}
               onPress={() => comment.run()}
-            >
-              <Send
-                size={18}
-                color={text.trim() && !comment.busy ? palette.brand : palette.inkFaint}
-              />
-            </AnimatedPressable>
+            />
           }
         />
       </View>
-      <Sheet visible={confirmDelete} onClose={() => setConfirmDelete(false)}>
-        <AppText variant="heading" className="mb-2">
-          Remove this?
-        </AppText>
-        <AppText variant="caption" className="mb-6">
-          It disappears for everyone, with its comments. This can&apos;t be undone.
-        </AppText>
-        <Button
-          title="Remove"
-          variant="danger"
-          size="lg"
-          fullWidth
-          loading={remove.busy}
-          onPress={() => remove.run(found.id)}
-        />
-      </Sheet>
+      <Dialog
+        visible={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        icon="photo"
+        title="Remove this?"
+        message="It disappears for everyone, with its comments. This can't be undone."
+        confirmTitle="Remove"
+        onConfirm={() => remove.run(found.id)}
+        danger
+        loading={remove.busy}
+        error={remove.error}
+        closeTitle="Keep it"
+      />
     </KeyboardSpace>
   );
 }
