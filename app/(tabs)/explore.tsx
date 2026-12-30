@@ -9,7 +9,6 @@ import { messageOf } from "@/services/errors";
 import { useDiscoveryStore } from "@/store/discoveryStore";
 import { useLocationStore } from "@/store/locationStore";
 import { WHEN_LABEL, type When } from "@/utils/when";
-import { pluralize } from "@/utils/format";
 import { EventCard } from "@/components/events/EventCard";
 import { FiltersSheet } from "@/components/events/FiltersSheet";
 import { PartyMap } from "@/components/events/PartyMap";
@@ -26,6 +25,7 @@ import {
   Loader,
 } from "@/components/ui";
 import { useShadow } from "@/theme/ThemeProvider";
+import { copy } from "@/copy";
 
 /** What the tab bar covers. */
 const TABS = 96;
@@ -58,22 +58,22 @@ export default function Explore() {
 
   const none = narrowed
     ? {
-        title: "Nothing matches",
-        message: "No door like that right now. Widen the distance or drop a filter.",
-        actionTitle: "Clear everything",
+        title: copy.explore.nothingMatches,
+        message: copy.explore.noDoorLikeThat,
+        actionTitle: copy.explore.clearEverything,
         onAction: clear,
       }
     : {
-        title: "No parties here yet",
-        message: "Look further out, or be the first to open a door.",
-        actionTitle: "Search everywhere",
+        title: copy.explore.noPartiesHereYet,
+        message: copy.explore.lookFurtherOutOr,
+        actionTitle: copy.explore.searchEverywhere,
         onAction: () => setFilters({ maxDistanceKm: 0 }),
       };
 
   const toggle = (
     <Button
-      title={view === "map" ? "List" : "Map"}
-      accessibilityLabel={view === "map" ? "Show as a list" : "Show on the map"}
+      title={view === "map" ? copy.explore.list : copy.explore.map}
+      accessibilityLabel={view === "map" ? copy.explore.showAsAList : copy.explore.showOnTheMap}
       icon={view === "map" ? "list" : "map"}
       variant="secondary"
       className="bg-elevated"
@@ -88,8 +88,8 @@ export default function Explore() {
         <View className="flex-1">
           <Input
             icon="search"
-            accessibilityLabel="Search parties, areas and tags"
-            placeholder="Parties, areas, tags"
+            accessibilityLabel={copy.explore.searchPartiesAreasAnd}
+            placeholder={copy.explore.partiesAreasTags}
             value={search}
             onChangeText={setSearch}
             returnKeyType="search"
@@ -97,7 +97,7 @@ export default function Explore() {
               search ? (
                 <IconButton
                   icon="close"
-                  label="Clear the search"
+                  label={copy.explore.clearTheSearch}
                   look="plain"
                   className="-mr-3"
                   onPress={() => setSearch("")}
@@ -108,7 +108,7 @@ export default function Explore() {
         </View>
         <IconButton
           icon="filters"
-          label={count > 0 ? `Filters, ${count} on` : "Filters"}
+          label={count > 0 ? copy.explore.filtersOn(count) : copy.explore.filters}
           size={52}
           badge={count}
           onPress={() => setFiltering(true)}
@@ -152,7 +152,7 @@ export default function Explore() {
             <View pointerEvents="box-none" className="flex-row items-center justify-between px-5">
               <IconButton
                 icon="place"
-                label={precise ? "Back to where I am" : "Back to the center"}
+                label={precise ? copy.explore.backToWhereI : copy.explore.backToTheCenter}
                 className="border-line-strong bg-elevated"
                 style={shadow}
                 onPress={() => setReturns((n) => n + 1)}
@@ -163,14 +163,14 @@ export default function Explore() {
           note={
             isLoading ? (
               <View className="flex-row items-center gap-3">
-                <Loader size={22} label="Looking for parties" />
-                <AppText>Looking for parties</AppText>
+                <Loader size={22} label={copy.explore.lookingForParties} />
+                <AppText>{copy.explore.lookingForParties}</AppText>
               </View>
             ) : failed ? (
               <Note
-                title="Parties didn't load"
+                title={copy.explore.partiesDidntLoad}
                 message={messageOf(error)}
-                actionTitle="Try again"
+                actionTitle={copy.common.tryAgain}
                 onAction={refetch}
               />
             ) : (
@@ -195,9 +195,9 @@ export default function Explore() {
               events.length > 0 && narrowed ? (
                 <View className="flex-row items-center justify-between px-5 pb-2.5">
                   <AppText variant="captionMedium" accessibilityLiveRegion="polite">
-                    {pluralize(events.length, "party", "parties")}
+                    {copy.explore.countParties(events.length)}
                   </AppText>
-                  <Button title="Clear" size="sm" variant="ghost" onPress={clear} />
+                  <Button title={copy.explore.clear} size="sm" variant="ghost" onPress={clear} />
                 </View>
               ) : null
             }

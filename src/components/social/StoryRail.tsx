@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons/Icon";
 import { useStories } from "@/hooks/useSocial";
 import { useMyProfile, useMyUserId } from "@/store/authStore";
 import { AnimatedPressable, AppText, Avatar } from "@/components/ui";
+import { copy } from "@/copy";
 
 export function StoryRail() {
   const router = useRouter();
@@ -25,7 +26,7 @@ export function StoryRail() {
           <AnimatedPressable
             pressScale={0.93}
             haptic="light"
-            accessibilityLabel={mine ? "Your story" : "Add a story"}
+            accessibilityLabel={mine ? copy.storyRail.yourStory : copy.storyRail.addAStory}
             onPress={() =>
               mine
                 ? router.push(`/story/${myId}`)
@@ -41,7 +42,7 @@ export function StoryRail() {
             />
           </AnimatedPressable>
           <AnimatedPressable
-            accessibilityLabel="Add to your story"
+            accessibilityLabel={copy.storyRail.addToYourStory}
             onPress={() => router.push("/story/new")}
             haptic="light"
             pressScale={0.9}
@@ -52,7 +53,7 @@ export function StoryRail() {
           </AnimatedPressable>
         </View>
         <AppText variant="micro" className="text-ink-dim">
-          {mine ? "Your story" : "Add story"}
+          {mine ? copy.storyRail.yourStory : copy.storyRail.addStory}
         </AppText>
       </View>
 
@@ -61,7 +62,7 @@ export function StoryRail() {
         .map((group) => (
           <AnimatedPressable
             key={group.ownerId}
-            accessibilityLabel={`${group.owner.displayName}'s story${group.allSeen ? ", seen" : ""}`}
+            accessibilityLabel={copy.storyRail.storyOf(group.owner.displayName, group.allSeen)}
             className="items-center gap-1.5"
             pressScale={0.93}
             haptic="light"
@@ -85,9 +86,9 @@ export function StoryRail() {
           onPress={retry}
           className="justify-center rounded-lg border border-line bg-surface px-4"
         >
-          <AppText variant="captionMedium">Stories didn&apos;t load</AppText>
+          <AppText variant="captionMedium">{copy.storyRail.storiesDidntLoad}</AppText>
           <AppText variant="micro" className="text-brand">
-            Try again
+            {copy.common.tryAgain}
           </AppText>
         </AnimatedPressable>
       ) : null}

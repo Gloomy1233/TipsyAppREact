@@ -8,6 +8,7 @@ import { initials } from "@/utils/format";
 import { safeMediaUrl } from "@/utils/mediaUrl";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
+import { copy } from "@/copy";
 
 type Size = "xs" | "sm" | "md" | "lg" | "xl" | "hero";
 
@@ -30,6 +31,8 @@ export interface AvatarProps {
   ringSeen?: boolean;
   verified?: boolean;
   online?: boolean;
+  /** Just chosen on this phone, not uploaded yet. */
+  picked?: boolean;
   /** On its own it says who this is. Left silent where the name stands beside it. */
   label?: string;
   className?: string;
@@ -44,6 +47,7 @@ export function Avatar({
   ringSeen = false,
   verified = false,
   online = false,
+  picked = false,
   label,
   className,
 }: AvatarProps) {
@@ -51,7 +55,7 @@ export function Avatar({
   const px = sizePx[size];
   const ringWidth = ring ? 3 : 0;
   const outer = px + (ring ? (ringWidth + 3) * 2 : 0);
-  const remoteUri = safeMediaUrl(uri);
+  const remoteUri = picked ? uri : safeMediaUrl(uri);
 
   return (
     <View
@@ -133,7 +137,7 @@ export function AvatarGroup({ people, total = people.length, max = 5, size = "sm
   return (
     <View
       accessible
-      accessibilityLabel={more > 0 ? `${names} and ${more} more` : names}
+      accessibilityLabel={more > 0 ? copy.avatar.andMore(names, more) : names}
       className={cn("flex-row items-center", className)}
     >
       {shown.map((p, i) => (

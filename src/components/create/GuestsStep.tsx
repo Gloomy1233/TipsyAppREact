@@ -3,28 +3,32 @@ import { View } from "react-native";
 import { Chip, Input, SegmentedControl, Stepper } from "@/components/ui";
 import type { EventVisibility } from "@/types/models";
 import { Question, type StepProps } from "./Question";
+import { copy } from "@/copy";
 
 const SIZES = [10, 20, 30, 50, 100];
 const AGES = [null, 18, 21, 23, 25];
 
 const WHO: Record<EventVisibility, string> = {
-  public: "Anyone nearby can find it and ask for a spot. You answer every one.",
+  public: copy.guestsStep.anyoneNearbyCanFind,
   private:
-    "People find the title, cover, time and area, and can ask. The description, house rules and guest list open once you let them in.",
+    copy.guestsStep.peopleFindTheTitle,
   // Only for a party that was made like this before. Nobody can be invited yet.
-  inviteOnly: "Hidden from everyone but you and people already on the list.",
+  inviteOnly: copy.guestsStep.hiddenFromEveryoneBut,
 };
 
 /** Who comes in, and how many. */
-export function GuestsStep({ draft, set }: StepProps) {
+export function GuestsStep({ draft, set, least = 2 }: StepProps & { least?: number }) {
   return (
     <>
-      <Question title="How many people, you included?">
+      <Question
+        title={copy.guestsStep.howManyPeopleYou}
+        note={least > 2 ? copy.guestsStep.areOnTheList(least) : undefined}
+      >
         <Stepper
-          label="People"
+          label={copy.common.people}
           value={draft.capacity}
           onChange={(capacity) => set({ capacity })}
-          min={2}
+          min={least}
           max={500}
         />
         <View className="flex-row flex-wrap gap-2">
@@ -32,33 +36,34 @@ export function GuestsStep({ draft, set }: StepProps) {
             <Chip
               key={n}
               label={String(n)}
-              accessibilityLabel={`${n} people`}
+              accessibilityLabel={copy.guestsStep.people(n)}
               selected={draft.capacity === n}
+              disabled={n < least}
               onPress={() => set({ capacity: n })}
             />
           ))}
         </View>
       </Question>
 
-      <Question title="Who can find it?" note={WHO[draft.visibility]}>
+      <Question title={copy.guestsStep.whoCanFindIt} note={WHO[draft.visibility]}>
         <SegmentedControl
           value={draft.visibility}
           onChange={(visibility) => set({ visibility })}
           options={[
-            { value: "public", label: "Public", icon: "show" },
-            { value: "private", label: "Private", icon: "lock" },
+            { value: "public", label: copy.common.public, icon: "show" },
+            { value: "private", label: copy.common.private, icon: "lock" },
             ...(draft.visibility === "inviteOnly"
-              ? [{ value: "inviteOnly" as const, label: "Invite only", icon: "mail" as const }]
+              ? [{ value: "inviteOnly" as const, label: copy.guestsStep.inviteOnly, icon: "mail" as const }]
               : []),
           ]}
         />
       </Question>
 
       <Question
-        title="Age limit"
+        title={copy.guestsStep.ageLimit}
         note={
           draft.minAge
-            ? "Guests need a birthday on their profile to ask. Nobody checks that it's true, so look at IDs at the door."
+            ? copy.guestsStep.guestsNeedABirthday
             : undefined
         }
       >
@@ -66,7 +71,7 @@ export function GuestsStep({ draft, set }: StepProps) {
           {AGES.map((age) => (
             <Chip
               key={String(age)}
-              label={age ? `${age}+` : "None"}
+              label={age ? `${age}+` : copy.guestsStep.none}
               selected={draft.minAge === age}
               onPress={() => set({ minAge: age })}
             />
@@ -74,24 +79,24 @@ export function GuestsStep({ draft, set }: StepProps) {
         </View>
       </Question>
 
-      <Question title="Entry">
+      <Question title={copy.guestsStep.entry}>
         <SegmentedControl
           value={draft.entryType}
           onChange={(entryType) => set({ entryType })}
           options={[
-            { value: "free", label: "Free" },
-            { value: "paid", label: "Paid" },
+            { value: "free", label: copy.guestsStep.free },
+            { value: "paid", label: copy.guestsStep.paid },
           ]}
         />
         {draft.entryType === "paid" ? (
           <Input
-            label="Price a person, in euros"
+            label={copy.guestsStep.priceAPersonIn}
             placeholder="10"
             keyboardType="decimal-pad"
             value={draft.price}
             onChangeText={(price) => set({ price })}
             containerClassName="mt-1"
-            hint="Guests see it before they ask. You collect it yourself at the door"
+            hint={copy.guestsStep.guestsSeeItBefore}
           />
         ) : null}
       </Question>

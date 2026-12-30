@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   BackHandler,
   Modal,
@@ -20,10 +20,13 @@ import { duration, ease, spring } from "@/theme/motion";
 import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { useTheme } from "@/theme/ThemeProvider";
 import { cn } from "@/utils/cn";
+import { copy } from "@/copy";
 
 export interface SheetProps {
   visible: boolean;
   onClose: () => void;
+  /** Once it is off the screen. The moment to open something else. */
+  onClosed?: () => void;
   children: React.ReactNode;
   /** Extra classes for the sheet body. */
   className?: string;
@@ -41,6 +44,7 @@ export interface SheetProps {
 export function Sheet({
   visible,
   onClose,
+  onClosed,
   children,
   className,
   label,
@@ -55,7 +59,12 @@ export function Sheet({
   const translateY = useSharedValue(screenH);
   const backdrop = useSharedValue(0);
 
-  const finishClose = useCallback(() => setMounted(false), []);
+  const closed = useRef(onClosed);
+  closed.current = onClosed;
+  const finishClose = useCallback(() => {
+    setMounted(false);
+    closed.current?.();
+  }, []);
 
   useEffect(() => {
     if (visible) {
@@ -127,7 +136,7 @@ export function Sheet({
         >
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel={copy.sheet.close}
             className="flex-1"
             onPress={locked ? undefined : onClose}
           />

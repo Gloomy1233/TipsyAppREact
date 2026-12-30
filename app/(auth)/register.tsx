@@ -5,10 +5,11 @@ import { AppText, BottomBar, Button, Header, KeyboardSpace, Screen, StepBar } fr
 import { useAction } from "@/hooks/useAction";
 import { useAuthStore } from "@/store/authStore";
 import { goBack } from "@/utils/goBack";
+import { copy } from "@/copy";
 
 const STEPS = [
-  { title: "Who's coming?", text: "This is what hosts see when you ask for a spot." },
-  { title: "Your key", text: "So you can come back, on any phone." },
+  { title: copy.register.whosComing, text: copy.register.thisIsWhatHosts },
+  { title: copy.register.yourKey, text: copy.register.soYouCanCome },
 ] as const;
 
 /** Two short questions, one screen each: who you are, and how you get back in. */
@@ -17,7 +18,7 @@ export default function Register() {
   const form = useProfileForm(true);
   const handle = useHandleCheck(form);
   // The navigator moves on by itself once someone is signed in.
-  const signUp = useAction(useAuthStore.getState().signUp, { title: "Couldn't create your account" });
+  const signUp = useAction(useAuthStore.getState().signUp, { title: copy.register.couldntCreateYourAccount });
 
   // Android's own back button does the same as ours.
   useEffect(() => {
@@ -48,15 +49,15 @@ export default function Register() {
         {step === 0 ? <PersonFields form={form} handle={handle} /> : <AccountFields form={form} onSubmit={submit} />}
         {step === 1 ? (
           <AppText variant="caption" className="mt-6">
-            By joining you agree to keep it fun, keep it safe and respect hosts&apos; house rules.
+            {copy.register.byJoiningYouAgree}
           </AppText>
         ) : null}
       </Screen>
       <BottomBar>
         {step === 0 ? (
-          <Button title="Continue" size="lg" className="flex-1" onPress={next} />
+          <Button title={copy.register.continue} size="lg" className="flex-1" onPress={next} />
         ) : (
-          <Button title="Create account" size="lg" className="flex-1" loading={signUp.busy} onPress={submit} />
+          <Button title={copy.register.createAccount} size="lg" className="flex-1" loading={signUp.busy} onPress={submit} />
         )}
       </BottomBar>
     </KeyboardSpace>

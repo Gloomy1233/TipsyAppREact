@@ -26,7 +26,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { amenityMeta, categoryMeta, musicMeta } from "@/constants/events";
 import { deriveEventState, isEventHost, placesLeft } from "@/utils/eventState";
 import { eventHours, dayLabel, zoneNote } from "@/utils/datetime";
-import { formatPrice, pluralize } from "@/utils/format";
+import { formatPrice } from "@/utils/format";
 import { OsmMap } from "@/components/maps/OsmMap";
 import { Countdown } from "@/components/events/Countdown";
 import { COVER_OVERLAP, EventCover, useCoverHeight } from "@/components/events/EventCover";
@@ -53,11 +53,12 @@ import {
   WallFade,
   useToast,
 } from "@/components/ui";
+import { copy } from "@/copy";
 
 const VISIBILITY = {
-  public: { icon: "show", label: "Public" },
-  private: { icon: "lock", label: "Private" },
-  inviteOnly: { icon: "mail", label: "Invite only" },
+  public: { icon: "show", label: copy.common.public },
+  private: { icon: "lock", label: copy.common.private },
+  inviteOnly: { icon: "mail", label: copy.party.inviteOnly },
 } as const;
 
 export default function EventDetails() {
@@ -95,11 +96,11 @@ export default function EventDetails() {
     async () => {
       await cancelRequest.mutateAsync();
       setConfirmWithdraw(false);
-      toast.show("info", "Request cancelled");
+      toast.show("info", copy.party.requestCancelled);
     },
-    { title: "Couldn't cancel it" },
+    { title: copy.party.couldntCancelIt },
   );
-  const playlist = useAction((url: string) => Linking.openURL(url), { title: "Couldn't open the playlist" });
+  const playlist = useAction((url: string) => Linking.openURL(url), { title: copy.party.couldntOpenThePlaylist });
 
   const { height: coverHeight, onRatio } = useCoverHeight(event);
 
@@ -129,8 +130,8 @@ export default function EventDetails() {
   if (!event) {
     return (
       <NotAvailable
-        title="This party isn't here"
-        message="It was removed, or it's invite only and you're not on the list yet."
+        title={copy.party.thisPartyIsntHere}
+        message={copy.party.itWasRemovedOr}
         error={error}
         onRetry={retry}
       />
@@ -151,14 +152,14 @@ export default function EventDetails() {
       return (
         <View className="flex-1 flex-row gap-2.5">
           <Button
-            title={state === "ended" ? "Host it again" : "Set a new date"}
+            title={state === "ended" ? copy.party.hostItAgain : copy.party.setANewDate}
             icon="again"
             className="flex-1"
             onPress={() => router.push(`/event/new?from=${event.id}`)}
           />
           <IconButton
             icon="people"
-            label="Requests and guests"
+            label={copy.party.requestsAndGuests}
             onPress={() => router.push(`/event/${event.id}/requests`)}
           />
         </View>
@@ -168,14 +169,14 @@ export default function EventDetails() {
       return (
         <View className="flex-1 flex-row gap-2.5">
           <Button
-            title={event.counts.pending > 0 ? `Answer ${pluralize(event.counts.pending, "request")}` : "Guest list"}
+            title={event.counts.pending > 0 ? copy.party.answer(event.counts.pending) : copy.party.guestList}
             className="flex-1 px-3"
             onPress={() => router.push(`/event/${event.id}/requests`)}
             icon={event.counts.pending > 0 ? "knock" : "people"}
           />
           {state === "live" ? (
             <Button
-              title="Live mode"
+              title={copy.party.liveMode}
               variant="live"
               className="flex-1"
               icon="live"
@@ -184,7 +185,7 @@ export default function EventDetails() {
           ) : state === "ended" || state === "cancelled" ? null : (
             <IconButton
               icon="edit"
-              label="Edit the party"
+              label={copy.party.editTheParty}
               onPress={() => router.push(`/event/${event.id}/edit`)}
             />
           )}
@@ -194,7 +195,7 @@ export default function EventDetails() {
     if (state === "cancelled" || state === "ended") {
       return (
         <Button
-          title={state === "cancelled" ? "Event cancelled" : "Event ended"}
+          title={state === "cancelled" ? copy.party.eventCancelled : copy.party.eventEnded}
           variant="secondary"
           className="flex-1"
           disabled
@@ -207,7 +208,7 @@ export default function EventDetails() {
         <View className="flex-1 flex-row gap-2.5">
           {state === "live" ? (
             <Button
-              title="Enter live mode"
+              title={copy.party.enterLiveMode}
               variant="live"
               className="flex-1"
               icon="live"
@@ -215,7 +216,7 @@ export default function EventDetails() {
             />
           ) : (
             <Button
-              title="You're in"
+              title={copy.common.youreIn}
               variant="success"
               icon="doorOpen"
               className="flex-1"
@@ -225,7 +226,7 @@ export default function EventDetails() {
           )}
           <IconButton
             icon="chats"
-            label="Party chat"
+            label={copy.common.partyChat}
             loading={openChat.busy}
             onPress={() => openChat.run(event.id)}
           />
@@ -235,7 +236,7 @@ export default function EventDetails() {
     if (isPending) {
       return (
         <Button
-          title="Take my request back"
+          title={copy.party.takeMyRequestBack}
           variant="secondary"
           icon="knock"
           className="flex-1"
@@ -250,7 +251,7 @@ export default function EventDetails() {
       return (
         <Button
           title={
-            myRequest.status === "rejected" ? "The host passed this time" : "This one's closed to you"
+            myRequest.status === "rejected" ? copy.party.theHostPassedThis : copy.party.thisOnesClosedTo
           }
           variant="secondary"
           className="flex-1"
@@ -261,15 +262,15 @@ export default function EventDetails() {
     }
     if (left === 0) {
       return (
-        <Button title="Event is full" variant="secondary" className="flex-1" disabled isStatus />
+        <Button title={copy.party.eventIsFull} variant="secondary" className="flex-1" disabled isStatus />
       );
     }
     return (
       <Button
         title={
           event.entry.type === "paid"
-            ? `Request spot, ${formatPrice(event.entry.price, event.entry.currency)}`
-            : "Request to join"
+            ? copy.party.requestSpot(formatPrice(event.entry.price, event.entry.currency))
+            : copy.party.requestToJoin
         }
         className="flex-1"
         onPress={() => setShowJoinSheet(true)}
@@ -286,13 +287,13 @@ export default function EventDetails() {
       />
       <Fact
         icon="ticket"
-        title={event.entry.type === "paid" ? `${formatPrice(event.entry.price, event.entry.currency)} entry` : "Free entry"}
+        title={event.entry.type === "paid" ? copy.party.entry(formatPrice(event.entry.price, event.entry.currency)) : copy.party.freeEntry}
       />
       <Fact
         icon="cake"
-        title={event.minAge ? `${event.minAge} and over` : "All ages"}
+        title={event.minAge ? copy.party.andOver(event.minAge) : copy.party.allAges}
       />
-      {event.dressCode ? <Fact icon="dress" title={event.dressCode} detail="Dress code" /> : null}
+      {event.dressCode ? <Fact icon="dress" title={event.dressCode} detail={copy.party.dressCode} /> : null}
     </View>
   );
 
@@ -352,8 +353,8 @@ export default function EventDetails() {
               title={event.host.displayName}
               subtitle={
                 event.host.rating > 0
-                  ? `Your host, rated ${event.host.rating.toFixed(1)}`
-                  : `Your host, @${event.host.handle}`
+                  ? copy.party.yourHostRated(event.host.rating.toFixed(1))
+                  : copy.party.yourHost(event.host.handle)
               }
               chevron
               className="-mb-3 px-0"
@@ -375,9 +376,9 @@ export default function EventDetails() {
             over={over}
             note={
               state === "live" && isInside
-                ? `${checkedInCount} checked in`
+                ? copy.party.checkedIn(checkedInCount)
                 : event.counts.pending > 0 && isHost
-                  ? `${event.counts.pending} waiting for you`
+                  ? copy.party.waitingForYou(event.counts.pending)
                   : undefined
             }
           />
@@ -386,10 +387,10 @@ export default function EventDetails() {
 
           {event.detailsHidden || event.description ? (
             <View className="gap-2">
-              <AppText variant="heading">About</AppText>
+              <AppText variant="heading">{copy.party.about}</AppText>
               <LongText>
                 {event.detailsHidden
-                  ? "This one's private. The plan, the house rules and the guest list open up once the host lets you in."
+                  ? copy.party.thisOnesPrivateThe
                   : event.description}
               </LongText>
             </View>
@@ -399,7 +400,7 @@ export default function EventDetails() {
 
           {(event.music.length > 0 || event.playlistUrl) && (
             <View className="gap-3">
-              <AppText variant="heading">Sound</AppText>
+              <AppText variant="heading">{copy.party.sound}</AppText>
               <View className="flex-row flex-wrap gap-x-5 gap-y-3">
                 {event.music.map((m) => (
                   <Trait key={m} icon={musicMeta(m).icon} label={musicMeta(m).label} />
@@ -408,7 +409,7 @@ export default function EventDetails() {
               {event.playlistUrl ? (
                 <ListRow
                   icon="music"
-                  title="The playlist"
+                  title={copy.party.thePlaylist}
                   subtitle={event.playlistUrl.replace(/^https?:\/\/(www\.)?/i, "").split("/")[0]}
                   chevron
                   className="px-0"
@@ -420,7 +421,7 @@ export default function EventDetails() {
 
           {event.amenities.length > 0 && (
             <View className="gap-3">
-              <AppText variant="heading">What&apos;s there</AppText>
+              <AppText variant="heading">{copy.party.whatsThere}</AppText>
               <View className="flex-row flex-wrap gap-x-5 gap-y-3">
                 {event.amenities.map((a) => (
                   <Trait key={a} icon={amenityMeta(a).icon} label={amenityMeta(a).label} />
@@ -431,7 +432,7 @@ export default function EventDetails() {
 
           {event.rules.length > 0 && (
             <View className="gap-3">
-              <AppText variant="heading">House rules</AppText>
+              <AppText variant="heading">{copy.party.houseRules}</AppText>
               {event.rules.map((r, i) => (
                 <View key={i} className="flex-row items-start gap-2.5">
                   <Icon name="check" size={20} style={{ marginTop: 2 }} />
@@ -444,8 +445,8 @@ export default function EventDetails() {
           {isInside && state !== "upcoming" && (
             <ListRow
               icon="photo"
-              title={`Album (${event.counts.media})`}
-              subtitle="Photos and videos from the night"
+              title={copy.party.album(event.counts.media)}
+              subtitle={copy.party.photosAndVideosFrom}
               chevron
               className="px-0"
               onPress={() => router.push(`/event/${event.id}/album`)}
@@ -475,13 +476,13 @@ export default function EventDetails() {
         className="absolute inset-x-4 flex-row justify-between"
         style={{ top: insets.top + 6 }}
       >
-        <IconButton icon="back" label="Back" onPress={goBack} />
+        <IconButton icon="back" label={copy.common.back} onPress={goBack} />
         {isHost ? null : (
-          <IconButton icon="flag" label="Report this party" onPress={() => setReporting(true)} />
+          <IconButton icon="flag" label={copy.party.reportThisParty} onPress={() => setReporting(true)} />
         )}
       </View>
 
-      <BottomBar floating note={!isHost && !membership && isPending && !over ? `Waiting for ${hostName} to answer` : null}>
+      <BottomBar floating note={!isHost && !membership && isPending && !over ? copy.party.waitingForToAnswer(hostName) : null}>
         {primaryAction()}
       </BottomBar>
 
@@ -492,13 +493,13 @@ export default function EventDetails() {
         visible={confirmWithdraw}
         onClose={() => setConfirmWithdraw(false)}
         icon="knock"
-        title="Take your request back?"
-        message={`${hostName} hasn't answered yet. You can always ask again.`}
-        confirmTitle="Take it back"
+        title={copy.party.takeYourRequestBack}
+        message={copy.party.hasntAnsweredYetYou(hostName)}
+        confirmTitle={copy.party.takeItBack}
         onConfirm={() => withdraw.run()}
         loading={withdraw.busy}
         error={withdraw.error}
-        closeTitle="Keep waiting"
+        closeTitle={copy.party.keepWaiting}
       />
     </View>
   );

@@ -2,6 +2,7 @@ import React from "react";
 import type { TipsyEvent } from "@/types/models";
 import { deriveEventState } from "@/utils/eventState";
 import { Badge } from "@/components/ui";
+import { copy } from "@/copy";
 
 /** How a party stands, when there is something to say. The same words and color wherever it is shown. */
 export function EventStateBadge({
@@ -14,15 +15,15 @@ export function EventStateBadge({
 }) {
   switch (deriveEventState(event)) {
     case "live":
-      return <Badge label="Live now" tone="live" />;
+      return <Badge label={copy.eventStateBadge.liveNow} tone="live" />;
     case "startingSoon":
-      return <Badge label="Starting soon" tone="warning" icon="clock" />;
+      return <Badge label={copy.eventStateBadge.startingSoon} tone="warning" icon="clock" />;
     case "full":
-      return <Badge label="Full" tone="neutral" icon="people" />;
+      return <Badge label={copy.eventStateBadge.full} tone="neutral" icon="people" />;
     case "cancelled":
-      return <Badge label="Cancelled" tone="danger" icon="close" />;
+      return <Badge label={copy.eventStateBadge.cancelled} tone="danger" icon="close" />;
     case "ended":
-      return <Badge label="Ended" tone="neutral" />;
+      return <Badge label={copy.eventStateBadge.ended} tone="neutral" />;
     default:
       return fallback;
   }

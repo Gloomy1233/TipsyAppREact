@@ -12,6 +12,7 @@ import { useAction } from "@/hooks/useAction";
 import { openDirections } from "@/utils/directions";
 import { AppText, Button, IconButton, useToast } from "@/components/ui";
 import { cn } from "@/utils/cn";
+import { copy } from "@/copy";
 
 /**
  * The hidden address, as the door it belongs to: closed until you ask, ajar
@@ -35,7 +36,7 @@ export function LocationPrivacyCard({
 }) {
   const toast = useToast();
   const { address } = event.location;
-  const directions = useAction(() => openDirections(event.location), { title: "No maps app answered" });
+  const directions = useAction(() => openDirections(event.location), { title: copy.locationPrivacyCard.noMapsAppAnswered });
   const unlocked = !!address;
   const mayKnow = isInside || !event.location.hiddenUntilApproved;
   const over = ["ended", "cancelled"].includes(deriveEventState(event));
@@ -43,15 +44,15 @@ export function LocationPrivacyCard({
 
   const [door, title, caption]: [DoorState, string, string] = unlocked
     ? isInside
-      ? ["open", "Address unlocked", "Only people on the list can see it."]
-      : ["open", "Open address", "The host shares it with everyone."]
+      ? ["open", copy.locationPrivacyCard.addressUnlocked, copy.locationPrivacyCard.onlyPeopleOnThe]
+      : ["open", copy.locationPrivacyCard.openAddress, copy.locationPrivacyCard.theHostSharesIt]
     : over
-      ? ["dark", "Address closed", "The address is hidden again after the party."]
+      ? ["dark", copy.locationPrivacyCard.addressClosed, copy.locationPrivacyCard.theAddressIsHidden]
       : mayKnow
-        ? ["closed", "Address didn't load", "Check your signal and try again."]
+        ? ["closed", copy.locationPrivacyCard.addressDidntLoad, copy.locationPrivacyCard.checkYourSignalAnd]
         : pending
-          ? ["ajar", "You knocked", "The address appears here once the host lets you in."]
-          : ["closed", "Address hidden", "Revealed once the host approves you."];
+          ? ["ajar", copy.common.youKnocked, copy.locationPrivacyCard.theAddressAppearsHere]
+          : ["closed", copy.locationPrivacyCard.addressHidden, copy.locationPrivacyCard.revealedOnceTheHost];
 
   // The door opened while you were standing in front of it.
   const before = useRef(door);
@@ -86,13 +87,13 @@ export function LocationPrivacyCard({
             {address}
           </AppText>
         ) : (
-          <AppText variant="bodyMedium">Around {area}</AppText>
+          <AppText variant="bodyMedium">{copy.locationPrivacyCard.around(area)}</AppText>
         )}
         <AppText variant="caption">{caption}</AppText>
         {unlocked ? (
           <View className="mt-2.5 flex-row items-center gap-2">
             <Button
-              title="Directions"
+              title={copy.locationPrivacyCard.directions}
               variant="secondary"
               icon="map"
               className="shrink px-4"
@@ -100,17 +101,17 @@ export function LocationPrivacyCard({
             />
             <IconButton
               icon="copy"
-              label="Copy the address"
+              label={copy.locationPrivacyCard.copyTheAddress}
               onPress={async () => {
                 await Clipboard.setStringAsync(address);
-                toast.show("success", "Address copied");
+                toast.show("success", copy.locationPrivacyCard.addressCopied);
               }}
             />
           </View>
         ) : null}
         {!unlocked && mayKnow && !over ? (
           <Button
-            title="Try again"
+            title={copy.common.tryAgain}
             variant="secondary"
             size="sm"
             icon="retry"

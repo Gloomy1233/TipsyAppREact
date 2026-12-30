@@ -1,59 +1,166 @@
-import React, { useState } from "react";
-import { ScrollView, View } from "react-native";
+import React, { useMemo, useState } from "react";
+import { View } from "react-native";
+import { FlashList } from "@shopify/flash-list";
 import { useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useProfile, useFriendshipWith, useSendFriendRequest, useRespondFriendRequest } from "@/hooks/useSocial";
-import { useHostedEvents } from "@/hooks/useEvents";
-import { useAction } from "@/hooks/useAction";
-import { useOpenDm } from "@/hooks/useOpenChat";
-import { useMyUserId } from "@/store/authStore";
-import { goBack } from "@/utils/goBack";
-import { deriveEventState } from "@/utils/eventState";
 import { EventRow } from "@/components/events/EventRow";
-import { ReportSheet } from "@/components/social/ReportSheet";
 import { ProfileCover, StatRow, Traits } from "@/components/social/ProfileParts";
+import { ReportSheet } from "@/components/social/ReportSheet";
 import {
   AppText,
-  Badge,
   Button,
-  EmptyState,
+  Dialog,
   IconButton,
   LoadError,
+  Menu,
   NotAvailable,
   RowSkeleton,
+  SectionHeading,
   Skeleton,
   useToast,
 } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
+import { useHostedEvents } from "@/hooks/useEvents";
+import { useOpenDm } from "@/hooks/useOpenChat";
+import {
+  useBlock,
+  useBlocked,
+  useFriendshipWith,
+  useProfile,
+  useRemoveFriend,
+  useRespondFriendRequest,
+  useSendFriendRequest,
+} from "@/hooks/useSocial";
+import { backendHas } from "@/services/api";
+import { useMyUserId } from "@/store/authStore";
+import type { UserProfile } from "@/types/models";
+import { deriveEventState } from "@/utils/eventState";
+import { goBack } from "@/utils/goBack";
+import { copy } from "@/copy";
 
+const firstName = (p: UserProfile) => p.displayName.split(" ")[0];
+
+/** What we are to each other, and the one thing to do about it. */
+function Together({ profile, onMessage, opening }: { profile: UserProfile; onMessage: () => void; opening: boolean }) {
+  const toast = useToast();
+  const { status, friendship } = useFriendshipWith(profile.id);
+  const ask = useSendFriendRequest();
+  const respond = useRespondFriendRequest();
+  const end = useRemoveFriend();
+
+  const befriend = useAction(async () => {
+    await ask.mutateAsync(profile.id);
+    toast.show("success", copy.person.asked, copy.person.youreFriendsOnceSays(firstName(profile)));
+  });
+  const accept = useAction(async () => {
+    await respond.mutateAsync({ id: friendship!.id, accept: true });
+    toast.show("success", copy.person.youAndAreFriends(firstName(profile)));
+  });
+  const withdraw = useAction(() => end.mutateAsync(friendship!.id));
+
+  const message = (
+    <Button
+      title={copy.common.message}
+      variant="secondary"
+      icon="chats"
+      className="flex-1 px-2"
+      loading={opening}
+      onPress={onMessage}
+    />
+  );
+  if (status === "incoming") {
+    return (
+      <View className="flex-row gap-2.5">
+        <Button
+          title={copy.common.beFriends}
+          icon="check"
+          variant="success"
+          haptic="success"
+          className="flex-1 px-2"
+          loading={accept.busy}
+          onPress={() => accept.run()}
+        />
+        {message}
+      </View>
+    );
+  }
+  if (status === "requested") {
+    return (
+      <View className="flex-row gap-2.5">
+        <Button
+          title={copy.person.takeBackRequest}
+          variant="secondary"
+          className="flex-1 px-2"
+          loading={withdraw.busy}
+          onPress={() => withdraw.run()}
+        />
+        {message}
+      </View>
+    );
+  }
+  return (
+    <View className="flex-row gap-2.5">
+      {/* They said no to requests: a button would only be refused. */}
+      {status === "none" && profile.settings.allowFriendRequests ? (
+        <Button
+          title={copy.person.addFriend}
+          icon="addPerson"
+          className="flex-1 px-2"
+          loading={befriend.busy}
+          onPress={() => befriend.run()}
+        />
+      ) : null}
+      {message}
+    </View>
+  );
+}
+
+/** Someone else, or me as others see me. */
 export default function UserProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const myId = useMyUserId();
+  const isMe = useMyUserId() === id;
 
   const { profile, loading, error, retry } = useProfile(id);
   const hosted = useHostedEvents(id);
-  const friendship = useFriendshipWith(id);
-  const sendFriendRequest = useSendFriendRequest();
-  const respondFriend = useRespondFriendRequest();
+  const { status, friendship } = useFriendshipWith(id);
+  const { blocked } = useBlocked();
+  const isBlocked = blocked.some((b) => b.userId === id);
   const openDm = useOpenDm();
-  const befriend = useAction(
-    async () => {
-      if (friendship.status === "incoming" && friendship.friendship) {
-        await respondFriend.mutateAsync({ id: friendship.friendship.id, accept: true });
-        toast.show("success", "You're now friends");
-      } else if (id) {
-        await sendFriendRequest.mutateAsync(id);
-        toast.show("success", "Friend request sent");
-      }
-    },
-    { title: "That didn't go through" },
-  );
+  const block = useBlock();
+  const removeFriend = useRemoveFriend();
+
+  const [menu, setMenu] = useState(false);
   const [reporting, setReporting] = useState(false);
+  const [question, setQuestion] = useState<"block" | "unfriend" | null>(null);
+
+  const ahead = useMemo(
+    () =>
+      (hosted.data ?? [])
+        .filter((e) => !["ended", "cancelled"].includes(deriveEventState(e)))
+        .sort((a, b) => a.startsAt - b.startsAt),
+    [hosted.data],
+  );
+
+  const setBlocked = useAction(async (on: boolean) => {
+    await block.mutateAsync({ id, block: on });
+    setQuestion(null);
+    toast.show("info", on ? copy.person.blockedTheyArentTold : copy.person.unblocked);
+  });
+  const unfriend = useAction(async () => {
+    if (friendship) await removeFriend.mutateAsync(friendship.id);
+    setQuestion(null);
+  });
 
   if (loading && !profile) {
     return (
-      <View className="flex-1 items-center bg-app px-5" style={{ paddingTop: insets.top + 180 }}>
+      <View
+        accessible
+        accessibilityLabel={copy.person.loadingAProfile}
+        className="flex-1 items-center bg-app px-5"
+        style={{ paddingTop: insets.top + 180 }}
+      >
         <Skeleton className="h-[100px] w-[100px] rounded-full" />
         <Skeleton className="mt-4 h-8 w-1/2" />
         <Skeleton className="mt-6 h-20 w-full" />
@@ -63,145 +170,152 @@ export default function UserProfileScreen() {
   if (!profile) {
     return (
       <NotAvailable
-        title="Nobody here"
-        message="This profile was removed, or the link is wrong."
+        title={copy.person.nobodyHere}
+        message={copy.person.theyLeftOrThe}
         error={error}
         onRetry={retry}
       />
     );
   }
 
-  const isMe = myId === id;
-  const upcomingHosted = (hosted.data ?? []).filter((e) => {
-    const s = deriveEventState(e);
-    return s !== "ended" && s !== "cancelled";
-  });
+  const name = firstName(profile);
+  const { stats } = profile;
+  const note = isBlocked
+    ? copy.person.youBlockedThem
+    : isMe
+      ? copy.person.thisIsHowOthers
+      : { friends: copy.person.youreFriends, requested: copy.person.waitingForSYes(name), incoming: copy.person.wantsToBeFriends(name), none: null }[status];
 
-  const friendButton = () => {
-    if (isMe) return null;
-    switch (friendship.status) {
-      case "friends":
-        return (
-          <Button
-            title="Friends"
-            variant="secondary"
-            size="sm"
-            icon="check"
-            disabled
-            isStatus
-          />
-        );
-      case "requested":
-        return (
-          <Button
-            title="Requested"
-            variant="secondary"
-            size="sm"
-            icon="clock"
-            disabled
-            isStatus
-          />
-        );
-      case "incoming":
-        return (
-          <Button
-            title="Accept request"
-            size="sm"
-            loading={befriend.busy}
-            onPress={() => befriend.run()}
-          />
-        );
-      default:
-        // They said no to requests: a button would only be refused.
-        if (!profile.settings.allowFriendRequests) return null;
-        return (
-          <Button
-            title="Add friend"
-            size="sm"
-            icon="addPerson"
-            loading={befriend.busy}
-            onPress={() => befriend.run()}
-          />
-        );
-    }
-  };
-
-  return (
-    <ScrollView
-      className="flex-1 bg-app"
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingBottom: 60 }}
-    >
-      <ProfileCover
-        profile={profile}
-        badge={profile.stats.hosted > 4 ? <Badge label="Top host" tone="accent" icon="star" /> : null}
-      >
-        <IconButton icon="back" label="Back" look="glass" onPress={goBack} />
-        {!isMe && (
-          <IconButton
-            icon="flag"
-            label="Report"
-            look="glass"
-            onPress={() => setReporting(true)}
-          />
+  const top = (
+    <View>
+      <ProfileCover profile={profile} note={note}>
+        <IconButton icon="back" label={copy.common.back} look="glass" onPress={goBack} />
+        {isMe ? null : (
+          <IconButton icon="more" label={copy.person.moreAbout(name)} look="glass" onPress={() => setMenu(true)} />
         )}
       </ProfileCover>
-
-      <View className="px-5">
-        {!isMe && (
-          <View className="mt-4 flex-row flex-wrap items-center justify-center gap-2.5">
-            {friendButton()}
+      <View className="gap-6 px-5 pt-6">
+        {isBlocked ? (
+          <View className="gap-4">
+            <AppText variant="caption" className="text-center">
+              {copy.person.youDontSeeEach}
+            </AppText>
             <Button
-              title="Message"
+              title={copy.person.unblock}
               variant="secondary"
-              size="sm"
-              icon="chats"
-              loading={openDm.busy}
-              onPress={() => openDm.run(profile.id)}
+              loading={setBlocked.busy}
+              onPress={() => setBlocked.run(false)}
             />
           </View>
+        ) : (
+          <>
+            {isMe ? null : (
+              <Together profile={profile} onMessage={() => openDm.run(profile.id)} opening={openDm.busy} />
+            )}
+            <Traits profile={profile} />
+            <StatRow
+              stats={[
+                { label: copy.person.hosted, value: stats.hosted },
+                { label: copy.person.beenTo, value: stats.attended },
+                ...(stats.ratingCount > 0
+                  ? [{ label: copy.person.asAHost, value: copy.common.rating(stats.rating.toFixed(1)) }]
+                  : []),
+              ]}
+            />
+            <SectionHeading title={copy.person.hostingNext} className="pb-1 pt-2" />
+          </>
         )}
+      </View>
+    </View>
+  );
 
-        <StatRow
-          stats={[
-            { label: "Hosted", value: profile.stats.hosted },
-            { label: "Attended", value: profile.stats.attended },
-            { label: "Followers", value: profile.stats.followers },
-            { label: "Rating", value: profile.stats.rating > 0 ? profile.stats.rating.toFixed(1) : "None" },
-          ]}
-        />
-
-        <Traits profile={profile} />
-
-        {/* Upcoming hosted events */}
-        <View className="mt-7">
-          <AppText variant="heading" className="mb-3">
-            {isMe ? "Your upcoming events" : `Hosting next`}
-          </AppText>
-          {hosted.error && !hosted.data ? (
+  return (
+    <View className="flex-1 bg-app">
+      <FlashList
+        data={isBlocked ? [] : ahead}
+        maintainVisibleContentPosition={{ disabled: true }}
+        keyExtractor={(e) => e.id}
+        renderItem={({ item }) => (
+          <View className="px-5 py-1">
+            <EventRow event={item} />
+          </View>
+        )}
+        ListHeaderComponent={top}
+        ListEmptyComponent={
+          isBlocked ? null : hosted.error ? (
             <LoadError error={hosted.error} onRetry={hosted.refetch} />
           ) : hosted.isLoading ? (
-            <RowSkeleton />
-          ) : upcomingHosted.length === 0 ? (
-            <EmptyState
-              icon="calendar"
-              title="Nothing scheduled"
-              message={
-                isMe
-                  ? "Time to plan the next one."
-                  : `${profile.displayName.split(" ")[0]} hasn't announced the next party yet.`
-              }
-            />
-          ) : (
-            <View className="gap-3">
-              {upcomingHosted.map((e) => (
-                <EventRow key={e.id} event={e} />
-              ))}
+            <View className="px-5">
+              <RowSkeleton />
             </View>
-          )}
-        </View>
-      </View>
-      <ReportSheet target="user" id={profile.id} visible={reporting} onClose={() => setReporting(false)} />
-    </ScrollView>
+          ) : (
+            <AppText variant="caption" className="px-5 pt-1">
+              {isMe ? copy.person.nothingPlanned : copy.person.hasNothingPlannedThat(name)}
+            </AppText>
+          )
+        }
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+      />
+
+      <Menu
+        visible={menu}
+        onClose={() => setMenu(false)}
+        label={copy.person.moreAbout(name)}
+        items={[
+          status === "friends" && {
+            icon: "minus",
+            title: copy.person.endFriendship,
+            onPress: () => setQuestion("unfriend"),
+          },
+          {
+            icon: "flag",
+            title: copy.person.report(name),
+            subtitle: copy.common.onlyTipsySeesIt,
+            onPress: () => setReporting(true),
+          },
+          backendHas("blocking") &&
+            !isBlocked && {
+              icon: "hide",
+              title: copy.person.block(name),
+              subtitle: copy.person.theyArentTold,
+              danger: true,
+              onPress: () => setQuestion("block"),
+            },
+        ]}
+      />
+      <Dialog
+        visible={question === "unfriend"}
+        onClose={() => setQuestion(null)}
+        icon="people"
+        title={copy.person.endYourFriendshipWith(name)}
+        message={copy.person.theyArentToldTo}
+        confirmTitle={copy.person.endFriendship}
+        onConfirm={() => unfriend.run()}
+        danger
+        loading={unfriend.busy}
+        error={unfriend.error}
+        closeTitle={copy.person.stayFriends}
+      />
+      <Dialog
+        visible={question === "block"}
+        onClose={() => setQuestion(null)}
+        icon="hide"
+        title={copy.person.askBlock(name)}
+        message={copy.person.youWontSeeEach}
+        confirmTitle={copy.person.block(name)}
+        onConfirm={() => setBlocked.run(true)}
+        danger
+        loading={setBlocked.busy}
+        error={setBlocked.error}
+        closeTitle={copy.person.notNow}
+      />
+      <ReportSheet
+        target="user"
+        id={profile.id}
+        visible={reporting}
+        onClose={() => setReporting(false)}
+      />
+    </View>
   );
 }

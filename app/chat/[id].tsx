@@ -1,11 +1,30 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
-import { PartyPhoto } from "@/components/events/PartyPhoto";
-import { Icon } from "@/components/icons/Icon";
-import type { Chat, Message } from "@/types/models";
+import { ChatComposer } from "@/components/chat/ChatComposer";
+import { ChatFace } from "@/components/chat/ChatFace";
+import { MessageBubble } from "@/components/chat/MessageBubble";
+import { MessageMenu } from "@/components/chat/MessageMenu";
+import { ReportSheet } from "@/components/social/ReportSheet";
 import {
+  AppText,
+  EmptyState,
+  Header,
+  IconButton,
+  KeyboardSpace,
+  LoadError,
+  Menu,
+  NotAvailable,
+  PhotoViewer,
+  Skeleton,
+  useToast,
+} from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
+import {
+  isMuted,
+  partnerOf,
+  titleOf,
   useChat,
   useMarkRead,
   useMessages,
@@ -13,45 +32,41 @@ import {
   useTypingSignal,
   useTypingUsers,
 } from "@/hooks/useChats";
-import { useMyUserId } from "@/store/authStore";
-import { useAction } from "@/hooks/useAction";
 import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { getApi } from "@/services/api";
-import { REACTION_EMOJIS } from "@/constants/events";
+import { useMyUserId } from "@/store/authStore";
+import type { Message } from "@/types/models";
 import { dayLabel } from "@/utils/datetime";
-import { MessageBubble } from "@/components/chat/MessageBubble";
-import { ChatComposer } from "@/components/chat/ChatComposer";
-import {
-  AnimatedPressable,
-  AppText,
-  Avatar,
-  EmptyState,
-  Header,
-  KeyboardSpace,
-  LoadError,
-  NotAvailable,
-  Sheet,
-  Skeleton,
-} from "@/components/ui";
-
-function chatTitle(chat: Chat | null, userId: string | null | undefined) {
-  if (!chat) return "Chat";
-  if (chat.type === "dm") {
-    const other = Object.entries(chat.participants).find(
-      ([id]) => id !== userId,
-    )?.[1];
-    return other?.displayName ?? "Chat";
-  }
-  return chat.name ?? "Group chat";
-}
+import { copy } from "@/copy";
 
 type Row =
   | { kind: "day"; id: string; label: string }
   | { kind: "message"; id: string; message: Message; showSender: boolean };
 
+/** The app and the host's announcements speak for everyone, so they have no sender. */
+const isVoice = (m: Message) => m.type !== "system" && m.type !== "announcement";
+
+const toRows = (messages: Message[]): Row[] => {
+  const out: Row[] = [];
+  let lastDay = "";
+  let lastSender = "";
+  for (const m of messages) {
+    const day = dayLabel(m.createdAt);
+    if (day !== lastDay) {
+      out.push({ kind: "day", id: `day_${day}_${m.id}`, label: day });
+      lastDay = day;
+      lastSender = "";
+    }
+    out.push({ kind: "message", id: m.id, message: m, showSender: m.senderId !== lastSender && isVoice(m) });
+    lastSender = isVoice(m) ? m.senderId : "";
+  }
+  return out;
+};
+
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const toast = useToast();
   const userId = useMyUserId();
   const { chat, loading: chatLoading, error: chatError, retry: retryChat } = useChat(id);
   const { messages, loading, error, retry, loadOlder } = useMessages(chat?.id);
@@ -60,41 +75,29 @@ export default function ChatScreen() {
   const typing = useTypingSignal(chat?.id);
   const typingUsers = useTypingUsers(chat);
   const listRef = useRef<FlashListRef<Row>>(null);
-  const [replyTo, setReplyTo] = useState<Message | null>(null);
-  const [reactTarget, setReactTarget] = useState<Message | null>(null);
   const keyboardHeight = useKeyboardHeight();
+
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [chosen, setChosen] = useState<Message | null>(null);
+  const [open, setOpen] = useState<"message" | "chat" | "report" | null>(null);
+  const [reported, setReported] = useState<{ target: "user" | "message"; id: string } | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+
   const react = useAction(
     (messageId: string, emoji: string) =>
       userId && id ? getApi().toggleMessageReaction(id, messageId, userId, emoji) : undefined,
-    { title: "Couldn't react" },
+    { title: copy.chat.couldntReact },
+  );
+  const mute = useAction(
+    async (muted: boolean) => {
+      if (!userId || !id) return;
+      await getApi().setChatMuted(id, userId, muted);
+      toast.show("info", muted ? copy.chat.mutedNewMessagesStay : copy.chat.youllHearAboutNew);
+    },
+    { title: copy.chat.couldntChangeThat },
   );
 
-  const rows = useMemo<Row[]>(() => {
-    const out: Row[] = [];
-    let lastDay = "";
-    let lastSender = "";
-    for (const m of messages) {
-      const day = dayLabel(m.createdAt);
-      if (day !== lastDay) {
-        out.push({ kind: "day", id: `day_${day}_${m.id}`, label: day });
-        lastDay = day;
-        lastSender = "";
-      }
-      out.push({
-        kind: "message",
-        id: m.id,
-        message: m,
-        showSender:
-          m.senderId !== lastSender &&
-          m.type !== "system" &&
-          m.type !== "announcement",
-      });
-      if (m.type !== "system" && m.type !== "announcement") {
-        lastSender = m.senderId;
-      }
-    }
-    return out;
-  }, [messages]);
+  const rows = useMemo(() => toRows(messages), [messages]);
 
   // The list stays put while older messages load above. It only follows a new
   // one when you wrote it or were already at the end, and the keyboard opening.
@@ -108,8 +111,8 @@ export default function ChatScreen() {
   if (!chat && !chatLoading) {
     return (
       <NotAvailable
-        title="This chat isn't here"
-        message="You may have left the party, or it was removed."
+        title={copy.chat.thisChatIsntHere}
+        message={copy.chat.youMayHaveLeft}
         error={chatError}
         onRetry={retryChat}
       />
@@ -124,49 +127,36 @@ export default function ChatScreen() {
       .map(([, at]) => at),
   );
 
-  const title = chatTitle(chat, userId);
-  const otherId =
-    chat?.type === "dm"
-      ? chat.participantIds.find((pid) => pid !== userId)
-      : null;
+  const other = chat && partnerOf(chat, userId);
+  const muted = !!chat && isMuted(chat, userId);
+  const title = chat ? titleOf(chat, userId) : "";
+  const seeSubject = () => {
+    if (other) router.push(`/user/${other.id}`);
+    else if (chat?.eventId) router.push(`/event/${chat.eventId}`);
+  };
+  const report = (target: "user" | "message", targetId: string) => {
+    setReported({ target, id: targetId });
+    setOpen("report");
+  };
+  const subtitle = typingUsers.length
+    ? copy.chat.isTyping(typingUsers[0].split(" ")[0])
+    : [
+        chat && !other && copy.common.countPeople(chat.participantIds.length),
+        muted && copy.chat.muted,
+      ]
+        .filter(Boolean)
+        .join(", ");
 
   return (
     <KeyboardSpace>
       <Header
         title={title}
-        subtitle={
-          typingUsers.length > 0
-            ? `${typingUsers[0]} is typing…`
-            : chat?.type === "event"
-              ? "Event group chat"
-              : undefined
-        }
+        subtitle={subtitle || undefined}
+        face={chat ? <ChatFace chat={chat} /> : undefined}
+        onTitlePress={chat ? seeSubject : undefined}
+        titleHint={other ? copy.common.opensTheirProfile : copy.chat.opensTheParty}
         right={
-          chat ? (
-            <AnimatedPressable
-              onPress={() =>
-                chat.type === "dm" && otherId
-                  ? router.push(`/user/${otherId}`)
-                  : chat.eventId
-                    ? router.push(`/event/${chat.eventId}`)
-                    : undefined
-              }
-            >
-              {chat.type === "event" ? (
-                <PartyPhoto coverUrl={chat.photoUrl} width={40} height={40} style={{ borderRadius: 10 }} />
-              ) : (
-                <Avatar
-                  uri={
-                    chat.type === "dm"
-                      ? Object.entries(chat.participants).find(([pid]) => pid !== userId)?.[1]?.avatarUrl
-                      : chat.photoUrl
-                  }
-                  name={title}
-                  size="sm"
-                />
-              )}
-            </AnimatedPressable>
-          ) : undefined
+          chat ? <IconButton icon="more" label={copy.chat.moreAboutThisChat} look="plain" onPress={() => setOpen("chat")} /> : null
         }
       />
 
@@ -174,20 +164,25 @@ export default function ChatScreen() {
         ref={listRef}
         data={rows}
         keyExtractor={(r) => r.id}
+        getItemType={(r) => r.kind}
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) =>
           item.kind === "day" ? (
-            <View className="my-3 items-center">
-              <AppText variant="captionMedium">{item.label}</AppText>
-            </View>
+            <AppText variant="captionMedium" className="my-3 text-center">
+              {item.label}
+            </AppText>
           ) : (
             <View className="px-4">
               <MessageBubble
                 message={item.message}
                 mine={item.message.senderId === userId}
                 read={item.message.createdAt <= readUntil}
-                showSender={item.showSender && chat?.type !== "dm"}
-                onLongPress={() => setReactTarget(item.message)}
+                showSender={item.showSender && !other}
+                onMenu={() => {
+                  setChosen(item.message);
+                  setOpen("message");
+                }}
+                onOpenPhoto={setPhoto}
               />
             </View>
           )
@@ -202,13 +197,13 @@ export default function ChatScreen() {
           error ? (
             <LoadError error={error} onRetry={retry} />
           ) : loading || chatLoading ? (
-            <View className="gap-3 px-4 pt-4">
+            <View accessible accessibilityLabel={copy.chat.loadingTheChat} className="gap-3 px-4 pt-4">
               <Skeleton className="h-10 w-2/3 rounded-lg" />
               <Skeleton className="h-10 w-1/2 self-end rounded-lg" />
               <Skeleton className="h-10 w-3/5 rounded-lg" />
             </View>
           ) : (
-            <EmptyState icon="chats" title="Say hi" message="Someone has to go first." />
+            <EmptyState icon="chats" title={copy.chat.sayHi} message={copy.chat.someoneHasToGo} />
           )
         }
       />
@@ -221,44 +216,47 @@ export default function ChatScreen() {
         onReply={setReplyTo}
       />
 
-      <Sheet visible={!!reactTarget} onClose={() => setReactTarget(null)}>
-        {reactTarget && (
-          <View className="gap-5 pb-2">
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View className="flex-row gap-2">
-                {REACTION_EMOJIS.map((emoji) => (
-                  <AnimatedPressable
-                    key={emoji}
-                    accessibilityLabel={`React with ${emoji}`}
-                    haptic="light"
-                    pressScale={0.8}
-                    onPress={() => {
-                      react.run(reactTarget.id, emoji);
-                      setReactTarget(null);
-                    }}
-                    className="h-12 w-12 items-center justify-center rounded-md bg-sunken"
-                  >
-                    <AppText style={{ fontSize: 24 }}>{emoji}</AppText>
-                  </AnimatedPressable>
-                ))}
-              </View>
-            </ScrollView>
-            <AnimatedPressable
-              onPress={() => {
-                setReplyTo(reactTarget);
-                setReactTarget(null);
-              }}
-              className="min-h-[52px] flex-row items-center gap-3 rounded-md bg-sunken px-4 py-3"
-            >
-              <Icon name="reply" size={22} />
-              <AppText variant="bodyMedium">Reply</AppText>
-              <AppText variant="caption" numberOfLines={1} className="flex-1">
-                {reactTarget.text || "Media"}
-              </AppText>
-            </AnimatedPressable>
-          </View>
-        )}
-      </Sheet>
+      <MessageMenu
+        // The live one, so a reaction shows while the sheet is open.
+        message={messages.find((m) => m.id === chosen?.id) ?? chosen}
+        chat={chat}
+        visible={open === "message"}
+        onClose={() => setOpen(null)}
+        onReact={(emoji) => chosen && react.run(chosen.id, emoji)}
+        onReply={() => setReplyTo(chosen)}
+        onReport={() => chosen && report("message", chosen.id)}
+      />
+      <Menu
+        visible={open === "chat"}
+        onClose={() => setOpen(null)}
+        label={copy.chat.moreAboutThisChat}
+        items={[
+          { icon: other ? "person" : "door", title: other ? copy.chat.seeTheirProfile : copy.chat.seeTheParty, onPress: seeSubject },
+          muted
+            ? { icon: "soundOn", title: copy.chat.unmute, onPress: () => mute.run(false) }
+            : {
+                icon: "soundOff",
+                title: copy.chat.mute,
+                subtitle: copy.chat.noNotificationsAndIt,
+                onPress: () => mute.run(true),
+              },
+          !!other && {
+            icon: "flag",
+            title: copy.chat.report(other.displayName.split(" ")[0]),
+            subtitle: copy.common.onlyTipsySeesIt,
+            onPress: () => report("user", other.id),
+          },
+        ]}
+      />
+      {reported ? (
+        <ReportSheet
+          target={reported.target}
+          id={reported.id}
+          visible={open === "report"}
+          onClose={() => setOpen(null)}
+        />
+      ) : null}
+      <PhotoViewer url={photo} label={copy.chat.photoFromTheChat} onClose={() => setPhoto(null)} />
     </KeyboardSpace>
   );
 }

@@ -4,6 +4,7 @@ import { TabBar, type TabItem } from "@/components/ui";
 import { useChats } from "@/hooks/useChats";
 import { useRefreshOnAnswer } from "@/hooks/useEvents";
 import { screenBoundary } from "@/components/ErrorBoundary";
+import { copy } from "@/copy";
 
 type NavigatorProps = Parameters<
   NonNullable<React.ComponentProps<typeof Tabs>["tabBar"]>
@@ -25,10 +26,10 @@ function TipsyTabBar({ state, navigation }: NavigatorProps) {
   };
 
   const items: TabItem[] = [
-    { name: "home", label: "Home", icon: "home" },
-    { name: "explore", label: "Explore", icon: "explore" },
-    { name: "chats", label: "Chats", icon: "chats", count: totalUnread },
-    { name: "profile", label: "Profile", icon: "person" },
+    { name: "home", label: copy.tabs.home, icon: "home" },
+    { name: "explore", label: copy.tabs.explore, icon: "explore" },
+    { name: "chats", label: copy.tabs.chats, icon: "chats", count: totalUnread },
+    { name: "profile", label: copy.tabs.profile, icon: "person" },
   ];
 
   return (

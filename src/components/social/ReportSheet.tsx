@@ -5,16 +5,25 @@ import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
 import type { ReportReason } from "@/types/models";
 import { AppText, Button, Chip, Input, Sheet, useToast } from "@/components/ui";
+import { copy } from "@/copy";
 
 const REASONS: [ReportReason, string][] = [
-  ["unsafe", "Someone could get hurt"],
-  ["harassment", "Harassment or hate"],
-  ["underage", "Someone is underage"],
-  ["fake", "Fake or a scam"],
-  ["inappropriateContent", "Shouldn't be shown here"],
-  ["spam", "Spam"],
-  ["other", "Something else"],
+  ["unsafe", copy.reportSheet.someoneCouldGetHurt],
+  ["harassment", copy.reportSheet.harassmentOrHate],
+  ["underage", copy.reportSheet.someoneIsUnderage],
+  ["fake", copy.reportSheet.fakeOrAScam],
+  ["inappropriateContent", copy.reportSheet.shouldntBeShownHere],
+  ["spam", copy.reportSheet.spam],
+  ["other", copy.reportSheet.somethingElse],
 ];
+
+const WHAT = {
+  event: { name: "this party", author: copy.reportSheet.theHost },
+  user: { name: "this person", author: copy.reportSheet.them },
+  media: { name: "this photo", author: copy.reportSheet.whoeverPostedIt },
+  message: { name: "this message", author: copy.reportSheet.whoeverWroteIt },
+  story: { name: "this story", author: copy.reportSheet.whoeverPostedIt },
+};
 
 /** Says what is wrong with a party or a person, so whoever reads it knows where to look. */
 export function ReportSheet({
@@ -23,7 +32,7 @@ export function ReportSheet({
   visible,
   onClose,
 }: {
-  target: "event" | "user";
+  target: keyof typeof WHAT;
   id: string;
   visible: boolean;
   onClose: () => void;
@@ -32,7 +41,7 @@ export function ReportSheet({
   const toast = useToast();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState("");
-  const what = target === "event" ? "this party" : "this person";
+  const { name: what, author } = WHAT[target];
 
   const send = useAction(
     async () => {
@@ -41,13 +50,13 @@ export function ReportSheet({
       setReason(null);
       setDetails("");
       onClose();
-      toast.show("info", "Report sent", "Thanks for keeping the night safe.");
+      toast.show("info", copy.reportSheet.reportSent, copy.reportSheet.thanksForKeepingThe);
     },
-    { title: "Couldn't send the report" },
+    { title: copy.reportSheet.couldntSendTheReport },
   );
 
   return (
-    <Sheet visible={visible} onClose={onClose} label={`Report ${what}`}>
+    <Sheet visible={visible} onClose={onClose} label={copy.reportSheet.report(what)}>
       <ScrollView
         className="shrink"
         showsVerticalScrollIndicator={false}
@@ -55,9 +64,9 @@ export function ReportSheet({
         contentContainerClassName="gap-5"
       >
         <View className="gap-1.5">
-          <AppText variant="heading">What&apos;s wrong?</AppText>
+          <AppText variant="heading">{copy.reportSheet.whatsWrong}</AppText>
           <AppText variant="caption">
-            Only Tipsy sees this, never the {target === "event" ? "host" : "person"}. In danger right now? Call 112.
+            {copy.reportSheet.onlyTipsySeesThis(author)}
           </AppText>
         </View>
         <View className="flex-row flex-wrap gap-2">
@@ -67,7 +76,7 @@ export function ReportSheet({
         </View>
         {reason ? (
           <Input
-            label="What happened? (optional)"
+            label={copy.reportSheet.whatHappenedOptional}
             multiline
             multilineHeight={80}
             maxLength={1000}
@@ -81,7 +90,7 @@ export function ReportSheet({
           </AppText>
         ) : null}
         <Button
-          title={reason ? "Send report" : "Pick a reason"}
+          title={reason ? copy.reportSheet.sendReport : copy.reportSheet.pickAReason}
           size="lg"
           disabled={!reason}
           loading={send.busy}

@@ -13,7 +13,7 @@ import { ExtrasStep } from "@/components/create/ExtrasStep";
 import { GuestsStep } from "@/components/create/GuestsStep";
 import { PartyStep } from "@/components/create/PartyStep";
 import { WhenWhereStep } from "@/components/create/WhenWhereStep";
-import { firstUnfinished, STEPS, stepProblem, toEventInput } from "@/utils/eventDraft";
+import { firstUnfinished, STEP_TITLES, STEPS, stepProblem, toEventInput } from "@/utils/eventDraft";
 import { deriveEventState } from "@/utils/eventState";
 import { goBack } from "@/utils/goBack";
 import { duration } from "@/theme/motion";
@@ -29,6 +29,7 @@ import {
   StepBar,
   useToast,
 } from "@/components/ui";
+import { copy } from "@/copy";
 
 /** A new party. With `from`, a past one of mine again: all filled in, on a new date. */
 export default function CreateEvent() {
@@ -42,7 +43,7 @@ function CreateFrom({ id }: { id: string }) {
   if (loading && !event) {
     return (
       <View className="flex-1 bg-app">
-        <Header title="Host it again" />
+        <Header title={copy.newParty.hostItAgain} />
         <View className="gap-5 px-5 pt-2">
           <Skeleton className="h-52 w-full" />
           <Skeleton className="h-14 w-full" />
@@ -53,8 +54,8 @@ function CreateFrom({ id }: { id: string }) {
   if (!event || event.hostId !== userId || !["ended", "cancelled"].includes(deriveEventState(event))) {
     return (
       <NotAvailable
-        title="Not this one"
-        message="You can host your own parties again, once they're over."
+        title={copy.newParty.notThisOne}
+        message={copy.newParty.youCanHostYour}
         error={error}
         onRetry={retry}
       />
@@ -110,26 +111,26 @@ function Wizard({ from }: { from?: TipsyEvent }) {
       discard();
       toast.show(
         "success",
-        draft.previous ? "Your party is back" : "Your party is up",
+        draft.previous ? copy.newParty.yourPartyIsBack : copy.newParty.yourPartyIsUp,
         draft.visibility === "inviteOnly"
-          ? "Only you can see it for now."
+          ? copy.newParty.onlyYouCanSee
           : draft.previous
-            ? "Everyone from last time just heard about it."
-            : "Guests nearby can now find it.",
+            ? copy.newParty.everyoneFromLastTime
+            : copy.newParty.guestsNearbyCanNow,
       );
       router.replace(`/event/${id}`);
     },
-    { title: "Couldn't publish your party" },
+    { title: copy.newParty.couldntPublishYourParty },
   );
 
   return (
     <KeyboardSpace>
       <Header
-        title={from ? "Host it again" : "New party"}
-        subtitle={`Step ${step + 1} of ${STEPS.length}: ${stepName}`}
+        title={from ? copy.newParty.hostItAgain : copy.newParty.newParty}
+        subtitle={copy.newParty.stepOf(step + 1, STEPS.length, STEP_TITLES[stepName])}
         onBack={back}
       />
-      <StepBar step={step} of={STEPS.length} name={stepName} className="px-5 pb-4" />
+      <StepBar step={step} of={STEPS.length} name={STEP_TITLES[stepName]} className="px-5 pb-4" />
 
       <ScrollView
         ref={page}
@@ -139,9 +140,9 @@ function Wizard({ from }: { from?: TipsyEvent }) {
         contentContainerClassName="px-5 pb-8 pt-1"
       >
         <Animated.View key={stepName} entering={FadeIn.duration(duration.quick)} className="gap-7">
-          {stepName === "The party" ? (
+          {stepName === "party" ? (
             <PartyStep draft={draft} set={set} from={from} />
-          ) : stepName === "When and where" ? (
+          ) : stepName === "place" ? (
             <WhenWhereStep
               draft={draft}
               set={set}
@@ -150,7 +151,7 @@ function Wizard({ from }: { from?: TipsyEvent }) {
               chooseAddress={chooseAddress}
               placePin={placePin}
             />
-          ) : stepName === "Guests" ? (
+          ) : stepName === "guests" ? (
             <GuestsStep draft={draft} set={set} />
           ) : (
             <ExtrasStep draft={draft} set={set} />
@@ -160,7 +161,7 @@ function Wizard({ from }: { from?: TipsyEvent }) {
 
       <BottomBar note={problem}>
         <Button
-          title={last ? "Publish party" : "Continue"}
+          title={last ? copy.newParty.publishParty : copy.newParty.continue}
           icon={last ? "doorOpen" : undefined}
           size="lg"
           className="flex-1"
@@ -170,14 +171,14 @@ function Wizard({ from }: { from?: TipsyEvent }) {
         />
       </BottomBar>
 
-      <Sheet visible={confirmLeave} onClose={() => setConfirmLeave(false)} label="Keep this draft?">
+      <Sheet visible={confirmLeave} onClose={() => setConfirmLeave(false)} label={copy.newParty.keepThisDraft}>
         <AppText variant="heading" className="mb-2">
-          Keep this draft?
+          {copy.newParty.keepThisDraft}
         </AppText>
-        <AppText className="mb-6 text-ink-dim">It waits here for the next time you tap +.</AppText>
+        <AppText className="mb-6 text-ink-dim">{copy.newParty.itWaitsHereFor}</AppText>
         <View className="gap-3">
           <Button
-            title="Keep draft"
+            title={copy.newParty.keepDraft}
             size="lg"
             fullWidth
             onPress={() => {
@@ -187,7 +188,7 @@ function Wizard({ from }: { from?: TipsyEvent }) {
             }}
           />
           <Button
-            title="Throw it away"
+            title={copy.newParty.throwItAway}
             variant="secondary"
             size="lg"
             fullWidth

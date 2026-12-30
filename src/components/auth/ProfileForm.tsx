@@ -8,28 +8,29 @@ import { BirthDateField, Input } from "@/components/ui";
 import { getApi } from "@/services/api";
 import { ageOn, MIN_AGE } from "@/utils/age";
 import { handleFromName } from "@/utils/format";
+import { copy } from "@/copy";
 
 const HANDLE = /^[a-z0-9._]{3,18}$/;
 
 const person = {
-  displayName: z.string().trim().min(2, "Tell us your name").max(40, "Up to 40 characters"),
+  displayName: z.string().trim().min(2, copy.profileForm.tellUsYourName).max(40, copy.profileForm.upTo40Characters),
   handle: z
     .string()
-    .min(3, "At least 3 characters")
-    .max(18, "Up to 18 characters")
-    .regex(HANDLE, "Lowercase letters, numbers, . and _ only"),
+    .min(3, copy.profileForm.atLeast3Characters)
+    .max(18, copy.profileForm.upTo18Characters)
+    .regex(HANDLE, copy.profileForm.lowercaseLettersNumbersAnd),
   birthDate: z
     .number()
     .nullable()
-    .refine((d) => d !== null, "Pick your birthday")
-    .refine((d) => d === null || ageOn(d) >= MIN_AGE, `Tipsy is for ages ${MIN_AGE} and up`),
+    .refine((d) => d !== null, copy.profileForm.pickYourBirthday)
+    .refine((d) => d === null || ageOn(d) >= MIN_AGE, copy.profileForm.tipsyIsForAges(MIN_AGE)),
 };
 
 const personOnly = z.object({ ...person, email: z.string(), password: z.string() });
 const withAccount = z.object({
   ...person,
-  email: z.string().trim().email("Enter a valid email"),
-  password: z.string().min(8, "At least 8 characters"),
+  email: z.string().trim().email(copy.common.enterAValidEmail),
+  password: z.string().min(8, copy.profileForm.atLeast8Characters),
 });
 
 export type ProfileValues = z.input<typeof withAccount>;
@@ -83,8 +84,8 @@ export function PersonFields({ form, handle }: { form: Form; handle: ReturnType<
         name="displayName"
         render={({ field: { onChange, onBlur, value } }) => (
           <Input
-            label="Name"
-            placeholder="Alex Papadopoulos"
+            label={copy.profileForm.name}
+            placeholder={copy.profileForm.alexPapadopoulos}
             autoComplete="name"
             maxLength={40}
             value={value}
@@ -106,8 +107,8 @@ export function PersonFields({ form, handle }: { form: Form; handle: ReturnType<
         name="handle"
         render={({ field: { onChange, onBlur, value } }) => (
           <Input
-            label="Handle"
-            placeholder="alexp"
+            label={copy.profileForm.handle}
+            placeholder={copy.profileForm.alexp}
             autoCapitalize="none"
             autoCorrect={false}
             maxLength={18}
@@ -119,8 +120,8 @@ export function PersonFields({ form, handle }: { form: Form; handle: ReturnType<
             }}
             onBlur={onBlur}
             busy={handle.checking}
-            error={errors.handle?.message ?? (handle.taken ? "Someone has that one. Add a letter or a number" : undefined)}
-            hint={handle.free ? "It's yours if you want it" : "How friends find you on Tipsy"}
+            error={errors.handle?.message ?? (handle.taken ? copy.profileForm.someoneHasThatOne : undefined)}
+            hint={handle.free ? copy.profileForm.itsYoursIfYou : copy.profileForm.howFriendsFindYou}
           />
         )}
       />
@@ -135,7 +136,7 @@ export function PersonFields({ form, handle }: { form: Form; handle: ReturnType<
               clearErrors("birthDate");
             }}
             error={errors.birthDate?.message}
-            hint="Only your age is shown. You can't change this later."
+            hint={copy.profileForm.onlyYourAgeIs}
           />
         )}
       />
@@ -159,8 +160,8 @@ export function AccountFields({ form, onSubmit }: { form: Form; onSubmit: () => 
         render={({ field: { onChange, onBlur, value, ref } }) => (
           <Input
             ref={ref}
-            label="Email"
-            placeholder="you@night.life"
+            label={copy.profileForm.email}
+            placeholder={copy.common.emailExample}
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
@@ -174,7 +175,7 @@ export function AccountFields({ form, onSubmit }: { form: Form; onSubmit: () => 
             }}
             onBlur={onBlur}
             error={errors.email?.message}
-            hint="Only for signing in. Nobody sees it."
+            hint={copy.profileForm.onlyForSigningIn}
           />
         )}
       />
@@ -184,8 +185,8 @@ export function AccountFields({ form, onSubmit }: { form: Form; onSubmit: () => 
         render={({ field: { onChange, onBlur, value, ref } }) => (
           <Input
             ref={ref}
-            label="Password"
-            placeholder="Minimum 8 characters"
+            label={copy.profileForm.password}
+            placeholder={copy.profileForm.minimum8Characters}
             password
             autoCapitalize="none"
             autoComplete="new-password"

@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { AppError, messageOf } from "@/services/errors";
 import { EmptyState } from "./EmptyState";
 import { Header } from "./Header";
+import { copy } from "@/copy";
 
 /** In place of a list that couldn't load. Always before the empty state: "nothing" would be a lie. */
 export function LoadError({
@@ -18,9 +19,9 @@ export function LoadError({
   return (
     <EmptyState
       icon={offline ? "noSignal" : "alert"}
-      title={offline ? "No signal" : "Couldn't load this"}
+      title={offline ? copy.problem.noSignal : copy.problem.couldntLoadThis}
       message={messageOf(error)}
-      actionTitle="Try again"
+      actionTitle={copy.common.tryAgain}
       onAction={onRetry}
       className={className}
     />

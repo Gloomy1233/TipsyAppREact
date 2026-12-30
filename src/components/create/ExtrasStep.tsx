@@ -6,21 +6,24 @@ import { AMENITIES, DRESS_CODES, MUSIC_GENRES } from "@/constants/events";
 import { useMyProfile } from "@/store/authStore";
 import { LIMITS, previewOf } from "@/utils/eventDraft";
 import { Question, toggle, type StepProps } from "./Question";
+import { copy } from "@/copy";
 
 /** The card as others will see it, and everything that is nice to know. */
-export function ExtrasStep({ draft, set }: StepProps) {
+export function ExtrasStep({ draft, set, editing = false }: StepProps & { editing?: boolean }) {
   const me = useMyProfile();
   const preview = useMemo(() => (me ? previewOf(draft, me) : null), [draft, me]);
+  // From a party made before there was a list to pick from.
+  const own = draft.dressCode && !DRESS_CODES.includes(draft.dressCode) ? draft.dressCode : null;
   return (
     <>
       {preview ? (
-        <Question title="How people nearby see it">
+        <Question title={copy.extrasStep.howPeopleNearbySee}>
           <EventCard event={preview} preview />
         </Question>
       ) : null}
-      <AppText className="text-ink-dim">Good to go. Add as much of the rest as you like.</AppText>
+      {editing ? null : <AppText className="text-ink-dim">{copy.extrasStep.goodToGoAdd}</AppText>}
 
-      <Question title="Music">
+      <Question title={copy.extrasStep.music}>
         <View className="flex-row flex-wrap gap-2">
           {MUSIC_GENRES.map((m) => (
             <Chip
@@ -34,7 +37,7 @@ export function ExtrasStep({ draft, set }: StepProps) {
           ))}
         </View>
       </Question>
-      <Question title="What's there">
+      <Question title={copy.extrasStep.whatsThere}>
         <View className="flex-row flex-wrap gap-2">
           {AMENITIES.map((a) => (
             <Chip
@@ -48,9 +51,9 @@ export function ExtrasStep({ draft, set }: StepProps) {
           ))}
         </View>
       </Question>
-      <Question title="Dress code">
+      <Question title={copy.extrasStep.dressCode}>
         <View className="flex-row flex-wrap gap-2">
-          {DRESS_CODES.map((d) => (
+          {(own ? [...DRESS_CODES, own] : DRESS_CODES).map((d) => (
             <Chip
               key={d}
               size="sm"
@@ -62,7 +65,7 @@ export function ExtrasStep({ draft, set }: StepProps) {
         </View>
       </Question>
       <Input
-        label="House rules, one per line"
+        label={copy.extrasStep.houseRulesOnePer}
         multiline
         multilineHeight={100}
         value={draft.rulesText}
@@ -70,8 +73,8 @@ export function ExtrasStep({ draft, set }: StepProps) {
         maxLength={LIMITS.rules}
       />
       <Input
-        label="Playlist link"
-        placeholder="https://open.spotify.com/…"
+        label={copy.extrasStep.playlistLink}
+        placeholder={copy.extrasStep.httpsOpenSpotifyCom}
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType="url"

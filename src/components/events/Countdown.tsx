@@ -3,10 +3,10 @@ import { View } from "react-native";
 import type { PaintName } from "@/theme/palette";
 import { useGlow, useTheme } from "@/theme/ThemeProvider";
 import { useCountdown } from "@/hooks/useCountdown";
-import { pluralize } from "@/utils/format";
 import { AppText } from "@/components/ui";
 import { arch } from "@/components/door/Door";
 import { cn } from "@/utils/cn";
+import { copy } from "@/copy";
 
 /** Four windows over the door that light up one by one as the night comes closer. */
 export function Countdown({ startsAt, paint, className }: { startsAt: number; paint: PaintName; className?: string }) {
@@ -15,32 +15,32 @@ export function Countdown({ startsAt, paint, className }: { startsAt: number; pa
   const { days, hours, minutes, seconds, done } = useCountdown(startsAt);
   if (done) return null;
   const parts = [
-    { value: days, name: "day" },
-    { value: hours, name: "hour" },
-    { value: minutes, name: "min", said: "minute" },
-    { value: seconds, name: "sec", said: "second" },
+    { value: days, name: copy.countdown.days(days), said: copy.countdown.countDays(days) },
+    { value: hours, name: copy.countdown.hours(hours), said: copy.countdown.countHours(hours) },
+    { value: minutes, name: copy.countdown.min, said: copy.countdown.countMinutes(minutes) },
+    { value: seconds, name: copy.countdown.sec, said: "" },
   ];
   // Days that are over are dark. What is still counting is lit.
   const first = parts.findIndex((p) => p.value > 0);
 
   return (
     <View className={cn("gap-3", className)}>
-      <AppText variant="heading">Doors open in</AppText>
+      <AppText variant="heading">{copy.countdown.doorsOpenIn}</AppText>
       <View
         accessible
         // Without the seconds: a screen reader would never get to the end of them.
-        accessibilityLabel={`Doors open in ${parts
+        accessibilityLabel={copy.countdown.doorsOpenInTime(parts
           .slice(0, 3)
           .filter((p) => p.value > 0)
-          .map((p) => pluralize(p.value, p.said ?? p.name))
-          .join(", ") || "less than a minute"}`}
+          .map((p) => p.said)
+          .join(", "))}
         className="flex-row gap-2.5"
       >
         {parts.map((p, i) => {
           const lit = i >= first;
           return (
             <View
-              key={p.name}
+              key={i}
               className="flex-1 items-center pb-2.5 pt-5"
               style={[
                 arch(76, 10),
@@ -68,7 +68,7 @@ export function Countdown({ startsAt, paint, className }: { startsAt: number; pa
                 maxFontSizeMultiplier={1.3}
                 className={lit ? "text-on-stage-dim" : "text-ink-faint"}
               >
-                {p.value === 1 || p.name === "min" || p.name === "sec" ? p.name : `${p.name}s`}
+                {p.name}
               </AppText>
             </View>
           );

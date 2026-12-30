@@ -6,6 +6,7 @@ import { useAction } from "@/hooks/useAction";
 import { AppError } from "@/services/errors";
 import { useLocationStore } from "@/store/locationStore";
 import { searchAddresses, type AddressSuggestion } from "@/utils/geocoding";
+import { copy } from "@/copy";
 
 const nameOf = (hit: AddressSuggestion) => hit.label.split(",")[0]!.trim();
 
@@ -35,11 +36,11 @@ export function PlaceSheet({ visible, onClose }: { visible: boolean; onClose: ()
     async () => {
       if (await request()) return onClose();
       const { permission } = useLocationStore.getState();
-      if (permission === "granted") throw new AppError("Is location switched on? Try again in a moment.");
+      if (permission === "granted") throw new AppError(copy.placeSheet.isLocationSwitchedOn);
       // Refused before: only the phone's settings can change it now.
       if (denied) await Linking.openSettings();
     },
-    { title: "Couldn't find you" },
+    { title: copy.placeSheet.couldntFindYou },
   );
 
   // On the button or the keyboard's search key, never while typing: the free
@@ -62,16 +63,16 @@ export function PlaceSheet({ visible, onClose }: { visible: boolean; onClose: ()
   };
 
   return (
-    <Sheet visible={visible} onClose={onClose} label="Where to look for parties">
+    <Sheet visible={visible} onClose={onClose} label={copy.placeSheet.whereToLookFor}>
       <View className="gap-5">
         <View className="gap-1.5">
-          <AppText variant="heading">Where&apos;s your night?</AppText>
+          <AppText variant="heading">{copy.placeSheet.wheresYourNight}</AppText>
           <AppText className="text-ink-dim">
-            Your location sorts parties by distance. No host or guest ever sees it.
+            {copy.placeSheet.yourLocationSortsParties}
           </AppText>
         </View>
         <Button
-          title={denied ? "Allow location in Settings" : "Use my location"}
+          title={denied ? copy.placeSheet.allowLocationInSettings : copy.placeSheet.useMyLocation}
           icon="place"
           size="lg"
           loading={locate.busy}
@@ -83,8 +84,8 @@ export function PlaceSheet({ visible, onClose }: { visible: boolean; onClose: ()
           </AppText>
         ) : null}
         <Input
-          label="Or name a city or area"
-          placeholder="Thessaloniki"
+          label={copy.placeSheet.orNameACity}
+          placeholder={copy.placeSheet.thessaloniki}
           autoCorrect={false}
           returnKeyType="search"
           onSubmitEditing={search}
@@ -96,18 +97,18 @@ export function PlaceSheet({ visible, onClose }: { visible: boolean; onClose: ()
           }}
           error={
             status === "none"
-              ? "No place by that name. Try the nearest city"
+              ? copy.placeSheet.noPlaceByThat
               : status === "failed"
-                ? "The search isn't answering. Try again in a moment"
+                ? copy.placeSheet.theSearchIsntAnswering
                 : undefined
           }
           rightSlot={
             status === "searching" ? (
-              <Loader size={18} label="Searching" />
+              <Loader size={18} label={copy.placeSheet.searching} />
             ) : (
               <IconButton
                 icon="search"
-                label="Search this place"
+                label={copy.placeSheet.searchThisPlace}
                 look="plain"
                 className="-mr-3"
                 disabled={!ready}
@@ -131,7 +132,7 @@ export function PlaceSheet({ visible, onClose }: { visible: boolean; onClose: ()
               />
             ))}
             <AppText variant="micro" className="px-4 pb-2.5 text-ink-dim">
-              Places © OpenStreetMap contributors
+              {copy.placeSheet.placesOpenstreetmapContributors}
             </AppText>
           </View>
         ) : null}

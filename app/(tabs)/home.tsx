@@ -27,6 +27,7 @@ import { useAuthStore, useMyProfile } from "@/store/authStore";
 import { useLocationStore } from "@/store/locationStore";
 import type { TipsyEvent } from "@/types/models";
 import { byNight } from "@/utils/when";
+import { copy } from "@/copy";
 
 /** "Nearby" for someone who hasn't chosen a distance. */
 const NEARBY_KM = 100;
@@ -36,18 +37,18 @@ type Row =
   | { type: "event"; key: string; event: TipsyEvent };
 
 const greetingAt = (hour: number) =>
-  hour < 6 ? "Still up" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Ready for tonight";
+  hour < 6 ? copy.home.stillUp : hour < 12 ? copy.home.goodMorning : hour < 18 ? copy.home.goodAfternoon : copy.home.readyForTonight;
 
 /** The way out of the demo city, once you've seen it. */
 function DemoEnd() {
   const leave = useAction(useAuthStore.getState().signOut);
   return (
     <View className="mx-5 mt-2 gap-3 rounded-lg bg-brand-soft p-5">
-      <AppText variant="heading">That&apos;s the demo city</AppText>
+      <AppText variant="heading">{copy.home.thatsTheDemoCity}</AppText>
       <AppText variant="caption" className="text-ink">
-        The people and parties here are made up. With an account of your own you find the real ones.
+        {copy.home.thePeopleAndParties}
       </AppText>
-      <Button title="Leave the demo" variant="secondary" loading={leave.busy} onPress={() => leave.run()} />
+      <Button title={copy.home.leaveTheDemo} variant="secondary" loading={leave.busy} onPress={() => leave.run()} />
     </View>
   );
 }
@@ -91,19 +92,19 @@ export default function Home() {
       <View className="flex-row items-center gap-2.5 px-5">
         <View className="flex-1 gap-0.5">
           <AppText variant="title" numberOfLines={2}>
-            {greetingAt(new Date(now).getHours())}, {me?.displayName.split(" ")[0] ?? "you"}
+            {greetingAt(new Date(now).getHours())}, {me?.displayName.split(" ")[0] ?? copy.home.you}
           </AppText>
           <PlaceButton />
         </View>
-        <IconButton icon="search" label="Search people and parties" onPress={() => router.push("/search")} />
-        <IconButton icon="bell" label="Notifications" count={unreadCount} onPress={() => router.push("/notifications")} />
+        <IconButton icon="search" label={copy.home.searchPeopleAndParties} onPress={() => router.push("/search")} />
+        <IconButton icon="bell" label={copy.home.notifications} count={unreadCount} onPress={() => router.push("/notifications")} />
       </View>
       <MyNights {...mine} />
       <StoryRail />
       <LocationNotice className="px-5" />
       {quiet && rows.length > 0 ? (
         <AppText variant="caption" className="px-5">
-          Nothing close by yet. These are further away.
+          {copy.home.nothingCloseByYet}
         </AppText>
       ) : null}
     </View>
@@ -142,9 +143,9 @@ export default function Home() {
             ) : (
               <EmptyState
                 icon="home"
-                title="Quiet night, for now"
-                message="No parties coming up yet. Someone has to start one."
-                actionTitle="Host something"
+                title={copy.home.quietNightForNow}
+                message={copy.home.noPartiesComingUp}
+                actionTitle={copy.home.hostSomething}
                 onAction={() => router.push("/event/new")}
               />
             )}

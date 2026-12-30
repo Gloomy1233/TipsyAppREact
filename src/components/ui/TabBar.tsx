@@ -7,6 +7,7 @@ import { useGlow, useShadow, useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "./AppText";
 import { AnimatedPressable } from "./AnimatedPressable";
 import { CountBadge } from "./IconButton";
+import { copy } from "@/copy";
 
 export interface TabItem {
   name: string;
@@ -41,7 +42,7 @@ export function TabBar({ items, active, onSelect, onCreate }: TabBarProps) {
       <AnimatedPressable
         key={name}
         accessibilityRole="tab"
-        accessibilityLabel={count > 0 ? `${label}, ${count} unread` : label}
+        accessibilityLabel={count > 0 ? copy.tabBar.unread(label, count) : label}
         accessibilityState={{ selected: here }}
         onPress={() => onSelect(name)}
         pressScale={0.92}
@@ -73,7 +74,7 @@ export function TabBar({ items, active, onSelect, onCreate }: TabBarProps) {
       <View className="flex-row items-end px-1">
         {items.slice(0, half).map(tab)}
         <AnimatedPressable
-          accessibilityLabel="Host a party"
+          accessibilityLabel={copy.common.hostAParty}
           onPress={onCreate}
           haptic="medium"
           pressScale={0.92}

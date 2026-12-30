@@ -8,10 +8,11 @@ import { ResetSheet } from "@/components/auth/ResetSheet";
 import { AppText, BottomBar, Button, Header, Input, KeyboardSpace, Screen } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
 import { useAuthStore } from "@/store/authStore";
+import { copy } from "@/copy";
 
 const schema = z.object({
-  email: z.string().trim().email("Enter a valid email"),
-  password: z.string().min(1, "Enter your password"),
+  email: z.string().trim().email(copy.common.enterAValidEmail),
+  password: z.string().min(1, copy.login.enterYourPassword),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -31,7 +32,7 @@ export default function Login() {
   });
 
   // The navigator moves on by itself once someone is signed in.
-  const signIn = useAction(useAuthStore.getState().signIn, { title: "Couldn't sign you in" });
+  const signIn = useAction(useAuthStore.getState().signIn, { title: copy.login.couldntSignYouIn });
   const submit = handleSubmit(({ email, password }) => signIn.run(email.trim(), password));
 
   return (
@@ -39,8 +40,8 @@ export default function Login() {
       <Header />
       <Screen safeTop={false} scroll>
         <View className="gap-1.5 pb-7 pt-4">
-          <AppText variant="title">Welcome back</AppText>
-          <AppText className="text-ink-dim">The city kept partying while you were gone.</AppText>
+          <AppText variant="title">{copy.login.welcomeBack}</AppText>
+          <AppText className="text-ink-dim">{copy.login.theCityKeptPartying}</AppText>
         </View>
         <View className="gap-5">
           <Controller
@@ -49,8 +50,8 @@ export default function Login() {
             render={({ field: { onChange, onBlur, value, ref } }) => (
               <Input
                 ref={ref}
-                label="Email"
-                placeholder="you@night.life"
+                label={copy.login.email}
+                placeholder={copy.common.emailExample}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoComplete="email"
@@ -70,7 +71,7 @@ export default function Login() {
             render={({ field: { onChange, onBlur, value, ref } }) => (
               <Input
                 ref={ref}
-                label="Password"
+                label={copy.login.password}
                 placeholder="••••••••"
                 password
                 autoCapitalize="none"
@@ -85,9 +86,9 @@ export default function Login() {
             )}
           />
           <View className="flex-row flex-wrap gap-2.5">
-            <Button title="Forgot password?" variant="ghost" size="sm" onPress={() => setForgot(true)} />
+            <Button title={copy.login.forgotPassword} variant="ghost" size="sm" onPress={() => setForgot(true)} />
             <Button
-              title="I'm new here"
+              title={copy.login.imNewHere}
               variant="ghost"
               size="sm"
               onPress={() => router.replace("/(auth)/register")}
@@ -96,7 +97,7 @@ export default function Login() {
         </View>
       </Screen>
       <BottomBar>
-        <Button title="Sign in" size="lg" className="flex-1" loading={signIn.busy} onPress={submit} />
+        <Button title={copy.login.signIn} size="lg" className="flex-1" loading={signIn.busy} onPress={submit} />
       </BottomBar>
       <ResetSheet visible={forgot} email={getValues("email")} onClose={() => setForgot(false)} />
     </KeyboardSpace>

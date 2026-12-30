@@ -9,6 +9,7 @@ import { useEventMedia } from "@/hooks/useSocial";
 import { useTheme } from "@/theme/ThemeProvider";
 import { dayLabel } from "@/utils/datetime";
 import { AnimatedPressable, AppText, ListRow, Skeleton } from "@/components/ui";
+import { copy } from "@/copy";
 
 const SHOWN = 3;
 const GAP = 8;
@@ -34,20 +35,20 @@ export function LastTime({ event, isInside }: { event: TipsyEvent; isInside: boo
     <View className="gap-3">
       <View className="flex-row items-center gap-2">
         <Icon name="again" size={24} playOnMount />
-        <AppText variant="heading">Last time</AppText>
+        <AppText variant="heading">{copy.lastTime.lastTime}</AppText>
       </View>
       {!mayLook ? (
         <>
           <AppText>{when}</AppText>
           {previous.albumShared ? (
-            <AppText variant="caption">Get on the list and its photos and videos open up too.</AppText>
+            <AppText variant="caption">{copy.lastTime.getOnTheList}</AppText>
           ) : null}
         </>
       ) : error || (!loading && media.length === 0) ? (
         <ListRow
           icon="photo"
           title={previous.title}
-          subtitle={error ? "The album doesn't open right now" : "Nobody shared a photo that night"}
+          subtitle={error ? copy.lastTime.theAlbumDoesntOpen : copy.lastTime.nobodySharedAPhoto}
           className="px-0"
           chevron={!!membership}
           onPress={membership ? open : undefined}
@@ -57,7 +58,7 @@ export function LastTime({ event, isInside }: { event: TipsyEvent; isInside: boo
           <AppText variant="caption">{when}</AppText>
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel={`Album of ${previous.title}`}
+            accessibilityLabel={copy.lastTime.albumOf(previous.title)}
             pressScale={0.98}
             onPress={open}
             className="flex-row"

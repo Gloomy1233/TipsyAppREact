@@ -8,6 +8,8 @@ import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { pickFromLibrary } from "@/hooks/useMediaPicker";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText, IconButton } from "@/components/ui";
+import { messageText } from "./MessageBubble";
+import { copy } from "@/copy";
 
 /** The rules hold this too: firebase/firestore.rules. */
 const MESSAGE_MAX = 2000;
@@ -39,7 +41,7 @@ export function ChatComposer({
   const canSend = text.trim().length > 0;
   const left = MESSAGE_MAX - text.length;
 
-  const fail = useFail("Couldn't send");
+  const fail = useFail(copy.chatComposer.couldntSend);
   const attach = useAction(
     async () => {
       const picked = await pickFromLibrary();
@@ -50,7 +52,7 @@ export function ChatComposer({
         mediaAspectRatio: picked.aspectRatio,
       });
     },
-    { title: "Couldn't send that photo" },
+    { title: copy.chatComposer.couldntSendThatPhoto },
   );
 
   const send = async () => {
@@ -65,7 +67,7 @@ export function ChatComposer({
         text: sent.trim(),
         replyTo: reply && {
           messageId: reply.id,
-          text: reply.text || "Media",
+          text: messageText(reply),
           senderName: reply.sender.displayName,
         },
       });
@@ -86,15 +88,15 @@ export function ChatComposer({
         <View className="mb-2 flex-row items-center gap-2 rounded-sm bg-brand-soft py-1 pl-3">
           <View className="flex-1">
             <AppText variant="micro" className="text-brand">
-              Replying to {replyTo.sender.displayName}
+              {copy.chatComposer.replyingTo(replyTo.sender.displayName)}
             </AppText>
             <AppText variant="caption" numberOfLines={1}>
-              {replyTo.text || "Media"}
+              {messageText(replyTo)}
             </AppText>
           </View>
           <IconButton
             icon="close"
-            label="Don't reply to this"
+            label={copy.chatComposer.dontReplyToThis}
             look="plain"
             size={44}
             onPress={() => onReply(null)}
@@ -104,7 +106,7 @@ export function ChatComposer({
       <View className="flex-row items-end gap-2">
         <IconButton
           icon="addPhoto"
-          label="Send a photo"
+          label={copy.chatComposer.sendAPhoto}
           look="plain"
           loading={attach.busy}
           onPress={() => attach.run()}
@@ -112,7 +114,10 @@ export function ChatComposer({
         <View className="max-h-32 min-h-[48px] flex-1 justify-center rounded-md border border-line-strong bg-surface">
           <TextInput
             className="px-4 py-2 font-sans text-[16px] text-ink"
-            placeholder="Message…"
+            accessibilityLabel={copy.chatComposer.yourMessage}
+            placeholder={copy.chatComposer.message}
+            cursorColor={palette.brand}
+            selectionColor={palette.paint.lilac}
             placeholderTextColor={palette.inkFaint}
             value={text}
             multiline
@@ -124,13 +129,13 @@ export function ChatComposer({
           />
           {left < 100 && (
             <AppText variant="micro" className="self-end px-4 pb-1">
-              {left} left
+              {copy.chatComposer.left(left)}
             </AppText>
           )}
         </View>
         <IconButton
           icon="send"
-          label="Send"
+          label={copy.chatComposer.send}
           look={canSend ? "paint" : "plain"}
           disabled={!canSend}
           onPress={send}
@@ -138,7 +143,7 @@ export function ChatComposer({
       </View>
       {attach.busy && (
         <AppText variant="micro" className="mt-1.5">
-          Sending your photo…
+          {copy.chatComposer.sendingYourPhoto}
         </AppText>
       )}
     </View>

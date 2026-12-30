@@ -8,6 +8,7 @@ import { Icon } from "@/components/icons/Icon";
 import { useAction } from "@/hooks/useAction";
 import { useAuthStore } from "@/store/authStore";
 import { AppText, Button } from "@/components/ui";
+import { copy } from "@/copy";
 
 const HERO =
   "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?q=80&w=1000&auto=format&fit=crop";
@@ -17,7 +18,7 @@ export default function Welcome() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const demo = useAction(useAuthStore.getState().signInAsDemo, { title: "The demo won't open" });
+  const demo = useAction(useAuthStore.getState().signInAsDemo, { title: copy.welcome.theDemoWontOpen });
 
   const middle = Math.min(width * 0.52, height * 0.28);
   const side = middle * 0.62;
@@ -45,22 +46,22 @@ export default function Welcome() {
       <View className="gap-7 px-6 pt-7">
         <View className="gap-2">
           <AppText variant="hero" className="text-[60px] leading-[58px]">
-            Tipsy
+            {copy.welcome.tipsy}
           </AppText>
-          <AppText variant="heading">Behind one of these doors is your night</AppText>
+          <AppText variant="heading">{copy.welcome.behindOneOfThese}</AppText>
           <AppText className="text-ink-dim">
-            Find parties near you and ask for a spot. The address opens when the host lets you in.
+            {copy.welcome.findPartiesNearYou}
           </AppText>
         </View>
         <View className="gap-3">
           <Button
-            title="Create account"
+            title={copy.welcome.createAccount}
             size="lg"
             fullWidth
             onPress={() => router.push("/(auth)/register")}
           />
           <Button
-            title="Sign in"
+            title={copy.welcome.signIn}
             variant="secondary"
             size="lg"
             fullWidth
@@ -68,7 +69,7 @@ export default function Welcome() {
           />
           <View className="mt-1 gap-2">
             <Button
-              title="Look around first"
+              title={copy.welcome.lookAroundFirst}
               variant="ghost"
               size="lg"
               fullWidth
@@ -76,7 +77,7 @@ export default function Welcome() {
               onPress={() => demo.run()}
             />
             <AppText variant="caption" className="text-center">
-              A made-up Athens full of parties. No account needed.
+              {copy.welcome.aMadeUpAthens}
             </AppText>
           </View>
         </View>

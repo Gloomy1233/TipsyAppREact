@@ -11,7 +11,6 @@ import {
 import { useAction } from "@/hooks/useAction";
 import { useOpenDm } from "@/hooks/useOpenChat";
 import { deriveEventState, isEventHost, placesLeft } from "@/utils/eventState";
-import { pluralize } from "@/utils/format";
 import { useMyUserId } from "@/store/authStore";
 import { fromNow } from "@/utils/datetime";
 import {
@@ -32,11 +31,12 @@ import {
   SegmentedControl,
   useToast,
 } from "@/components/ui";
+import { copy } from "@/copy";
 
 /** What the host should know before letting someone in. */
 function ageNote(age: number | null, minAge: number | null): string | null {
-  if (age === null) return minAge ? "Age not given" : null;
-  return minAge && age < minAge ? `Under ${minAge}` : null;
+  if (age === null) return minAge ? copy.door.ageNotGiven : null;
+  return minAge && age < minAge ? copy.door.under(minAge) : null;
 }
 
 function RequestCard({ request, event }: { request: EventRequest; event: TipsyEvent | null }) {
@@ -60,12 +60,12 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
     async (decision: "approved" | "rejected" | "blocked") => {
       await respond.mutateAsync({ requestId: request.id, decision });
       setAsking(false);
-      if (decision === "approved") toast.show("success", `${request.user.displayName} is in`);
+      if (decision === "approved") toast.show("success", copy.door.isIn(request.user.displayName));
       else if (request.status === "approved")
-        toast.show("info", `${request.user.displayName} is off the list`);
-      else if (decision === "blocked") toast.show("info", "They can't ask again for this party");
+        toast.show("info", copy.door.isOffTheList(request.user.displayName));
+      else if (decision === "blocked") toast.show("info", copy.door.theyCantAskAgain);
     },
-    { title: "That didn't go through" },
+    { title: copy.door.thatDidntGoThrough },
   );
   const act = answer.run;
   const message = () => openDm.run(request.userId);
@@ -76,7 +76,7 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
     <Card className="mb-3 gap-3 p-4">
       <View className="flex-row items-start gap-2">
         <AnimatedPressable
-          accessibilityHint="Opens their profile"
+          accessibilityHint={copy.common.opensTheirProfile}
           className="flex-1 flex-row items-center gap-3"
           onPress={() => router.push(`/user/${request.userId}`)}
         >
@@ -92,14 +92,11 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
               {request.user.age ? `, ${request.user.age}` : ""}
             </AppText>
             <AppText variant="caption">
-              {request.user.attended > 0
-                ? `Been to ${pluralize(request.user.attended, "party", "parties")}`
-                : "First party on Tipsy"}
-              , asked {fromNow(request.createdAt)}
+              {copy.door.beenToAsked(request.user.attended, fromNow(request.createdAt))}
             </AppText>
             {request.plusOnes > 0 ? (
               <AppText variant="captionMedium" className="mt-0.5 text-ink">
-                Brings {pluralize(request.plusOnes, "friend")}
+                {copy.door.brings(request.plusOnes)}
               </AppText>
             ) : null}
             {warning && (
@@ -110,7 +107,7 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
           </View>
           {request.status === "pending" || request.status === "approved" ? null : (
             <Badge
-              label={{ rejected: "Passed", blocked: "Blocked", cancelled: "Withdrawn" }[request.status]}
+              label={{ rejected: copy.door.passed, blocked: copy.door.blocked, cancelled: copy.door.withdrawn }[request.status]}
               tone={request.status === "blocked" ? "danger" : "neutral"}
             />
           )}
@@ -118,7 +115,7 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
         {waiting && !over ? (
           <IconButton
             icon="hide"
-            label={`Block ${request.user.displayName} from this party`}
+            label={copy.door.blockFromThisParty(request.user.displayName)}
             look="plain"
             className="-mr-2.5 -mt-2.5"
             disabled={answer.busy}
@@ -137,14 +134,14 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
 
       {canLetIn && !fits && (
         <AppText variant="caption" className="text-warning">
-          {`${pluralize(people, "person", "people")} won't fit: ${pluralize(placesLeft(event!), "place")} left.`}
+          {copy.door.wontFitLeft(people, placesLeft(event!))}
         </AppText>
       )}
 
       {canLetIn ? (
         <View className="flex-row gap-2">
           <Button
-            title={waiting ? "Let in" : "Let in after all"}
+            title={waiting ? copy.door.letIn : copy.door.letInAfterAll}
             variant={waiting ? "success" : "secondary"}
             icon="doorOpen"
             className="flex-[2] px-2"
@@ -155,7 +152,7 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
           />
           {waiting ? (
             <Button
-              title="Pass"
+              title={copy.door.pass}
               variant="secondary"
               className="flex-1 px-2"
               disabled={answer.busy}
@@ -164,7 +161,7 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
           ) : null}
           <IconButton
             icon="chats"
-            label={`Message ${request.user.displayName}`}
+            label={copy.door.message(request.user.displayName)}
             loading={openDm.busy}
             onPress={message}
           />
@@ -174,14 +171,14 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
       {request.status === "approved" && !over ? (
         <View className="flex-row gap-2">
           <Button
-            title="Message"
+            title={copy.common.message}
             icon="chats"
             variant="secondary"
             className="flex-1 px-2"
             loading={openDm.busy}
             onPress={message}
           />
-          <Button title="Remove" variant="ghost" className="flex-1 px-2" onPress={() => ask("remove")} />
+          <Button title={copy.common.remove} variant="ghost" className="flex-1 px-2" onPress={() => ask("remove")} />
         </View>
       ) : null}
 
@@ -191,20 +188,20 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
         icon="door"
         title={
           confirm === "remove"
-            ? `Take ${request.user.displayName} off the list?`
-            : `Block ${request.user.displayName} from this party?`
+            ? copy.door.takeOffTheList(request.user.displayName)
+            : copy.door.askBlock(request.user.displayName)
         }
         message={
           confirm === "remove"
-            ? "They lose the chat and the address, get a message about it, and can't ask again. If they already read the address, they still know it."
-            : "They can't ask again for this one. To say no just this once, pass instead."
+            ? copy.door.theyLoseTheChat
+            : copy.door.theyCantAskAgainFor
         }
-        confirmTitle={confirm === "remove" ? "Remove from the party" : "Block from this party"}
+        confirmTitle={confirm === "remove" ? copy.door.removeFromTheParty : copy.door.block}
         onConfirm={() => act("blocked")}
         danger
         loading={answer.busy}
         error={answer.error}
-        closeTitle={confirm === "remove" ? "Keep them in" : "Not now"}
+        closeTitle={confirm === "remove" ? copy.door.keepThemIn : copy.door.notNow}
       />
     </Card>
   );
@@ -235,8 +232,8 @@ export default function EventRequests() {
   if (!eventLoading && !isHost) {
     return (
       <NotAvailable
-        title="Host only"
-        message="Only the people running this party can see who asked."
+        title={copy.door.hostOnly}
+        message={copy.door.onlyThePeopleRunning}
         error={eventError}
         onRetry={retryEvent}
       />
@@ -246,10 +243,10 @@ export default function EventRequests() {
   return (
     <View className="flex-1 bg-app">
       <Header
-        title="At the door"
+        title={copy.door.atTheDoor}
         subtitle={
           event
-            ? `${event.title}: ${event.counts.approved} in, ${pluralize(placesLeft(event), "place")} left`
+            ? copy.door.inLeft(event.title, event.counts.approved, placesLeft(event))
             : undefined
         }
       />
@@ -259,14 +256,15 @@ export default function EventRequests() {
             value={tab}
             onChange={setTab}
             options={[
-              { value: "pending", label: `${pendingCount} waiting` },
-              { value: "approved", label: `${inCount} in` },
-              { value: "rejected", label: "Passed" },
+              { value: "pending", label: copy.door.waiting(pendingCount) },
+              { value: "approved", label: copy.door.in(inCount) },
+              { value: "rejected", label: copy.door.passed },
             ]}
           />
         </View>
         <FlashList
           data={filtered}
+          maintainVisibleContentPosition={{ disabled: true }}
           keyExtractor={(r) => r.id}
           renderItem={({ item }) => (
             <View className="px-5">
@@ -285,12 +283,12 @@ export default function EventRequests() {
             ) : (
             <EmptyState
               icon={tab === "pending" ? "knock" : "inbox"}
-              title={{ pending: "Nobody waiting", approved: "Nobody in yet", rejected: "You turned nobody away" }[tab]}
+              title={{ pending: copy.door.nobodyWaiting, approved: copy.door.nobodyInYet, rejected: copy.door.youTurnedNobodyAway }[tab]}
               message={
                 {
-                  pending: "When someone knocks, they show up here right away.",
-                  approved: "Whoever you let in stands here, with a way to message them.",
-                  rejected: "Changed your mind about someone? You can still let them in from here.",
+                  pending: copy.door.whenSomeoneKnocksThey,
+                  approved: copy.door.whoeverYouLetIn,
+                  rejected: copy.door.changedYourMindAbout,
                 }[tab]
               }
             />

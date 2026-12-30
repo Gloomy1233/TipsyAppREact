@@ -2,93 +2,96 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
-import { useAction } from "@/hooks/useAction";
-import { useOpenDm } from "@/hooks/useOpenChat";
-import { useFriendships, useRemoveFriend, useRespondFriendRequest } from "@/hooks/useSocial";
-import { useMyUserId } from "@/store/authStore";
-import type { Friendship } from "@/types/models";
 import { UserRow } from "@/components/social/UserRow";
 import {
-  AppText,
   Button,
-  Dialog,
   EmptyState,
   Header,
   IconButton,
   LoadError,
   RowSkeleton,
+  SectionHeading,
   SegmentedControl,
   useToast,
 } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
+import { useOpenDm } from "@/hooks/useOpenChat";
+import { useFriendships, useRemoveFriend, useRespondFriendRequest } from "@/hooks/useSocial";
+import { useMyUserId } from "@/store/authStore";
+import type { Friendship } from "@/types/models";
+import { fromNow } from "@/utils/datetime";
+import { copy } from "@/copy";
 
-type Row =
-  | { type: "heading"; key: string; title: string }
-  | { type: "friend" | "incoming" | "outgoing"; key: string; friendship: Friendship };
+type Kind = "friend" | "incoming" | "outgoing";
+type Row = { type: "heading"; key: string; title: string } | { type: Kind; key: string; friendship: Friendship };
 
-const rowsOf = (type: "friend" | "incoming" | "outgoing", list: Friendship[]): Row[] =>
+const rowsOf = (type: Kind, list: Friendship[]): Row[] =>
   list.map((friendship) => ({ type, key: friendship.id, friendship }));
 
-function FriendRow({
-  type,
-  friendship,
-  onRemove,
-}: {
-  type: "friend" | "incoming" | "outgoing";
-  friendship: Friendship;
-  onRemove: (friendship: Friendship) => void;
-}) {
+function FriendRow({ type, friendship }: { type: Kind; friendship: Friendship }) {
   const toast = useToast();
   const myId = useMyUserId();
   const respond = useRespondFriendRequest();
+  const end = useRemoveFriend();
   const openDm = useOpenDm();
+  const otherId = friendship.userIds.find((u) => u !== myId)!;
+  const other = friendship.users[otherId];
+  const name = other?.displayName ?? copy.friends.someone;
+  const first = name.split(" ")[0];
+
   const answer = useAction(
     async (accept: boolean) => {
       await respond.mutateAsync({ id: friendship.id, accept });
-      if (accept) toast.show("success", "Friend added");
+      if (accept) toast.show("success", copy.friends.youAndAreFriends(first));
     },
-    { title: "Couldn't answer" },
+    { title: copy.friends.couldntAnswer },
   );
-  const otherId = friendship.userIds.find((u) => u !== myId)!;
-  const other = friendship.users[otherId];
+  const withdraw = useAction(() => end.mutateAsync(friendship.id), { title: copy.friends.couldntTakeItBack });
 
   return (
     <UserRow
       userId={otherId}
-      name={other?.displayName ?? "User"}
+      name={name}
       handle={other?.handle}
       avatarUrl={other?.avatarUrl ?? null}
-      subtitle={type === "outgoing" ? "Pending…" : undefined}
+      subtitle={type === "friend" ? undefined : copy.friends.asked(fromNow(friendship.createdAt))}
       right={
         type === "friend" ? (
-          <View className="flex-row items-center gap-2">
-            <IconButton
-              icon="chats"
-              label="Message"
-              size={44}
-              loading={openDm.busy}
-              onPress={() => openDm.run(otherId)}
-            />
-            <Button title="Remove" variant="ghost" size="sm" onPress={() => onRemove(friendship)} />
-          </View>
+          <IconButton
+            icon="chats"
+            label={copy.friends.message(first)}
+            loading={openDm.busy}
+            onPress={() => openDm.run(otherId)}
+          />
         ) : type === "incoming" ? (
           <View className="flex-row gap-2">
-            <IconButton
-              icon="close"
-              label="Decline"
-              size={44}
-              disabled={answer.busy}
-              onPress={() => answer.run(false)}
-            />
             <Button
-              title="Accept"
+              title={copy.common.beFriends}
+              accessibilityLabel={copy.friends.beFriendsWith(first)}
               variant="success"
               size="sm"
               haptic="success"
               loading={answer.busy}
               onPress={() => answer.run(true)}
             />
+            <IconButton
+              icon="close"
+              label={copy.friends.sayNoTo(first)}
+              size={40}
+              disabled={answer.busy}
+              onPress={() => answer.run(false)}
+            />
           </View>
-        ) : undefined
+        ) : (
+          <Button
+            title={copy.friends.takeBack}
+            accessibilityLabel={copy.friends.takeBackYourRequest(first)}
+            variant="secondary"
+            size="sm"
+            loading={withdraw.busy}
+            onPress={() => withdraw.run()}
+          />
+        )
       }
     />
   );
@@ -96,114 +99,73 @@ function FriendRow({
 
 export default function Friends() {
   const router = useRouter();
-  const myId = useMyUserId();
-  const toast = useToast();
   const { accepted, incoming, outgoing, loading, error, retry } = useFriendships();
-  const removeFriend = useRemoveFriend();
-  const [tab, setTab] = useState<"friends" | "requests">("friends");
-  const [leaving, setLeaving] = useState<Friendship | null>(null);
-  const remove = useAction(
-    async () => {
-      if (!leaving) return;
-      await removeFriend.mutateAsync(leaving.id);
-      setLeaving(null);
-      toast.show("info", "Friend removed");
-    },
-    { title: "Couldn't remove them" },
-  );
-  const leavingName =
-    Object.entries(leaving?.users ?? {}).find(([id]) => id !== myId)?.[1].displayName ?? "them";
+  const [chosen, setTab] = useState<"friends" | "requests" | null>(null);
+  // Someone waiting for an answer comes first, until you choose.
+  const tab = chosen ?? (incoming.length > 0 ? "requests" : "friends");
 
   const rows: Row[] =
     tab === "friends"
       ? rowsOf("friend", accepted)
       : [
-          ...(incoming.length ? [{ type: "heading", key: "in", title: "Incoming" } as const] : []),
+          ...(incoming.length ? [{ type: "heading", key: "in", title: copy.friends.wantToBeFriends } as const] : []),
           ...rowsOf("incoming", incoming),
-          ...(outgoing.length ? [{ type: "heading", key: "out", title: "Sent" } as const] : []),
+          ...(outgoing.length ? [{ type: "heading", key: "out", title: copy.friends.youAsked } as const] : []),
           ...rowsOf("outgoing", outgoing),
         ];
 
   return (
     <View className="flex-1 bg-app">
       <Header
-        title="Friends"
-        right={
-          <Button
-            title="Find people"
-            size="sm"
-            variant="ghost"
-            icon="search"
-            onPress={() => router.push("/search")}
-          />
-        }
+        title={copy.common.friends}
+        right={<IconButton icon="search" label={copy.friends.findPeople} onPress={() => router.push("/search")} />}
       />
-      <View className="px-5 pb-3">
+      <View className="px-5 pb-2">
         <SegmentedControl
           value={tab}
           onChange={setTab}
           options={[
-            { value: "friends", label: `Friends (${accepted.length})` },
-            {
-              value: "requests",
-              label: `Requests${incoming.length ? ` (${incoming.length})` : ""}`,
-            },
+            { value: "friends", label: accepted.length ? copy.friends.friends(accepted.length) : copy.common.friends },
+            { value: "requests", label: incoming.length ? copy.friends.asking(incoming.length) : copy.friends.requests },
           ]}
         />
       </View>
-
       <FlashList
         data={rows}
+        maintainVisibleContentPosition={{ disabled: true }}
         keyExtractor={(row) => row.key}
         getItemType={(row) => row.type}
         renderItem={({ item }) =>
           item.type === "heading" ? (
-            <AppText variant="heading" className="mb-1 mt-3">
-              {item.title}
-            </AppText>
+            <SectionHeading title={item.title} className="px-5 pb-1 pt-4" />
           ) : (
-            <FriendRow type={item.type} friendship={item.friendship} onRemove={setLeaving} />
+            <View className="px-5">
+              <FriendRow type={item.type} friendship={item.friendship} />
+            </View>
           )
         }
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 64 }}
+        contentContainerStyle={{ paddingBottom: 48 }}
         ListEmptyComponent={
           error ? (
             <LoadError error={error} onRetry={retry} />
           ) : loading ? (
-            <>
+            <View className="px-5">
               <RowSkeleton />
               <RowSkeleton />
-            </>
+            </View>
           ) : tab === "friends" ? (
             <EmptyState
               icon="people"
-              title="No friends yet"
-              message="Add the people you keep running into on the dance floor."
-              actionTitle="Find people"
+              title={copy.friends.noFriendsHereYet}
+              message={copy.friends.addThePeopleYou}
+              actionTitle={copy.friends.findPeople}
               onAction={() => router.push("/search")}
             />
           ) : (
-            <EmptyState
-              icon="mail"
-              title="No pending requests"
-              message="Friend requests you send and receive show up here."
-            />
+            <EmptyState icon="mail" title={copy.friends.nobodyWaiting} message={copy.friends.friendRequestsYoursAnd} />
           )
         }
-      />
-
-      <Dialog
-        visible={!!leaving}
-        onClose={() => setLeaving(null)}
-        icon="people"
-        title={`Remove ${leavingName}?`}
-        message="They don't get a message about it. You can always ask again."
-        confirmTitle="Remove friend"
-        onConfirm={() => remove.run()}
-        loading={remove.busy}
-        error={remove.error}
-        closeTitle="Stay friends"
       />
     </View>
   );

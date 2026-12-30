@@ -8,6 +8,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { cn } from "@/utils/cn";
+import { copy } from "@/copy";
 
 /** The shape of what is coming, breathing slowly. */
 export function Skeleton({ className, style: shape }: { className?: string; style?: StyleProp<ViewStyle> }) {
@@ -31,7 +32,7 @@ export function EventCardSkeleton() {
   return (
     <View
       accessible
-      accessibilityLabel="Loading a party"
+      accessibilityLabel={copy.skeleton.loadingAParty}
       className="overflow-hidden rounded-lg border border-line bg-surface"
     >
       <Skeleton className="h-[232px] w-full rounded-none" />
@@ -49,7 +50,7 @@ export function EventCardSkeleton() {
 
 export function RowSkeleton() {
   return (
-    <View accessible accessibilityLabel="Loading" className="flex-row items-center gap-3 py-3">
+    <View accessible accessibilityLabel={copy.skeleton.loading} className="flex-row items-center gap-3 py-3">
       <Skeleton className="h-12 w-12 rounded-full" />
       <View className="flex-1 gap-2">
         <Skeleton className="h-4 w-1/2 rounded-sm" />

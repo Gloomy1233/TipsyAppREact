@@ -16,6 +16,7 @@ import { cn } from "@/utils/cn";
 import { EventStateBadge } from "./EventStateBadge";
 import { GuestMeter } from "./GuestMeter";
 import { PartyPhoto } from "./PartyPhoto";
+import { copy } from "@/copy";
 
 export interface EventCardProps {
   event: TipsyEvent;
@@ -91,7 +92,7 @@ export const EventCard = memo(function EventCard({ event, preview = false }: Eve
           {event.coverVideoUrl ? (
             <View
               accessible
-              accessibilityLabel="Has a video"
+              accessibilityLabel={copy.eventCard.hasAVideo}
               className="ml-auto h-[25px] w-[30px] items-center justify-center rounded-xs bg-elevated"
             >
               <Icon name="play" size={15} />
@@ -134,14 +135,14 @@ export const EventCard = memo(function EventCard({ event, preview = false }: Eve
             {event.host.rating > 0 ? (
               <View
                 accessible
-                accessibilityLabel={`Rated ${event.host.rating.toFixed(1)}`}
+                accessibilityLabel={copy.eventCard.rated(event.host.rating.toFixed(1))}
                 className="flex-row items-center gap-1"
               >
                 <Icon name="star" size={14} />
                 <AppText variant="caption">{event.host.rating.toFixed(1)}</AppText>
               </View>
             ) : (
-              <AppText variant="caption">New host</AppText>
+              <AppText variant="caption">{copy.eventCard.newHost}</AppText>
             )}
           </View>
           <GuestMeter event={event} over={state === "ended" || state === "cancelled"} cancelled={state === "cancelled"} />

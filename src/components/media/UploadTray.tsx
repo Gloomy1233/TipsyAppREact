@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { Image } from "expo-image";
 import { AppText, IconButton } from "@/components/ui";
 import type { Upload } from "@/hooks/useUploads";
+import { copy } from "@/copy";
 
 /** What is still on its way to the wall, and what didn't make it. */
 export function UploadTray({
@@ -27,7 +28,7 @@ export function UploadTray({
           </View>
           <View className="flex-1 gap-1.5">
             <AppText variant="captionMedium" className="text-ink" numberOfLines={2}>
-              {u.error ?? `Uploading ${u.media.kind}… ${Math.round(u.progress * 100)}%`}
+              {u.error ?? copy.uploadTray.uploading(u.media.kind, Math.round(u.progress * 100))}
             </AppText>
             {!u.error && (
               <View className="h-1.5 overflow-hidden rounded-full bg-sunken">
@@ -38,7 +39,7 @@ export function UploadTray({
           {u.error && (
             <IconButton
               icon="retry"
-              label="Try this upload again"
+              label={copy.uploadTray.tryThisUploadAgain}
               look="plain"
               size={44}
               onPress={() => onRetry(u)}
@@ -46,7 +47,7 @@ export function UploadTray({
           )}
           <IconButton
             icon="close"
-            label={u.error ? "Remove this upload" : "Cancel this upload"}
+            label={u.error ? copy.uploadTray.removeThisUpload : copy.uploadTray.cancelThisUpload}
             look="plain"
             size={44}
             onPress={() => onRemove(u.id)}

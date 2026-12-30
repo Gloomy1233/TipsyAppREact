@@ -1,18 +1,11 @@
 import React from "react";
 import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { useEvent, useMyMembership } from "@/hooks/useEvents";
-import { useEventMedia } from "@/hooks/useSocial";
-import { useAction } from "@/hooks/useAction";
-import { useUploads } from "@/hooks/useUploads";
-import { useMyUserId } from "@/store/authStore";
-import { pickFromLibrary } from "@/hooks/useMediaPicker";
 import { MediaGrid } from "@/components/media/MediaGrid";
 import { UploadTray } from "@/components/media/UploadTray";
-import { pluralize } from "@/utils/format";
-import { isEventHost } from "@/utils/eventState";
 import {
   AppText,
+  BottomBar,
   Button,
   EmptyState,
   Header,
@@ -20,6 +13,14 @@ import {
   NotAvailable,
   Skeleton,
 } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
+import { useEvent, useMyMembership } from "@/hooks/useEvents";
+import { pickFromLibrary } from "@/hooks/useMediaPicker";
+import { useEventMedia } from "@/hooks/useSocial";
+import { useUploads } from "@/hooks/useUploads";
+import { useMyUserId } from "@/store/authStore";
+import { isEventHost } from "@/utils/eventState";
+import { copy } from "@/copy";
 
 export default function EventAlbum() {
   /** `via` is a later party of the same host, whose guests may look too. */
@@ -35,67 +36,78 @@ export default function EventAlbum() {
   const inside = wasThere || invited;
   const { media, loading, error, retry, loadMore } = useEventMedia(id, inside);
   const { uploads, add, retry: retryUpload, remove } = useUploads(id);
-  const upload = useAction(async () => {
-    const picked = await pickFromLibrary({ allowVideo: true });
-    if (picked) add(picked);
-  });
+  const upload = useAction(
+    async () => {
+      const picked = await pickFromLibrary({ allowVideo: true });
+      if (picked) add(picked);
+    },
+    { title: copy.album.couldntOpenYourGallery },
+  );
 
   const deciding = eventLoading || memberLoading || (!!via && (later.loading || laterLoading));
   if (!deciding && !inside) {
     return (
       <NotAvailable
-        title="Guests only"
-        message="The album is for people who were on the list."
+        title={copy.album.guestsOnly}
+        message={copy.album.theAlbumIsFor}
         error={eventError}
         onRetry={retryEvent}
       />
     );
   }
 
+  const count = Math.max(event?.counts.media ?? 0, media.length);
+  const title = event?.title ?? last?.title;
   return (
     <View className="flex-1 bg-app">
       <Header
-        title="Event album"
-        subtitle={event?.title ?? last?.title}
-        right={
-          wasThere ? (
-            <Button title="Add" size="sm" icon="addPhoto" onPress={() => upload.run()} />
-          ) : undefined
-        }
+        title={copy.album.album}
+        subtitle={[title, count > 0 && copy.album.countPhotos(count)].filter(Boolean).join(", ")}
       />
-      <MediaGrid
-        media={media}
-        onEndReached={loadMore}
-        header={
-          <View className="gap-3 pb-3">
-            <UploadTray uploads={uploads} onRetry={retryUpload} onRemove={remove} />
-            {media.length > 0 && (
-              <AppText variant="caption">
-                {pluralize(Math.max(event?.counts.media ?? 0, media.length), "memory", "memories")}, shared
-                by guests{wasThere ? "" : ". You're looking because the host opened it to your list"}
-              </AppText>
-            )}
-          </View>
-        }
-        empty={
-          error ? (
-            <LoadError error={error} onRetry={retry} />
-          ) : loading || !inside ? (
-            <View className="gap-2">
-              <Skeleton className="h-52 w-full rounded-md" />
-              <Skeleton className="h-52 w-full rounded-md" />
-            </View>
-          ) : (
-            <EmptyState
-              icon="photo"
-              title="Album is empty"
-              message="Photos and videos shared at this party live here."
-              actionTitle={wasThere ? "Add the first one" : undefined}
-              onAction={wasThere ? () => upload.run() : undefined}
-            />
-          )
-        }
-      />
+      <View className="flex-1">
+        <MediaGrid
+          media={media}
+          onEndReached={loadMore}
+          paddingBottom={32}
+          header={
+            uploads.length > 0 || (invited && !wasThere) ? (
+              <View className="gap-3 pb-3">
+                <UploadTray uploads={uploads} onRetry={retryUpload} onRemove={remove} />
+                {invited && !wasThere ? (
+                  <AppText variant="caption">
+                    {copy.album.fromLastTimeThe(laterEvent?.title)}
+                  </AppText>
+                ) : null}
+              </View>
+            ) : undefined
+          }
+          empty={
+            error ? (
+              <LoadError error={error} onRetry={retry} />
+            ) : loading || !inside ? (
+              <View className="gap-2">
+                <Skeleton className="h-52 w-full rounded-md" />
+                <Skeleton className="h-52 w-full rounded-md" />
+              </View>
+            ) : (
+              <EmptyState
+                icon="photo"
+                title={copy.album.nothingHereYet}
+                message={
+                  wasThere
+                    ? copy.album.gotOneFromThat
+                    : copy.album.nobodyHasAddedA
+                }
+              />
+            )
+          }
+        />
+      </View>
+      {wasThere ? (
+        <BottomBar>
+          <Button title={copy.album.addAPhotoOr} icon="addPhoto" size="lg" fullWidth onPress={() => upload.run()} />
+        </BottomBar>
+      ) : null}
     </View>
   );
 }

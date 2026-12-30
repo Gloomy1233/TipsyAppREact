@@ -8,6 +8,7 @@ import { useAction } from "@/hooks/useAction";
 import { useClip } from "@/hooks/useClip";
 import { pickClip, pickFromLibrary } from "@/hooks/useMediaPicker";
 import { videoStill } from "@/services/videoStill";
+import { copy } from "@/copy";
 
 export interface Cover {
   photo: string | null;
@@ -31,7 +32,7 @@ export function CoverPicker({ value, onChange }: { value: Cover; onChange: (cove
       const picked = await pickFromLibrary({ aspect: [3, 2] });
       if (picked) onChange({ photo: picked.uri, video, photoFromVideo: false });
     },
-    { title: "Couldn't use that photo" },
+    { title: copy.coverPicker.couldntUseThatPhoto },
   );
   const pickVideo = useAction(
     async () => {
@@ -44,7 +45,7 @@ export function CoverPicker({ value, onChange }: { value: Cover; onChange: (cove
         photoFromVideo: !ownPhoto,
       });
     },
-    { title: "Couldn't use that video" },
+    { title: copy.coverPicker.couldntUseThatVideo },
   );
 
   return (
@@ -61,7 +62,7 @@ export function CoverPicker({ value, onChange }: { value: Cover; onChange: (cove
           <View className="absolute right-2.5 top-2.5">
             <IconButton
               icon="remove"
-              label={video ? "Remove the video" : "Remove the photo"}
+              label={video ? copy.coverPicker.removeTheVideo : copy.coverPicker.removeThePhoto}
               look="glass"
               onPress={() =>
                 onChange({
@@ -75,21 +76,21 @@ export function CoverPicker({ value, onChange }: { value: Cover; onChange: (cove
         </View>
       ) : (
         <AnimatedPressable
-          accessibilityLabel="Add a cover photo"
+          accessibilityLabel={copy.coverPicker.addACoverPhoto}
           onPress={() => pickPhoto.run()}
           className="items-center justify-center gap-2 rounded-lg border-2 border-dashed border-line-strong bg-surface px-6"
           style={{ height }}
         >
           <Icon name="addPhoto" size={40} />
-          <AppText variant="bodyMedium">Add a cover</AppText>
+          <AppText variant="bodyMedium">{copy.coverPicker.addACover}</AppText>
           <AppText variant="caption" className="text-center">
-            Optional. It&apos;s the first thing people see of your party
+            {copy.coverPicker.optionalItsTheFirst}
           </AppText>
         </AnimatedPressable>
       )}
       <View className="flex-row gap-2.5">
         <Button
-          title={photo ? "Change photo" : "Photo"}
+          title={photo ? copy.coverPicker.changePhoto : copy.coverPicker.photo}
           variant="secondary"
           size="sm"
           icon="photo"
@@ -97,7 +98,7 @@ export function CoverPicker({ value, onChange }: { value: Cover; onChange: (cove
           onPress={() => pickPhoto.run()}
         />
         <Button
-          title={video ? "Change video" : "Short video"}
+          title={video ? copy.coverPicker.changeVideo : copy.coverPicker.shortVideo}
           variant="secondary"
           size="sm"
           icon="video"
@@ -109,9 +110,9 @@ export function CoverPicker({ value, onChange }: { value: Cover; onChange: (cove
       <AppText variant="caption">
         {video
           ? photoFromVideo
-            ? "Cards show a still from your video. Pick a photo to show that instead."
-            : "Cards show your photo. The video plays when someone opens your party."
-          : "A video up to 20 seconds plays when someone opens your party."}
+            ? copy.coverPicker.cardsShowAStill
+            : copy.coverPicker.cardsShowYourPhoto
+          : copy.coverPicker.aVideoUpTo}
       </AppText>
     </View>
   );

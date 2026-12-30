@@ -14,6 +14,7 @@ import { reportError } from "@/services/errors";
 import { REACTION_EMOJIS } from "@/constants/events";
 import { useMyUserId } from "@/store/authStore";
 import { AnimatedPressable, AppText } from "@/components/ui";
+import { copy } from "@/copy";
 
 interface Floater {
   key: number;
@@ -68,7 +69,7 @@ function FloatingEmoji({
  * Live reactions: emoji bar + floating emoji stream (mine and everyone
  * else's, via the realtime reaction channel).
  */
-export function LiveReactionOverlay({ eventId }: { eventId: string }) {
+export function LiveReactions({ eventId }: { eventId: string }) {
   const userId = useMyUserId();
   const { width } = useWindowDimensions();
   const [floaters, setFloaters] = useState<Floater[]>([]);
@@ -116,7 +117,7 @@ export function LiveReactionOverlay({ eventId }: { eventId: string }) {
         {REACTION_EMOJIS.map((emoji) => (
           <AnimatedPressable
             key={emoji}
-            accessibilityLabel={`Send ${emoji}`}
+            accessibilityLabel={copy.liveReactions.send(emoji)}
             haptic="light"
             pressScale={0.7}
             onPress={() => send(emoji)}

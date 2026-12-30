@@ -1,178 +1,149 @@
 import React, { useMemo } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { Icon } from "@/components/icons/Icon";
-import { useMyProfile, useMyUserId } from "@/store/authStore";
-import { useHostedEvents } from "@/hooks/useEvents";
-import { deriveEventState } from "@/utils/eventState";
-import { compactNumber } from "@/utils/format";
+import { FlashList } from "@shopify/flash-list";
 import { EventRow } from "@/components/events/EventRow";
 import { HostAgain } from "@/components/events/HostAgain";
+import { StatRow } from "@/components/social/ProfileParts";
 import {
-  AppText,
-  Badge,
+  BottomBar,
   Button,
-  Card,
   EmptyState,
   Header,
   LoadError,
   RowSkeleton,
+  SectionHeading,
 } from "@/components/ui";
+import type { IconName } from "@/components/icons/Icon";
+import { useHostedEvents } from "@/hooks/useEvents";
+import { usePull } from "@/hooks/usePull";
+import { useMyProfile, useMyUserId } from "@/store/authStore";
+import type { TipsyEvent } from "@/types/models";
+import { deriveEventState } from "@/utils/eventState";
+import { copy } from "@/copy";
 
+type Part = "door" | "live" | "ahead" | "past";
+type Row =
+  | { type: "heading"; key: string; title: string; icon?: IconName }
+  | { type: "event"; key: string; event: TipsyEvent; part: Part };
+
+const HEADING: Record<Part, { title: string; icon?: IconName }> = {
+  door: { title: copy.hosting.atYourDoor, icon: "knock" },
+  live: { title: copy.common.onNow, icon: "live" },
+  ahead: { title: copy.hosting.comingUp },
+  past: { title: copy.hosting.worthAnotherRound },
+};
+
+/** The host is on their own list. */
+const guestsOf = (e: TipsyEvent) => Math.max(0, e.counts.approved - 1);
+
+const partOf = (e: TipsyEvent): Part | null => {
+  const state = deriveEventState(e);
+  if (state === "cancelled") return null;
+  if (state === "ended") return "past";
+  // Someone waiting comes before everything, also at a party that is on.
+  if (e.counts.pending > 0) return "door";
+  return state === "live" ? "live" : "ahead";
+};
+
+/** My parties as their host: who is waiting for me, what is next, and how it went. */
 export default function HostDashboard() {
   const router = useRouter();
   const me = useMyProfile();
-  const userId = useMyUserId();
-  const hosted = useHostedEvents(userId ?? undefined);
+  const hosted = useHostedEvents(useMyUserId() ?? undefined);
+  const pull = usePull(hosted.refetch);
 
-  const events = useMemo(() => hosted.data ?? [], [hosted.data]);
-  const live = useMemo(
-    () => events.filter((e) => deriveEventState(e) === "live"),
-    [events],
-  );
-  const upcoming = useMemo(
-    () =>
-      events.filter((e) =>
-        ["upcoming", "startingSoon", "full"].includes(deriveEventState(e)),
+  const { rows, guests, nights } = useMemo(() => {
+    const events = hosted.data ?? [];
+    const parts: Record<Part, TipsyEvent[]> = { door: [], live: [], ahead: [], past: [] };
+    events.forEach((e) => {
+      const part = partOf(e);
+      if (part) parts[part].push(e);
+    });
+    [parts.door, parts.live, parts.ahead].forEach((list) => list.sort((a, b) => a.startsAt - b.startsAt));
+    const order: Part[] = ["door", "live", "ahead", "past"];
+    return {
+      rows: order.flatMap((part): Row[] =>
+        parts[part].length
+          ? [
+              { type: "heading", key: part, ...HEADING[part] },
+              ...parts[part].map((event) => ({ type: "event" as const, key: event.id, event, part })),
+            ]
+          : [],
       ),
-    [events],
-  );
-  const past = useMemo(
-    () => events.filter((e) => deriveEventState(e) === "ended"),
-    [events],
-  );
-  // Past parties can still hold unanswered requests. Nobody is waiting for those.
-  const totalPending = [...live, ...upcoming].reduce((s, e) => s + e.counts.pending, 0);
-  // The host is on their own list.
-  const totalGuests = events.reduce((s, e) => s + Math.max(0, e.counts.approved - 1), 0);
+      guests: parts.past.reduce((sum, e) => sum + guestsOf(e), 0),
+      nights: parts.past.length,
+    };
+  }, [hosted.data]);
+
+  const noteFor = (event: TipsyEvent, part: Part) =>
+    part === "door"
+      ? copy.hosting.countPeopleWaiting(event.counts.pending)
+      : part === "past"
+        ? copy.hosting.pastParty(guestsOf(event), event.counts.media)
+        : undefined;
 
   return (
     <View className="flex-1 bg-app">
-      <Header
-        title="Host dashboard"
-        subtitle={me ? `@${me.handle}` : undefined}
-        right={
-          <Button
-            title="New event"
-            size="sm"
-            icon="calendar"
-            onPress={() => router.push("/event/new")}
-          />
+      <Header title={copy.hosting.yourParties} />
+      <FlashList
+        className="flex-1"
+        data={rows}
+        maintainVisibleContentPosition={{ disabled: true }}
+        keyExtractor={(row) => row.key}
+        getItemType={(row) => row.type}
+        renderItem={({ item }) =>
+          item.type === "heading" ? (
+            <SectionHeading title={item.title} icon={item.icon} className="px-5 pb-1 pt-5" />
+          ) : (
+            <View className="px-5 py-1">
+              <EventRow
+                event={item.event}
+                note={noteFor(item.event, item.part)}
+                to={item.part === "door" ? `/event/${item.event.id}/requests` : undefined}
+                right={item.part === "past" ? <HostAgain event={item.event} /> : undefined}
+              />
+            </View>
+          )
         }
-      />
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerClassName="gap-5 px-5 pb-20 pt-2"
-      >
-        {/* KPI cards */}
-        <View className="flex-row gap-3">
-          <Card className="flex-1 gap-1 p-4">
-            <Icon name="people" size={24} />
-            <AppText variant="title">{compactNumber(totalGuests)}</AppText>
-            <AppText variant="caption">Guests let in</AppText>
-          </Card>
-          <Card className="flex-1 gap-1 p-4">
-            <Icon name="inbox" size={24} />
-            <AppText variant="title">{totalPending}</AppText>
-            <AppText variant="caption">Pending requests</AppText>
-          </Card>
-          <Card className="flex-1 gap-1 p-4">
-            <Icon name="star" size={24} />
-            <AppText variant="title">
-              {me && me.stats.rating > 0 ? me.stats.rating.toFixed(1) : "0"}
-            </AppText>
-            <AppText variant="caption">
-              {me?.stats.ratingCount ?? 0} ratings
-            </AppText>
-          </Card>
-        </View>
-
-        {/* Live now */}
-        {live.length > 0 && (
-          <View>
-            <View className="mb-3 flex-row items-center gap-2">
-              <Icon name="live" size={24} playOnMount />
-              <AppText variant="heading">Live right now</AppText>
+        ListHeaderComponent={
+          nights > 0 ? (
+            <View className="px-5 pt-1">
+              <StatRow
+                stats={[
+                  { label: nights === 1 ? copy.common.night : copy.hosting.nights, value: nights },
+                  { label: guests === 1 ? copy.hosting.guest : copy.hosting.guests, value: guests },
+                  ...(me && me.stats.ratingCount > 0
+                    ? [{ label: copy.hosting.ratedByGuests, value: copy.common.rating(me.stats.rating.toFixed(1)) }]
+                    : []),
+                ]}
+              />
             </View>
-            <View className="gap-3">
-              {live.map((e) => (
-                <EventRow
-                  key={e.id}
-                  event={e}
-                  right={<Badge label="Manage" tone="live" />}
-                />
-              ))}
-            </View>
-          </View>
-        )}
-
-        {/* Upcoming with pending requests surfaced */}
-        <View>
-          <AppText variant="heading" className="mb-3">
-            Upcoming
-          </AppText>
-          {hosted.error && !hosted.data ? (
+          ) : null
+        }
+        ListEmptyComponent={
+          hosted.error ? (
             <LoadError error={hosted.error} onRetry={hosted.refetch} />
           ) : hosted.isLoading ? (
-            <>
+            <View className="px-5">
               <RowSkeleton />
               <RowSkeleton />
-            </>
-          ) : upcoming.length === 0 ? (
+            </View>
+          ) : (
             <EmptyState
               icon="calendar"
-              title="Nothing on the calendar"
-              message="Your next legendary night starts with one tap."
-              actionTitle="Create an event"
-              onAction={() => router.push("/event/new")}
+              title={copy.hosting.nothingHostedYet}
+              message={copy.hosting.yourPartiesWhosWaiting}
             />
-          ) : (
-            <View className="gap-3">
-              {upcoming.map((e) => (
-                <EventRow
-                  key={e.id}
-                  event={e}
-                  right={
-                    e.counts.pending > 0 ? (
-                      <Badge label={`${e.counts.pending} waiting`} tone="warning" />
-                    ) : undefined
-                  }
-                />
-              ))}
-            </View>
-          )}
-        </View>
-
-        {past.length > 0 && (
-          <View>
-            <AppText variant="heading" className="mb-3">
-              Worth another round
-            </AppText>
-            <View className="gap-3">
-              {past.map((e) => (
-                <EventRow key={e.id} event={e} right={<HostAgain event={e} />} />
-              ))}
-            </View>
-          </View>
-        )}
-
-        {/* Host tips */}
-        <Card className="gap-2.5 p-4">
-          <AppText variant="subheading">Host like a pro</AppText>
-          {[
-            "Answer early. Guests get the address the moment you say yes.",
-            "Post an announcement when doors open. Every guest gets it.",
-            "Drop a poll mid-party to read the room on music.",
-          ].map((tip, i) => (
-            <View key={i} className="flex-row items-start gap-2">
-              <Icon name="check" size={18} />
-              <AppText variant="caption" className="flex-1">
-                {tip}
-              </AppText>
-            </View>
-          ))}
-        </Card>
-      </ScrollView>
+          )
+        }
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 32 }}
+        {...pull}
+      />
+      <BottomBar>
+        <Button title={copy.common.hostAParty} icon="door" size="lg" fullWidth onPress={() => router.push("/event/new")} />
+      </BottomBar>
     </View>
   );
 }

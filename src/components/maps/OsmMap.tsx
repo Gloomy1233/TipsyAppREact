@@ -8,6 +8,7 @@ import type { Palette } from "@/theme/palette";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { EventCategory, GeoPointLite } from "@/types/models";
 import { MAP_CREDIT, MAP_PAGE, type MapScene } from "./mapPage";
+import { copy } from "@/copy";
 
 /** A party on the map: a door in its color. Close together, they become a building. */
 type MarkerInput = GeoPointLite & {
@@ -149,10 +150,10 @@ export function OsmMap(props: Props) {
       {status === "failed" ? (
         <View className="absolute inset-0 items-center justify-center gap-3 bg-sunken px-6">
           <AppText variant="bodyMedium" className="text-center">
-            The map needs a connection
+            {copy.osmMap.theMapNeedsA}
           </AppText>
           <Button
-            title="Try again"
+            title={copy.common.tryAgain}
             variant="secondary"
             size="sm"
             icon="retry"
@@ -166,7 +167,7 @@ export function OsmMap(props: Props) {
         <>
           {status === "loading" ? (
             <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
-              <Loader size={26} label="Loading the map" />
+              <Loader size={26} label={copy.osmMap.loadingTheMap} />
             </View>
           ) : null}
           <View

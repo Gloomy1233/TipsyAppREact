@@ -5,13 +5,14 @@ import { Icon } from "@/components/icons/Icon";
 import { AppText, Button, Input, Sheet } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
 import { useAuthStore } from "@/store/authStore";
+import { copy } from "@/copy";
 
 /** For a forgotten password. Starts with the email that was already typed. */
 export function ResetSheet({ visible, email, onClose }: { visible: boolean; email: string; onClose: () => void }) {
   const [address, setAddress] = useState(email);
   const [wrong, setWrong] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const send = useAction(useAuthStore.getState().sendPasswordReset, { title: "Couldn't send the email" });
+  const send = useAction(useAuthStore.getState().sendPasswordReset, { title: copy.resetSheet.couldntSendTheEmail });
 
   useEffect(() => {
     if (!visible) return;
@@ -30,26 +31,25 @@ export function ResetSheet({ visible, email, onClose }: { visible: boolean; emai
   };
 
   return (
-    <Sheet visible={visible} onClose={onClose} label="Choose a new password">
+    <Sheet visible={visible} onClose={onClose} label={copy.resetSheet.chooseANewPassword}>
       {sentTo ? (
         <View className="gap-2" accessibilityLiveRegion="polite">
           <Icon name="mail" size={36} playOnMount />
-          <AppText variant="heading">Check your inbox</AppText>
+          <AppText variant="heading">{copy.resetSheet.checkYourInbox}</AppText>
           <AppText className="text-ink-dim">
-            If {sentTo} has an account, a link to choose a new password is on its way. Not there in a few minutes? Look
-            in spam.
+            {copy.resetSheet.ifHasAnAccount(sentTo)}
           </AppText>
-          <Button title="Back to sign in" variant="secondary" size="lg" className="mt-4" onPress={onClose} />
+          <Button title={copy.resetSheet.backToSignIn} variant="secondary" size="lg" className="mt-4" onPress={onClose} />
         </View>
       ) : (
         <View className="gap-5">
           <View className="gap-1.5">
-            <AppText variant="heading">Forgot your password?</AppText>
-            <AppText className="text-ink-dim">We&apos;ll email you a link to choose a new one.</AppText>
+            <AppText variant="heading">{copy.resetSheet.forgotYourPassword}</AppText>
+            <AppText className="text-ink-dim">{copy.resetSheet.wellEmailYouA}</AppText>
           </View>
           <Input
-            label="Your email"
-            placeholder="you@night.life"
+            label={copy.resetSheet.yourEmail}
+            placeholder={copy.common.emailExample}
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
@@ -60,9 +60,9 @@ export function ResetSheet({ visible, email, onClose }: { visible: boolean; emai
               setAddress(t);
               setWrong(false);
             }}
-            error={wrong ? "Enter a valid email" : (send.error ?? undefined)}
+            error={wrong ? copy.common.enterAValidEmail : (send.error ?? undefined)}
           />
-          <Button title="Send the link" size="lg" icon="mail" loading={send.busy} onPress={submit} />
+          <Button title={copy.resetSheet.sendTheLink} size="lg" icon="mail" loading={send.busy} onPress={submit} />
         </View>
       )}
     </Sheet>

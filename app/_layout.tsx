@@ -82,6 +82,7 @@ function ThemedShell() {
           <Stack.Screen name="event/[id]/edit" options={{ gestureEnabled: false }} />
           <Stack.Screen name="event/[id]/live" />
           <Stack.Screen name="event/[id]/requests" />
+          <Stack.Screen name="blocked" />
           <Stack.Screen name="chat/[id]" />
           <Stack.Screen name="user/[id]" />
           <Stack.Screen

@@ -7,8 +7,8 @@ import { EVENT_CATEGORIES } from "@/constants/events";
 import type { TipsyEvent } from "@/types/models";
 import { dayLabel } from "@/utils/datetime";
 import { LIMITS } from "@/utils/eventDraft";
-import { pluralize } from "@/utils/format";
 import { Question, type StepProps } from "./Question";
+import { copy } from "@/copy";
 
 /** What it is: the name, the words, the kind and the picture. */
 export function PartyStep({ draft, set, from }: StepProps & { from?: TipsyEvent }) {
@@ -22,8 +22,7 @@ export function PartyStep({ draft, set, from }: StepProps & { from?: TipsyEvent 
             <View className="flex-1">
               <AppText variant="subheading">{from.title}</AppText>
               <AppText variant="caption">
-                {dayLabel(from.startsAt, from.timezone)},{" "}
-                {pluralize(from.counts.approved, "person was", "people were")} there
+                {copy.partyStep.there(dayLabel(from.startsAt, from.timezone), from.counts.approved)}
               </AppText>
             </View>
           </View>
@@ -31,8 +30,8 @@ export function PartyStep({ draft, set, from }: StepProps & { from?: TipsyEvent 
             <ListRow
               className="-mb-2 mt-2 px-0"
               icon="photo"
-              title="Show last time's album"
-              subtitle={`${pluralize(from.counts.media, "photo")} and videos, only for people you let in`}
+              title={copy.partyStep.showLastTimesAlbum}
+              subtitle={copy.partyStep.andVideosOnlyFor(from.counts.media)}
               switchValue={draft.previous.albumShared}
               onSwitchChange={(albumShared) =>
                 draft.previous && set({ previous: { ...draft.previous, albumShared } })
@@ -43,13 +42,13 @@ export function PartyStep({ draft, set, from }: StepProps & { from?: TipsyEvent 
       ) : null}
 
       <Input
-        label="Title"
-        placeholder="Neon Nights: Balcony Edition"
+        label={copy.partyStep.title}
+        placeholder={copy.partyStep.neonNightsBalconyEdition}
         value={draft.title}
         onChangeText={(title) => set({ title })}
         maxLength={LIMITS.title}
       />
-      <Question title="What kind of party?">
+      <Question title={copy.partyStep.whatKindOfParty}>
         <View className="flex-row flex-wrap gap-2">
           {EVENT_CATEGORIES.map((c) => (
             <Chip
@@ -63,16 +62,16 @@ export function PartyStep({ draft, set, from }: StepProps & { from?: TipsyEvent 
         </View>
       </Question>
       <Input
-        label="Description"
-        placeholder="What should guests expect? Vibe, plan, what to bring…"
+        label={copy.partyStep.description}
+        placeholder={copy.partyStep.whatShouldGuestsExpect}
         multiline
         multilineHeight={120}
         value={draft.description}
         onChangeText={(description) => set({ description })}
         maxLength={LIMITS.description}
-        hint={words > 0 && words < 20 ? `${20 - words} more characters to go` : undefined}
+        hint={words > 0 && words < 20 ? copy.partyStep.moreCharactersToGo(20 - words) : undefined}
       />
-      <Question title="Cover">
+      <Question title={copy.partyStep.cover}>
         <CoverPicker
           value={{ photo: draft.coverUri, video: draft.coverVideoUri, photoFromVideo: draft.coverFromVideo }}
           onChange={({ photo, video, photoFromVideo }) =>

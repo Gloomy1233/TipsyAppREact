@@ -6,6 +6,7 @@ import { cn } from "@/utils/cn";
 import { AnimatedPressable, type AnimatedPressableProps } from "./AnimatedPressable";
 import { AppText } from "./AppText";
 import { Loader } from "./Loader";
+import { copy } from "@/copy";
 
 export interface IconButtonProps extends Omit<AnimatedPressableProps, "children"> {
   icon: IconName;
@@ -45,7 +46,7 @@ export function IconButton({
   const slop = Math.max(0, (48 - size) / 2);
   return (
     <AnimatedPressable
-      accessibilityLabel={count > 0 ? `${label}, ${count} new` : label}
+      accessibilityLabel={count > 0 ? copy.iconButton.new(label, count) : label}
       accessibilityState={{ disabled: !!disabled || loading, busy: loading, selected: active }}
       disabled={disabled || loading}
       isStatus={loading}

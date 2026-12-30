@@ -1,19 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { Alert, ScrollView, View } from "react-native";
-import { usePreventRemove } from "@react-navigation/native";
-import { useNavigation } from "expo-router";
+import { ScrollView, useWindowDimensions, View } from "react-native";
+import { Image } from "expo-image";
 import { Icon } from "@/components/icons/Icon";
-import { EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
-import { useMyProfile, useMyUserId } from "@/store/authStore";
-import { getApi } from "@/services/api";
-import { useAction } from "@/hooks/useAction";
-import { pickFromLibrary } from "@/hooks/useMediaPicker";
-import { goBack } from "@/utils/goBack";
 import {
   AnimatedPressable,
   AppText,
   Avatar,
   BirthDateField,
+  BottomBar,
   Button,
   Chip,
   Header,
@@ -21,81 +15,109 @@ import {
   KeyboardSpace,
   useToast,
 } from "@/components/ui";
+import { EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
+import { useAction } from "@/hooks/useAction";
+import { useLeaveGuard } from "@/hooks/useLeaveGuard";
+import { pickFromLibrary } from "@/hooks/useMediaPicker";
+import { getApi } from "@/services/api";
+import { useMyProfile } from "@/store/authStore";
+import { useTheme } from "@/theme/ThemeProvider";
+import type { UserProfile } from "@/types/models";
+import { goBack } from "@/utils/goBack";
+import { copy } from "@/copy";
 
-export default function EditProfile() {
-  const navigation = useNavigation();
-  const me = useMyProfile();
-  const userId = useMyUserId();
-  const toast = useToast();
+const MOST_INTERESTS = 10;
 
-  const [displayName, setDisplayName] = useState("");
-  const [bio, setBio] = useState("");
-  const [birthDate, setBirthDate] = useState<number | null>(null);
-  const [instagram, setInstagram] = useState("");
-  const [tiktok, setTiktok] = useState("");
-  const [spotify, setSpotify] = useState("");
-  const [interests, setInterests] = useState<string[]>([]);
-  const [avatarUri, setAvatarUri] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
+const draftOf = (me: UserProfile) => ({
+  displayName: me.displayName,
+  bio: me.bio,
+  instagram: me.socialLinks.instagram ?? "",
+  tiktok: me.socialLinks.tiktok ?? "",
+  spotify: me.socialLinks.spotify ?? "",
+  interests: me.interests,
+  avatarUrl: me.avatarUrl,
+  coverUrl: me.coverUrl,
+  birthDate: null as number | null,
+});
+type Draft = ReturnType<typeof draftOf>;
 
-  useEffect(() => {
-    if (me && !hydrated) {
-      setDisplayName(me.displayName);
-      setBio(me.bio);
-      setInstagram(me.socialLinks.instagram ?? "");
-      setTiktok(me.socialLinks.tiktok ?? "");
-      setSpotify(me.socialLinks.spotify ?? "");
-      setInterests(me.interests);
-      setHydrated(true);
-    }
-  }, [me, hydrated]);
-
-  const links = me?.socialLinks;
-  const changed =
-    hydrated &&
-    !!me &&
-    !saved &&
-    (displayName !== me.displayName ||
-      bio !== me.bio ||
-      instagram !== (links?.instagram ?? "") ||
-      tiktok !== (links?.tiktok ?? "") ||
-      spotify !== (links?.spotify ?? "") ||
-      interests.join() !== me.interests.join() ||
-      avatarUri !== null ||
-      birthDate !== null);
-
-  usePreventRemove(changed, ({ data }) =>
-    Alert.alert("Leave without saving?", "Your changes will be lost.", [
-      { text: "Keep editing", style: "cancel" },
-      { text: "Leave", style: "destructive", onPress: () => navigation.dispatch(data.action) },
-    ]),
+/** The top of the profile as others see it. Tap either photo to change it. */
+function Photos({ me, draft, set }: { me: UserProfile; draft: Draft; set: (patch: Partial<Draft>) => void }) {
+  const { width } = useWindowDimensions();
+  const { palette } = useTheme();
+  const height = Math.round(Math.min(width - 40, 480) / 2);
+  const cover = draft.coverUrl;
+  const pick = useAction(
+    async (what: "avatarUrl" | "coverUrl") => {
+      const picked = await pickFromLibrary({ aspect: what === "avatarUrl" ? [1, 1] : [3, 2] });
+      if (picked) set({ [what]: picked.uri });
+    },
+    { title: copy.editProfile.couldntUseThatPhoto },
   );
+  return (
+    <View className="items-center">
+      <AnimatedPressable
+        accessibilityLabel={cover ? copy.editProfile.changeYourCoverPhoto : copy.editProfile.addACoverPhoto}
+        pressScale={0.98}
+        onPress={() => pick.run("coverUrl")}
+        className="w-full items-center justify-center overflow-hidden rounded-lg border border-line bg-brand-soft"
+        style={{ height }}
+      >
+        {cover ? (
+          <Image source={{ uri: cover }} style={{ position: "absolute", inset: 0 }} contentFit="cover" accessible={false} />
+        ) : null}
+        <View className="absolute right-2.5 top-2.5 flex-row items-center gap-2 rounded-sm bg-black/55 px-3 py-2">
+          <Icon name="camera" size={18} color={palette.onPhoto} paint={null} />
+          <AppText variant="captionMedium" className="text-white">
+            {cover ? copy.editProfile.changeCover : copy.editProfile.addACover}
+          </AppText>
+        </View>
+      </AnimatedPressable>
+      <AnimatedPressable
+        accessibilityLabel={copy.editProfile.changeYourPhoto}
+        onPress={() => pick.run("avatarUrl")}
+        className="-mt-14 rounded-full border-4 border-app bg-app"
+      >
+        <Avatar uri={draft.avatarUrl} name={me.displayName} size="hero" picked={draft.avatarUrl !== me.avatarUrl} />
+        <View className="absolute -right-1 bottom-0 h-10 w-10 items-center justify-center rounded-sm border-2 border-app bg-brand">
+          <Icon name="camera" size={20} onPaint />
+        </View>
+      </AnimatedPressable>
+      <AppText variant="caption" className="mt-1">
+        {copy.editProfile.yoursForGood(me.handle)}
+      </AppText>
+    </View>
+  );
+}
+
+function Form({ me }: { me: UserProfile }) {
+  const toast = useToast();
+  // What it was when the page opened, so news from elsewhere doesn't type along.
+  const [before] = useState(() => draftOf(me));
+  const [draft, setDraft] = useState(before);
+  const [saved, setSaved] = useState(false);
+  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+  const changed = !saved && JSON.stringify(draft) !== JSON.stringify(before);
+  const guard = useLeaveGuard(changed);
   // Once `saved` has switched the question off.
   useEffect(() => {
     if (saved) goBack();
   }, [saved]);
 
-  const pickAvatar = useAction(
-    async () => {
-      const picked = await pickFromLibrary({ aspect: [1, 1] });
-      if (picked) setAvatarUri(picked.uri);
-    },
-    { title: "Couldn't open your gallery" },
-  );
   const save = useAction(
     async () => {
-      if (!userId || !me) return;
+      const { birthDate, instagram, tiktok, spotify, avatarUrl, coverUrl } = draft;
       // Birthday first: it can be refused, and then nothing else has changed.
       if (birthDate !== null) {
-        await getApi().setBirthDate(userId, birthDate);
-        setBirthDate(null);
+        await getApi().setBirthDate(me.id, birthDate);
+        set({ birthDate: null });
       }
-      await getApi().updateProfile(userId, {
-        displayName: displayName.trim(),
-        bio: bio.trim(),
-        ...(avatarUri && { avatarUrl: avatarUri }),
-        interests,
+      await getApi().updateProfile(me.id, {
+        displayName: draft.displayName.trim(),
+        bio: draft.bio.trim(),
+        ...(avatarUrl !== before.avatarUrl && { avatarUrl }),
+        ...(coverUrl !== before.coverUrl && { coverUrl }),
+        interests: draft.interests,
         // An empty one is left out: Firestore refuses `undefined`.
         socialLinks: Object.fromEntries(
           Object.entries({ ...me.socialLinks, instagram, tiktok, spotify })
@@ -103,131 +125,130 @@ export default function EditProfile() {
             .filter(([, value]) => value),
         ),
       });
-      toast.show("success", "Profile updated");
+      toast.show("success", copy.editProfile.lookingGood, copy.editProfile.yourProfileIsSaved);
       setSaved(true);
     },
-    { title: "Couldn't save" },
+    { title: copy.editProfile.couldntSave },
   );
 
-  if (!me) return <View className="flex-1 bg-app" />;
-
-  const toggleInterest = (label: string) =>
-    setInterests((prev) =>
-      prev.includes(label)
-        ? prev.filter((x) => x !== label)
-        : prev.length < 10
-          ? [...prev, label]
-          : prev,
-    );
+  const { interests } = draft;
+  const full = interests.length >= MOST_INTERESTS;
+  const toggle = (label: string) =>
+    set({ interests: interests.includes(label) ? interests.filter((x) => x !== label) : [...interests, label] });
+  const unnamed = !draft.displayName.trim();
 
   return (
     <KeyboardSpace>
-      <Header title="Edit profile" />
+      <Header title={copy.common.editProfile} />
       <ScrollView
+        className="flex-1"
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerClassName="gap-5 px-5 pb-24 pt-2"
+        contentContainerClassName="gap-8 px-5 pb-10 pt-1"
       >
-        {/* Avatar */}
-        <View className="items-center">
-          <AnimatedPressable
-            accessibilityLabel="Change your photo"
-            onPress={() => pickAvatar.run()}
-            className="relative"
-          >
-            <Avatar
-              uri={avatarUri ?? me.avatarUrl}
-              name={me.displayName}
-              size="hero"
-            />
-            <View
-              className="absolute bottom-0 right-0 h-10 w-10 items-center justify-center rounded-sm border-2 border-app bg-brand"
-            >
-              <Icon name="camera" size={20} onPaint />
-            </View>
-          </AnimatedPressable>
-          <AppText variant="micro" className="mt-2">
-            @{me.handle}, which can&apos;t change
-          </AppText>
-        </View>
+        <Photos me={me} draft={draft} set={set} />
 
-        <Input label="Name" value={displayName} onChangeText={setDisplayName} maxLength={40} />
-        <Input
-          label="Bio"
-          placeholder="Tell the city who you are…"
-          multiline
-          multilineHeight={90}
-          value={bio}
-          onChangeText={setBio}
-          maxLength={160}
-          hint={`${bio.length}/160`}
-        />
-        {me.age === null ? (
-          <BirthDateField
-            value={birthDate}
-            onChange={setBirthDate}
-            hint="Needed for 18+ and 21+ parties. Others see your age, not the date. You can set it once."
+        <View className="gap-5">
+          <Input
+            label={copy.editProfile.name}
+            value={draft.displayName}
+            onChangeText={(displayName) => set({ displayName })}
+            maxLength={40}
+            error={unnamed ? copy.editProfile.hostsNeedAName : undefined}
           />
-        ) : null}
-
-        <View>
-          <AppText variant="label" className="mb-2.5">
-            Socials
-          </AppText>
-          <View className="gap-3">
-            <Input
-              placeholder="Instagram username"
-              autoCapitalize="none"
-              icon="at"
-              value={instagram}
-              onChangeText={setInstagram}
-              maxLength={200}
+          <Input
+            label={copy.editProfile.aboutYou}
+            placeholder={copy.editProfile.firstOnTheDancefloor}
+            multiline
+            multilineHeight={90}
+            value={draft.bio}
+            onChangeText={(bio) => set({ bio })}
+            maxLength={160}
+            hint={copy.editProfile.charactersLeft(160 - draft.bio.length)}
+          />
+          {me.age === null ? (
+            <BirthDateField
+              value={draft.birthDate}
+              onChange={(birthDate) => set({ birthDate })}
+              hint={copy.editProfile.neededFor18And}
             />
-            <Input
-              placeholder="TikTok username"
-              autoCapitalize="none"
-              value={tiktok}
-              onChangeText={setTiktok}
-              maxLength={200}
-            />
-            <Input
-              placeholder="Spotify profile"
-              autoCapitalize="none"
-              icon="music"
-              value={spotify}
-              onChangeText={setSpotify}
-              maxLength={200}
-            />
-          </View>
+          ) : null}
         </View>
 
-        <View>
-          <AppText variant="label" className="mb-2.5">
-            Interests, up to 10
-          </AppText>
+        <View className="gap-4">
+          <AppText variant="heading">{copy.editProfile.whereElseToFind}</AppText>
+          <Input
+            label={copy.editProfile.instagram}
+            placeholder={copy.editProfile.yourUsername}
+            autoCapitalize="none"
+            autoCorrect={false}
+            value={draft.instagram}
+            onChangeText={(instagram) => set({ instagram })}
+            maxLength={200}
+          />
+          <Input
+            label={copy.editProfile.tiktok}
+            placeholder={copy.editProfile.yourUsername}
+            autoCapitalize="none"
+            autoCorrect={false}
+            value={draft.tiktok}
+            onChangeText={(tiktok) => set({ tiktok })}
+            maxLength={200}
+          />
+          <Input
+            label={copy.editProfile.spotify}
+            placeholder={copy.editProfile.yourUsernameOrA}
+            autoCapitalize="none"
+            autoCorrect={false}
+            value={draft.spotify}
+            onChangeText={(spotify) => set({ spotify })}
+            maxLength={200}
+          />
+        </View>
+
+        <View className="gap-3">
+          <View className="gap-1">
+            <AppText variant="heading">{copy.editProfile.whatYoureInto}</AppText>
+            <AppText variant="caption" accessibilityLiveRegion="polite">
+              {full
+                ? copy.editProfile.thatsTheMostYou(MOST_INTERESTS)
+                : copy.editProfile.upToHostsSee(MOST_INTERESTS)}
+            </AppText>
+          </View>
           <View className="flex-row flex-wrap gap-2">
-            {[...EVENT_CATEGORIES, ...MUSIC_GENRES].map((item) => (
-              <Chip
-                key={item.label}
-                label={item.label}
-                icon={item.icon}
-                size="sm"
-                selected={interests.includes(item.label)}
-                onPress={() => toggleInterest(item.label)}
-              />
-            ))}
+            {[...EVENT_CATEGORIES, ...MUSIC_GENRES].map((item) => {
+              const selected = interests.includes(item.label);
+              return (
+                <Chip
+                  key={item.label}
+                  label={item.label}
+                  icon={item.icon}
+                  size="sm"
+                  selected={selected}
+                  disabled={full && !selected}
+                  onPress={() => toggle(item.label)}
+                />
+              );
+            })}
           </View>
         </View>
-
+      </ScrollView>
+      <BottomBar>
         <Button
-          title="Save profile"
+          title={changed || saved ? copy.editProfile.saveProfile : copy.editProfile.nothingChangedYet}
           size="lg"
           fullWidth
-          disabled={!displayName.trim() || !changed}
+          disabled={unnamed || !changed}
           loading={save.busy}
           onPress={() => save.run()}
         />
-      </ScrollView>
+      </BottomBar>
+      {guard}
     </KeyboardSpace>
   );
+}
+
+export default function EditProfile() {
+  const me = useMyProfile();
+  return me ? <Form me={me} /> : <View className="flex-1 bg-app" />;
 }

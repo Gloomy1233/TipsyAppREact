@@ -5,6 +5,7 @@ import { VideoView } from "expo-video";
 import type { Clip } from "@/hooks/useClip";
 import { duration } from "@/theme/motion";
 import { IconButton } from "@/components/ui";
+import { copy } from "@/copy";
 
 /** The moving picture. Lies over its still, and shows once there is something to show. */
 export function ClipView({
@@ -43,13 +44,13 @@ export function ClipButtons({ clip, style }: { clip: Clip; style?: StyleProp<Vie
     <View className="flex-row gap-2" style={style}>
       <IconButton
         icon={clip.playing ? "pause" : "play"}
-        label={clip.playing ? "Pause the video" : "Play the video"}
+        label={clip.playing ? copy.clip.pauseTheVideo : copy.clip.playTheVideo}
         look="glass"
         onPress={clip.togglePlay}
       />
       <IconButton
         icon={clip.muted ? "soundOff" : "soundOn"}
-        label={clip.muted ? "Sound on" : "Sound off"}
+        label={clip.muted ? copy.clip.soundOn : copy.clip.soundOff}
         look="glass"
         onPress={clip.toggleSound}
       />

@@ -7,6 +7,7 @@ import { AppText } from "./AppText";
 import { FieldNote } from "./FieldNote";
 import { IconButton } from "./IconButton";
 import { Loader } from "./Loader";
+import { copy } from "@/copy";
 
 export interface InputProps extends TextInputProps {
   /** Above the field, always in sight. A search field may name itself with an icon instead. */
@@ -87,7 +88,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
         ) : password ? (
           <IconButton
             icon={hidden ? "show" : "hide"}
-            label={hidden ? "Show password" : "Hide password"}
+            label={hidden ? copy.input.showPassword : copy.input.hidePassword}
             look="plain"
             size={36}
             iconSize={20}

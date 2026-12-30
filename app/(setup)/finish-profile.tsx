@@ -5,13 +5,14 @@ import { AppText, BottomBar, Button, KeyboardSpace, Screen } from "@/components/
 import { useAction } from "@/hooks/useAction";
 import { getApi } from "@/services/api";
 import { useAuthStore } from "@/store/authStore";
+import { copy } from "@/copy";
 
 /** For an account whose profile was never written, because the connection dropped at sign-up. */
 export default function FinishProfile() {
   const { userId, signOut } = useAuthStore();
   const form = useProfileForm(false);
   const handle = useHandleCheck(form);
-  const save = useAction(getApi().createProfile, { title: "Couldn't save your profile" });
+  const save = useAction(getApi().createProfile, { title: copy.finishProfile.couldntSaveYourProfile });
   const leave = useAction(signOut);
 
   const submit = form.handleSubmit(({ displayName, handle: chosen, birthDate }) => {
@@ -23,15 +24,14 @@ export default function FinishProfile() {
     <KeyboardSpace>
       <Screen scroll>
         <View className="gap-1.5 pb-7 pt-8">
-          <AppText variant="title">Almost in</AppText>
+          <AppText variant="title">{copy.finishProfile.almostIn}</AppText>
           <AppText className="text-ink-dim">
-            Your account is ready, but the connection dropped before your profile was. Tell us who you are and the
-            night is yours.
+            {copy.finishProfile.yourAccountIsReady}
           </AppText>
         </View>
         <PersonFields form={form} handle={handle} />
         <Button
-          title="Sign out"
+          title={copy.finishProfile.signOut}
           variant="ghost"
           size="sm"
           className="mt-8 self-start"
@@ -40,7 +40,7 @@ export default function FinishProfile() {
         />
       </Screen>
       <BottomBar>
-        <Button title="Save and continue" size="lg" className="flex-1" loading={save.busy} onPress={submit} />
+        <Button title={copy.finishProfile.saveAndContinue} size="lg" className="flex-1" loading={save.busy} onPress={submit} />
       </BottomBar>
     </KeyboardSpace>
   );

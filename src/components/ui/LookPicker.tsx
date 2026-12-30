@@ -7,10 +7,11 @@ import { Icon, type IconName } from "@/components/icons/Icon";
 import { cn } from "@/utils/cn";
 import { AnimatedPressable } from "./AnimatedPressable";
 import { AppText } from "./AppText";
+import { copy } from "@/copy";
 
 export const LOOKS: { look: LookName; name: string; words: string; icon: IconName }[] = [
-  { look: "pastel", name: "Pastel", words: "Soft paint, warm rooms", icon: "brush" },
-  { look: "neon", name: "Neon", words: "Crisp signs that glow", icon: "neon" },
+  { look: "pastel", name: "Pastel", words: copy.lookPicker.softPaintWarmRooms, icon: "brush" },
+  { look: "neon", name: "Neon", words: copy.lookPicker.crispSignsThatGlow, icon: "neon" },
 ];
 
 /** A piece of the app in one look, so you choose with your eyes. */
@@ -47,7 +48,7 @@ function Sample({ selected, name, words, icon, tall }: { selected: boolean; name
       {tall ? (
         <View className="h-9 w-full items-center justify-center rounded-sm bg-action" style={glow("coral", 9)}>
           <AppText variant="captionMedium" className="text-on-paint" maxFontSizeMultiplier={1.3}>
-            {selected ? "You're in" : "Knock"}
+            {selected ? copy.common.youreIn : copy.lookPicker.knock}
           </AppText>
         </View>
       ) : null}

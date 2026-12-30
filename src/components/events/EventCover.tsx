@@ -16,6 +16,7 @@ import { useClip } from "@/hooks/useClip";
 import { ClipButtons, ClipView } from "@/components/media/Clip";
 import { PhotoViewer, WallFade } from "@/components/ui";
 import { PartyPhoto } from "./PartyPhoto";
+import { copy } from "@/copy";
 
 /** How much of the photo lies behind the first words of the page. */
 export const COVER_OVERLAP = 76;
@@ -79,7 +80,7 @@ export function EventCover({
           disabled={!photo}
           accessible={!!photo}
           accessibilityRole="imagebutton"
-          accessibilityLabel="See the whole photo"
+          accessibilityLabel={copy.eventCover.seeTheWholePhoto}
           onPress={() => setOpen(true)}
         >
           <PartyPhoto
@@ -97,7 +98,7 @@ export function EventCover({
       {video ? (
         <ClipButtons clip={clip} style={{ position: "absolute", right: 16, bottom: COVER_OVERLAP + 6 }} />
       ) : null}
-      <PhotoViewer url={open ? photo : null} label={`Photo of ${event.title}`} onClose={() => setOpen(false)} />
+      <PhotoViewer url={open ? photo : null} label={copy.eventCover.photoOf(event.title)} onClose={() => setOpen(false)} />
     </View>
   );
 }

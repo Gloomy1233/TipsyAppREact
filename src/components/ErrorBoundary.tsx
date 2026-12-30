@@ -4,9 +4,10 @@ import { useRouter, type ErrorBoundaryProps } from "expo-router";
 import { Button, EmptyState } from "@/components/ui";
 import { reportError } from "@/services/errors";
 import { palettes } from "@/theme/palette";
+import { copy } from "@/copy";
 
-const TITLE = "Well, that killed the vibe";
-const MESSAGE = "Something broke on this screen. Your plans are safe.";
+const TITLE = copy.errorBoundary.wellThatKilledThe;
+const MESSAGE = copy.errorBoundary.somethingBrokeOnThis;
 
 /**
  * Last resort, for when the app's own frame breaks. Uses no theme, fonts or
@@ -40,7 +41,7 @@ export function AppErrorScreen({ error, retry }: ErrorBoundaryProps) {
           backgroundColor: colors.paint.coral,
         }}
       >
-        <Text style={{ color: colors.onPaint, fontSize: 15, fontWeight: "600" }}>Try again</Text>
+        <Text style={{ color: colors.onPaint, fontSize: 15, fontWeight: "600" }}>{copy.common.tryAgain}</Text>
       </Pressable>
     </View>
   );
@@ -58,11 +59,11 @@ function ScreenError({ onRetry }: { onRetry: () => void }) {
         icon="alert"
         title={TITLE}
         message={MESSAGE}
-        actionTitle="Try again"
+        actionTitle={copy.common.tryAgain}
         onAction={onRetry}
         className="pb-0"
       />
-      <Button title="Go back" variant="ghost" size="sm" onPress={leave} className="mt-3 self-center" />
+      <Button title={copy.errorBoundary.goBack} variant="ghost" size="sm" onPress={leave} className="mt-3 self-center" />
     </View>
   );
 }

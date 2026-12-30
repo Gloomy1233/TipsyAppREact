@@ -3,6 +3,7 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText, Button, LookPicker, SegmentedControl } from "@/components/ui";
 import { useTheme, type ThemePreference } from "@/theme/ThemeProvider";
+import { copy } from "@/copy";
 
 /**
  * The first screen on a phone that never ran the app: how should it look? The
@@ -19,25 +20,25 @@ export default function ChooseLook() {
     >
       <View className="flex-1 justify-between gap-8 px-5">
         <View className="gap-1.5">
-          <AppText variant="hero">Pick your light</AppText>
-          <AppText className="text-ink-dim">Same parties, two ways to see them. Tap one and the app changes with you.</AppText>
+          <AppText variant="hero">{copy.look.pickYourLight}</AppText>
+          <AppText className="text-ink-dim">{copy.look.samePartiesTwoWays}</AppText>
         </View>
         <LookPicker tall />
         <View className="gap-2.5">
-          <AppText variant="label">Day or night</AppText>
+          <AppText variant="label">{copy.look.dayOrNight}</AppText>
           <SegmentedControl<ThemePreference>
             value={preference}
             onChange={setPreference}
             options={[
-              { value: "light", label: "Day", icon: "sun" },
-              { value: "dark", label: "Night", icon: "moon" },
-              { value: "system", label: "Auto", icon: "phone" },
+              { value: "light", label: copy.common.day, icon: "sun" },
+              { value: "dark", label: copy.common.night, icon: "moon" },
+              { value: "system", label: copy.look.auto, icon: "phone" },
             ]}
           />
-          <AppText variant="caption">Auto follows your phone. You can change both later, in Settings.</AppText>
+          <AppText variant="caption">{copy.look.autoFollowsYourPhone}</AppText>
         </View>
         <Button
-          title={look === "neon" ? "Go with Neon" : "Go with Pastel"}
+          title={look === "neon" ? copy.look.goWithNeon : copy.look.goWithPastel}
           size="lg"
           fullWidth
           iconRight="forward"

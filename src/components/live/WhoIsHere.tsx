@@ -1,0 +1,79 @@
+import React, { useMemo } from "react";
+import { View } from "react-native";
+import { FlashList } from "@shopify/flash-list";
+import { UserRow } from "@/components/social/UserRow";
+import { EmptyState, LoadError, RowSkeleton, SectionHeading } from "@/components/ui";
+import type { useEventMembers } from "@/hooks/useEvents";
+import { useFriendships } from "@/hooks/useSocial";
+import { useMyUserId } from "@/store/authStore";
+import type { EventMember } from "@/types/models";
+import { shortTime } from "@/utils/datetime";
+import { copy } from "@/copy";
+
+type Row = { type: "heading"; key: string; title: string } | { type: "person"; key: string; member: EventMember };
+
+/** Who has arrived, my friends first, and who is still on the way. */
+export function WhoIsHere({ guests }: { guests: ReturnType<typeof useEventMembers> }) {
+  const myId = useMyUserId();
+  const { accepted } = useFriendships();
+  const rows = useMemo<Row[]>(() => {
+    const friends = new Set(accepted.flatMap((f) => f.userIds));
+    const here = guests.members.filter((m) => m.checkedInAt);
+    const isFriend = (m: EventMember) => m.userId !== myId && friends.has(m.userId);
+    const part = (title: string, members: EventMember[]): Row[] =>
+      members.length
+        ? [
+            { type: "heading", key: title, title: `${title} (${members.length})` },
+            ...members.map((member) => ({ type: "person" as const, key: member.id, member })),
+          ]
+        : [];
+    return [
+      ...part(copy.whoIsHere.friendsWhoAreHere, here.filter(isFriend)),
+      ...part(copy.whoIsHere.hereNow, here.filter((m) => !isFriend(m))),
+      ...part(copy.whoIsHere.notHereYet, guests.members.filter((m) => !m.checkedInAt)),
+    ];
+  }, [guests.members, accepted, myId]);
+
+  return (
+    <FlashList
+      data={rows}
+      maintainVisibleContentPosition={{ disabled: true }}
+      keyExtractor={(row) => row.key}
+      getItemType={(row) => row.type}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ paddingBottom: 24 }}
+      renderItem={({ item }) => {
+        if (item.type === "heading") return <SectionHeading title={item.title} className="px-5 pb-1 pt-4" />;
+        const { userId, user, role, plusOnes, checkedInAt } = item.member;
+        const facts = [
+          role === "host" ? copy.whoIsHere.host : role === "cohost" ? copy.whoIsHere.coHost : null,
+          userId === myId ? copy.common.you : null,
+          plusOnes > 0 ? copy.whoIsHere.brings(plusOnes) : null,
+          checkedInAt ? copy.whoIsHere.inSince(shortTime(checkedInAt)) : null,
+        ].filter(Boolean);
+        return (
+          <View className="px-5">
+            <UserRow
+              userId={userId}
+              name={user.displayName}
+              avatarUrl={user.avatarUrl}
+              subtitle={facts.join(", ") || copy.whoIsHere.onTheList}
+            />
+          </View>
+        );
+      }}
+      ListEmptyComponent={
+        guests.error ? (
+          <LoadError error={guests.error} onRetry={guests.retry} />
+        ) : guests.loading ? (
+          <View className="px-5">
+            <RowSkeleton />
+            <RowSkeleton />
+          </View>
+        ) : (
+          <EmptyState icon="person" title={copy.whoIsHere.nobodyYet} message={copy.whoIsHere.everyoneOnTheList} />
+        )
+      }
+    />
+  );
+}

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
+import { copy } from "@/copy";
 
 const LINES = 6;
 
@@ -14,7 +15,7 @@ export function LongText({ children }: { children: string }) {
       <AppText numberOfLines={long && !open ? LINES : undefined}>{children}</AppText>
       {long ? (
         <Button
-          title={open ? "Show less" : "Read more"}
+          title={open ? copy.longText.showLess : copy.longText.readMore}
           size="sm"
           variant="ghost"
           className="self-start"

@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { Icon } from "@/components/icons/Icon";
 import { searchAddresses, type AddressSuggestion } from "@/utils/geocoding";
 import { AnimatedPressable, AppText, IconButton, Input, Loader } from "@/components/ui";
+import { copy } from "@/copy";
 
 interface Props {
   onSelect: (suggestion: AddressSuggestion) => void;
@@ -40,16 +41,16 @@ export function AddressSearchField({ onSelect }: Props) {
 
   const hint =
     status === "none"
-      ? "No match. Try the street and the city, or place the pin yourself"
+      ? copy.addressSearchField.noMatchTryThe
       : status === "failed"
-        ? "The search isn't answering. Tap the map, or type the address yourself"
-        : "Street and city, then tap search";
+        ? copy.addressSearchField.theSearchIsntAnswering
+        : copy.addressSearchField.streetAndCityThen;
 
   return (
     <View>
       <Input
-        label="Where"
-        placeholder="Dimitrakopoulou 88, Athens"
+        label={copy.addressSearchField.where}
+        placeholder={copy.addressSearchField.dimitrakopoulou88Athens}
         value={query}
         onChangeText={(text) => {
           setQuery(text);
@@ -61,11 +62,11 @@ export function AddressSearchField({ onSelect }: Props) {
         onSubmitEditing={search}
         rightSlot={
           status === "searching" ? (
-            <Loader size={18} label="Searching" />
+            <Loader size={18} label={copy.addressSearchField.searching} />
           ) : (
             <IconButton
               icon="search"
-              label="Search this address"
+              label={copy.addressSearchField.searchThisAddress}
               look="plain"
               className="-mr-3"
               disabled={!ready}
@@ -101,7 +102,7 @@ export function AddressSearchField({ onSelect }: Props) {
             </AnimatedPressable>
           ))}
           <AppText variant="micro" className="px-3.5 py-2">
-            Addresses © OpenStreetMap contributors
+            {copy.addressSearchField.addressesOpenstreetmapContributors}
           </AppText>
         </View>
       )}

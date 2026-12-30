@@ -1,113 +1,193 @@
-import React, { useEffect, useState } from "react";
-import { Alert, ScrollView, View } from "react-native";
-import { usePreventRemove } from "@react-navigation/native";
-import { useLocalSearchParams, useNavigation } from "expo-router";
-import { useCancelEvent, useEvent, useUpdateEvent } from "@/hooks/useEvents";
-import { useAction } from "@/hooks/useAction";
-import { useMyUserId } from "@/store/authStore";
-import { CoverPicker, type Cover } from "@/components/events/CoverPicker";
-import { goBack } from "@/utils/goBack";
-import { LIMITS, linesOf } from "@/utils/eventDraft";
-import { deriveEventState, isEventHost } from "@/utils/eventState";
-import { pluralize } from "@/utils/format";
+import React, { useEffect, useRef, useState } from "react";
+import { ScrollView, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { ExtrasStep } from "@/components/create/ExtrasStep";
+import { GuestsStep } from "@/components/create/GuestsStep";
+import { PartyStep } from "@/components/create/PartyStep";
+import { WhenWhereStep } from "@/components/create/WhenWhereStep";
 import {
   AppText,
+  BottomBar,
   Button,
+  Chip,
   Dialog,
   Header,
-  Input,
   KeyboardSpace,
   NotAvailable,
   Skeleton,
-  Stepper,
   useToast,
 } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
+import { useDraftFields } from "@/hooks/useEventDraft";
+import { useCancelEvent, useEvent, useUpdateEvent } from "@/hooks/useEvents";
+import { useLeaveGuard } from "@/hooks/useLeaveGuard";
+import { useNow } from "@/hooks/useNow";
+import { useMyUserId } from "@/store/authStore";
+import { duration } from "@/theme/motion";
+import type { TipsyEvent } from "@/types/models";
+import { zoneNote } from "@/utils/datetime";
+import { changesOf, draftOf, STEP_TITLES, STEPS, stepProblem, type EventDraft, type StepName } from "@/utils/eventDraft";
+import { deriveEventState, isEventHost } from "@/utils/eventState";
+import { goBack } from "@/utils/goBack";
+import { copy } from "@/copy";
+
+/** The same four parts a party is made of, in any order. Only what changed is saved. */
+function Form({ event }: { event: TipsyEvent }) {
+  const toast = useToast();
+  // What it was when the page opened, so news from elsewhere doesn't type along.
+  const [before] = useState(() => draftOf(event));
+  const { draft, set, typeAddress, chooseAddress, placePin } = useDraftFields(before);
+  const [part, setPart] = useState<StepName>("party");
+  const [askCancel, setAskCancel] = useState(false);
+  const [done, setDone] = useState(false);
+  const page = useRef<ScrollView>(null);
+  const update = useUpdateEvent(event.id);
+  const cancelEvent = useCancelEvent(event.id);
+
+  const now = useNow(draft.startsAt);
+  // A party that has begun keeps its start. Only a new one has to lie ahead.
+  const clockFor = (d: EventDraft) => (d.startsAt === before.startsAt ? before.startsAt - 1 : now);
+  // An old party may miss something a new one needs. Only new trouble stops the host.
+  const problemOf = (step: StepName) => {
+    const problem = stepProblem(draft, step, clockFor(draft));
+    return problem && problem !== stepProblem(before, step, before.startsAt - 1) ? problem : null;
+  };
+  const troubled = problemOf(part) ? part : STEPS.find((step) => problemOf(step));
+  const problem = troubled ? problemOf(troubled) : null;
+
+  const changes = changesOf(before, draft);
+  const changed = !done && Object.keys(changes).length > 0;
+  const guests = Math.max(0, event.counts.approved - 1);
+  const news = [changes.startsAt && "time", changes.address && "address"].filter(Boolean).join(" and ");
+
+  const guard = useLeaveGuard(changed);
+  // Once `done` has switched the question off.
+  useEffect(() => {
+    if (done) goBack();
+  }, [done]);
+
+  const show = (next: StepName) => {
+    setPart(next);
+    page.current?.scrollTo({ y: 0, animated: false });
+  };
+  const save = useAction(
+    async () => {
+      await update.mutateAsync(changes);
+      toast.show("success", copy.editParty.saved, news && guests > 0 ? copy.editParty.yourGuestsHearAbout(news) : undefined);
+      setDone(true);
+    },
+    { title: copy.editParty.couldntSave },
+  );
+  const callOff = useAction(
+    async () => {
+      await cancelEvent.mutateAsync();
+      setAskCancel(false);
+      toast.show("info", copy.editParty.calledOff, guests > 0 ? copy.editParty.everyoneOnTheList : undefined);
+      setDone(true);
+    },
+    { title: copy.editParty.couldntCallItOff },
+  );
+
+  const clock = zoneNote(event.startsAt, event.timezone);
+  const note = problem
+    ? troubled === part
+      ? problem
+      : `${STEP_TITLES[troubled!]}: ${problem}`
+    : changed && news && guests > 0
+      ? copy.editParty.aMessageAboutThe(guests, news)
+      : null;
+
+  return (
+    <KeyboardSpace>
+      <Header title={copy.editParty.editParty} subtitle={event.title} />
+      <View className="flex-row flex-wrap gap-2 px-5 pb-4">
+        {STEPS.map((step) => (
+          <Chip key={step} label={STEP_TITLES[step]} size="sm" selected={part === step} onPress={() => show(step)} />
+        ))}
+      </View>
+      <ScrollView
+        ref={page}
+        className="flex-1"
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerClassName="px-5 pb-10 pt-1"
+      >
+        <Animated.View key={part} entering={FadeIn.duration(duration.quick)} className="gap-7">
+          {part === "party" ? (
+            <>
+              <PartyStep draft={draft} set={set} />
+              <View className="gap-3 border-t border-line pt-7">
+                <AppText variant="heading">{copy.editParty.callItOff}</AppText>
+                <AppText variant="caption">
+                  {copy.editParty.everyoneOnTheListGets}
+                </AppText>
+                <Button title={copy.editParty.callOffTheParty} variant="secondary" onPress={() => setAskCancel(true)} />
+              </View>
+            </>
+          ) : part === "place" ? (
+            <>
+              {clock ? (
+                <AppText variant="caption">
+                  {copy.editParty.theTimesBelowAre(clock)}
+                </AppText>
+              ) : null}
+              <WhenWhereStep
+                draft={draft}
+                set={set}
+                now={clockFor(draft)}
+                typeAddress={typeAddress}
+                chooseAddress={chooseAddress}
+                placePin={placePin}
+              />
+            </>
+          ) : part === "guests" ? (
+            <GuestsStep draft={draft} set={set} least={Math.max(2, event.counts.approved)} />
+          ) : (
+            <ExtrasStep draft={draft} set={set} editing />
+          )}
+        </Animated.View>
+      </ScrollView>
+
+      <BottomBar note={note}>
+        <Button
+          title={problem && troubled !== part ? copy.editParty.fixIt : copy.editParty.saveChanges}
+          size="lg"
+          fullWidth
+          disabled={problem ? troubled === part : !changed}
+          loading={save.busy}
+          onPress={() => (problem && troubled ? show(troubled) : save.run())}
+        />
+      </BottomBar>
+
+      <Dialog
+        visible={askCancel}
+        onClose={() => setAskCancel(false)}
+        icon="alert"
+        title={copy.editParty.callOff(event.title)}
+        message={copy.editParty.whatHappensThen(guests)}
+        confirmTitle={copy.editParty.callOffTheParty}
+        onConfirm={() => callOff.run()}
+        danger
+        loading={callOff.busy}
+        error={callOff.error}
+        closeTitle={copy.editParty.keepThePartyOn}
+      />
+      {guard}
+    </KeyboardSpace>
+  );
+}
 
 export default function EditEvent() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const toast = useToast();
-  const navigation = useNavigation();
   const userId = useMyUserId();
   const { event, loading, error, retry } = useEvent(id);
-  const updateEvent = useUpdateEvent(id ?? "");
-  const cancelEvent = useCancelEvent(id ?? "");
-
-  const [cover, setCover] = useState<Cover>({ photo: null, video: null, photoFromVideo: false });
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [capacity, setCapacity] = useState(30);
-  const [dressCode, setDressCode] = useState("");
-  const [rulesText, setRulesText] = useState("");
-  const [hydrated, setHydrated] = useState(false);
-  const [confirmCancel, setConfirmCancel] = useState(false);
-  const [saved, setSaved] = useState(false);
-
-  useEffect(() => {
-    if (event && !hydrated) {
-      setCover({ photo: event.coverUrl, video: event.coverVideoUrl, photoFromVideo: false });
-      setTitle(event.title);
-      setDescription(event.description);
-      setCapacity(event.capacity);
-      setDressCode(event.dressCode ?? "");
-      setRulesText(event.rules.join("\n"));
-      setHydrated(true);
-    }
-  }, [event, hydrated]);
-
-  const changed =
-    hydrated &&
-    !!event &&
-    !saved &&
-    (cover.photo !== event.coverUrl ||
-      cover.video !== event.coverVideoUrl ||
-      title !== event.title ||
-      description !== event.description ||
-      capacity !== event.capacity ||
-      dressCode !== (event.dressCode ?? "") ||
-      linesOf(rulesText).join("\n") !== event.rules.join("\n"));
-
-  usePreventRemove(changed, ({ data }) =>
-    Alert.alert("Leave without saving?", "Your changes to this party will be lost.", [
-      { text: "Keep editing", style: "cancel" },
-      { text: "Leave", style: "destructive", onPress: () => navigation.dispatch(data.action) },
-    ]),
-  );
-  // Once `saved` has switched the question off.
-  useEffect(() => {
-    if (saved) goBack();
-  }, [saved]);
-
-  const save = useAction(
-    async () => {
-      await updateEvent.mutateAsync({
-        coverUrl: cover.photo,
-        coverVideoUrl: cover.video,
-        title: title.trim(),
-        description: description.trim(),
-        capacity,
-        dressCode: dressCode.trim() || null,
-        rules: linesOf(rulesText),
-      });
-      toast.show("success", "Event updated");
-      setSaved(true);
-    },
-    { title: "Couldn't save" },
-  );
-  const cancel = useAction(
-    async () => {
-      await cancelEvent.mutateAsync();
-      setConfirmCancel(false);
-      toast.show("info", "Event cancelled");
-      setSaved(true);
-    },
-    { title: "Couldn't cancel it" },
-  );
 
   if (loading && !event) {
     return (
       <View className="flex-1 bg-app">
-        <Header title="Edit event" />
-        <View className="gap-5 px-5 pt-2">
+        <Header title={copy.editParty.editParty} />
+        <View accessible accessibilityLabel={copy.editParty.loadingTheParty} className="gap-5 px-5 pt-2">
           <Skeleton className="h-14 w-full" />
           <Skeleton className="h-32 w-full" />
         </View>
@@ -117,8 +197,8 @@ export default function EditEvent() {
   if (!event || !isEventHost(event, userId)) {
     return (
       <NotAvailable
-        title="Host only"
-        message="Only the people running this party can change it."
+        title={copy.editParty.hostOnly}
+        message={copy.editParty.onlyThePeopleRunning}
         error={error}
         onRetry={retry}
       />
@@ -127,109 +207,10 @@ export default function EditEvent() {
   if (["ended", "cancelled"].includes(deriveEventState(event))) {
     return (
       <NotAvailable
-        title="This one's closed"
-        message="A party that is over or cancelled stays as it was."
+        title={copy.editParty.thisOnesClosed}
+        message={copy.editParty.aPartyThatIs}
       />
     );
   }
-
-  const problem =
-    title.trim().length < 4
-      ? "Give it a title of at least 4 letters"
-      : description.trim().length < 20
-        ? "Tell guests a bit more, at least 20 characters"
-        : null;
-
-  return (
-    <KeyboardSpace>
-      <Header title="Edit event" subtitle={event.title} />
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerClassName="gap-5 px-5 pb-24 pt-2"
-        keyboardShouldPersistTaps="handled"
-      >
-        <CoverPicker value={cover} onChange={setCover} />
-        <Input label="Title" value={title} onChangeText={setTitle} maxLength={LIMITS.title} />
-        <Input
-          label="Description"
-          multiline
-          multilineHeight={120}
-          value={description}
-          onChangeText={setDescription}
-          maxLength={LIMITS.description}
-        />
-        <View className="flex-row items-center justify-between">
-          <View>
-            <AppText variant="bodyMedium">Capacity</AppText>
-            <AppText variant="caption">
-              {event.counts.approved} already approved
-            </AppText>
-          </View>
-          <Stepper
-            label="Guests"
-            value={capacity}
-            onChange={setCapacity}
-            min={Math.max(2, event.counts.approved)}
-            max={500}
-            step={5}
-          />
-        </View>
-        <Input
-          label="Dress code"
-          value={dressCode}
-          onChangeText={setDressCode}
-          maxLength={LIMITS.dressCode}
-        />
-        <Input
-          label="House rules, one per line"
-          multiline
-          multilineHeight={100}
-          value={rulesText}
-          onChangeText={setRulesText}
-          maxLength={LIMITS.rules}
-        />
-
-        {problem && (
-          <AppText variant="caption" className="text-warning">
-            {problem}
-          </AppText>
-        )}
-        <Button
-          title="Save changes"
-          size="lg"
-          fullWidth
-          disabled={!!problem || !changed}
-          loading={save.busy}
-          onPress={() => save.run()}
-        />
-
-        <View className="mt-4 gap-3 border-t border-line pt-6">
-          <AppText variant="heading">Call it off</AppText>
-          <AppText variant="caption">
-            Every guest gets a message right away, and you can&apos;t bring the party back.
-          </AppText>
-          <Button
-            title="Cancel event"
-            variant="secondary"
-            fullWidth
-            onPress={() => setConfirmCancel(true)}
-          />
-        </View>
-      </ScrollView>
-
-      <Dialog
-        visible={confirmCancel}
-        onClose={() => setConfirmCancel(false)}
-        icon="alert"
-        title={`Cancel ${event.title}?`}
-        message={`${pluralize(Math.max(0, event.counts.approved - 1), "guest")} will hear about it. The party stays visible as cancelled.`}
-        confirmTitle="Yes, cancel the event"
-        onConfirm={() => cancel.run()}
-        danger
-        loading={cancel.busy}
-        error={cancel.error}
-        closeTitle="Keep the party on"
-      />
-    </KeyboardSpace>
-  );
+  return <Form event={event} />;
 }

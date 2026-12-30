@@ -3,9 +3,9 @@ import { View } from "react-native";
 import type { TipsyEvent } from "@/types/models";
 import { Icon } from "@/components/icons/Icon";
 import { placesLeft } from "@/utils/eventState";
-import { pluralize } from "@/utils/format";
 import { AppText, AvatarGroup, type AvatarGroupProps, Card } from "@/components/ui";
 import { Windows } from "./GuestMeter";
+import { copy } from "@/copy";
 
 /** How full the house is, large: the first thing you want to know about a party. */
 export function GuestHouse({
@@ -27,20 +27,20 @@ export function GuestHouse({
   const cancelled = event.status === "cancelled";
   const title = cancelled
     ? alone
-      ? "Nobody was on the list"
-      : `${approved} were on the list`
+      ? copy.guestHouse.nobodyWasOnThe
+      : copy.guestHouse.wereOnTheList(approved)
     : over
       ? alone
-        ? "Nobody else came"
-        : `${approved} of ${event.capacity} were there`
+        ? copy.guestHouse.nobodyElseCame
+        : copy.guestHouse.ofWereThere(approved, event.capacity)
       : alone
-        ? "Nobody on the list yet"
-        : `${approved} of ${event.capacity} going`;
+        ? copy.guestHouse.nobodyOnTheList
+        : copy.guestHouse.ofGoing(approved, event.capacity);
   const detail = over
     ? null
     : left === 0
-      ? "No places left"
-      : `${pluralize(left, "place")} left${alone ? ", and the first is always the bravest" : ""}`;
+      ? copy.guestHouse.noPlacesLeft
+      : copy.guestHouse.left(left, alone);
 
   return (
     <Card className="gap-3.5 p-4">

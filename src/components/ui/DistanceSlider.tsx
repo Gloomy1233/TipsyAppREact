@@ -5,6 +5,7 @@ import { DISTANCE_STEPS_KM } from "@/constants/events";
 import { AppText } from "./AppText";
 import { AnimatedPressable } from "./AnimatedPressable";
 import { cn } from "@/utils/cn";
+import { copy } from "@/copy";
 
 export interface DistanceSliderProps {
   /** 0 = unlimited */
@@ -13,7 +14,7 @@ export interface DistanceSliderProps {
   className?: string;
 }
 
-const words = (km: number) => (km === 0 ? "Anywhere" : `Up to ${km} km`);
+const words = (km: number) => (km === 0 ? copy.distanceSlider.anywhere : copy.distanceSlider.upToKm(km));
 
 /** How far to go: a street with a stop at every distance. */
 export function DistanceSlider({ valueKm, onChange, className }: DistanceSliderProps) {
@@ -21,7 +22,7 @@ export function DistanceSlider({ valueKm, onChange, className }: DistanceSliderP
   return (
     <View className={cn("gap-2", className)}>
       <View className="flex-row flex-wrap items-baseline justify-between">
-        <AppText variant="label">Distance</AppText>
+        <AppText variant="label">{copy.distanceSlider.distance}</AppText>
         <AppText variant="subheading">{words(valueKm)}</AppText>
       </View>
       <View accessibilityRole="radiogroup" className="flex-row">
@@ -51,7 +52,7 @@ export function DistanceSlider({ valueKm, onChange, className }: DistanceSliderP
               )}
             />
             <AppText variant="micro" maxFontSizeMultiplier={1.4} className={i === at ? "text-ink" : "text-ink-dim"}>
-              {km === 0 ? "Any" : km}
+              {km === 0 ? copy.distanceSlider.any : km}
             </AppText>
           </AnimatedPressable>
         ))}

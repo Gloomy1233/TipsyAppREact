@@ -10,6 +10,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { useTheme } from "@/theme/ThemeProvider";
+import { copy } from "@/copy";
 
 const WINDOWS = [0, 1, 2];
 
@@ -38,7 +39,7 @@ function Window({ i, t, color, size }: { i: number; t: SharedValue<number>; colo
 }
 
 /** Someone's coming: three windows light up in turn. In place of every spinner. */
-export function Loader({ size = 18, color, label = "Loading" }: { size?: number; color?: string; label?: string }) {
+export function Loader({ size = 18, color, label = copy.loader.loading }: { size?: number; color?: string; label?: string }) {
   const { palette } = useTheme();
   const reduced = useReducedMotion();
   const t = useSharedValue(0);

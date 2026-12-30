@@ -1,48 +1,80 @@
 import React, { useState } from "react";
-import { ScrollView, View, useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
-import { useLocalSearchParams } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FlashList } from "@shopify/flash-list";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@/components/icons/Icon";
-import {
-  useAddMediaComment,
-  useEventMedia,
-  useMediaComments,
-  useToggleMediaLike,
-} from "@/hooks/useSocial";
-import { useAction } from "@/hooks/useAction";
-import { useClip } from "@/hooks/useClip";
-import { useMyMembership } from "@/hooks/useEvents";
-import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
-import { getApi } from "@/services/api";
-import { useMyUserId } from "@/store/authStore";
 import { ClipButtons, ClipView } from "@/components/media/Clip";
-import { goBack } from "@/utils/goBack";
-import { fromNow } from "@/utils/datetime";
-import { compactNumber } from "@/utils/format";
+import { ReportSheet } from "@/components/social/ReportSheet";
 import {
   AnimatedPressable,
   AppText,
   Avatar,
+  BottomBar,
   Dialog,
   Header,
   IconButton,
   Input,
   KeyboardSpace,
   LoadError,
+  Menu,
   NotAvailable,
+  PhotoViewer,
   RowSkeleton,
   Skeleton,
   useToast,
 } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
+import { useClip } from "@/hooks/useClip";
+import { useMyMembership } from "@/hooks/useEvents";
+import {
+  useAddMediaComment,
+  useEventMedia,
+  useMediaComments,
+  useToggleMediaLike,
+} from "@/hooks/useSocial";
+import { getApi } from "@/services/api";
+import { useMyUserId } from "@/store/authStore";
+import type { MediaComment } from "@/types/models";
+import { fromNow } from "@/utils/datetime";
+import { compactNumber } from "@/utils/format";
+import { goBack } from "@/utils/goBack";
+import { ratioOf, rememberRatio } from "@/utils/photoRatio";
+import { copy } from "@/copy";
 
-/** Media viewer with likes and comments. Needs `eventId` to find the item. */
+/** The rules hold this too: firebase/firestore.rules. */
+const COMMENT_MAX = 500;
+
+function CommentRow({ comment }: { comment: MediaComment }) {
+  const router = useRouter();
+  const { user, text, createdAt } = comment;
+  return (
+    <View className="flex-row gap-3 px-5 py-2">
+      <AnimatedPressable
+        accessibilityLabel={user.displayName}
+        accessibilityHint={copy.common.opensTheirProfile}
+        hitSlop={6}
+        onPress={() => router.push(`/user/${comment.userId}`)}
+        className="self-start"
+      >
+        <Avatar uri={user.avatarUrl} name={user.displayName} size="sm" />
+      </AnimatedPressable>
+      <View accessible className="flex-1 pt-0.5">
+        <AppText variant="captionMedium">
+          {user.displayName}, {fromNow(createdAt)}
+        </AppText>
+        <AppText>{text}</AppText>
+      </View>
+    </View>
+  );
+}
+
+/** One photo or video from a party, whole, with what people say about it. */
 export default function MediaViewer() {
   const { id, eventId } = useLocalSearchParams<{ id: string; eventId?: string }>();
-  const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const keyboardOpen = useKeyboardHeight() > 0;
+  const { width, height } = useWindowDimensions();
+  const router = useRouter();
   const toast = useToast();
   const userId = useMyUserId();
 
@@ -59,20 +91,24 @@ export default function MediaViewer() {
   // Guests of a later party may look, and leave it at that.
   const { membership, loading: memberLoading } = useMyMembership(found?.eventId);
   const wasThere = !!membership;
+  const isHost = membership?.role === "host" || membership?.role === "cohost";
   const clip = useClip(found?.kind === "video" ? found.url : null);
 
   const comments = useMediaComments(id);
   const addComment = useAddMediaComment(id);
   const toggleLike = useToggleMediaLike();
   const [text, setText] = useState("");
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  /** What the photo really is. What it was saved with can be off. */
+  const [ratio, setRatio] = useState<number>();
+  const [over, setOver] = useState<"menu" | "remove" | "report" | "photo" | null>(null);
+  const close = () => setOver(null);
 
   const like = useAction(
     async (mediaId: string) => {
       await toggleLike.mutateAsync(mediaId);
       if (!onWall) await single.refetch();
     },
-    { title: "Couldn't save that" },
+    { title: copy.photo.couldntSaveThat },
   );
   const comment = useAction(
     async () => {
@@ -80,16 +116,16 @@ export default function MediaViewer() {
       await addComment.mutateAsync(text.trim());
       setText("");
     },
-    { title: "Couldn't post your comment" },
+    { title: copy.photo.couldntPostYourComment },
   );
   const remove = useAction(
     async (mediaId: string) => {
       await getApi().deleteMedia(mediaId);
-      setConfirmDelete(false);
-      toast.show("info", "Photo removed");
+      close();
+      toast.show("info", copy.photo.itsOffTheWall);
       goBack();
     },
-    { title: "Couldn't remove it" },
+    { title: copy.photo.couldntRemoveIt },
   );
 
   if (!found) {
@@ -97,146 +133,181 @@ export default function MediaViewer() {
       return (
         <View className="flex-1 bg-app">
           <Header />
-          <Skeleton className="w-full" style={{ height: width }} />
+          <Skeleton className="w-full rounded-none" style={{ height: width }} />
         </View>
       );
     }
     return (
       <NotAvailable
-        title="This memory is gone"
-        message="Whoever shared it took it down, or you're no longer on the list."
+        title={copy.photo.thisOneIsGone}
+        message={copy.photo.whoeverSharedItTook}
         error={single.error}
         onRetry={single.refetch}
       />
     );
   }
 
-  const liked = userId ? found.likedBy.includes(userId) : false;
-  const isOwner = userId === found.ownerId;
+  const isVideo = found.kind === "video";
+  const what = isVideo ? "video" : "photo";
+  const liked = !!userId && found.likedBy.includes(userId);
+  const isMine = userId === found.ownerId;
+  const said = comments.data ?? [];
+  const label = found.caption ?? copy.photo.by(isVideo, found.owner.displayName);
+  // Whole, and still leaving room for the first words under it.
+  const still = isVideo ? (found.thumbUrl ?? undefined) : found.url;
+  const photoHeight = Math.min(width / (ratio ?? ratioOf(still) ?? found.aspectRatio), height * 0.6);
 
   return (
     <KeyboardSpace>
       <Header
-        title={`@${found.owner.handle}`}
+        title={found.owner.displayName}
         subtitle={fromNow(found.createdAt)}
-        right={
-          isOwner ? (
-            <IconButton icon="remove" label="Remove this" onPress={() => setConfirmDelete(true)} />
-          ) : undefined
+        face={<Avatar uri={found.owner.avatarUrl} name={found.owner.displayName} size="sm" />}
+        titleHint={copy.common.opensTheirProfile}
+        onTitlePress={() => router.push(`/user/${found.ownerId}`)}
+        right={<IconButton icon="more" label={copy.photo.more} onPress={() => setOver("menu")} />}
+      />
+      <FlashList
+        className="flex-1"
+        data={said}
+        keyExtractor={(c) => c.id}
+        renderItem={({ item }) => <CommentRow comment={item} />}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 24 }}
+        ListHeaderComponent={
+          <View className="pb-2">
+            <AnimatedPressable
+              accessibilityRole={isVideo ? "image" : "button"}
+              accessibilityLabel={label}
+              accessibilityHint={isVideo ? undefined : copy.photo.showsItOnThe}
+              disabled={isVideo}
+              isStatus
+              pressScale={1}
+              onPress={() => setOver("photo")}
+              className="bg-sunken"
+              style={{ width, height: photoHeight }}
+            >
+              <Image
+                source={{ uri: still }}
+                onLoad={({ source }) => still && setRatio(rememberRatio(still, source.width, source.height))}
+                style={{ flex: 1 }}
+                contentFit="contain"
+                transition={150}
+              />
+              {isVideo ? (
+                <ClipView clip={clip} fit="contain" style={{ position: "absolute", inset: 0 }} />
+              ) : null}
+            </AnimatedPressable>
+            {isVideo ? (
+              <ClipButtons
+                clip={clip}
+                style={{ position: "absolute", right: 16, top: photoHeight - 60 }}
+              />
+            ) : null}
+            {clip.failed ? (
+              <AppText variant="caption" className="px-5 pt-3">
+                {copy.photo.thisVideoDoesntPlay}
+              </AppText>
+            ) : null}
+            <View className="flex-row items-center gap-3 px-5 pt-2">
+              <AnimatedPressable
+                haptic="light"
+                pressScale={0.9}
+                accessibilityLabel={copy.photo.likeSoFar(found.likeCount)}
+                accessibilityState={{ selected: liked, disabled: !wasThere }}
+                disabled={!wasThere}
+                isStatus={!wasThere}
+                onPress={() => like.run(found.id)}
+                className="min-h-[48px] min-w-[48px] flex-row items-center gap-2"
+              >
+                <Icon name="heart" size={28} paint="coral" active={liked} />
+                <AppText variant="bodyMedium">{compactNumber(found.likeCount)}</AppText>
+              </AnimatedPressable>
+              <AppText variant="caption">
+                {copy.photo.countComments(Math.max(found.commentCount, said.length))}
+              </AppText>
+            </View>
+            {found.caption ? <AppText className="px-5 pt-1">{found.caption}</AppText> : null}
+          </View>
+        }
+        ListEmptyComponent={
+          comments.isError ? (
+            <LoadError error={comments.error} onRetry={comments.refetch} className="py-4" />
+          ) : comments.isPending ? (
+            <View className="px-5">
+              <RowSkeleton />
+            </View>
+          ) : wasThere ? (
+            <AppText variant="caption" className="px-5 pt-2">
+              {copy.photo.nobodyHasSaidAnything}
+            </AppText>
+          ) : null
         }
       />
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
-        <View style={{ width, height: width / Math.max(0.5, Math.min(1.8, found.aspectRatio)) }}>
-          <Image
-            source={{ uri: found.kind === "video" ? (found.thumbUrl ?? undefined) : found.url }}
-            style={{ flex: 1 }}
-            contentFit="cover"
-            transition={150}
-          />
-          {found.kind === "video" ? (
-            <>
-              <ClipView clip={clip} style={{ position: "absolute", inset: 0 }} />
-              <ClipButtons clip={clip} style={{ position: "absolute", right: 16, bottom: 12 }} />
-            </>
-          ) : null}
-        </View>
-        {clip.failed ? (
-          <AppText variant="caption" className="px-5 pt-3">
-            This video doesn&apos;t play right now.
-          </AppText>
-        ) : null}
-
-        {/* Actions */}
-        <View className="flex-row items-center gap-4 px-5 py-3.5">
-          <AnimatedPressable
-            haptic="light"
-            pressScale={0.8}
-            accessibilityLabel={`Like, ${found.likeCount} so far`}
-            accessibilityState={{ selected: liked, disabled: !wasThere }}
-            disabled={!wasThere}
-            isStatus={!wasThere}
-            onPress={() => like.run(found.id)}
-            className="min-h-[48px] min-w-[48px] flex-row items-center gap-2"
-          >
-            <Icon name="heart" size={28} paint="coral" active={liked} />
-            <AppText variant="bodyMedium">
-              {compactNumber(found.likeCount)}
-            </AppText>
-          </AnimatedPressable>
-          <AppText variant="caption" className="flex-1" numberOfLines={1}>
-            {found.caption ?? ""}
-          </AppText>
-        </View>
-
-        {/* Comments */}
-        <View className="gap-4 px-5 pt-2">
-          <AppText variant="label">
-            {found.commentCount === 1 ? "1 comment" : `${Math.max(found.commentCount, comments.data?.length ?? 0)} comments`}
-          </AppText>
-          {comments.isError ? (
-            <LoadError error={comments.error} onRetry={comments.refetch} className="py-4" />
-          ) : comments.isPending ? (
-            <RowSkeleton />
-          ) : null}
-          {(comments.data ?? []).map((c) => (
-            <View key={c.id} className="flex-row gap-3">
-              <Avatar uri={c.user.avatarUrl} name={c.user.displayName} size="sm" />
-              <View className="flex-1 rounded-lg rounded-tl-[4px] border border-line bg-surface px-3.5 py-2.5">
-                <AppText variant="captionMedium" className="text-ink">
-                  {c.user.displayName}
-                  <AppText variant="micro">  {fromNow(c.createdAt)}</AppText>
-                </AppText>
-                <AppText variant="body" className="mt-0.5">
-                  {c.text}
-                </AppText>
-              </View>
-            </View>
-          ))}
-        </View>
-      </ScrollView>
-
-      {/* Composer */}
-      <View
-        className="border-t border-line bg-app px-5 pt-2.5"
-        style={{ paddingBottom: keyboardOpen ? 10 : Math.max(insets.bottom, 10) }}
-      >
+      <BottomBar>
         {wasThere ? (
-        <Input
-          placeholder="Add a comment…"
-          value={text}
-          onChangeText={setText}
-          maxLength={500}
-          rightSlot={
-            <IconButton
-              icon="send"
-              label="Post comment"
-              look="plain"
-              className="-mr-3"
-              disabled={!text.trim()}
-              loading={comment.busy}
-              onPress={() => comment.run()}
-            />
-          }
-        />
-        ) : memberLoading ? null : (
-          <AppText variant="caption" className="py-2 text-center">
-            Likes and comments are for people who were there.
+          <Input
+            accessibilityLabel={copy.photo.yourComment}
+            placeholder={copy.photo.saySomethingNice}
+            value={text}
+            onChangeText={setText}
+            maxLength={COMMENT_MAX}
+            containerClassName="flex-1"
+            rightSlot={
+              <IconButton
+                icon="send"
+                label={copy.photo.postComment}
+                look="plain"
+                className="-mr-3"
+                disabled={!text.trim()}
+                loading={comment.busy}
+                onPress={() => comment.run()}
+              />
+            }
+          />
+        ) : (
+          <AppText variant="caption" className="flex-1 py-2 text-center">
+            {memberLoading ? " " : copy.photo.likesAndCommentsAre}
           </AppText>
         )}
-      </View>
+      </BottomBar>
+
+      <PhotoViewer url={over === "photo" ? found.url : null} label={label} onClose={close} />
+      <Menu
+        visible={over === "menu"}
+        onClose={() => setOver((now) => (now === "menu" ? null : now))}
+        label={copy.photo.this(what)}
+        items={[
+          { icon: "party", title: copy.photo.goToTheParty, onPress: () => router.push(`/event/${found.eventId}`) },
+          (isMine || isHost) && {
+            icon: "remove",
+            title: isMine ? copy.photo.removeThis(what) : copy.photo.takeItOffYour,
+            danger: true,
+            onPress: () => setOver("remove"),
+          },
+          !isMine && {
+            icon: "flag",
+            title: copy.photo.reportThis(what),
+            danger: true,
+            onPress: () => setOver("report"),
+          },
+        ]}
+      />
+      <ReportSheet target="media" id={found.id} visible={over === "report"} onClose={close} />
       <Dialog
-        visible={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
+        visible={over === "remove"}
+        onClose={close}
         icon="photo"
-        title="Remove this?"
-        message="It disappears for everyone, with its comments. This can't be undone."
-        confirmTitle="Remove"
+        title={copy.photo.askRemove(what)}
+        message={copy.photo.itDisappearsForEveryone}
+        confirmTitle={copy.common.remove}
         onConfirm={() => remove.run(found.id)}
         danger
         loading={remove.busy}
         error={remove.error}
-        closeTitle="Keep it"
+        closeTitle={copy.photo.keepIt}
       />
     </KeyboardSpace>
   );

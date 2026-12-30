@@ -8,6 +8,7 @@ import { cn } from "@/utils/cn";
 import { AnimatedPressable } from "./AnimatedPressable";
 import { AppText } from "./AppText";
 import { FieldNote } from "./FieldNote";
+import { copy } from "@/copy";
 
 export interface BirthDateFieldProps {
   /** Noon UTC on the day, or null. */
@@ -25,9 +26,9 @@ export function BirthDateField({ value, onChange, error, hint }: BirthDateFieldP
 
   return (
     <View className="gap-1.5">
-      <AppText variant="label">Birthday</AppText>
+      <AppText variant="label">{copy.birthDateField.birthday}</AppText>
       <AnimatedPressable
-        accessibilityLabel="Birthday"
+        accessibilityLabel={copy.birthDateField.birthday}
         accessibilityValue={day ? { text: day.format("D MMMM YYYY") } : undefined}
         onPress={() => setOpen(true)}
         className={cn(
@@ -37,7 +38,7 @@ export function BirthDateField({ value, onChange, error, hint }: BirthDateFieldP
       >
         <Icon name="cake" size={20} />
         <AppText variant="body" className={day ? "text-ink" : "text-ink-faint"}>
-          {day ? `${day.format("D MMMM YYYY")}, ${ageOn(value!)} years old` : "Pick the day"}
+          {day ? copy.birthDateField.yearsOld(day.format("D MMMM YYYY"), ageOn(value!)) : copy.birthDateField.pickTheDay}
         </AppText>
       </AnimatedPressable>
       {open && (

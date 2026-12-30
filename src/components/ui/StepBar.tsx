@@ -1,6 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { cn } from "@/utils/cn";
+import { copy } from "@/copy";
 
 /** How far along something with several steps is. Says it in words to a screen reader. */
 export function StepBar({ step, of, name, className }: { step: number; of: number; name?: string; className?: string }) {
@@ -8,7 +9,7 @@ export function StepBar({ step, of, name, className }: { step: number; of: numbe
     <View
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={`Step ${step + 1} of ${of}${name ? `: ${name}` : ""}`}
+      accessibilityLabel={copy.stepBar.stepOf(step + 1, of, name ? `: ${name}` : "")}
       className={cn("flex-row gap-1.5", className)}
     >
       {Array.from({ length: of }, (_, i) => (

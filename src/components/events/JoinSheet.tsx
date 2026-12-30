@@ -9,9 +9,10 @@ import { getApi } from "@/services/api";
 import { useMyProfile, useMyUserId } from "@/store/authStore";
 import type { TipsyEvent } from "@/types/models";
 import { placesLeft } from "@/utils/eventState";
-import { formatPrice, pluralize } from "@/utils/format";
+import { formatPrice } from "@/utils/format";
 import { knockKnock } from "@/utils/haptics";
 import { AppText, BirthDateField, Button, Input, Sheet, Stepper } from "@/components/ui";
+import { copy } from "@/copy";
 
 /**
  * Asking for a spot. You stand in front of the party's door: sending knocks on
@@ -49,7 +50,7 @@ export function JoinSheet({
       knockKnock();
       setKnocks((n) => n + 1);
     },
-    { title: "Couldn't send your request" },
+    { title: copy.joinSheet.couldntSendYourRequest },
   );
 
   const close = () => {
@@ -62,7 +63,7 @@ export function JoinSheet({
   };
 
   return (
-    <Sheet visible={visible} onClose={close} label="Request a spot">
+    <Sheet visible={visible} onClose={close} label={copy.joinSheet.requestASpot}>
       <ScrollView
         className="shrink"
         bounces={false}
@@ -78,24 +79,24 @@ export function JoinSheet({
             sign={<Icon name={icon} size={24} onPaint />}
           />
           <View className="flex-1 gap-1 pb-3" accessibilityLiveRegion="polite">
-            <AppText variant="heading">{knocked ? "You knocked" : "Request a spot"}</AppText>
+            <AppText variant="heading">{knocked ? copy.common.youKnocked : copy.joinSheet.requestASpot}</AppText>
             <AppText variant="caption">
               {knocked
-                ? `${event.host.displayName.split(" ")[0]} has your request. We'll ping you the moment there's an answer.`
+                ? copy.joinSheet.hasYourRequestWell(event.host.displayName.split(" ")[0])
                 : event.location.hiddenUntilApproved
-                  ? "The exact address unlocks when the host approves you."
-                  : "The host reviews every request."}
+                  ? copy.joinSheet.theExactAddressUnlocks
+                  : copy.joinSheet.theHostReviewsEvery}
             </AppText>
           </View>
         </View>
 
         {knocked ? (
-          <Button title="Back to the party" variant="secondary" size="lg" fullWidth onPress={close} />
+          <Button title={copy.joinSheet.backToTheParty} variant="secondary" size="lg" fullWidth onPress={close} />
         ) : (
           <>
             <Input
-              label="Message to the host (optional)"
-              placeholder="Hey! Big fan of rooftop disco…"
+              label={copy.joinSheet.messageToTheHost}
+              placeholder={copy.joinSheet.heyBigFanOf}
               multiline
               multilineHeight={80}
               value={message}
@@ -105,13 +106,13 @@ export function JoinSheet({
             />
             <View className="mb-6 flex-row flex-wrap items-center justify-between gap-3">
               <View className="shrink">
-                <AppText variant="bodyMedium">Bringing friends?</AppText>
+                <AppText variant="bodyMedium">{copy.joinSheet.bringingFriends}</AppText>
                 <AppText variant="caption">
-                  {left <= 5 ? `${pluralize(left, "place")} left, you included` : "Subject to host approval"}
+                  {left <= 5 ? copy.joinSheet.leftYouIncluded(left) : copy.joinSheet.subjectToHostApproval}
                 </AppText>
               </View>
               <Stepper
-                label="Friends"
+                label={copy.common.friends}
                 value={plusOnes}
                 onChange={setPlusOnes}
                 min={0}
@@ -126,15 +127,14 @@ export function JoinSheet({
                     setBirthDate(date);
                     setNoBirthDate(false);
                   }}
-                  error={noBirthDate ? "Pick your birthday first" : undefined}
-                  hint={`This party is ${event.minAge}+. The host sees your age, not the date. You can't change it later.`}
+                  error={noBirthDate ? copy.joinSheet.pickYourBirthdayFirst : undefined}
+                  hint={copy.joinSheet.thisPartyIsThe(event.minAge)}
                 />
               </View>
             )}
             {event.entry.type === "paid" ? (
               <AppText variant="caption" className="mb-3">
-                Entry is {formatPrice(event.entry.price, event.entry.currency)} a person. You settle it with the host, not
-                in the app.
+                {copy.joinSheet.entryIsAPerson(formatPrice(event.entry.price, event.entry.currency))}
               </AppText>
             ) : null}
             {join.error && (
@@ -143,7 +143,7 @@ export function JoinSheet({
               </AppText>
             )}
             <Button
-              title="Send request"
+              title={copy.joinSheet.sendRequest}
               size="lg"
               icon="knock"
               fullWidth

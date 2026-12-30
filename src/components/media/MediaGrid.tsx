@@ -8,6 +8,7 @@ import type { MediaItem } from "@/types/models";
 import { useTheme } from "@/theme/ThemeProvider";
 import { compactNumber } from "@/utils/format";
 import { AnimatedPressable, AppText } from "@/components/ui";
+import { copy } from "@/copy";
 
 const SIDE = 20;
 const GAP = 8;
@@ -56,7 +57,7 @@ const MediaTile = React.memo(function MediaTile({
     <View style={{ paddingHorizontal: GAP / 2, paddingBottom: GAP }}>
       <AnimatedPressable
         accessibilityRole="button"
-        accessibilityLabel={`${item.kind === "video" ? "Video" : "Photo"} by ${item.owner.displayName}`}
+        accessibilityLabel={copy.mediaGrid.by(item.kind === "video", item.owner.displayName)}
         pressScale={0.97}
         onPress={() => router.push(`/media/${item.id}?eventId=${item.eventId}`)}
         className="overflow-hidden rounded-md border border-line bg-surface"

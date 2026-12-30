@@ -8,6 +8,7 @@ import { categoryMeta } from "@/constants/events";
 import type { MyNight, useMyNights } from "@/hooks/useMyNights";
 import { eventDate } from "@/utils/datetime";
 import { deriveEventState } from "@/utils/eventState";
+import { copy } from "@/copy";
 
 const WIDTH = 112;
 /** With larger text the name needs more of the wall. */
@@ -21,10 +22,10 @@ function standing({ event, as }: MyNight): { door: DoorState; words: string; to:
   const { pending } = event.counts;
   const when = eventDate(event.startsAt, event.timezone);
   const page: Href = `/event/${event.id}`;
-  if (as === "waiting") return { door: "ajar", words: "You knocked", to: page, loud: false };
+  if (as === "waiting") return { door: "ajar", words: copy.common.youKnocked, to: page, loud: false };
   if (as === "host" && pending > 0)
-    return { door: live ? "open" : "closed", words: `${pending} knocking`, to: `/event/${event.id}/requests`, loud: true };
-  if (live) return { door: "open", words: "On now", to: `/event/${event.id}/live`, loud: true };
+    return { door: live ? "open" : "closed", words: copy.myNights.knocking(pending), to: `/event/${event.id}/requests`, loud: true };
+  if (live) return { door: "open", words: copy.common.onNow, to: `/event/${event.id}/live`, loud: true };
   return { door: as === "guest" ? "open" : "closed", words: when, to: page, loud: false };
 }
 
@@ -34,7 +35,7 @@ function NightDoor({ night }: { night: MyNight }) {
   const { event, as } = night;
   const { icon, paint } = categoryMeta(event.category);
   const { door, words, to, loud } = standing(night);
-  const role = { host: "Yours", guest: "You're in", waiting: "Waiting for the host" }[as];
+  const role = { host: copy.myNights.yours, guest: copy.common.youreIn, waiting: copy.myNights.waitingForTheHost }[as];
   return (
     <AnimatedPressable
       accessibilityLabel={`${event.title}. ${role}. ${words}`}
@@ -76,9 +77,9 @@ export function MyNights({ nights, hasAsked, loading, error, retry }: ReturnType
   return (
     <View className="gap-3">
       <SectionHeading
-        title="Your nights"
+        title={copy.myNights.yourNights}
         className="px-5"
-        action={nights.length > MOST ? "See all" : hasAsked ? "Requests" : undefined}
+        action={nights.length > MOST ? copy.myNights.seeAll : hasAsked ? copy.myNights.requests : undefined}
         onAction={() => router.push(nights.length > MOST ? "/(tabs)/profile" : "/requests")}
       />
       {nights.length > 0 ? (
@@ -88,7 +89,7 @@ export function MyNights({ nights, hasAsked, loading, error, retry }: ReturnType
           ))}
         </ScrollView>
       ) : loading ? (
-        <View accessible accessibilityLabel="Loading your nights" className="flex-row gap-3 px-5 pt-1.5">
+        <View accessible accessibilityLabel={copy.myNights.loadingYourNights} className="flex-row gap-3 px-5 pt-1.5">
           {[0, 1, 2].map((i) => (
             <View key={i} style={{ width: WIDTH }} className="gap-2">
               <Skeleton style={{ width: 64, height: 96, borderTopLeftRadius: 32, borderTopRightRadius: 32 }} />
@@ -100,13 +101,13 @@ export function MyNights({ nights, hasAsked, loading, error, retry }: ReturnType
       ) : error ? (
         <View className="flex-row items-center gap-3 px-5">
           <AppText variant="caption" className="flex-1">
-            Your own parties didn&apos;t load.
+            {copy.myNights.yourOwnPartiesDidnt}
           </AppText>
-          <Button title="Try again" size="sm" variant="secondary" onPress={retry} />
+          <Button title={copy.common.tryAgain} size="sm" variant="secondary" onPress={retry} />
         </View>
       ) : (
         <AppText variant="caption" className="px-5">
-          Nothing planned. Knock on a door below.
+          {copy.myNights.nothingPlannedKnockOn}
         </AppText>
       )}
     </View>

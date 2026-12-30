@@ -4,6 +4,7 @@ import { Icon } from "@/components/icons/Icon";
 import { AnimatedPressable, AppText, Button, Chip } from "@/components/ui";
 import { useLocationStore, usePlaceName } from "@/store/locationStore";
 import { PlaceSheet } from "./PlaceSheet";
+import { copy } from "@/copy";
 
 /** Where the lists are looking. Tap to look somewhere else. */
 export function PlaceButton() {
@@ -12,7 +13,7 @@ export function PlaceButton() {
   return (
     <>
       <AnimatedPressable
-        accessibilityLabel={`Parties: ${name}. Change the place`}
+        accessibilityLabel={copy.locationNotice.partiesChangeThePlace(name)}
         haptic="light"
         hitSlop={12}
         onPress={() => setOpen(true)}
@@ -39,7 +40,7 @@ export function PlaceChip() {
         size="sm"
         icon="place"
         label={name}
-        accessibilityLabel={`Parties: ${name}. Change the place`}
+        accessibilityLabel={copy.locationNotice.partiesChangeThePlace(name)}
         onPress={() => setOpen(true)}
       />
       <PlaceSheet visible={open} onClose={() => setOpen(false)} />
@@ -58,9 +59,9 @@ export function LocationNotice({ className }: { className?: string }) {
           <View className="flex-row items-center gap-3 rounded-md bg-info-soft py-2.5 pl-4 pr-2.5">
             <Icon name="place" size={24} />
             <AppText variant="caption" className="flex-1 text-ink">
-              Showing Athens. Tell us where you are to see what&apos;s near.
+              {copy.locationNotice.showingAthensTellUs}
             </AppText>
-            <Button title="Set place" size="sm" variant="secondary" onPress={() => setOpen(true)} />
+            <Button title={copy.locationNotice.setPlace} size="sm" variant="secondary" onPress={() => setOpen(true)} />
           </View>
         </View>
       )}

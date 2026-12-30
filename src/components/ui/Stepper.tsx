@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
 import { IconButton } from "./IconButton";
+import { copy } from "@/copy";
 
 export interface StepperProps {
   value: number;
@@ -21,14 +22,14 @@ export function Stepper({
   min = 0,
   max = 999,
   step = 1,
-  label = "Number",
+  label = copy.stepper.number,
   className,
 }: StepperProps) {
   return (
     <View className={cn("flex-row items-center gap-1 self-start rounded-md bg-sunken p-1", className)}>
       <IconButton
         icon="minus"
-        label={`${label}: one less`}
+        label={copy.stepper.oneLess(label)}
         size={44}
         iconSize={20}
         className="rounded-inner"
@@ -46,7 +47,7 @@ export function Stepper({
       </AppText>
       <IconButton
         icon="plus"
-        label={`${label}: one more`}
+        label={copy.stepper.oneMore(label)}
         size={44}
         iconSize={20}
         className="rounded-inner"

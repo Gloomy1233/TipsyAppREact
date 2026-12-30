@@ -302,6 +302,14 @@ const glyphs = {
     moving: "M5 12h14",
     move: "knock"
   },
+  more: {
+    moving: "M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z",
+    move: "travel",
+    by: [
+      2,
+      0
+    ]
+  },
   close: {
     moving: "M18 6 6 18M6 6l12 12",
     move: "turn",
