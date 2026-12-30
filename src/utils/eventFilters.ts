@@ -1,6 +1,7 @@
 import type { DiscoveryFilters } from "@/services/api";
 import type { TipsyEvent } from "@/types/models";
 import { deriveEventState } from "./eventState";
+import { isOn } from "./when";
 
 const plain = (text: string) =>
   text
@@ -38,8 +39,7 @@ export function filterEvents(events: TipsyEvent[], f: DiscoveryFilters): TipsyEv
       (!f.music?.length || e.music.some((m) => f.music!.includes(m))) &&
       (!f.visibility || f.visibility === "all" || e.visibility === f.visibility) &&
       (!f.freeOnly || e.entry.type === "free") &&
-      (!f.from || e.endsAt >= f.from) &&
-      (!f.to || e.startsAt <= f.to) &&
+      (!f.when || isOn(e, f.when)) &&
       (!f.query?.trim() || matchesText(e, f.query.trim())),
   );
 }

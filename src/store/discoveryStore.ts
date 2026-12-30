@@ -10,6 +10,7 @@ interface DiscoveryState {
   setView: (view: "list" | "map") => void;
   setFilters: (patch: Partial<DiscoveryFilters>) => void;
   resetFilters: () => void;
+  /** Of those in the sheet: the others show for themselves. */
   activeFilterCount: () => number;
 }
 
@@ -24,7 +25,8 @@ export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
 
   load: () => {
     const saved = storage.getObject<DiscoveryFilters>(StorageKeys.discoveryFilters);
-    if (saved) set({ filters: { ...DEFAULT_FILTERS, ...saved } });
+    // "Tonight" was about that night, not about today.
+    if (saved) set({ filters: { ...DEFAULT_FILTERS, ...saved, when: undefined } });
   },
 
   setView: (view) => set({ view }),
@@ -43,12 +45,10 @@ export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
   activeFilterCount: () => {
     const f = get().filters;
     let n = 0;
-    if (f.categories?.length) n++;
     if (f.music?.length) n++;
     if (f.maxDistanceKm !== DEFAULT_FILTERS.maxDistanceKm) n++;
     if (f.visibility && f.visibility !== "all") n++;
     if (f.freeOnly) n++;
-    if (f.from || f.to) n++;
     return n;
   },
 }));

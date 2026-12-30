@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import { Icon } from "@/components/icons/Icon";
-import { AnimatedPressable, AppText, Button } from "@/components/ui";
+import { AnimatedPressable, AppText, Button, Chip } from "@/components/ui";
 import { useLocationStore, usePlaceName } from "@/store/locationStore";
 import { PlaceSheet } from "./PlaceSheet";
 
@@ -24,6 +24,24 @@ export function PlaceButton() {
         </AppText>
         <Icon name="forward" size={14} style={{ transform: [{ rotate: "90deg" }] }} />
       </AnimatedPressable>
+      <PlaceSheet visible={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+/** The same as `PlaceButton`, in a row of filters. */
+export function PlaceChip() {
+  const name = usePlaceName();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Chip
+        size="sm"
+        icon="place"
+        label={name}
+        accessibilityLabel={`Parties: ${name}. Change the place`}
+        onPress={() => setOpen(true)}
+      />
       <PlaceSheet visible={open} onClose={() => setOpen(false)} />
     </>
   );

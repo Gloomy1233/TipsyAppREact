@@ -1,3 +1,4 @@
+import type { When } from "@/utils/when";
 import type {
   AppNotification,
   Chat,
@@ -43,8 +44,7 @@ export interface DiscoveryFilters {
   music?: MusicGenre[];
   /** 0 = unlimited */
   maxDistanceKm?: number;
-  from?: number;
-  to?: number;
+  when?: When;
   visibility?: "all" | "public" | "private";
   freeOnly?: boolean;
   query?: string;

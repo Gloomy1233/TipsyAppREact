@@ -13,6 +13,8 @@ export interface ChipProps {
   disabled?: boolean;
   size?: "sm" | "md";
   className?: string;
+  /** When the words alone don't say what it does. */
+  accessibilityLabel?: string;
 }
 
 /** Something to pick, one or several. What can't be tapped is a `Fact`, not a chip. */
@@ -24,11 +26,12 @@ export function Chip({
   disabled,
   size = "md",
   className,
+  accessibilityLabel = label,
 }: ChipProps) {
   const glow = useGlow();
   return (
     <AnimatedPressable
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected, disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}

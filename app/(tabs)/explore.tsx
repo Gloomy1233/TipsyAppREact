@@ -1,73 +1,87 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FlashList, type FlashListRef } from "@shopify/flash-list";
-import { EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
+import { FlashList } from "@shopify/flash-list";
+import { EVENT_CATEGORIES } from "@/constants/events";
 import { useDiscoveryEvents } from "@/hooks/useEvents";
+import { messageOf } from "@/services/errors";
 import { useDiscoveryStore } from "@/store/discoveryStore";
 import { useLocationStore } from "@/store/locationStore";
-import type { TipsyEvent } from "@/types/models";
+import { WHEN_LABEL, type When } from "@/utils/when";
+import { pluralize } from "@/utils/format";
 import { EventCard } from "@/components/events/EventCard";
-import { LocationNotice } from "@/components/places/LocationNotice";
+import { FiltersSheet } from "@/components/events/FiltersSheet";
 import { PartyMap } from "@/components/events/PartyMap";
+import { PlaceChip } from "@/components/places/LocationNotice";
 import {
   AppText,
   Button,
   Chip,
-  DistanceSlider,
   EmptyState,
   EventCardSkeleton,
   IconButton,
   Input,
   LoadError,
-  SegmentedControl,
-  Sheet,
+  Loader,
 } from "@/components/ui";
+import { useShadow } from "@/theme/ThemeProvider";
 
+/** What the tab bar covers. */
+const TABS = 96;
+
+/** Every party there is, narrowed down: by night, by kind, on the street or in a list. */
 export default function Explore() {
   const insets = useSafeAreaInsets();
-  const coords = useLocationStore((s) => s.coords);
-  const { filters, setFilters, resetFilters, view, setView, activeFilterCount } =
-    useDiscoveryStore();
-  const [showFilters, setShowFilters] = useState(false);
+  const shadow = useShadow();
+  const { coords, precise } = useLocationStore();
+  const { filters, setFilters, resetFilters, view, setView, activeFilterCount } = useDiscoveryStore();
+  const [filtering, setFiltering] = useState(false);
   const [search, setSearch] = useState("");
-  const listRef = useRef<FlashListRef<TipsyEvent>>(null);
+  const [returns, setReturns] = useState(0);
 
-  const effectiveFilters = useMemo(
-    () => ({ ...filters, query: search || undefined }),
-    [filters, search],
+  const all = useMemo(() => ({ ...filters, query: search || undefined }), [filters, search]);
+  const { events, error, isLoading, refetch, isRefetching } = useDiscoveryEvents(all);
+  const count = activeFilterCount();
+  const narrowed = count > 0 || !!search || !!filters.when || !!filters.categories?.length;
+  const failed = !!error && events.length === 0;
+
+  const clear = () => {
+    setSearch("");
+    resetFilters();
+  };
+  const toggleCategory = (id: (typeof EVENT_CATEGORIES)[number]["id"]) => {
+    const now = filters.categories ?? [];
+    setFilters({ categories: now.includes(id) ? now.filter((c) => c !== id) : [...now, id] });
+  };
+
+  const none = narrowed
+    ? {
+        title: "Nothing matches",
+        message: "No door like that right now. Widen the distance or drop a filter.",
+        actionTitle: "Clear everything",
+        onAction: clear,
+      }
+    : {
+        title: "No parties here yet",
+        message: "Look further out, or be the first to open a door.",
+        actionTitle: "Search everywhere",
+        onAction: () => setFilters({ maxDistanceKm: 0 }),
+      };
+
+  const toggle = (
+    <Button
+      title={view === "map" ? "List" : "Map"}
+      accessibilityLabel={view === "map" ? "Show as a list" : "Show on the map"}
+      icon={view === "map" ? "list" : "map"}
+      variant="secondary"
+      className="bg-elevated"
+      style={shadow}
+      onPress={() => setView(view === "map" ? "list" : "map")}
+    />
   );
-  const { events, error, isLoading, refetch, isRefetching } =
-    useDiscoveryEvents(effectiveFilters);
-  const filterCount = activeFilterCount();
 
   return (
     <View className="flex-1 bg-app" style={{ paddingTop: insets.top + 8 }}>
-      {/* Header */}
-      <View className="flex-row items-center gap-3 px-5 pb-3">
-        <View className="flex-1">
-          <AppText variant="title">Explore</AppText>
-        </View>
-        <SegmentedControl
-          className="w-44"
-          value={view}
-          onChange={setView}
-          options={[
-            {
-              value: "list",
-              label: "List",
-              icon: "list",
-            },
-            {
-              value: "map",
-              label: "Map",
-              icon: "map",
-            },
-          ]}
-        />
-      </View>
-
-      {/* Search + filter row */}
       <View className="flex-row items-center gap-2.5 px-5 pb-3">
         <View className="flex-1">
           <Input
@@ -92,164 +106,131 @@ export default function Explore() {
         </View>
         <IconButton
           icon="filters"
-          label={filterCount > 0 ? `Filters, ${filterCount} on` : "Filters"}
+          label={count > 0 ? `Filters, ${count} on` : "Filters"}
           size={52}
-          badge={filterCount}
-          onPress={() => setShowFilters(true)}
+          badge={count}
+          onPress={() => setFiltering(true)}
         />
       </View>
 
-      {/* Category quick chips */}
       <View className="pb-3">
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerClassName="gap-2 px-5"
-        >
-          {EVENT_CATEGORIES.map((c) => {
-            const selected = filters.categories?.includes(c.id) ?? false;
-            return (
-              <Chip
-                key={c.id}
-                label={c.label}
-                icon={c.icon}
-                size="sm"
-                selected={selected}
-                onPress={() =>
-                  setFilters({
-                    categories: selected
-                      ? (filters.categories ?? []).filter((x) => x !== c.id)
-                      : [...(filters.categories ?? []), c.id],
-                  })
-                }
-              />
-            );
-          })}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 px-5">
+          <PlaceChip />
+          {(Object.keys(WHEN_LABEL) as When[]).map((when) => (
+            <Chip
+              key={when}
+              size="sm"
+              label={WHEN_LABEL[when]}
+              selected={filters.when === when}
+              onPress={() => setFilters({ when: filters.when === when ? undefined : when })}
+            />
+          ))}
+          <View className="my-1.5 w-px bg-line-strong" />
+          {EVENT_CATEGORIES.map((c) => (
+            <Chip
+              key={c.id}
+              size="sm"
+              label={c.label}
+              icon={c.icon}
+              selected={!!filters.categories?.includes(c.id)}
+              onPress={() => toggleCategory(c.id)}
+            />
+          ))}
         </ScrollView>
       </View>
 
-      <LocationNotice className="px-5 pb-3" />
-
-      {view === "list" ? (
-        <FlashList
-          ref={listRef}
-          data={events}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <View className="px-5 pb-4">
-              <EventCard event={item} />
-            </View>
-          )}
-          onRefresh={refetch}
-          refreshing={isRefetching}
-          contentContainerStyle={{ paddingBottom: 130, paddingTop: 4 }}
-          ListEmptyComponent={
-            isLoading ? (
-              <View className="gap-4 px-5">
-                <EventCardSkeleton />
-                <EventCardSkeleton />
-              </View>
-            ) : error && events.length === 0 ? (
-              <LoadError error={error} onRetry={refetch} />
-            ) : (
-              <EmptyState
-                icon="explore"
-                title="Nothing matches"
-                message="Try widening the distance or clearing some filters."
-                actionTitle="Reset filters"
-                onAction={() => {
-                  setSearch("");
-                  resetFilters();
-                }}
+      {view === "map" ? (
+        <PartyMap
+          events={events}
+          center={coords}
+          me={precise ? coords : null}
+          returns={returns}
+          bottom={TABS}
+          controls={
+            <View pointerEvents="box-none" className="flex-row items-center justify-between px-5">
+              <IconButton
+                icon="place"
+                label={precise ? "Back to where I am" : "Back to the center"}
+                className="border-line-strong bg-elevated"
+                style={shadow}
+                onPress={() => setReturns((n) => n + 1)}
               />
+              {toggle}
+            </View>
+          }
+          note={
+            isLoading ? (
+              <View className="flex-row items-center gap-3">
+                <Loader size={22} label="Looking for parties" />
+                <AppText>Looking for parties</AppText>
+              </View>
+            ) : failed ? (
+              <Note
+                title="Parties didn't load"
+                message={messageOf(error)}
+                actionTitle="Try again"
+                onAction={refetch}
+              />
+            ) : (
+              <Note {...none} />
             )
           }
         />
       ) : (
-        <PartyMap events={events} center={coords} bottom={96} />
+        <>
+          <FlashList
+            data={events}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => (
+              <View className="px-5 pb-4">
+                <EventCard event={item} />
+              </View>
+            )}
+            onRefresh={refetch}
+            refreshing={isRefetching}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ paddingBottom: TABS + 80, paddingTop: 4 }}
+            ListHeaderComponent={
+              events.length > 0 && narrowed ? (
+                <View className="flex-row items-center justify-between px-5 pb-2.5">
+                  <AppText variant="captionMedium" accessibilityLiveRegion="polite">
+                    {pluralize(events.length, "party", "parties")}
+                  </AppText>
+                  <Button title="Clear" size="sm" variant="ghost" onPress={clear} />
+                </View>
+              ) : null
+            }
+            ListEmptyComponent={
+              isLoading ? (
+                <View className="gap-4 px-5">
+                  <EventCardSkeleton />
+                  <EventCardSkeleton />
+                </View>
+              ) : failed ? (
+                <LoadError error={error} onRetry={refetch} />
+              ) : (
+                <EmptyState icon="explore" {...none} />
+              )
+            }
+          />
+          <View className="absolute right-5" style={{ bottom: TABS + 12 }}>
+            {toggle}
+          </View>
+        </>
       )}
 
-      {/* Filters sheet */}
-      <Sheet visible={showFilters} onClose={() => setShowFilters(false)}>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          className="max-h-[560px]"
-        >
-          <AppText variant="heading" className="mb-5">
-            Filters
-          </AppText>
+      <FiltersSheet visible={filtering} onClose={() => setFiltering(false)} found={events.length} />
+    </View>
+  );
+}
 
-          <DistanceSlider
-            valueKm={filters.maxDistanceKm ?? 0}
-            onChange={(km) => setFilters({ maxDistanceKm: km })}
-            className="mb-6"
-          />
-
-          <AppText variant="label" className="mb-3">
-            Music
-          </AppText>
-          <View className="mb-6 flex-row flex-wrap gap-2">
-            {MUSIC_GENRES.map((m) => {
-              const selected = filters.music?.includes(m.id) ?? false;
-              return (
-                <Chip
-                  key={m.id}
-                  label={m.label}
-                  icon={m.icon}
-                  size="sm"
-                  selected={selected}
-                  onPress={() =>
-                    setFilters({
-                      music: selected
-                        ? (filters.music ?? []).filter((x) => x !== m.id)
-                        : [...(filters.music ?? []), m.id],
-                    })
-                  }
-                />
-              );
-            })}
-          </View>
-
-          <AppText variant="label" className="mb-3">
-            Access
-          </AppText>
-          <SegmentedControl
-            className="mb-6"
-            value={filters.visibility ?? "all"}
-            onChange={(v) =>
-              setFilters({ visibility: v as "all" | "public" | "private" })
-            }
-            options={[
-              { value: "all", label: "All" },
-              { value: "public", label: "Public" },
-              { value: "private", label: "Private" },
-            ]}
-          />
-
-          <View className="mb-2 flex-row flex-wrap gap-2">
-            <Chip
-              label="Free entry only"
-              icon="ticket"
-              selected={!!filters.freeOnly}
-              onPress={() => setFilters({ freeOnly: !filters.freeOnly })}
-            />
-          </View>
-
-          <View className="mt-4 flex-row gap-3">
-            <Button
-              title="Reset"
-              variant="secondary"
-              className="flex-1"
-              onPress={resetFilters}
-            />
-            <Button
-              title={`Show ${events.length} part${events.length === 1 ? "y" : "ies"}`}
-              className="flex-[2]"
-              onPress={() => setShowFilters(false)}
-            />
-          </View>
-        </ScrollView>
-      </Sheet>
+/** An empty map says so where the cards would be. */
+function Note(props: { title: string; message: string; actionTitle: string; onAction: () => void }) {
+  return (
+    <View className="items-start gap-1" accessibilityLiveRegion="polite">
+      <AppText variant="subheading">{props.title}</AppText>
+      <AppText variant="caption">{props.message}</AppText>
+      <Button title={props.actionTitle} size="sm" variant="ghost" className="mt-2" onPress={props.onAction} />
     </View>
   );
 }

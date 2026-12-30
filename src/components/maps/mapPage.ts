@@ -9,14 +9,6 @@ import type { Palette } from "@/theme/palette";
  * was checked. A different file isn't run.
  */
 const LIBRARIES = {
-  leafletCss: [
-    "leaflet@1.9.4/dist/leaflet.css",
-    "sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H",
-  ],
-  leaflet: [
-    "leaflet@1.9.4/dist/leaflet.js",
-    "sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH",
-  ],
   glCss: [
     "maplibre-gl@4.7.1/dist/maplibre-gl.css",
     "sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V",
@@ -24,10 +16,6 @@ const LIBRARIES = {
   gl: [
     "maplibre-gl@4.7.1/dist/maplibre-gl.js",
     "sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj",
-  ],
-  bridge: [
-    "@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js",
-    "sha384-4CB9Vtol9LN6lGgBCvmPLbUEZwilrqIvPieSRurgAXAB7FVJaLS9n8WyAIA5wjQ+",
   ],
 } as const;
 
@@ -52,12 +40,18 @@ export type MapLook = Palette["map"] & {
   block: string;
   pin: string;
   circle: string;
+  me: string;
 };
 
 export interface MapScene {
   look: MapLook;
+  /** Latitude first, like everywhere in the app. */
   center: [number, number];
   zoom: number;
+  /** One more, and the map goes back to its center. */
+  returns: number;
+  /** Where this person stands. */
+  me: [number, number] | null;
   /** Tapping places the pin, and it can be dragged. */
   editable: boolean;
   pin: [number, number] | null;
@@ -74,6 +68,8 @@ export interface MapScene {
   }[];
   /** This door stands open. */
   selected: string | null;
+  /** What lies over the lower edge, so the open door stays above it. */
+  below: number;
 }
 
 export const MAP_PAGE = `<!DOCTYPE html>
@@ -84,15 +80,16 @@ export const MAP_PAGE = `<!DOCTYPE html>
 <script>
 function post(m) { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify(m)); }
 </script>
-${style(LIBRARIES.leafletCss)}
 ${style(LIBRARIES.glCss)}
-${script(LIBRARIES.leaflet)}
 ${script(LIBRARIES.gl)}
-${script(LIBRARIES.bridge)}
 <style>
 html, body, #map { margin: 0; height: 100%; background: transparent; }
 * { -webkit-tap-highlight-color: transparent; }
-.leaflet-marker-icon { outline: none; }
+.maplibregl-marker { outline: none; }
+.come { animation: come .22s cubic-bezier(.23,1,.32,1); transform-origin: 50% 100%; }
+@keyframes come { from { opacity: 0; transform: scale(.7); } }
+.me { width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; background: var(--me); border: 3px solid var(--edge); }
+.me::after { content: ""; position: absolute; inset: -11px; border-radius: 50%; background: var(--me); opacity: .26; }
 .door { position: relative; width: 40px; height: 54px; transform-origin: 50% 100%; perspective: 170px; transition: transform .28s cubic-bezier(.23,1,.32,1); }
 .door::before { content: ""; position: absolute; left: 4px; right: 4px; bottom: -4px; height: 8px; border-radius: 50%; background: var(--shade); }
 .room, .leaf { position: absolute; box-sizing: border-box; display: flex; justify-content: center; }
@@ -110,17 +107,25 @@ html, body, #map { margin: 0; height: 100%; background: transparent; }
 .windows i.lit { background: var(--pin); opacity: 1; }
 .on .block { border-color: var(--light); }
 .pin .leaf { background: var(--pin); }
-@media (prefers-reduced-motion: reduce) { .door, .leaf { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .door, .leaf { transition: none; } .come { animation: none; } }
 </style>
 </head>
 <body>
 <div id="map"></div>
 <script>
 (function () {
-  if (!window.L) return;
-  var map = L.map('map', { zoomControl: false, attributionControl: false, maxZoom: 18 });
-  var pin = null, circle = null, streets = null, plain = null, last = {}, scene = null;
-  var doors = L.layerGroup().addTo(map), shown = {};
+  if (!window.maplibregl) return;
+  var GL = window.maplibregl, NOTHING = { version: 8, sources: {}, layers: [] };
+  var map;
+  try {
+    map = new GL.Map({
+      container: 'map', style: NOTHING, center: [0, 0], zoom: 1, maxZoom: 18, fadeDuration: 150,
+      attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+    });
+    map.touchZoomRotate.disableRotation();
+  } catch (e) { return post({ type: 'failed' }); }
+  var scene = null, plain = null, pin = null, me = null, last = {}, placed = false, step = null;
+  var shown = {}; // What stands on the map, by the parties in it.
   var SVG = 'http://www.w3.org/2000/svg';
 
   function el(kind, parent) {
@@ -134,11 +139,12 @@ html, body, #map { margin: 0; height: 100%; background: transparent; }
     last[key] = text;
     return text === before;
   }
+  function ll(at) { return [at[1], at[0]]; }
   function moved(at) { post({ type: 'pin', latitude: at.lat, longitude: at.lng }); }
 
-  // The free street style in Tipsy's own paint.
-  function painted(style, c) {
-    var s = JSON.parse(JSON.stringify(style));
+  // The free street style in Tipsy's own paint, with the circle around a hidden address on top.
+  function streets() {
+    var c = scene.look, s = plain ? JSON.parse(JSON.stringify(plain)) : { version: 8, sources: {}, layers: [{ id: 'ground', type: 'background', paint: {} }] };
     s.layers = s.layers.filter(function (l) { return l.source !== 'ne2_shaded' && !/shield|railway/.test(l.id); });
     delete s.sources.ne2_shaded;
     s.layers.forEach(function (l) {
@@ -154,13 +160,17 @@ html, body, #map { margin: 0; height: 100%; background: transparent; }
         p['text-halo-color'] = c.ground;
       }
     });
+    if (scene.circleM) {
+      s.sources.around = { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring(scene.center, scene.circleM)] } } };
+      s.layers.push({ id: 'around', type: 'fill', source: 'around', paint: { 'fill-color': c.circle, 'fill-opacity': 0.16 } });
+      s.layers.push({ id: 'edge', type: 'line', source: 'around', layout: { 'line-cap': 'round' }, paint: { 'line-color': c.circle, 'line-width': 2, 'line-dasharray': [1, 3] } });
+    }
     return s;
   }
-  function layStreets() {
-    if (!plain) return;
-    if (streets) { streets.remove(); streets = null; }
-    // Without 3D graphics the doors still work, only the streets are missing.
-    try { streets = L.maplibreGL({ style: painted(plain, scene.look) }).addTo(map); } catch (e) { post({ type: 'noStreets' }); }
+  function ring(at, meters) {
+    var points = [], lat = meters / 111320, lng = lat / Math.cos(at[0] * Math.PI / 180);
+    for (var i = 0; i <= 64; i++) points.push([at[1] + lng * Math.cos(i * Math.PI / 32), at[0] + lat * Math.sin(i * Math.PI / 32)]);
+    return points;
   }
 
   function sign(d, parent) {
@@ -171,68 +181,102 @@ html, body, #map { margin: 0; height: 100%; background: transparent; }
     parent.appendChild(svg);
   }
   function door(m) {
-    var box = document.createElement('div'), e = el('door' + (m.live ? ' live' : ''), box);
+    var e = el('door' + (m.live ? ' live' : ''));
     sign(m.sign, el('room', e));
     var leaf = el('leaf', e);
     leaf.style.background = m.paint;
     sign(m.sign, leaf);
-    return box;
+    return e;
   }
-  function icon(html, w, h) { return L.divIcon({ className: '', html: html, iconSize: [w, h], iconAnchor: [w / 2, h] }); }
-
-  function place(at, html, w, h, name, tap) {
-    var marker = L.marker(at, { icon: icon(html, w, h), alt: name, title: name, riseOnHover: false }).addTo(doors);
-    marker.getElement().setAttribute('aria-label', name);
-    marker.on('click', tap);
+  function building(all) {
+    var e = el('block'), windows = el('windows', e);
+    for (var i = 0; i < 6; i++) windows.appendChild(document.createElement('i')).className = i < all.length ? 'lit' : '';
+    e.appendChild(document.createTextNode(String(all.length)));
+    return e;
+  }
+  function place(at, what, name, tap) {
+    // The map moves the outer one, so what's in it is free to grow and turn.
+    var box = el('');
+    el('come', box).appendChild(what);
+    var marker = new GL.Marker({ element: box, anchor: 'bottom' }).setLngLat(at).addTo(map);
+    box.setAttribute('role', 'button');
+    box.setAttribute('aria-label', name);
+    box.addEventListener('click', function (e) { e.stopPropagation(); tap(); });
     return marker;
   }
+  function world(at, zoom) {
+    var size = 512 * Math.pow(2, zoom), sin = Math.sin(at[0] * Math.PI / 180);
+    return [(at[1] / 360 + 0.5) * size, (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * size];
+  }
 
-  // Parties whose doors would overlap share a building, with a lit window for each.
+  // Parties whose doors would overlap share a building, with a lit window for
+  // each. Only what changed is touched, so nothing blinks.
   function build() {
-    if (!scene) return;
-    doors.clearLayers();
-    shown = {};
-    var zoom = map.getZoom(), groups = [];
+    var zoom = map.getZoom(), groups = [], now = {};
     scene.markers.forEach(function (m) {
-      var p = map.project(m.at, zoom);
-      var near = zoom < 17 && groups.find(function (g) { return Math.abs(g.p.x - p.x) < 40 && Math.abs(g.p.y - p.y) < 46; });
+      var p = world(m.at, zoom);
+      var near = zoom < 16 && groups.find(function (g) { return Math.abs(g.p[0] - p[0]) < 42 && Math.abs(g.p[1] - p[1]) < 50; });
       if (near) near.all.push(m); else groups.push({ p: p, all: [m] });
     });
     groups.forEach(function (g) {
-      if (g.all.length === 1) {
-        var m = g.all[0];
-        shown[m.id] = place(m.at, door(m), 40, 54, m.name, function () { post({ type: 'marker', id: m.id }); });
-        return;
-      }
-      var box = document.createElement('div'), block = el('block', box), windows = el('windows', block);
-      for (var i = 0; i < 6; i++) windows.appendChild(document.createElement('i')).className = i < g.all.length ? 'lit' : '';
-      block.appendChild(document.createTextNode(String(g.all.length)));
-      var spots = L.latLngBounds(g.all.map(function (m) { return m.at; }));
-      var marker = place(spots.getCenter(), box, 54, 60, g.all.length + ' parties here. Zoom in', function () {
-        map.fitBounds(spots, { padding: [70, 150], maxZoom: Math.max(zoom + 1, 17) });
-      });
-      g.all.forEach(function (m) { shown[m.id] = marker; });
+      var key = JSON.stringify(g.all.length > 1 ? g.all.map(function (m) { return [m.id, m.at]; }) : g.all[0]);
+      now[key] = shown[key] || { all: g.all, marker: g.all.length > 1 ? many(g.all) : one(g.all[0]) };
+      delete shown[key];
     });
+    Object.keys(shown).forEach(function (key) { shown[key].marker.remove(); });
+    shown = now;
     mark();
   }
-  function mark() {
-    Object.keys(shown).forEach(function (id) { shown[id].getElement().classList.remove('on'); shown[id].setZIndexOffset(0); });
-    var it = shown[scene.selected];
-    if (it) { it.getElement().classList.add('on'); it.setZIndexOffset(1000); }
+  function one(m) { return place(ll(m.at), door(m), m.name, function () { post({ type: 'marker', id: m.id }); }); }
+  function many(all) {
+    var spots = new GL.LngLatBounds();
+    all.forEach(function (m) { spots.extend(ll(m.at)); });
+    return place(spots.getCenter(), building(all), all.length + ' parties here. Zoom in', function () {
+      var to = map.cameraForBounds(spots, { padding: { top: 90, bottom: scene.below + 40, left: 60, right: 60 }, maxZoom: 16 });
+      map.easeTo({ center: to ? to.center : spots.getCenter(), zoom: Math.max(to ? to.zoom : 0, map.getZoom() + 1), duration: 450 });
+    });
   }
-  // Not on the first view: nothing can be placed before the map has loaded.
-  map.on('load', function () { map.on('zoomend', build); });
+  function mark() {
+    Object.keys(shown).forEach(function (key) {
+      var s = shown[key], on = s.all.some(function (m) { return m.id === scene.selected; }), e = s.marker.getElement();
+      e.classList.toggle('on', on);
+      e.style.zIndex = on ? 2 : '';
+    });
+  }
+  function keepInSight(at) {
+    var p = map.project(ll(at)), box = map.getContainer(), side = 40, low = box.clientHeight - scene.below - 20;
+    var x = p.x < side ? p.x - side : p.x > box.clientWidth - side ? p.x - box.clientWidth + side : 0;
+    var y = p.y < 110 ? p.y - 110 : p.y > low ? p.y - low : 0;
+    if (x || y) map.panBy([x, y], { duration: 350 });
+  }
+  // While zooming too, in half steps, so buildings open up under your fingers.
+  map.on('zoom', function () {
+    var at = Math.round(map.getZoom() * 2);
+    if (scene && at !== step) { step = at; build(); }
+  });
+  map.on('click', function (e) {
+    if (!scene) return;
+    if (scene.editable) moved(e.lngLat);
+    else if (scene.selected) post({ type: 'marker', id: null });
+  });
 
   window.draw = function (s) {
     scene = s;
-    // First: without a center there is no place for anything else.
-    if (!same('center', [s.center, s.zoom])) map.setView(s.center, s.zoom);
     if (!same('look', s.look)) {
       var root = document.documentElement.style;
-      ['ink', 'edge', 'light', 'block', 'pin', 'shade'].forEach(function (k) { root.setProperty('--' + k, s.look[k]); });
+      ['ink', 'edge', 'light', 'block', 'pin', 'shade', 'me'].forEach(function (k) { root.setProperty('--' + k, s.look[k]); });
       document.body.style.background = s.look.ground;
-      layStreets();
-      last.circle = null;
+      last.streets = null;
+    }
+    if (!same('center', [s.center, s.zoom, s.returns])) {
+      if (placed) map.easeTo({ center: ll(s.center), zoom: s.zoom, duration: 500 });
+      else map.jumpTo({ center: ll(s.center), zoom: s.zoom });
+      placed = true;
+    }
+    if (!same('streets', [!!plain, s.circleM, s.circleM && s.center])) map.setStyle(streets());
+    if (!same('me', s.me)) {
+      if (me) me.remove();
+      me = s.me && new GL.Marker({ element: el('me') }).setLngLat(ll(s.me)).addTo(map);
     }
     if (!same('pin', s.pin)) {
       if (pin && !s.pin) { pin.remove(); pin = null; }
@@ -240,28 +284,24 @@ html, body, #map { margin: 0; height: 100%; background: transparent; }
         var box = el('pin'), e = el('door', box);
         el('room', e);
         el('leaf', e);
-        pin = L.marker(s.pin, { icon: icon(box, 40, 54), draggable: s.editable }).addTo(map);
-        pin.on('dragend', function () { moved(pin.getLatLng()); });
-      } else if (s.pin) pin.setLatLng(s.pin);
-      if (s.pin && !map.getBounds().pad(-0.1).contains(s.pin)) map.setView(s.pin, Math.max(map.getZoom(), s.zoom));
-    }
-    if (!same('circle', [s.circleM, s.center])) {
-      if (circle) { circle.remove(); circle = null; }
-      if (s.circleM) circle = L.circle(s.center, { radius: s.circleM, color: s.look.circle, fillColor: s.look.circle, fillOpacity: 0.16, weight: 2, dashArray: '2 7', lineCap: 'round' }).addTo(map);
+        pin = new GL.Marker({ element: box, anchor: 'bottom', draggable: s.editable }).setLngLat(ll(s.pin)).addTo(map);
+        box.addEventListener('click', function (e) { e.stopPropagation(); });
+        pin.on('dragend', function () { moved(pin.getLngLat()); });
+      } else if (s.pin) pin.setLngLat(ll(s.pin));
+      if (s.pin) keepInSight(s.pin);
     }
     if (!same('markers', s.markers)) build();
     if (!same('selected', s.selected)) {
       mark();
       var chosen = s.markers.find(function (m) { return m.id === s.selected; });
-      if (chosen) map.panInside(chosen.at, { paddingTopLeft: [40, 90], paddingBottomRight: [40, 250] });
+      if (chosen) keepInSight(chosen.at);
     }
-    map.off('click');
-    map.on('click', function (e) { if (s.editable) moved(e.latlng); else if (s.selected) post({ type: 'marker', id: null }); });
   };
 
-  fetch('${STREETS}').then(function (r) { return r.json(); }).then(function (json) {
+  // Without the streets the doors still work.
+  fetch('${STREETS}').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (json) {
     plain = json;
-    if (scene) layStreets();
+    if (scene) window.draw(scene);
   }).catch(function () { post({ type: 'noStreets' }); });
   post({ type: 'ready' });
 })();

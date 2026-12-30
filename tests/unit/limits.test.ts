@@ -128,5 +128,5 @@ test("nothing in a party can become code on the map", () => {
   // a party's name can only become a label.
   expect(MAP_PAGE).not.toContain("innerHTML");
   expect(MAP_PAGE).not.toContain("alert(1)");
-  expect(MAP_PAGE.match(/integrity="sha384-/g)).toHaveLength(5);
+  expect(MAP_PAGE.match(/integrity="sha384-/g)).toHaveLength(2);
 });

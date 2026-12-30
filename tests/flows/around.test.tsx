@@ -105,3 +105,16 @@ test("signing out leads to Welcome", async () => {
   await act(() => jest.advanceTimersByTimeAsync(2000));
   expect(await screen.findByText("Behind one of these doors is your night", {}, slow)).toBeOnTheScreen();
 });
+
+test("Explore narrows by night and by words, and always offers a way back", async () => {
+  await openApp("/explore", "alexp");
+  fireEvent.press(await screen.findByLabelText("Tomorrow"));
+  expect(await screen.findByText(/^\d+ part(y|ies)$/, {}, slow)).toBeOnTheScreen();
+  fireEvent.changeText(screen.getByLabelText("Search parties, areas and tags"), "zzz");
+  expect(await screen.findByText("Nothing matches", {}, slow)).toBeOnTheScreen();
+  fireEvent.press(screen.getByLabelText("Show on the map"));
+  fireEvent.press(await screen.findByText("Clear everything", {}, slow));
+  expect(screen.queryByText("Nothing matches")).toBeNull();
+  fireEvent.press(screen.getByLabelText("Show as a list"));
+  expect(screen.queryByText(/^\d+ part(y|ies)$/)).toBeNull();
+});

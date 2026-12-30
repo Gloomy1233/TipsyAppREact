@@ -29,6 +29,13 @@ type Props = {
   selectedId?: string | null;
   /** Radius of the circle around a hidden address, in meters. */
   circleRadiusM?: number;
+  me?: GeoPointLite | null;
+  /** One more, and the map goes back to its center. */
+  returns?: number;
+  /** How much of the lower edge is covered. */
+  below?: number;
+  /** A picture of the place, which scrolls along with the page it's in. */
+  still?: boolean;
 };
 
 type Message = { type?: string; latitude?: unknown; longitude?: unknown; id?: unknown };
@@ -42,7 +49,7 @@ const point = (p: { latitude?: unknown; longitude?: unknown } | undefined): [num
 
 /** What the map should show. Bad coordinates are left out. */
 export function sceneOf(
-  { center, pin, onPinChange, markers = [], selectedId, circleRadiusM }: Props,
+  { center, pin, onPinChange, markers = [], selectedId, circleRadiusM, me, returns = 0, below = 0 }: Props,
   palette: Palette,
 ): MapScene {
   return {
@@ -54,9 +61,12 @@ export function sceneOf(
       block: palette.paint.lilac,
       pin: palette.paint.coral,
       circle: palette.mark.lilac,
+      me: palette.mark.pool,
     },
     center: point(center) ?? [0, 0],
-    zoom: onPinChange ? 15 : 13,
+    zoom: onPinChange ? 14.5 : 12.5,
+    returns,
+    me: me ? point(me) : null,
     editable: !!onPinChange,
     pin: point(pin),
     circleM: Number(circleRadiusM) || null,
@@ -77,10 +87,14 @@ export function sceneOf(
       ];
     }),
     selected: selectedId ?? null,
+    below,
   };
 }
 
-/** Street map: Leaflet with OpenFreeMap's streets, in a WebView. Needs no key. */
+/**
+ * Street map: MapLibre with OpenFreeMap's streets, in a WebView. Needs no key.
+ * Screen readers skip it. Wherever it is used, the same is there in words.
+ */
 export function OsmMap(props: Props) {
   const { onPinChange, onMarkerPress } = props;
   const { palette } = useTheme();
@@ -114,7 +128,7 @@ export function OsmMap(props: Props) {
   const source = useMemo(() => ({ html: MAP_PAGE }), []);
 
   return (
-    <View className="flex-1 overflow-hidden bg-sunken">
+    <View className="flex-1 overflow-hidden bg-sunken" pointerEvents={props.still ? "none" : "auto"}>
       <WebView
         key={attempt}
         ref={web}
@@ -124,6 +138,8 @@ export function OsmMap(props: Props) {
         onShouldStartLoadWithRequest={({ url }) => url === "about:blank" || url.startsWith("data:")}
         onMessage={onMessage}
         onError={() => setStatus("failed")}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
         style={{ flex: 1, backgroundColor: "transparent" }}
         setSupportMultipleWindows={false}
         androidLayerType="hardware"
