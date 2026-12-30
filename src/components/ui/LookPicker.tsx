@@ -21,7 +21,7 @@ function Sample({ selected, name, words, icon, tall }: { selected: boolean; name
     <View className="flex-1 items-center gap-3 px-3 pb-4 pt-6">
       <Door
         state={selected ? "open" : "closed"}
-        paint={palette.look === "neon" ? "rose" : "coral"}
+        paint="coral"
         size={tall ? 92 : 58}
         sign={<Icon name="disco" size={tall ? 36 : 24} onPaint />}
         style={{ marginLeft: selected ? 12 : 0 }}
@@ -36,7 +36,7 @@ function Sample({ selected, name, words, icon, tall }: { selected: boolean; name
       <View className="items-center">
         <View className="flex-row items-center gap-1.5">
           <Icon name={icon} size={20} play={selected} />
-          <AppText variant="heading" glow={palette.glow ? "rose" : null} accessibilityRole="none">
+          <AppText variant="heading" glow={palette.glow ? "coral" : null} accessibilityRole="none">
             {name}
           </AppText>
         </View>

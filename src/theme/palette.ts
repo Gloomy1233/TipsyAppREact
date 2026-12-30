@@ -10,8 +10,8 @@ import { vars } from "nativewind";
  *
  * One idea in both: **the paint stays, the light changes.** A look's six paints
  * are the same by day and by night, and so is the ink written on them. Only the
- * walls and the ink on the walls turn. The names are the same in both looks too:
- * `coral` is the way in, whether it is painted or lit.
+ * walls and the ink on the walls turn. The names are the same in both looks too,
+ * and stand for the same job: `coral` is the way in, painted coral or lit pink.
  *
  * A color has up to four uses, and mixing them up is what makes text
  * unreadable:
@@ -41,18 +41,23 @@ const pastel: Paints = {
   pool: "#A3D3E6",
   rose: "#F6B4CB",
 };
-/** Gas in a tube: violet, sodium, red, green, argon, magenta. */
+/**
+ * Gas in a tube, at full power. Its own colors, not pastel made brighter: a name
+ * is a job here, not a hue. So `lilac`, what is chosen, is electric cyan;
+ * `coral`, the way in, hot pink; `honey` acid yellow; `pistachio` laser green;
+ * `pool` electric blue; `rose` ultraviolet.
+ */
 const neon: Paints = {
-  lilac: "#B57BFF",
-  honey: "#FFC93C",
-  coral: "#FF5C6C",
-  pistachio: "#4DFF9A",
-  pool: "#2FE4FF",
-  rose: "#FF6AE0",
+  lilac: "#00E5FF",
+  honey: "#F5FF00",
+  coral: "#FF1F84",
+  pistachio: "#2BFF2B",
+  pool: "#2E7DFF",
+  rose: "#D93DFF",
 };
 
 /** Ink on any paint of a look, day and night. */
-const inks: Record<LookName, string> = { pastel: "#2B1430", neon: "#14051F" };
+const inks: Record<LookName, string> = { pastel: "#2B1430", neon: "#03040D" };
 
 /** What a paint means when it isn't the color of a party. */
 export const roles = {
@@ -188,97 +193,96 @@ const pastelNight: Walls = {
   },
 };
 
-/** Neon signs switched on in daylight: white acrylic, black lines, light at the edges. */
+/** Neon signs switched on in daylight: cold white, black lines, full color. */
 const neonDay: Walls = {
-  app: "#F7F5FF",
+  app: "#F3F7FF",
   surface: "#FFFFFF",
   elevated: "#FFFFFF",
-  sunken: "#E9E4FF",
-  ink: "#14051F",
-  inkDim: "#4A3A66",
-  inkFaint: "#665585",
-  lineRgb: "20 5 31",
+  sunken: "#DFE9FF",
+  ink: "#03040D",
+  inkDim: "#36405F",
+  inkFaint: "#525D80",
+  lineRgb: "3 4 13",
   lineAlpha: 0.2,
   lineStrongAlpha: 0.62,
   mark: {
-    lilac: "#6A1FD6",
-    honey: "#7D5200",
-    coral: "#C2143A",
-    pistachio: "#00703A",
-    pool: "#00637D",
-    rose: "#A8008C",
+    lilac: "#00667A",
+    honey: "#636000",
+    coral: "#C20054",
+    pistachio: "#077307",
+    pool: "#0A47E0",
+    rose: "#9400BD",
   },
   wash: {
-    lilac: "#EADBFF",
-    honey: "#FFF0BD",
-    coral: "#FFDCE0",
-    pistachio: "#CDFFE1",
-    pool: "#CCF6FF",
-    rose: "#FFDAF7",
+    lilac: "#C2F8FF",
+    honey: "#FAFFA8",
+    coral: "#FFD6E8",
+    pistachio: "#CBFFCB",
+    pool: "#D4E3FF",
+    rose: "#F6D9FF",
   },
-  danger: "#B80F2E",
-  dangerWash: "#FFE0E4",
+  danger: "#BD0A00",
+  dangerWash: "#FFDFDB",
   onDanger: "#FFFFFF",
-  scrim: "rgba(20,5,31,0.6)",
-  shadow: "#14051F",
+  scrim: "rgba(3,4,13,0.6)",
+  shadow: "#03040D",
   shadowOpacity: 0.22,
   map: {
-    ground: "#EFEAFF",
-    building: "#DDD3FF",
+    ground: "#E9F0FF",
+    building: "#CFDDFF",
     road: "#FFFFFF",
-    lane: "#FAF8FF",
-    park: "#C9F7DB",
-    water: "#A8EEFF",
-    label: "#4A3A66",
-    waterLabel: "#00566D",
+    lane: "#F6F9FF",
+    park: "#BDFFC4",
+    water: "#9BE9FF",
+    label: "#36405F",
+    waterLabel: "#004A66",
     shade: "rgba(0,0,0,0.34)",
   },
 };
 
 /** The street after midnight, lit by nothing but the signs. */
 const neonNight: Walls = {
-  app: "#08040F",
-  surface: "#130A22",
-  elevated: "#1C1031",
-  sunken: "#04010A",
+  app: "#03040D",
+  surface: "#090D21",
+  elevated: "#0F1633",
+  sunken: "#010207",
   ink: "#FFFFFF",
-  inkDim: "#C6B8E4",
-  inkFaint: "#9A8BBD",
-  lineRgb: "181 123 255",
-  lineAlpha: 0.3,
-  lineStrongAlpha: 0.6,
-  // A lit tube is paler than its glow.
+  inkDim: "#B4C3EB",
+  inkFaint: "#8494C4",
+  lineRgb: "56 118 255",
+  lineAlpha: 0.38,
+  lineStrongAlpha: 0.72,
+  // The paint itself wherever it can be read. Three tubes are a little brighter
+  // as text, never paler: pale is what made neon look like pastel.
   mark: {
-    lilac: "#CFA8FF",
-    honey: "#FFDA75",
-    coral: "#FF8A95",
-    pistachio: "#8DFFC0",
-    pool: "#84F0FF",
-    rose: "#FF9DEB",
+    ...neon,
+    coral: "#FF4F9F",
+    pool: "#5296FF",
+    rose: "#E26BFF",
   },
   wash: {
-    lilac: "#24104A",
-    honey: "#33240A",
-    coral: "#3D0E22",
-    pistachio: "#06301F",
-    pool: "#052C40",
-    rose: "#3A0C3B",
+    lilac: "#003340",
+    honey: "#232500",
+    coral: "#4A0026",
+    pistachio: "#04330A",
+    pool: "#071E5C",
+    rose: "#380450",
   },
-  danger: "#FF8FA0",
-  dangerWash: "#430B1C",
+  danger: "#FF6A5C",
+  dangerWash: "#470A05",
   onDanger: inks.neon,
-  scrim: "rgba(4,1,10,0.78)",
+  scrim: "rgba(1,2,7,0.8)",
   shadow: "#000000",
   shadowOpacity: 0.7,
   map: {
-    ground: "#0B0617",
-    building: "#180D2E",
-    road: "#46248A",
-    lane: "#2A1656",
-    park: "#07301F",
-    water: "#043A54",
-    label: "#C6B8E4",
-    waterLabel: "#84F0FF",
+    ground: "#050817",
+    building: "#0C1433",
+    road: "#1A38A3",
+    lane: "#101F57",
+    park: "#04330F",
+    water: "#00384D",
+    label: "#B4C3EB",
+    waterLabel: "#00E5FF",
     shade: "rgba(0,0,0,0.45)",
   },
 };

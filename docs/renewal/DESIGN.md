@@ -26,10 +26,16 @@ People choose at the first start (`app/look.tsx`) and in Settings. Same layout, 
 | | Pastel | Neon |
 |---|---|---|
 | Idea | Soft paint, warm rooms | The signs over the bars |
-| Paints | Table below | Coral `#FF5C6C`, lilac `#B57BFF`, honey `#FFC93C`, pistachio `#4DFF9A`, pool `#2FE4FF`, rose `#FF6AE0` |
-| Night walls | Aubergine | Almost black, so signs shine |
+| `coral`, the way in | Coral | Hot pink `#FF1F84` |
+| `lilac`, chosen and mine | Lilac | Electric cyan `#00E5FF` |
+| `honey`, live | Honey | Acid yellow `#F5FF00` |
+| `pistachio`, you're in | Pistachio | Laser green `#2BFF2B` |
+| `pool`, where | Pool | Electric blue `#2E7DFF` |
+| `rose`, people | Rose | Ultraviolet `#D93DFF` |
+| Night walls | Aubergine | Blue-black, so signs shine |
 | Glow | None | `useGlow()(paint, reach)` for things, `useTextGlow()` or `<AppText glow>` for names. Weaker by day |
 
+- **Neon has its own colors.** A paint's name is its job, not its hue. Never a warm or milky tone in neon, and no paler version for text: the paint itself, or one step brighter where it couldn't be read.
 - `palettes[look][theme]` in `palette.ts`. A component asks for `palette.glow` or uses the hooks, never for the look's name.
 - What glows: the main button, what is chosen, what is live, a party's name, open doors, icons a little. Nothing that is only information.
 - `stage` is what a party's photo melts into: its paint by day, its wash by night. Text on it: `text-on-stage`, `text-on-stage-dim`.

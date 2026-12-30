@@ -251,6 +251,7 @@ Not checked: a real phone, iOS, and uploading a video to a Firebase project (the
 - A video whose format can't be checked for a place is refused, not sent.
 - `expo-navigation-bar` and `expo-file-system` added: system buttons, and reading a video without loading all of it.
 - `SEED_VERSION` 5.
+- Neon got its own six colors after the user found the first set too close to pastel: hot pink, electric cyan, acid yellow, laser green, electric blue, ultraviolet on blue-black. Names in code stay, they stand for jobs.
 
 ### Left
 - Videos are sent as filmed, up to 50 MB for a cover. Making them smaller needs a server or a native module.
