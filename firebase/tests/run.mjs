@@ -1,4 +1,5 @@
-// Starts local Firestore and Storage emulators, runs rules.test.mjs against them, stops them.
+// Starts local Firestore and Storage emulators, runs the rules and functions tests against them,
+// stops them.
 // Never touches a real project: "demo-" ids can't reach one.
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
@@ -47,6 +48,13 @@ if (!existsSync(cli)) {
   process.exit(1);
 }
 
+// functions.test.mjs runs the compiled functions.
+const functions = join(here, "..", "functions");
+const build = spawnSync(process.execPath, [join(functions, "node_modules/typescript/bin/tsc"), "-p", functions], {
+  stdio: "inherit",
+});
+if (build.status) process.exit(build.status);
+
 const { status } = spawnSync(
   process.execPath,
   [
@@ -55,7 +63,7 @@ const { status } = spawnSync(
     "--project=demo-tipsy",
     `--config=${join(here, "..", "emulators.test.json")}`,
     "--only=firestore,storage",
-    "node --test --test-reporter=spec tests/rules.test.mjs",
+    "node --test --test-reporter=spec tests/rules.test.mjs tests/functions.test.mjs",
   ],
   {
     // The emulators write their log files here.

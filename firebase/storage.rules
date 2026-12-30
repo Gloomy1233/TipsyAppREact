@@ -1,5 +1,8 @@
 rules_version = '2';
 
+// Files are opened one at a time by someone who may see them, never listed, and
+// never replaced. Party and chat files ask Firestore who is in, so the project
+// must allow Storage rules to read Firestore (docs/renewal/NEEDS-YOU.md).
 service firebase.storage {
   match /b/{bucket}/o {
 
@@ -19,57 +22,68 @@ service firebase.storage {
       return request.resource.size < mb * 1024 * 1024;
     }
 
-    // Profile avatars & covers: users/{uid}/...
+    function isNew() {
+      return resource == null;
+    }
+
+    function signedByMe() {
+      return request.resource.metadata.ownerId == request.auth.uid;
+    }
+
+    // Profile photos and covers: users/{uid}/...
     match /users/{userId}/{fileName} {
-      allow read: if signedIn();
-      allow write: if signedIn()
-        && request.auth.uid == userId
-        && isImage()
-        && underMb(8);
+      allow get: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && isImage() && underMb(8);
+      allow delete: if signedIn() && request.auth.uid == userId;
     }
 
     // Event covers: eventCovers/{userId}/{fileName}
     match /eventCovers/{userId}/{fileName} {
-      allow read: if signedIn();
-      allow write: if signedIn()
-        && request.auth.uid == userId
-        && isImage()
-        && underMb(10);
+      allow get: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && isImage() && underMb(10);
+      allow delete: if signedIn() && request.auth.uid == userId;
     }
 
-    // Event media wall: media/{eventId}/{fileName}
-    // Firestore rules gate the listing; storage checks ownership metadata.
+    // A party's wall: media/{eventId}/{fileName}
     match /media/{eventId}/{fileName} {
-      allow read: if signedIn();
-      allow write: if signedIn()
-        && (isImage() || isVideo())
-        && underMb(100)
-        && request.resource.metadata.ownerId == request.auth.uid;
+      function isGuest() {
+        return signedIn() && firestore.exists(
+          /databases/(default)/documents/eventMembers/$(eventId + '_' + request.auth.uid));
+      }
+
+      function isHost() {
+        return signedIn() && firestore.get(
+          /databases/(default)/documents/events/$(eventId)).data.hostId == request.auth.uid;
+      }
+
+      allow get: if isGuest();
+      allow create: if isGuest() && isNew() && signedByMe()
+        && (isImage() || isVideo()) && underMb(100);
       allow delete: if signedIn()
-        && resource.metadata.ownerId == request.auth.uid;
+        && (resource.metadata.ownerId == request.auth.uid || isHost());
     }
 
     // Stories: stories/{userId}/{fileName}
     match /stories/{userId}/{fileName} {
-      allow read: if signedIn();
-      allow write: if signedIn()
-        && request.auth.uid == userId
-        && (isImage() || isVideo())
-        && underMb(60);
+      allow get: if signedIn();
+      allow create: if signedIn() && request.auth.uid == userId && isNew()
+        && (isImage() || isVideo()) && underMb(60);
       allow delete: if signedIn() && request.auth.uid == userId;
     }
 
-    // Chat media: chatMedia/{chatId}/{fileName}
+    // Photos in a chat: chatMedia/{chatId}/{fileName}
     match /chatMedia/{chatId}/{fileName} {
-      allow read: if signedIn();
-      allow write: if signedIn()
-        && (isImage() || isVideo())
-        && underMb(50)
-        && request.resource.metadata.ownerId == request.auth.uid;
-    }
+      function isInChat() {
+        return signedIn() && request.auth.uid in firestore.get(
+          /databases/(default)/documents/chats/$(chatId)).data.participantIds;
+      }
 
-    match /{allPaths=**} {
-      allow read, write: if false;
+      allow get: if isInChat();
+      allow create: if isInChat() && isNew() && signedByMe()
+        && (isImage() || isVideo()) && underMb(50);
+      allow delete: if signedIn() && resource.metadata.ownerId == request.auth.uid;
     }
   }
 }

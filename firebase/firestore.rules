@@ -1,5 +1,8 @@
 rules_version = '2';
 
+// Everything is refused unless a line below allows it. Whatever a client may
+// create is checked field by field: names and photos must be the sender's own,
+// counters start at zero and only Cloud Functions move them.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -10,268 +13,611 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function me() {
+      return request.auth.uid;
+    }
+
     function isUser(userId) {
-      return signedIn() && request.auth.uid == userId;
+      return signedIn() && me() == userId;
     }
 
-    function eventData(eventId) {
-      return get(/databases/$(database)/documents/events/$(eventId)).data;
+    function next() {
+      return request.resource.data;
     }
 
-    // Use for writes in the same Commit/transaction as event create —
-    // get() cannot see the staged event doc yet.
-    function eventDataAfter(eventId) {
-      return getAfter(/databases/$(database)/documents/events/$(eventId)).data;
+    function changed() {
+      return next().diff(resource.data).affectedKeys();
+    }
+
+    function text(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    function textOrNull(value, max) {
+      return value == null || text(value, 0, max);
+    }
+
+    function linkOrNull(value) {
+      return value == null || (text(value, 1, 2000) && value.matches('https?://.*'));
+    }
+
+    // Fails when an item isn't text, because join() does.
+    function texts(value, maxItems, maxTotal) {
+      return value is list && value.size() <= maxItems
+        && (value.size() == 0 || value.join(' ').size() <= maxTotal);
+    }
+
+    function userData(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data;
+    }
+
+    // `copy` is the person's real name and photo. `extra` lists what else it may hold.
+    function isFace(copy, userId) {
+      let user = userData(userId);
+      return copy.keys().hasOnly(['displayName', 'avatarUrl'])
+        && copy.displayName == user.displayName
+        && copy.avatarUrl == user.avatarUrl;
+    }
+
+    function isPerson(copy, userId) {
+      let user = userData(userId);
+      return copy.keys().hasOnly(['displayName', 'handle', 'avatarUrl'])
+        && copy.displayName == user.displayName
+        && copy.handle == user.handle
+        && copy.avatarUrl == user.avatarUrl;
+    }
+
+    function eventPath(eventId) {
+      return /databases/$(database)/documents/events/$(eventId);
+    }
+
+    function hosts(event) {
+      return signedIn() && (event.hostId == me() || me() in event.coHostIds);
     }
 
     function isEventHost(eventId) {
-      let e = eventData(eventId);
-      return signedIn()
-        && (e.hostId == request.auth.uid
-            || request.auth.uid in e.coHostIds);
+      return hosts(get(eventPath(eventId)).data);
     }
 
+    // For writes in the same transaction as the new event: get() can't see it yet.
     function isEventHostAfter(eventId) {
-      let e = eventDataAfter(eventId);
-      return signedIn()
-        && (e.hostId == request.auth.uid
-            || request.auth.uid in e.coHostIds);
+      return hosts(getAfter(eventPath(eventId)).data);
     }
 
     function isEventMember(eventId) {
       return signedIn()
-        && exists(/databases/$(database)/documents/eventMembers/$(eventId + '_' + request.auth.uid));
+        && exists(/databases/$(database)/documents/eventMembers/$(eventId + '_' + me()));
     }
 
-    function isChatParticipant(chatId) {
-      return signedIn()
-        && request.auth.uid in
-           get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds;
+    function isInside(eventId) {
+      return isEventMember(eventId) || isEventHost(eventId);
+    }
+
+    function ageOn(birth, day) {
+      return day.year() - birth.year()
+        - ((day.month() < birth.month()
+            || (day.month() == birth.month() && day.day() < birth.day())) ? 1 : 0);
+    }
+
+    // The day has already changed further east, so either age is right.
+    function isAge(age, birth) {
+      return age == ageOn(birth, request.time)
+        || age == ageOn(birth, request.time + duration.value(14, 'h'));
+    }
+
+    function birthDate(userId) {
+      // getAfter: at sign-up it is written together with the profile.
+      return getAfter(/databases/$(database)/documents/users/$(userId)/private/account).data.birthDate;
     }
 
     // ------------------------------------------------------------------
-    // handles — public uniqueness index (readable before auth at signup)
+    // handles: public uniqueness index (readable before auth at signup)
     // ------------------------------------------------------------------
     match /handles/{handle} {
-      allow read: if true;
+      allow get: if true;
       allow create: if signedIn()
-        && request.resource.data.userId == request.auth.uid;
-      allow update: if false;
-      allow delete: if signedIn()
-        && resource.data.userId == request.auth.uid;
+        && next().keys().hasOnly(['userId', 'createdAt'])
+        && next().userId == me()
+        && handle.matches('^[a-z0-9._]{3,18}$')
+        // one per person: it must be the one on the profile
+        && getAfter(/databases/$(database)/documents/users/$(me())).data.handle == handle;
     }
 
     // ------------------------------------------------------------------
-    // users
+    // users: what everyone signed in may see. Birth date and, later, push
+    // tokens belong in users/{id}/private.
     // ------------------------------------------------------------------
     match /users/{userId} {
-      allow read: if signedIn();
+      function validProfile() {
+        let u = next();
+        return text(u.displayName, 1, 40)
+          && text(u.bio, 0, 160)
+          && linkOrNull(u.avatarUrl)
+          && linkOrNull(u.coverUrl)
+          && u.role in ['host', 'guest', 'both']
+          && texts(u.interests, 20, 400)
+          && u.socialLinks is map
+          && u.socialLinks.keys().hasOnly(['instagram', 'tiktok', 'spotify', 'website'])
+          && text(u.socialLinks.get('instagram', ''), 0, 200)
+          && text(u.socialLinks.get('tiktok', ''), 0, 200)
+          && text(u.socialLinks.get('spotify', ''), 0, 200)
+          && text(u.socialLinks.get('website', ''), 0, 200)
+          && u.settings.keys().hasOnly(
+               ['discoverable', 'showDistance', 'allowFriendRequests', 'pushEnabled'])
+          && u.settings.discoverable is bool
+          && u.settings.allowFriendRequests is bool
+          && u.settings.pushEnabled is bool;
+      }
+
+      allow get: if signedIn();
+      // People who don't want to be found aren't in any list.
+      allow list: if signedIn()
+        && resource.data.settings.discoverable == true
+        && request.query.limit <= 30;
+
       allow create: if isUser(userId)
-        // clients can never grant themselves badges or fake stats
-        && request.resource.data.isVerified == false
-        && request.resource.data.stats.hosted == 0
-        && request.resource.data.stats.attended == 0;
+        && next().keys().hasOnly(['handle', 'displayName', 'bio', 'avatarUrl', 'coverUrl',
+             'role', 'age', 'interests', 'socialLinks', 'isVerified', 'stats',
+             'lastLocation', 'settings', 'createdAt', 'updatedAt'])
+        && validProfile()
+        && (next().age == null || isAge(next().age, birthDate(userId)))
+        && next().get('lastLocation', null) == null
+        && next().isVerified == false
+        && next().stats == {'hosted': 0, 'attended': 0, 'followers': 0,
+                            'following': 0, 'rating': 0, 'ratingCount': 0}
+        && getAfter(/databases/$(database)/documents/handles/$(next().handle)).data.userId == me();
+
+      // Handle, badge and numbers can't change here.
       allow update: if isUser(userId)
-        // immutable / server-managed fields
-        && request.resource.data.handle == resource.data.handle
-        && request.resource.data.isVerified == resource.data.isVerified
-        && request.resource.data.stats == resource.data.stats;
-      allow delete: if false;
+        && changed().hasOnly(['displayName', 'bio', 'avatarUrl', 'coverUrl', 'role', 'age',
+             'interests', 'socialLinks', 'settings', 'updatedAt'])
+        && validProfile()
+        && (!('age' in changed()) || isAge(next().age, birthDate(userId)));
+
+      // Set once: an age limit you can edit isn't a limit.
+      match /private/account {
+        allow read: if isUser(userId);
+        allow create: if isUser(userId)
+          && next().keys().hasOnly(['birthDate'])
+          && next().birthDate is timestamp
+          && ageOn(next().birthDate, request.time) >= 13
+          && ageOn(next().birthDate, request.time) <= 120;
+      }
     }
 
     // ------------------------------------------------------------------
-    // events — public doc never contains the exact address
+    // events: the public document never holds the exact address
     // ------------------------------------------------------------------
     match /events/{eventId} {
+      function validEvent() {
+        let e = next();
+        return text(e.title, 1, 60)
+          && text(e.description, 0, 4000)
+          && text(e.category, 1, 30)
+          && linkOrNull(e.coverUrl)
+          && e.startsAt is timestamp && e.endsAt is timestamp
+          && e.endsAt > e.startsAt
+          // Otherwise a few parties "live" for years would fill every list.
+          && e.endsAt <= e.startsAt + duration.value(72, 'h')
+          && e.startsAt <= request.time + duration.value(400, 'd')
+          && e.capacity is int && e.capacity >= 2 && e.capacity <= 100000
+          && (e.minAge == null || (e.minAge is int && e.minAge >= 0 && e.minAge <= 99))
+          && texts(e.rules, 30, 4000)
+          && texts(e.amenities, 30, 600)
+          && texts(e.music, 30, 600)
+          && texts(e.tags, 30, 600)
+          && linkOrNull(e.playlistUrl)
+          && textOrNull(e.dressCode, 100)
+          && e.entry.keys().hasOnly(['type', 'price', 'currency'])
+          && text(e.entry.currency, 3, 3)
+          && ((e.entry.type == 'free' && e.entry.price == null)
+              || (e.entry.type == 'paid' && e.entry.price is int
+                  && e.entry.price > 0 && e.entry.price <= 10000000))
+          && e.visibility in ['public', 'private', 'inviteOnly']
+          && validPlace(e.location);
+      }
+
+      // Only these keys: an address or an exact point is refused here.
+      function validPlace(place) {
+        let approx = place.approx;
+        return place.keys().hasOnly(['approx', 'city', 'hiddenUntilApproved'])
+          && text(place.city, 0, 100)
+          && place.hiddenUntilApproved is bool
+          && approx.keys().hasOnly(['latitude', 'longitude', 'radiusM', 'areaLabel'])
+          && approx.latitude is number && approx.latitude >= -90 && approx.latitude <= 90
+          && approx.longitude is number && approx.longitude >= -180 && approx.longitude <= 180
+          && approx.radiusM is number && approx.radiusM >= 100 && approx.radiusM <= 5000
+          && text(approx.areaLabel, 0, 100);
+      }
+
       allow read: if signedIn()
         && (resource.data.visibility in ['public', 'private']
-            || resource.data.hostId == request.auth.uid
-            || request.auth.uid in resource.data.coHostIds
+            || hosts(resource.data)
             || isEventMember(eventId));
 
       allow create: if signedIn()
-        && request.resource.data.hostId == request.auth.uid
-        && request.resource.data.capacity >= 2
-        && request.resource.data.endsAt > request.resource.data.startsAt
-        // exact location must never be written on the public doc
-        && !('exact' in request.resource.data.location)
-        && !('address' in request.resource.data.location);
+        && next().keys().hasOnly(['hostId', 'host', 'title', 'description', 'category',
+             'coverUrl', 'gallery', 'startsAt', 'endsAt', 'timezone', 'capacity', 'counts',
+             'minAge', 'maxAge', 'rules', 'amenities', 'music', 'playlistUrl', 'dressCode',
+             'entry', 'visibility', 'status', 'location', 'coHostIds', 'tags',
+             'isFeatured', 'createdAt', 'updatedAt'])
+        && next().hostId == me()
+        && next().host.displayName == userData(me()).displayName
+        && next().host.handle == userData(me()).handle
+        && next().host.avatarUrl == userData(me()).avatarUrl
+        && next().host.isVerified == userData(me()).isVerified
+        && next().host.rating == userData(me()).stats.rating
+        && next().host.size() == 5
+        && validEvent()
+        && next().endsAt > request.time
+        && next().status == 'upcoming'
+        && next().counts == {'approved': 1, 'pending': 0, 'interested': 0, 'media': 0}
+        && next().gallery == []
+        && next().coHostIds == []
+        && next().maxAge == null
+        && next().isFeatured == false
+        && text(next().timezone, 1, 60)
+        && next().createdAt == request.time;
 
-      allow update: if isEventHost(eventId)
-        && request.resource.data.hostId == resource.data.hostId
-        // counters are Cloud-Function-only
-        && request.resource.data.counts == resource.data.counts
-        && !('exact' in request.resource.data.location)
-        && !('address' in request.resource.data.location);
+      // Host, counters, badge and featured are not in the list. A party that is
+      // over or cancelled stays as it is.
+      allow update: if hosts(resource.data)
+        && changed().hasOnly(['title', 'description', 'category', 'coverUrl', 'startsAt',
+             'endsAt', 'capacity', 'minAge', 'rules', 'amenities', 'music', 'playlistUrl',
+             'dressCode', 'entry', 'visibility', 'status', 'location', 'tags', 'updatedAt'])
+        && resource.data.status in ['upcoming', 'live']
+        && resource.data.endsAt > request.time
+        && next().endsAt > request.time
+        && (next().status == resource.data.status || next().status == 'cancelled')
+        && (next().capacity == resource.data.capacity
+            || next().capacity >= resource.data.counts.approved)
+        && validEvent();
 
-      allow delete: if false; // cancel instead — members must be notified
-
-      // ---- THE hidden address vault -----------------------------------
-      // Readable only by host/co-hosts and approved members.
+      // ---- the exact address ------------------------------------------
+      // For the host's side and approved guests, until two days after the end.
+      // Everyone may read it when the host chose a public address.
       match /private/location {
-        allow read: if isEventHost(eventId) || isEventMember(eventId);
-        // create uses getAfter — event doc is written in the same transaction
-        allow create: if isEventHostAfter(eventId);
-        allow update: if isEventHost(eventId);
-        allow delete: if false;
+        function validAddress() {
+          return next().keys().hasOnly(['exact', 'address', 'postalCode'])
+            && next().exact.latitude is number && next().exact.longitude is number
+            && text(next().address, 1, 300)
+            && textOrNull(next().get('postalCode', null), 20);
+        }
+
+        allow get: if signedIn()
+          && (isEventHost(eventId)
+              || (get(eventPath(eventId)).data.endsAt + duration.value(48, 'h') > request.time
+                  && (isEventMember(eventId)
+                      || (get(eventPath(eventId)).data.location.hiddenUntilApproved == false
+                          && get(eventPath(eventId)).data.visibility != 'inviteOnly'))));
+        allow create: if isEventHostAfter(eventId) && validAddress();
+        allow update: if isEventHost(eventId) && validAddress();
+      }
+
+      // ---- what a private party shows only to its guests ---------------
+      match /private/details {
+        function validDetails() {
+          return next().keys().hasOnly(['description', 'rules', 'playlistUrl', 'dressCode'])
+            && text(next().description, 0, 4000)
+            && texts(next().rules, 30, 4000)
+            && linkOrNull(next().playlistUrl)
+            && textOrNull(next().dressCode, 100);
+        }
+
+        allow get: if signedIn() && isInside(eventId);
+        allow create: if isEventHostAfter(eventId) && validDetails();
+        allow update: if isEventHost(eventId) && validDetails();
+        allow delete: if isEventHost(eventId);
       }
 
       // ---- live extras -------------------------------------------------
       match /announcements/{announcementId} {
-        allow read: if isEventMember(eventId) || isEventHost(eventId);
+        allow read: if isInside(eventId);
         allow create: if isEventHost(eventId)
-          && request.resource.data.hostId == request.auth.uid;
-        allow update, delete: if isEventHost(eventId);
+          && next().keys().hasOnly(['eventId', 'hostId', 'text', 'pinned', 'createdAt'])
+          && next().eventId == eventId
+          && next().hostId == me()
+          && text(next().text, 1, 1000)
+          && next().pinned is bool
+          && next().createdAt == request.time;
+        allow delete: if isEventHost(eventId);
       }
 
       match /polls/{pollId} {
-        allow read: if isEventMember(eventId) || isEventHost(eventId);
-        allow create: if isEventHost(eventId) || isEventMember(eventId);
-        // voting rewrites options+votedBy; restrict to members
-        allow update: if isEventMember(eventId) || isEventHost(eventId);
+        allow read: if isInside(eventId);
+        allow create: if isEventHost(eventId)
+          && next().keys().hasOnly(['eventId', 'createdBy', 'question', 'options',
+               'votedBy', 'closesAt', 'createdAt'])
+          && next().eventId == eventId
+          && next().createdBy == me()
+          && text(next().question, 1, 300)
+          && next().options is list
+          && next().options.size() >= 2 && next().options.size() <= 10
+          && next().votedBy == {}
+          && (next().closesAt == null || next().closesAt is timestamp)
+          && next().createdAt == request.time;
+        // One vote each, and only your own. Totals are counted from `votedBy`.
+        allow update: if isInside(eventId)
+          && changed().hasOnly(['votedBy'])
+          && next().votedBy.diff(resource.data.votedBy).affectedKeys().hasOnly([me()])
+          && text(next().votedBy[me()], 1, 20)
+          && (resource.data.get('closesAt', null) == null
+              || resource.data.closesAt > request.time);
         allow delete: if isEventHost(eventId);
       }
 
       match /reactions/{reactionId} {
-        allow read: if isEventMember(eventId) || isEventHost(eventId);
-        allow create: if (isEventMember(eventId) || isEventHost(eventId))
-          && request.resource.data.userId == request.auth.uid;
-        allow update, delete: if false; // ephemeral stream
+        allow read: if isInside(eventId);
+        allow create: if isInside(eventId)
+          && next().keys().hasOnly(['eventId', 'userId', 'emoji', 'createdAt'])
+          && next().eventId == eventId
+          && next().userId == me()
+          && text(next().emoji, 1, 10)
+          && next().createdAt == request.time;
       }
     }
 
     // ------------------------------------------------------------------
-    // eventRequests — id is `${eventId}_${userId}`
+    // eventRequests: id is `${eventId}_${userId}`. A guest asks and takes it
+    // back. The host's answer goes through the `decideRequest` function, which
+    // also checks that there is room.
     // ------------------------------------------------------------------
     match /eventRequests/{requestId} {
-      allow read: if signedIn()
-        && (resource.data.userId == request.auth.uid
-            || resource.data.hostId == request.auth.uid
+      function oldEnough(event) {
+        return event.minAge == null
+          || ageOn(birthDate(me()), request.time + duration.value(14, 'h')) >= event.minAge;
+      }
+
+      function validRequest() {
+        let r = next();
+        let event = get(eventPath(r.eventId)).data;
+        let user = userData(me());
+        return r.keys().hasOnly(['eventId', 'userId', 'user', 'hostId', 'status', 'message',
+               'plusOnes', 'answeredAt', 'createdAt'])
+          && r.userId == me()
+          && requestId == r.eventId + '_' + me()
+          && r.status == 'pending'
+          && r.answeredAt == null
+          && r.createdAt == request.time
+          && textOrNull(r.message, 500)
+          && r.plusOnes is int && r.plusOnes >= 0 && r.plusOnes <= 5
+          && r.user == {
+               'displayName': user.displayName,
+               'handle': user.handle,
+               'avatarUrl': user.avatarUrl,
+               'age': user.age,
+               'attended': user.stats.attended
+             }
+          && r.hostId == event.hostId
+          && event.hostId != me()
+          && event.visibility != 'inviteOnly'
+          && event.status in ['upcoming', 'live']
+          && event.endsAt > request.time
+          && oldEnough(event);
+      }
+
+      allow get: if signedIn()
+        && (resource == null
+            || resource.data.userId == me()
+            || resource.data.hostId == me()
+            || isEventHost(resource.data.eventId));
+      allow list: if signedIn()
+        && (resource.data.userId == me()
+            || resource.data.hostId == me()
             || isEventHost(resource.data.eventId));
 
-      allow create: if signedIn()
-        && request.resource.data.userId == request.auth.uid
-        && requestId == request.resource.data.eventId + '_' + request.auth.uid
-        && request.resource.data.status == 'pending'
-        && request.resource.data.plusOnes >= 0
-        && request.resource.data.plusOnes <= 5;
-
-      // guests may cancel their own pending request; hosts decide outcomes
-      allow update: if signedIn()
-        && (
-          (resource.data.userId == request.auth.uid
-            && resource.data.status == 'pending'
-            && request.resource.data.status == 'cancelled')
-          ||
-          (isEventHost(resource.data.eventId)
-            && request.resource.data.status in ['approved', 'rejected', 'blocked'])
-        )
-        // identity fields are frozen
-        && request.resource.data.userId == resource.data.userId
-        && request.resource.data.eventId == resource.data.eventId;
-
-      allow delete: if false;
+      allow create: if signedIn() && validRequest();
+      allow update: if signedIn() && resource.data.userId == me()
+        && ((resource.data.status == 'pending'
+              && next().status == 'cancelled'
+              && changed().hasOnly(['status', 'answeredAt']))
+            // After taking it back you may ask again. After a "no" you may not.
+            || (resource.data.status == 'cancelled' && validRequest()));
     }
 
     // ------------------------------------------------------------------
-    // eventMembers — guests are Cloud-Function-only; hosts may bootstrap
-    // their own row when creating the event (same transaction).
+    // eventMembers: guests are added by functions. A host writes their own
+    // row together with the event.
     // ------------------------------------------------------------------
     match /eventMembers/{memberId} {
-      allow read: if signedIn();
+      // Your own nights, and the guest list of a party you are in.
+      allow read: if signedIn()
+        && (resource.data.userId == me() || isInside(resource.data.eventId));
       allow create: if signedIn()
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.role == 'host'
-        && memberId == request.resource.data.eventId + '_' + request.auth.uid
-        && isEventHostAfter(request.resource.data.eventId);
-      // check-in is the single client-writable field
+        && next().keys().hasOnly(['eventId', 'userId', 'role', 'user', 'checkedInAt', 'joinedAt'])
+        && next().userId == me()
+        && next().role == 'host'
+        && next().checkedInAt == null
+        && isPerson(next().user, me())
+        && memberId == next().eventId + '_' + me()
+        && getAfter(eventPath(next().eventId)).data.hostId == me();
+      // Check in once, while the party is on.
       allow update: if signedIn()
-        && resource.data.userId == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys()
-           .hasOnly(['checkedInAt']);
-      allow delete: if false;
+        && resource.data.userId == me()
+        && changed().hasOnly(['checkedInAt'])
+        && resource.data.checkedInAt == null
+        && next().checkedInAt == request.time
+        && get(eventPath(resource.data.eventId)).data.status in ['upcoming', 'live']
+        && get(eventPath(resource.data.eventId)).data.startsAt <= request.time
+        && get(eventPath(resource.data.eventId)).data.endsAt > request.time;
     }
 
     // ------------------------------------------------------------------
     // chats & messages
     // ------------------------------------------------------------------
     match /chats/{chatId} {
-      // get: allow missing docs so ensureDmChat can probe dm_{low}_{high}
-      // before creating (resource is null when the chat does not exist yet).
+      function empty() {
+        return next().keys().hasOnly(['type', 'eventId', 'name', 'photoUrl', 'participantIds',
+               'participants', 'lastMessage', 'unread', 'readAt', 'typing', 'mutedBy',
+               'createdAt', 'updatedAt'])
+          && next().lastMessage == null
+          && next().unread == {}
+          && next().get('readAt', {}) == {}
+          && next().typing == {}
+          && next().mutedBy == []
+          && next().createdAt == request.time
+          && next().updatedAt == request.time;
+      }
+
+      // The id names both people, so nobody can sit in somebody else's place.
+      function validDm() {
+        let ids = next().participantIds;
+        return next().type == 'dm'
+          && ids.size() == 2
+          && ids[0] < ids[1]
+          && me() in ids
+          && chatId == 'dm_' + ids[0] + '_' + ids[1]
+          && next().eventId == null && next().name == null && next().photoUrl == null
+          && next().participants.keys().hasOnly(ids)
+          && isFace(next().participants[ids[0]], ids[0])
+          && isFace(next().participants[ids[1]], ids[1]);
+      }
+
+      function validGroup() {
+        return next().type == 'event'
+          && chatId == 'event_' + next().eventId
+          && next().participantIds == [me()]
+          && next().participants.keys().hasOnly([me()])
+          && isFace(next().participants[me()], me())
+          && next().name == getAfter(eventPath(next().eventId)).data.title
+          && next().photoUrl == getAfter(eventPath(next().eventId)).data.coverUrl
+          && isEventHostAfter(next().eventId);
+      }
+
+      // In a map with one entry per person, only your own entry changed.
+      function onlyMine(field) {
+        return next().get(field, {}).diff(resource.data.get(field, {})).affectedKeys()
+          .hasOnly([me()]);
+      }
+
+      function mutedOnlyMe() {
+        let was = resource.data.get('mutedBy', []).toSet();
+        let now = next().get('mutedBy', []).toSet();
+        return was.difference(now).hasOnly([me()]) && now.difference(was).hasOnly([me()]);
+      }
+
+      // get: a missing chat may be looked up, to start dm_{low}_{high}.
       allow get: if signedIn()
-        && (resource == null
-            || request.auth.uid in resource.data.participantIds);
-      // list: array-contains queries must match participantIds
-      allow list: if signedIn()
-        && request.auth.uid in resource.data.participantIds;
-      allow create: if signedIn()
-        && request.auth.uid in request.resource.data.participantIds
-        && (
-          (request.resource.data.type == 'dm'
-            && request.resource.data.participantIds.size() == 2)
-          ||
-          // Host bootstraps the event group chat at create time
-          (request.resource.data.type == 'event'
-            && chatId == 'event_' + request.resource.data.eventId
-            && request.resource.data.participantIds.size() == 1
-            && isEventHostAfter(request.resource.data.eventId))
-        );
-      // typing indicators, read counters, mute prefs
+        && (resource == null || me() in resource.data.participantIds);
+      allow list: if signedIn() && me() in resource.data.participantIds;
+      allow create: if signedIn() && empty() && (validDm() || validGroup());
       allow update: if signedIn()
-        && request.auth.uid in resource.data.participantIds
-        && request.resource.data.diff(resource.data).affectedKeys()
-           .hasOnly(['typing', 'unread', 'mutedBy', 'updatedAt']);
-      allow delete: if false;
+        && me() in resource.data.participantIds
+        && changed().hasOnly(['typing', 'unread', 'readAt', 'mutedBy'])
+        && onlyMine('typing')
+        && (!(me() in next().get('typing', {})) || next().typing[me()] is timestamp)
+        && onlyMine('unread')
+        && next().get('unread', {}).get(me(), 0) in [0, resource.data.get('unread', {}).get(me(), 0)]
+        && onlyMine('readAt')
+        && next().get('readAt', {}).get(me(), request.time) <= request.time
+        && mutedOnlyMe();
 
       match /messages/{messageId} {
-        allow read: if isChatParticipant(chatId);
-        allow create: if isChatParticipant(chatId)
-          && request.resource.data.senderId == request.auth.uid
-          && request.resource.data.text.size() <= 2000;
-        // reactions + read receipts only
-        allow update: if isChatParticipant(chatId)
-          && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['reactions', 'readBy']);
-        allow delete: if signedIn()
-          && resource.data.senderId == request.auth.uid;
+        function isIn() {
+          return signedIn()
+            && me() in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds;
+        }
+
+        function validReply(reply) {
+          return reply == null
+            || (reply.keys().hasOnly(['messageId', 'text', 'senderName'])
+                && text(reply.messageId, 1, 100)
+                && text(reply.text, 0, 2000)
+                && text(reply.senderName, 0, 60));
+        }
+
+        // Everyone who reacted with one emoji: only you came or went.
+        function reactionIsMine(emoji) {
+          let was = resource.data.get('reactions', {}).get(emoji, []);
+          let now = next().get('reactions', {}).get(emoji, []);
+          return was.toSet().difference(now.toSet()).hasOnly([me()])
+            && now.toSet().difference(was.toSet()).hasOnly([me()])
+            && now.size() <= was.size() + 1;
+        }
+
+        allow read: if isIn();
+        allow create: if isIn()
+          && next().keys().hasOnly(['chatId', 'senderId', 'sender', 'type', 'text', 'mediaUrl',
+               'mediaAspectRatio', 'replyTo', 'reactions', 'readBy', 'createdAt'])
+          && next().chatId == chatId
+          && next().senderId == me()
+          && isFace(next().sender, me())
+          // "system" and "announcement" look official, so only the server writes them
+          && next().type in ['text', 'image', 'video']
+          && text(next().text, next().type == 'text' ? 1 : 0, 2000)
+          && linkOrNull(next().mediaUrl)
+          && (next().type == 'text' || next().mediaUrl != null)
+          && (next().mediaAspectRatio == null || next().mediaAspectRatio is number)
+          && validReply(next().replyTo)
+          && next().reactions == {}
+          && next().get('readBy', [me()]) == [me()]
+          && next().createdAt == request.time;
+        // Reactions only. The emojis are REACTION_EMOJIS in src/constants/events.ts.
+        allow update: if isIn()
+          && changed().hasOnly(['reactions'])
+          && next().reactions.keys().hasOnly(['🔥', '🎉', '😍', '🤩', '🍻', '💜', '😂', '🙌'])
+          && reactionIsMine('🔥') && reactionIsMine('🎉')
+          && reactionIsMine('😍') && reactionIsMine('🤩')
+          && reactionIsMine('🍻') && reactionIsMine('💜')
+          && reactionIsMine('😂') && reactionIsMine('🙌');
+        allow delete: if signedIn() && resource.data.senderId == me();
       }
     }
 
     // ------------------------------------------------------------------
-    // media & comments
+    // media & comments: for the guests of the party
     // ------------------------------------------------------------------
     match /media/{mediaId} {
-      allow read: if signedIn()
-        && (isEventMember(resource.data.eventId)
-            || isEventHost(resource.data.eventId));
+      allow read: if signedIn() && isInside(resource.data.eventId);
       allow create: if signedIn()
-        && request.resource.data.ownerId == request.auth.uid
-        && (isEventMember(request.resource.data.eventId)
-            || isEventHost(request.resource.data.eventId));
+        && next().keys().hasOnly(['eventId', 'ownerId', 'owner', 'kind', 'url', 'thumbUrl',
+             'aspectRatio', 'caption', 'likeCount', 'commentCount', 'likedBy', 'createdAt'])
+        && next().ownerId == me()
+        && isPerson(next().owner, me())
+        && next().kind in ['photo', 'video']
+        && next().url != null && linkOrNull(next().url)
+        && linkOrNull(next().thumbUrl)
+        && next().aspectRatio is number && next().aspectRatio > 0
+        && textOrNull(next().caption, 500)
+        && next().likeCount == 0 && next().commentCount == 0 && next().likedBy == []
+        && next().createdAt == request.time
+        && isInside(next().eventId);
       allow update: if signedIn()
-        && (
-          // owner edits caption
-          (resource.data.ownerId == request.auth.uid
-            && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['caption']))
-          ||
-          // members like/unlike (likeCount kept honest by function backfill)
-          (isEventMember(resource.data.eventId)
-            && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['likedBy', 'likeCount']))
-        );
+        && ((resource.data.ownerId == me()
+              && changed().hasOnly(['caption'])
+              && textOrNull(next().caption, 500))
+            || (isInside(resource.data.eventId) && likeIsMine()));
       allow delete: if signedIn()
-        && (resource.data.ownerId == request.auth.uid
-            || isEventHost(resource.data.eventId));
+        && (resource.data.ownerId == me() || isEventHost(resource.data.eventId));
+
+      function likeIsMine() {
+        let was = resource.data.likedBy;
+        let now = next().likedBy;
+        return changed().hasOnly(['likedBy', 'likeCount'])
+          && was.toSet().difference(now.toSet()).hasOnly([me()])
+          && now.toSet().difference(was.toSet()).hasOnly([me()])
+          && now.size() == now.toSet().size()
+          && next().likeCount == now.size();
+      }
 
       match /comments/{commentId} {
-        allow read: if signedIn();
+        function photo() {
+          return get(/databases/$(database)/documents/media/$(mediaId)).data;
+        }
+
+        allow read: if signedIn() && isInside(photo().eventId);
         allow create: if signedIn()
-          && request.resource.data.userId == request.auth.uid
-          && request.resource.data.text.size() <= 500;
+          && next().keys().hasOnly(['mediaId', 'userId', 'user', 'text', 'createdAt'])
+          && next().mediaId == mediaId
+          && next().userId == me()
+          && isFace(next().user, me())
+          && text(next().text, 1, 500)
+          && next().createdAt == request.time
+          && isInside(photo().eventId);
         allow delete: if signedIn()
-          && resource.data.userId == request.auth.uid;
-        allow update: if false;
+          && (resource.data.userId == me()
+              || photo().ownerId == me()
+              || isEventHost(photo().eventId));
       }
     }
 
@@ -281,56 +627,88 @@ service cloud.firestore {
     match /stories/{storyId} {
       allow read: if signedIn();
       allow create: if signedIn()
-        && request.resource.data.ownerId == request.auth.uid
-        // max 24h lifetime
-        && request.resource.data.expiresAt <= request.time + duration.value(24, 'h');
+        && next().keys().hasOnly(['ownerId', 'owner', 'eventId', 'eventTitle', 'kind', 'url',
+             'expiresAt', 'viewedBy', 'createdAt'])
+        && next().ownerId == me()
+        && isPerson(next().owner, me())
+        && next().kind in ['photo', 'video']
+        && next().url != null && linkOrNull(next().url)
+        && next().viewedBy == []
+        && next().createdAt == request.time
+        // A day, plus an hour for phones whose clock is fast.
+        && next().expiresAt > request.time
+        && next().expiresAt <= request.time + duration.value(25, 'h')
+        && ((next().eventId == null && next().eventTitle == null)
+            || (isInside(next().eventId)
+                && next().eventTitle == get(eventPath(next().eventId)).data.title));
+      // Being seen: you can only add yourself.
       allow update: if signedIn()
-        && request.resource.data.diff(resource.data).affectedKeys()
-           .hasOnly(['viewedBy']);
-      allow delete: if signedIn()
-        && resource.data.ownerId == request.auth.uid;
+        && changed().hasOnly(['viewedBy'])
+        && next().viewedBy.toSet().difference(resource.data.viewedBy.toSet()).hasOnly([me()])
+        && next().viewedBy.hasAll(resource.data.viewedBy);
+      allow delete: if signedIn() && resource.data.ownerId == me();
     }
 
     // ------------------------------------------------------------------
-    // friends — id is `${lowUid}_${highUid}`
+    // friends: id is `${lowUid}_${highUid}`
     // ------------------------------------------------------------------
     match /friends/{friendshipId} {
-      allow read: if signedIn()
-        && request.auth.uid in resource.data.userIds;
-      allow create: if signedIn()
-        && request.auth.uid in request.resource.data.userIds
-        && request.resource.data.requestedBy == request.auth.uid
-        && request.resource.data.status == 'pending'
-        && request.resource.data.userIds.size() == 2;
+      function validFriendRequest() {
+        let ids = next().userIds;
+        let other = ids[0] == me() ? ids[1] : ids[0];
+        return next().keys().hasOnly(['userIds', 'requestedBy', 'status', 'users',
+               'createdAt', 'acceptedAt'])
+          && ids.size() == 2
+          && ids[0] < ids[1]
+          && me() in ids
+          && friendshipId == ids[0] + '_' + ids[1]
+          && next().requestedBy == me()
+          && next().status == 'pending'
+          && next().acceptedAt == null
+          && next().createdAt == request.time
+          && next().users.keys().hasOnly(ids)
+          && isPerson(next().users[ids[0]], ids[0])
+          && isPerson(next().users[ids[1]], ids[1])
+          && userData(other).get('settings', {}).get('allowFriendRequests', true) == true;
+      }
+
+      allow read: if signedIn() && me() in resource.data.userIds;
+      allow create: if signedIn() && validFriendRequest();
       // only the receiver can accept
       allow update: if signedIn()
-        && request.auth.uid in resource.data.userIds
-        && resource.data.requestedBy != request.auth.uid
-        && request.resource.data.status == 'accepted';
-      allow delete: if signedIn()
-        && request.auth.uid in resource.data.userIds;
+        && me() in resource.data.userIds
+        && resource.data.requestedBy != me()
+        && changed().hasOnly(['status', 'acceptedAt'])
+        && resource.data.status == 'pending'
+        && next().status == 'accepted';
+      allow delete: if signedIn() && me() in resource.data.userIds;
     }
 
     // ------------------------------------------------------------------
-    // notifications — created by Cloud Functions only
+    // notifications: created by Cloud Functions only
     // ------------------------------------------------------------------
     match /notifications/{notificationId} {
-      allow read: if signedIn()
-        && resource.data.userId == request.auth.uid;
+      allow read: if signedIn() && resource.data.userId == me();
       allow update: if signedIn()
-        && resource.data.userId == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys()
-           .hasOnly(['read']);
-      allow create, delete: if false;
+        && resource.data.userId == me()
+        && changed().hasOnly(['read'])
+        && next().read is bool;
     }
 
     // ------------------------------------------------------------------
-    // reports — write-only for users, read by admins via console/functions
+    // reports: write-only for users, read in the console
     // ------------------------------------------------------------------
     match /reports/{reportId} {
       allow create: if signedIn()
-        && request.resource.data.reporterId == request.auth.uid;
-      allow read, update, delete: if false;
+        && next().keys().hasOnly(['reporterId', 'targetType', 'targetId', 'reason',
+             'details', 'status', 'createdAt'])
+        && next().reporterId == me()
+        && next().targetType in ['user', 'event', 'media', 'message']
+        && text(next().targetId, 1, 200)
+        && text(next().reason, 1, 40)
+        && textOrNull(next().details, 2000)
+        && next().status == 'open'
+        && next().createdAt == request.time;
     }
   }
 }
