@@ -119,6 +119,15 @@ describe("answering a request", () => {
     await db.doc("events/e").update({ status: "cancelled" });
     await assert.rejects(logic.decide(db, "host", "e_bob", "approved"), refused("over"));
   });
+  test("the host can still let in someone they passed on, but not someone they blocked", async () => {
+    await logic.decide(db, "host", "e_bob", "rejected");
+    await assert.rejects(logic.decide(db, "host", "e_bob", "blocked"), refused("already-answered"));
+    await logic.decide(db, "host", "e_bob", "approved");
+    assert.equal((await get("eventMembers/e_bob")).plusOnes, 1);
+    assert.equal((await get("events/e")).counts.approved, 3);
+    await logic.decide(db, "host", "e_bob", "blocked");
+    await assert.rejects(logic.decide(db, "host", "e_bob", "approved"), refused("already-answered"));
+  });
   test("P2-11: a guest is removed from the list, the chat and the count", async () => {
     await logic.decide(db, "host", "e_bob", "approved");
     await assert.rejects(logic.decide(db, "host", "e_bob", "rejected"), refused("already-answered"));

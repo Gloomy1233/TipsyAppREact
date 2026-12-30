@@ -58,7 +58,7 @@ test("a host publishes a party in four steps, and strangers don't see the addres
   next();
   fireEvent.press(await screen.findByText(/^Publish event/));
 
-  expect(await screen.findByText("Manage requests", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("Guest list", {}, slow)).toBeOnTheScreen();
   expect(screen.getByText("Tuesday Vinyl Club")).toBeOnTheScreen();
   expect(screen.getByText("Veikou 5")).toBeOnTheScreen();
   const party = currentPath();
@@ -106,7 +106,7 @@ test("a group that doesn't fit can't be let in, one that fits can", async () => 
   await openApp("/event/e_host_tight/requests", "alexp");
   expect(await screen.findByText("6 people won't fit: 3 places left.")).toBeOnTheScreen();
   expect(screen.getByText("Age not given")).toBeOnTheScreen();
-  const [three, six] = screen.getAllByRole("button", { name: "Approve" });
+  const [three, six] = screen.getAllByRole("button", { name: "Let in" });
   expect(six).toBeDisabled();
   fireEvent.press(three!);
   expect(await screen.findByText("Nikos Vlahos is in", {}, slow)).toBeOnTheScreen();
@@ -115,7 +115,7 @@ test("a group that doesn't fit can't be let in, one that fits can", async () => 
 
 test("a guest who is removed loses the address and the chat", async () => {
   await openApp("/event/e_house_next/requests", "alexp");
-  fireEvent.press(await screen.findByText("In"));
+  fireEvent.press(await screen.findByText(/^In \(/));
   fireEvent.press(await screen.findByText("Remove"));
   fireEvent.press(await screen.findByText("Remove from the party"));
   expect(await screen.findByText("Zoe Manou is off the list", {}, slow)).toBeOnTheScreen();

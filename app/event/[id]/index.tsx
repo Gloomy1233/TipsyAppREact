@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { View } from "react-native";
+import { Linking, View } from "react-native";
 import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -20,14 +20,13 @@ import { useAction } from "@/hooks/useAction";
 import { useNow } from "@/hooks/useNow";
 import { useOpenEventChat } from "@/hooks/useOpenChat";
 import { useMyUserId } from "@/store/authStore";
-import { getApi } from "@/services/api";
 import { goBack } from "@/utils/goBack";
 import { duration } from "@/theme/motion";
 import { useTheme } from "@/theme/ThemeProvider";
 import { amenityMeta, categoryMeta, musicMeta } from "@/constants/events";
 import { deriveEventState, isEventHost, placesLeft } from "@/utils/eventState";
 import { eventHours, dayLabel, zoneNote } from "@/utils/datetime";
-import { formatPrice } from "@/utils/format";
+import { formatPrice, pluralize } from "@/utils/format";
 import { OsmMap } from "@/components/maps/OsmMap";
 import { Countdown } from "@/components/events/Countdown";
 import { COVER_OVERLAP, EventCover, useCoverHeight } from "@/components/events/EventCover";
@@ -36,15 +35,18 @@ import { EventStateBadge } from "@/components/events/EventStateBadge";
 import { LastTime } from "@/components/events/LastTime";
 import { JoinSheet } from "@/components/events/JoinSheet";
 import { LocationPrivacyCard } from "@/components/events/LocationPrivacyCard";
+import { ReportSheet } from "@/components/social/ReportSheet";
 import {
   AppText,
   Avatar,
   Badge,
+  BottomBar,
   Button,
   Dialog,
   Fact,
   IconButton,
   ListRow,
+  LongText,
   NotAvailable,
   Skeleton,
   Trait,
@@ -74,6 +76,7 @@ export default function EventDetails() {
 
   const [showJoinSheet, setShowJoinSheet] = useState(false);
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
+  const [reporting, setReporting] = useState(false);
 
   // Turns "live" and "over" by itself while the page is open.
   const now = useNow(event?.startsAt ?? 0, event?.endsAt ?? 0);
@@ -96,14 +99,7 @@ export default function EventDetails() {
     },
     { title: "Couldn't cancel it" },
   );
-  const report = useAction(
-    async () => {
-      if (!userId || !event) return;
-      await getApi().submitReport(userId, "event", event.id, "other", null);
-      toast.show("info", "Report sent", "Thanks for keeping Tipsy safe.");
-    },
-    { title: "Couldn't send the report" },
-  );
+  const playlist = useAction((url: string) => Linking.openURL(url), { title: "Couldn't open the playlist" });
 
   const { height: coverHeight, onRatio } = useCoverHeight(event);
 
@@ -148,6 +144,7 @@ export default function EventDetails() {
     : event.guestPreview.map((g, i) => ({ key: String(i), ...g }));
 
   const cat = categoryMeta(event.category);
+  const hostName = event.host.displayName.split(" ")[0]!;
 
   const primaryAction = () => {
     if (event.hostId === userId && (state === "ended" || state === "cancelled")) {
@@ -171,10 +168,10 @@ export default function EventDetails() {
       return (
         <View className="flex-1 flex-row gap-2.5">
           <Button
-            title="Manage requests"
-            className="flex-1"
+            title={event.counts.pending > 0 ? `Answer ${pluralize(event.counts.pending, "request")}` : "Guest list"}
+            className="flex-1 px-3"
             onPress={() => router.push(`/event/${event.id}/requests`)}
-            icon="people"
+            icon={event.counts.pending > 0 ? "knock" : "people"}
           />
           {state === "live" ? (
             <Button
@@ -238,8 +235,7 @@ export default function EventDetails() {
     if (isPending) {
       return (
         <Button
-          title="Request pending"
-          accessibilityHint="Lets you take it back"
+          title="Take my request back"
           variant="secondary"
           icon="knock"
           className="flex-1"
@@ -300,6 +296,23 @@ export default function EventDetails() {
     </View>
   );
 
+  // For who is going, or waiting to hear, the address is what they came for.
+  const over = state === "ended" || state === "cancelled";
+  const addressFirst = (isInside || isPending) && !over;
+  const where = (
+    <View className="gap-3">
+      <LocationPrivacyCard event={event} isInside={isInside} pending={isPending} onRetry={retry} />
+      <View className="h-48 overflow-hidden rounded-lg bg-sunken">
+        <OsmMap
+          still
+          center={event.location.exact ?? event.location.approx}
+          pin={event.location.exact ?? undefined}
+          circleRadiusM={event.location.exact ? undefined : event.location.approx.radiusM}
+        />
+      </View>
+    </View>
+  );
+
   return (
     <View className="flex-1 bg-app">
       <Animated.ScrollView
@@ -348,6 +361,10 @@ export default function EventDetails() {
             />
           </View>
 
+          {addressFirst ? where : null}
+
+          {facts}
+
           {(state === "upcoming" || state === "startingSoon" || state === "full") && (
             <Countdown startsAt={event.startsAt} paint={cat.paint} />
           )}
@@ -355,7 +372,7 @@ export default function EventDetails() {
           <GuestHouse
             event={event}
             guests={guests}
-            over={state === "ended" || state === "cancelled"}
+            over={over}
             note={
               state === "live" && isInside
                 ? `${checkedInCount} checked in`
@@ -365,36 +382,22 @@ export default function EventDetails() {
             }
           />
 
-          {facts}
-
           {event.previous ? <LastTime event={event} isInside={isInside} /> : null}
 
-          <View className="gap-3">
-            <LocationPrivacyCard
-              event={event}
-              isInside={isInside}
-              pending={isPending}
-              onRetry={retry}
-            />
-            <View className="h-48 overflow-hidden rounded-lg bg-sunken">
-              <OsmMap
-                center={event.location.approx}
-                pin={event.location.exact ?? undefined}
-                circleRadiusM={event.location.approx.radiusM}
-              />
+          {event.detailsHidden || event.description ? (
+            <View className="gap-2">
+              <AppText variant="heading">About</AppText>
+              <LongText>
+                {event.detailsHidden
+                  ? "This one's private. The plan, the house rules and the guest list open up once the host lets you in."
+                  : event.description}
+              </LongText>
             </View>
-          </View>
+          ) : null}
 
-          <View className="gap-2">
-            <AppText variant="heading">About</AppText>
-            <AppText>
-              {event.detailsHidden
-                ? "This one's private. The plan, the house rules and the guest list open up once the host lets you in."
-                : event.description}
-            </AppText>
-          </View>
+          {addressFirst ? null : where}
 
-          {event.music.length > 0 && (
+          {(event.music.length > 0 || event.playlistUrl) && (
             <View className="gap-3">
               <AppText variant="heading">Sound</AppText>
               <View className="flex-row flex-wrap gap-x-5 gap-y-3">
@@ -402,6 +405,16 @@ export default function EventDetails() {
                   <Trait key={m} icon={musicMeta(m).icon} label={musicMeta(m).label} />
                 ))}
               </View>
+              {event.playlistUrl ? (
+                <ListRow
+                  icon="music"
+                  title="The playlist"
+                  subtitle={event.playlistUrl.replace(/^https?:\/\/(www\.)?/i, "").split("/")[0]}
+                  chevron
+                  className="px-0"
+                  onPress={() => playlist.run(event.playlistUrl!)}
+                />
+              ) : null}
             </View>
           )}
 
@@ -463,17 +476,16 @@ export default function EventDetails() {
         style={{ top: insets.top + 6 }}
       >
         <IconButton icon="back" label="Back" onPress={goBack} />
-        <IconButton icon="flag" label="Report this party" loading={report.busy} onPress={() => report.run()} />
+        {isHost ? null : (
+          <IconButton icon="flag" label="Report this party" onPress={() => setReporting(true)} />
+        )}
       </View>
 
-      {/* Within reach of a thumb, wherever the page is. */}
-      <View
-        className="absolute inset-x-0 bottom-0 border-t border-line bg-elevated px-5 pt-3"
-        style={{ paddingBottom: Math.max(insets.bottom, 14) }}
-      >
-        <View className="flex-row items-center gap-2.5">{primaryAction()}</View>
-      </View>
+      <BottomBar floating note={!isHost && !membership && isPending && !over ? `Waiting for ${hostName} to answer` : null}>
+        {primaryAction()}
+      </BottomBar>
 
+      <ReportSheet target="event" id={event.id} visible={reporting} onClose={() => setReporting(false)} />
       <JoinSheet event={event} visible={showJoinSheet} onClose={() => setShowJoinSheet(false)} />
 
       <Dialog
@@ -481,7 +493,7 @@ export default function EventDetails() {
         onClose={() => setConfirmWithdraw(false)}
         icon="knock"
         title="Take your request back?"
-        message={`${event.host.displayName.split(" ")[0]} hasn't answered yet. You can always ask again.`}
+        message={`${hostName} hasn't answered yet. You can always ask again.`}
         confirmTitle="Take it back"
         onConfirm={() => withdraw.run()}
         loading={withdraw.busy}

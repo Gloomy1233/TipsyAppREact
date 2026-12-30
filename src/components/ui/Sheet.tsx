@@ -34,8 +34,8 @@ export interface SheetProps {
 
 /**
  * Bottom sheet: comes up from the floor, and goes back down with a flick of its
- * handle, a tap beside it or the back button. Content sizes itself (wrap it in
- * a max-height scroll view if it can be long).
+ * handle, a tap beside it or the back button. Content sizes itself. If it can be
+ * long, put it in a scroll view with `shrink`.
  */
 export function Sheet({
   visible,
@@ -138,7 +138,15 @@ export function Sheet({
             className,
           )}
           // The extra floor shows when a flick makes it bounce.
-          style={[{ paddingBottom: Math.max(insets.bottom, 16) + 24, marginBottom: -24 }, sheetStyle]}
+          style={[
+            {
+              // What is above it stays in sight, and long content scrolls inside.
+              maxHeight: screenH - insets.top - 24,
+              paddingBottom: Math.max(insets.bottom, 16) + 24,
+              marginBottom: -24,
+            },
+            sheetStyle,
+          ]}
         >
           {/* Only the handle drags, so lists inside still scroll. */}
           <GestureDetector gesture={pan}>

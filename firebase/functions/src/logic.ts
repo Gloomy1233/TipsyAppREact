@@ -158,7 +158,11 @@ export async function decide(
       throw new Refused("permission-denied", "not-host");
     }
     if (request.status === decision) return;
-    if (request.status !== "pending" && !(decision === "blocked" && request.status === "approved")) {
+    // A guest can still be taken off the list, and someone the host passed on can still be let in.
+    const changesMind =
+      (decision === "blocked" && request.status === "approved") ||
+      (decision === "approved" && request.status === "rejected");
+    if (request.status !== "pending" && !changesMind) {
       throw new Refused("failed-precondition", "already-answered");
     }
     if (event.status === "cancelled" || event.status === "ended" || millis(event.endsAt) <= Date.now()) {

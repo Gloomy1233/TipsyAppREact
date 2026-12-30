@@ -1,4 +1,5 @@
 import { fireEvent, screen } from "expo-router/testing-library";
+import { getApi } from "@/services/api";
 import { freshPhone, openApp } from "../app";
 
 beforeEach(freshPhone);
@@ -15,14 +16,14 @@ test("guest asks, host approves, guest gets the address and the chat", async () 
   fireEvent.press(screen.getByText(/^Request spot/));
   fireEvent.press(await screen.findByText(/^Send request/));
   fireEvent.press(await screen.findByText("Back to the party", {}, slow));
-  expect(await screen.findByText(/^Request pending/, {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("Take my request back", {}, slow)).toBeOnTheScreen();
   expect(screen.queryByText(ADDRESS)).toBeNull();
   screen.unmount();
 
   await openApp(`${PARTY}/requests`, "rania");
   expect(await screen.findByText("Alex Papadopoulos")).toBeOnTheScreen();
-  fireEvent.press(screen.getByText("Approve"));
-  expect(await screen.findByText("No requests waiting", {}, slow)).toBeOnTheScreen();
+  fireEvent.press(screen.getByText("Let in"));
+  expect(await screen.findByText("Nobody waiting", {}, slow)).toBeOnTheScreen();
   screen.unmount();
 
   await openApp(PARTY, "alexp");
@@ -42,9 +43,27 @@ test("a declined guest never sees the address", async () => {
   expect(await screen.findByText("Petros Georgiou", {}, slow)).toBeOnTheScreen();
 });
 
+test("a host who changes their mind can still let someone in", async () => {
+  await openApp("/event/e_boat_sat/requests", "dim.tri");
+  fireEvent.press(await screen.findByText("Passed"));
+  fireEvent.press((await screen.findAllByText("Let in after all", {}, slow))[0]!);
+  expect(await screen.findByText("Alex Papadopoulos is in", {}, slow)).toBeOnTheScreen();
+});
+
+test("a party can be reported with a reason", async () => {
+  const report = jest.spyOn(getApi(), "submitReport");
+  await openApp(PARTY, "alexp");
+  fireEvent.press(await screen.findByLabelText("Report this party"));
+  fireEvent.press(await screen.findByText("Fake or a scam"));
+  fireEvent.press(screen.getByText("Send report"));
+  expect(await screen.findByText("Report sent", {}, slow)).toBeOnTheScreen();
+  expect(report).toHaveBeenCalledWith(expect.any(String), "event", "e_soon_karaoke", "fake", null);
+  report.mockRestore();
+});
+
 test("a guest can take a request back", async () => {
   await openApp("/event/e_pool_sat", "alexp");
-  fireEvent.press(await screen.findByText(/^Request pending/));
+  fireEvent.press(await screen.findByText("Take my request back"));
   // One tap only asks. Losing your place in line by accident would hurt.
   expect(screen.queryByText(/^Request spot/)).toBeNull();
   fireEvent.press(await screen.findByText("Take it back"));

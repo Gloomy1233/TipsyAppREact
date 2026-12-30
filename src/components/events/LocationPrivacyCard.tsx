@@ -8,6 +8,8 @@ import type { TipsyEvent } from "@/types/models";
 import { categoryMeta } from "@/constants/events";
 import { paintClass } from "@/theme/palette";
 import { deriveEventState } from "@/utils/eventState";
+import { useAction } from "@/hooks/useAction";
+import { openDirections } from "@/utils/directions";
 import { AppText, Button, IconButton, useToast } from "@/components/ui";
 import { cn } from "@/utils/cn";
 
@@ -33,6 +35,7 @@ export function LocationPrivacyCard({
 }) {
   const toast = useToast();
   const { address } = event.location;
+  const directions = useAction(() => openDirections(event.location), { title: "No maps app answered" });
   const unlocked = !!address;
   const mayKnow = isInside || !event.location.hiddenUntilApproved;
   const over = ["ended", "cancelled"].includes(deriveEventState(event));
@@ -86,6 +89,25 @@ export function LocationPrivacyCard({
           <AppText variant="bodyMedium">Around {area}</AppText>
         )}
         <AppText variant="caption">{caption}</AppText>
+        {unlocked ? (
+          <View className="mt-2.5 flex-row items-center gap-2">
+            <Button
+              title="Directions"
+              variant="secondary"
+              icon="map"
+              className="shrink px-4"
+              onPress={() => directions.run()}
+            />
+            <IconButton
+              icon="copy"
+              label="Copy the address"
+              onPress={async () => {
+                await Clipboard.setStringAsync(address);
+                toast.show("success", "Address copied");
+              }}
+            />
+          </View>
+        ) : null}
         {!unlocked && mayKnow && !over ? (
           <Button
             title="Try again"
@@ -97,18 +119,6 @@ export function LocationPrivacyCard({
           />
         ) : null}
       </View>
-      {unlocked ? (
-        <IconButton
-          icon="copy"
-          label="Copy the address"
-          className="self-center"
-          style={{ marginBottom: 20 }}
-          onPress={async () => {
-            await Clipboard.setStringAsync(address);
-            toast.show("success", "Address copied");
-          }}
-        />
-      ) : null}
     </View>
   );
 }

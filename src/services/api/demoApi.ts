@@ -692,7 +692,8 @@ export const demoApi: TipsyApi = {
     if (!r || !event) throw new AppError("This request isn't there anymore.");
     if (r.status === decision) return;
     const removed = r.status === "approved" && decision === "blocked";
-    if (r.status !== "pending" && !removed) throw new AppError(ALREADY_ANSWERED);
+    const secondThought = r.status === "rejected" && decision === "approved";
+    if (r.status !== "pending" && !removed && !secondThought) throw new AppError(ALREADY_ANSWERED);
     if (["ended", "cancelled"].includes(deriveEventState(event))) throw new AppError(PARTY_OVER);
     const people = 1 + r.plusOnes;
     if (decision === "approved" && people > placesLeft(event)) {
@@ -717,7 +718,7 @@ export const demoApi: TipsyApi = {
         imageUrl: event.coverUrl,
         data: { eventId: r.eventId },
       });
-    } else {
+    } else if (!secondThought) {
       event.counts.pending = Math.max(0, event.counts.pending - 1);
     }
 

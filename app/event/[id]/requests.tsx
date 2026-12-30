@@ -44,7 +44,13 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
   const toast = useToast();
   const respond = useRespondToRequest();
   const openDm = useOpenDm();
-  const [confirmRemove, setConfirmRemove] = useState(false);
+  // Neither can be undone, so both ask first.
+  const [confirm, setConfirm] = useState<"remove" | "block">("remove");
+  const [asking, setAsking] = useState(false);
+  const ask = (what: "remove" | "block") => {
+    setConfirm(what);
+    setAsking(true);
+  };
   const people = 1 + request.plusOnes;
   const fits = !event || people <= placesLeft(event);
   const over = !!event && ["ended", "cancelled"].includes(deriveEventState(event));
@@ -53,7 +59,7 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
   const answer = useAction(
     async (decision: "approved" | "rejected" | "blocked") => {
       await respond.mutateAsync({ requestId: request.id, decision });
-      setConfirmRemove(false);
+      setAsking(false);
       if (decision === "approved") toast.show("success", `${request.user.displayName} is in`);
       else if (request.status === "approved")
         toast.show("info", `${request.user.displayName} is off the list`);
@@ -63,51 +69,63 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
   );
   const act = answer.run;
   const message = () => openDm.run(request.userId);
+  const waiting = request.status === "pending";
+  const canLetIn = (waiting || request.status === "rejected") && !over;
 
   return (
     <Card className="mb-3 gap-3 p-4">
-      <AnimatedPressable
-        className="flex-row items-center gap-3"
-        onPress={() => router.push(`/user/${request.userId}`)}
-      >
-        <Avatar
-          uri={request.user.avatarUrl}
-          name={request.user.displayName}
-          size="lg"
-        />
-        <View className="flex-1">
-          <AppText variant="bodySemibold">{request.user.displayName}</AppText>
-          <AppText variant="caption">
-            @{request.user.handle}
-            {request.user.age ? `, ${request.user.age}` : ""}, {request.user.attended} parties attended
-          </AppText>
-          <AppText variant="caption">
-            {fromNow(request.createdAt)}
-            {request.plusOnes > 0 ? `, brings +${request.plusOnes}` : ""}
-          </AppText>
-          {warning && (
-            <AppText variant="captionMedium" className="mt-0.5 text-warning">
-              {warning}
-            </AppText>
-          )}
-        </View>
-        {request.status !== "pending" && (
-          <Badge
-            label={
-              { approved: "In", rejected: "Passed", blocked: "Blocked", cancelled: "Withdrawn", pending: "" }[
-                request.status
-              ]
-            }
-            tone={
-              request.status === "approved"
-                ? "success"
-                : request.status === "blocked"
-                  ? "danger"
-                  : "neutral"
-            }
+      <View className="flex-row items-start gap-2">
+        <AnimatedPressable
+          accessibilityHint="Opens their profile"
+          className="flex-1 flex-row items-center gap-3"
+          onPress={() => router.push(`/user/${request.userId}`)}
+        >
+          <Avatar
+            uri={request.user.avatarUrl}
+            name={request.user.displayName}
+            size="lg"
           />
-        )}
-      </AnimatedPressable>
+          <View className="flex-1">
+            <AppText variant="subheading">{request.user.displayName}</AppText>
+            <AppText variant="caption">
+              @{request.user.handle}
+              {request.user.age ? `, ${request.user.age}` : ""}
+            </AppText>
+            <AppText variant="caption">
+              {request.user.attended > 0
+                ? `Been to ${pluralize(request.user.attended, "party", "parties")}`
+                : "First party on Tipsy"}
+              , asked {fromNow(request.createdAt)}
+            </AppText>
+            {request.plusOnes > 0 ? (
+              <AppText variant="captionMedium" className="mt-0.5 text-ink">
+                Brings {pluralize(request.plusOnes, "friend")}
+              </AppText>
+            ) : null}
+            {warning && (
+              <AppText variant="captionMedium" className="mt-0.5 text-warning">
+                {warning}
+              </AppText>
+            )}
+          </View>
+          {request.status === "pending" || request.status === "approved" ? null : (
+            <Badge
+              label={{ rejected: "Passed", blocked: "Blocked", cancelled: "Withdrawn" }[request.status]}
+              tone={request.status === "blocked" ? "danger" : "neutral"}
+            />
+          )}
+        </AnimatedPressable>
+        {waiting && !over ? (
+          <IconButton
+            icon="hide"
+            label={`Block ${request.user.displayName} from this party`}
+            look="plain"
+            className="-mr-2.5 -mt-2.5"
+            disabled={answer.busy}
+            onPress={() => ask("block")}
+          />
+        ) : null}
+      </View>
 
       {request.message ? (
         <View className="rounded-md bg-sunken px-3.5 py-2.5">
@@ -117,65 +135,76 @@ function RequestCard({ request, event }: { request: EventRequest; event: TipsyEv
         </View>
       ) : null}
 
-      {request.status === "pending" && !fits && (
+      {canLetIn && !fits && (
         <AppText variant="caption" className="text-warning">
           {`${pluralize(people, "person", "people")} won't fit: ${pluralize(placesLeft(event!), "place")} left.`}
         </AppText>
       )}
 
-      {request.status === "pending" && !over && (
+      {canLetIn ? (
         <View className="flex-row gap-2">
           <Button
-            title="Approve"
-            variant="success"
+            title={waiting ? "Let in" : "Let in after all"}
+            variant={waiting ? "success" : "secondary"}
             icon="doorOpen"
             className="flex-[2] px-2"
             haptic="success"
-            disabled={answer.busy || !fits}
+            loading={answer.busy}
+            disabled={!fits}
             onPress={() => act("approved")}
           />
+          {waiting ? (
+            <Button
+              title="Pass"
+              variant="secondary"
+              className="flex-1 px-2"
+              disabled={answer.busy}
+              onPress={() => act("rejected")}
+            />
+          ) : null}
+          <IconButton
+            icon="chats"
+            label={`Message ${request.user.displayName}`}
+            loading={openDm.busy}
+            onPress={message}
+          />
+        </View>
+      ) : null}
+
+      {request.status === "approved" && !over ? (
+        <View className="flex-row gap-2">
           <Button
-            title="Pass"
+            title="Message"
+            icon="chats"
             variant="secondary"
             className="flex-1 px-2"
-            disabled={answer.busy}
-            onPress={() => act("rejected")}
+            loading={openDm.busy}
+            onPress={message}
           />
-          <IconButton icon="chats" label="Message" loading={openDm.busy} onPress={message} />
-          <IconButton
-            icon="hide"
-            label="Block from this party"
-            disabled={answer.busy}
-            onPress={() => act("blocked")}
-          />
+          <Button title="Remove" variant="ghost" className="flex-1 px-2" onPress={() => ask("remove")} />
         </View>
-      )}
-
-      {request.status === "approved" && !over && (
-        <View className="flex-row gap-2">
-          <Button title="Message" variant="secondary" size="sm" className="flex-1" onPress={message} />
-          <Button
-            title="Remove"
-            variant="ghost"
-            size="sm"
-            className="flex-1"
-            onPress={() => setConfirmRemove(true)}
-          />
-        </View>
-      )}
+      ) : null}
 
       <Dialog
-        visible={confirmRemove}
-        onClose={() => setConfirmRemove(false)}
+        visible={asking}
+        onClose={() => setAsking(false)}
         icon="door"
-        title={`Take ${request.user.displayName} off the list?`}
-        message="They lose the chat and the address, get a message about it, and can't ask again. If they already read the address, they still know it."
-        confirmTitle="Remove from the party"
+        title={
+          confirm === "remove"
+            ? `Take ${request.user.displayName} off the list?`
+            : `Block ${request.user.displayName} from this party?`
+        }
+        message={
+          confirm === "remove"
+            ? "They lose the chat and the address, get a message about it, and can't ask again. If they already read the address, they still know it."
+            : "They can't ask again for this one. To say no just this once, pass instead."
+        }
+        confirmTitle={confirm === "remove" ? "Remove from the party" : "Block from this party"}
         onConfirm={() => act("blocked")}
         danger
         loading={answer.busy}
         error={answer.error}
-        closeTitle="Keep them in"
+        closeTitle={confirm === "remove" ? "Keep them in" : "Not now"}
       />
     </Card>
   );
@@ -201,6 +230,7 @@ export default function EventRequests() {
     [requests, tab],
   );
   const pendingCount = requests.filter((r) => r.status === "pending").length;
+  const inCount = requests.filter((r) => r.status === "approved").length;
 
   if (!eventLoading && !isHost) {
     return (
@@ -216,7 +246,7 @@ export default function EventRequests() {
   return (
     <View className="flex-1 bg-app">
       <Header
-        title="Join requests"
+        title="At the door"
         subtitle={
           event
             ? `${event.title}: ${event.counts.approved} in, ${pluralize(placesLeft(event), "place")} left`
@@ -230,7 +260,7 @@ export default function EventRequests() {
             onChange={setTab}
             options={[
               { value: "pending", label: `Waiting (${pendingCount})` },
-              { value: "approved", label: "In" },
+              { value: "approved", label: `In (${inCount})` },
               { value: "rejected", label: "Passed" },
             ]}
           />
@@ -255,13 +285,13 @@ export default function EventRequests() {
             ) : (
             <EmptyState
               icon={tab === "pending" ? "knock" : "inbox"}
-              title={
-                tab === "pending" ? "No requests waiting" : "Nothing here yet"
-              }
+              title={{ pending: "Nobody waiting", approved: "Nobody in yet", rejected: "You turned nobody away" }[tab]}
               message={
-                tab === "pending"
-                  ? "New requests appear here in realtime."
-                  : undefined
+                {
+                  pending: "When someone knocks, they show up here right away.",
+                  approved: "Whoever you let in stands here, with a way to message them.",
+                  rejected: "Changed your mind about someone? You can still let them in from here.",
+                }[tab]
               }
             />
             )

@@ -17,6 +17,7 @@ export * from "./Input";
 export * from "./KeyboardSpace";
 export * from "./ListRow";
 export * from "./Loader";
+export * from "./LongText";
 export * from "./LookPicker";
 export * from "./PhotoViewer";
 export * from "./Problem";

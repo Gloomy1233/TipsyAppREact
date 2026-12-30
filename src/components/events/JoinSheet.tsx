@@ -10,7 +10,7 @@ import { AppError } from "@/services/errors";
 import { useMyProfile, useMyUserId } from "@/store/authStore";
 import type { TipsyEvent } from "@/types/models";
 import { placesLeft } from "@/utils/eventState";
-import { pluralize } from "@/utils/format";
+import { formatPrice, pluralize } from "@/utils/format";
 import { knockKnock } from "@/utils/haptics";
 import { AppText, BirthDateField, Button, Input, Sheet, Stepper } from "@/components/ui";
 
@@ -64,10 +64,10 @@ export function JoinSheet({
   return (
     <Sheet visible={visible} onClose={close} label="Request a spot">
       <ScrollView
+        className="shrink"
         bounces={false}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        style={{ maxHeight: 620 }}
       >
         <View className="mb-5 flex-row items-end gap-4">
           <Door
@@ -127,6 +127,12 @@ export function JoinSheet({
                 />
               </View>
             )}
+            {event.entry.type === "paid" ? (
+              <AppText variant="caption" className="mb-3">
+                Entry is {formatPrice(event.entry.price, event.entry.currency)} a person. You settle it with the host, not
+                in the app.
+              </AppText>
+            ) : null}
             {join.error && (
               <AppText variant="caption" className="mb-3 text-danger" accessibilityLiveRegion="polite">
                 {join.error}

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,10 +7,10 @@ import { useHostedEvents } from "@/hooks/useEvents";
 import { useAction } from "@/hooks/useAction";
 import { useOpenDm } from "@/hooks/useOpenChat";
 import { useMyUserId } from "@/store/authStore";
-import { getApi } from "@/services/api";
 import { goBack } from "@/utils/goBack";
 import { deriveEventState } from "@/utils/eventState";
 import { EventRow } from "@/components/events/EventRow";
+import { ReportSheet } from "@/components/social/ReportSheet";
 import { ProfileCover, StatRow, Traits } from "@/components/social/ProfileParts";
 import {
   AppText,
@@ -49,14 +49,7 @@ export default function UserProfileScreen() {
     },
     { title: "That didn't go through" },
   );
-  const report = useAction(
-    async () => {
-      if (!myId || !id) return;
-      await getApi().submitReport(myId, "user", id, "other", null);
-      toast.show("info", "Report sent", "Thanks for keeping Tipsy safe.");
-    },
-    { title: "Couldn't send the report" },
-  );
+  const [reporting, setReporting] = useState(false);
 
   if (loading && !profile) {
     return (
@@ -149,8 +142,7 @@ export default function UserProfileScreen() {
             icon="flag"
             label="Report"
             look="glass"
-            loading={report.busy}
-            onPress={() => report.run()}
+            onPress={() => setReporting(true)}
           />
         )}
       </ProfileCover>
@@ -209,6 +201,7 @@ export default function UserProfileScreen() {
           )}
         </View>
       </View>
+      <ReportSheet target="user" id={profile.id} visible={reporting} onClose={() => setReporting(false)} />
     </ScrollView>
   );
 }

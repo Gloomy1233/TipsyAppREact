@@ -24,7 +24,7 @@ test("a host brings a past party back, and last time's guests hear about it", as
   fireEvent.press(await screen.findByText("Publish event"));
 
   expect(await screen.findByText("Last time", {}, slow)).toBeOnTheScreen();
-  expect(screen.getByText("Manage requests")).toBeOnTheScreen();
+  expect(screen.getByText("Guest list")).toBeOnTheScreen();
   expect(screen.getByLabelText("Album of Apartment 4B: Housewarming")).toBeOnTheScreen();
   const party = currentPath();
   screen.unmount();
