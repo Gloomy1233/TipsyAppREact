@@ -446,12 +446,48 @@ The emulator and dev server that were already running were left alone. This step
 ### Left
 - Features 03 to 08.
 
+## 11 Feature 03: The Knock
+- Branch: `renewal/11-the-knock`. What changed from the brief is at the end of `features/03-the-knock.md`.
+- **New:** knock on the door in the join sheet, your knock as dots while you wait, a button that plays it in the host's hand, and the door that opens once when the host says yes.
+- **Demo:** knocks of every kind on `e_host_busy`, one new party with a yes not seen yet (`e_yes_new`). `SEED_VERSION` is 11.
+- The server half is from step 10. No rule, function or `firebase*.ts` changed.
+
+### Checked
+On `Medium_Phone_API_34` with Expo Go and the demo city, as Alex and as Sofia. The rhythms were read from Android's own vibration log.
+
+| Check of the brief | Result |
+|---|---|
+| 1. Knock, played back, the ninth tap | Passes. Nine taps, eight dots |
+| 2. The host plays it | Passes. 160, 620, 160, 620, 160 ms came out as 216, 576, 214, 571, 169 on a slow emulator. The broken one: two gaps, 2 seconds |
+| 3. The door opens once | Passes. Not on the second visit, and not after closing the app |
+| 4. Leaving during playback | Passes. The vibration stops |
+| 5. Unit tests for `knock.ts` | Pass, 13 |
+| 6. Rules | Pass. New: a knock can't be changed while it waits, and asking again may bring another |
+| Also by hand | Without a signal knock and message stay, an answer while the sheet is open, neon, the largest text, reduced motion from asking to the yes, the host's two short knocks |
+| `npm run check` | Every part passes: types, lint, 241 app tests, demo city, 211 rules and server tests |
+
+Found by trying and fixed: beats bunched up when each one drew the screen again. "You're in" could be read for a moment before the door. A quick knock looked like one line of dots. Letting somebody in vibrated twice at once.
+
+**Not checked:** how strong the knock feels on a real phone, a real screen reader, a small screen, iOS.
+
+The emulator is ours (port 5570, software graphics). It crashed twice by itself and once drew everything black, Android's own settings too.
+
+### Decisions
+- One button "Clear it" for two that would have done the same.
+- The door opens once per yes. After a week a yes is old, so a new phone doesn't open them all.
+- The dots and the shaking photo are enough alone, for phones that don't vibrate.
+- `npm run emulators:check` was not run, because nothing it covers changed.
+
+### Left
+- Feel it on a real phone (`NEEDS-YOU.md`). Expo Go is enough.
+- Features 04 to 08.
+
 ## Feature checklist for step 11
 Build in this order. Tick a feature only when its checks were run and its cases are in the demo city.
 
 - [x] 01 Pings (`features/01-pings.md`)
 - [x] 02 Key Hour (`features/02-key-hour.md`)
-- [ ] 03 The Knock (`features/03-the-knock.md`)
+- [x] 03 The Knock (`features/03-the-knock.md`)
 - [ ] 04 At the Door (`features/04-at-the-door.md`)
 - [ ] 05 Named Keys (`features/05-named-keys.md`)
 - [ ] 06 Give Me a Job (`features/06-give-me-a-job.md`)

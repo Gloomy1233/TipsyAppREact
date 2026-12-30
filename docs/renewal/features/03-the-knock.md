@@ -48,3 +48,16 @@ Requests on `e_host_busy` with: no knock, one knock, 8 fast knocks, a slow rhyth
 4. Close the screen during playback: the vibration stops.
 5. Unit tests for `knock.ts`: clean, limits, empty, one knock.
 6. Rules: 8 gaps refused, changing it while `pending` refused, a new one when asking again allowed.
+
+## Changed while building (2026-12-30)
+- **One button, "Clear it", instead of "Again" and "No knock".** Both would have done the same. After clearing you can knock again, or send without. Tapping the door plays your knock once more.
+- While waiting the door is ajar, not closed: everywhere in Tipsy that means "you knocked".
+- Sending plays your own knock, in at most 1.5 seconds, instead of the usual knock-knock.
+- **Once per yes, not once per party.** Someone who left and is let in again sees the door again. On the phone: `tipsy.yes.seen`, request and the time of the answer.
+- Everybody who is let in gets the door. Without a knock there are only the two from inside.
+- No door for a yes older than 7 days (a new phone would open them all), for guests who came with a code, or for a party that is over or called off.
+- Your rhythm is told in at most 1.2 seconds there, or a slow one alone would take four.
+- The door waits until somebody looks: app in front, sheet closed. Put away halfway, it begins again. With a screen reader it stays until it is tapped.
+- The host's two short knocks are the ones the success toast already gave.
+- The host can also play the knock of someone they passed on.
+- The dots are spaced like the rhythm, but a quick one is drawn wider, or it looked like one line.

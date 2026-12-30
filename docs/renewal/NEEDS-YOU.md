@@ -106,6 +106,9 @@ Nothing here blocks step 11. Both make it harder to flood strangers with made-up
 3. **Turn off unrelated plugins** (Unity, Spanner, and the two Kotlin ones). They come from your claude.ai account, and no way to switch them off for this project alone was confirmed. Turn them off in the Claude app's plugin settings if you don't need them elsewhere. Their descriptions cost tokens in every session.
 4. **Optional: sign in to the Expo and Firebase tools.** Both plugins include an MCP server that may ask for a login. The skills work without it. Signing in to Firebase gives Claude access to your live project, so leave it until a step needs it.
 
+## From feature 03, The Knock
+- **Feel it on a real phone.** An emulator can't show how strong a knock is. Expo Go is enough: open "Fifth Floor, No Lift" for the yes, and Settings, Design gallery, "Knock" for the rest. If it is too soft or too hard, say so in a new session: it is one line in `src/utils/haptics.ts`.
+
 ## From step 05
 1. **Update Node** from 20.11.0 to 22 LTS, 22.13 or newer (https://nodejs.org, "LTS" installer, then open a new terminal and run `npm run setup`). The app stays on Expo SDK 54 until then: the dev server of SDK 55 needs Node 20.12 and crashes on 20.11, and SDK 58, the newest, needs 22.13. Nothing else waits for it, but each month makes the jump bigger, and Expo Go in the stores only runs recent versions.
 2. **Then ask Claude for the upgrade**, in a new session: "Upgrade Expo from SDK 54 to the newest, following the notes in `docs/renewal/PROGRESS.md`, step 05." The notes list what will break.

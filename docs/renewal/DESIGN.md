@@ -139,7 +139,8 @@ One per action, in the same moment as the picture, never the only sign.
 | Button, chip, tab | Light, or a selection tick |
 | Start a party, go live | Medium |
 | Let a guest in, check in, accept a friend, the address opens | Success |
-| **Asking to come in** | **Knock-knock:** medium, 200 ms, light (`src/utils/haptics.ts`) |
+| **Asking to come in** | **Knock-knock:** medium, 200 ms, light (`src/utils/haptics.ts`). With a knock of your own, that one instead |
+| A knock, played or tapped | One short, hard tap for each beat (`knockOnce`) |
 
 ## Photos and video
 - `PartyPhoto`: the photo over a painted wall with the party's sign, so there is never an empty box. `WallFade` melts it into what is under it. Tap the event page's photo: `PhotoViewer` shows all of it.
@@ -152,6 +153,8 @@ One per action, in the same moment as the picture, never the only sign.
 ## The signature
 1. **The door that answers** (`src/components/door/Door.tsx`). Closed: not asked. Ajar, with light in the gap: you knocked. Open, the leaf swung out and light on the floor: you're in. Dark: over. The same door is the map pin, the address card, the empty state and the raised plus in the tab bar.
 2. **Knocking.** "Ask for a spot" opens a sheet with the party's door. Sending knocks twice, in the hand and on the wood, and the door opens a crack.
+3. **Your own knock.** Tap that door and it takes your rhythm: a small shake, and a ring from the finger. Everywhere else it is a row of dots, spaced like the rhythm. The host plays it, and your photo moves with every beat.
+4. **The yes.** Once, the door fills the screen: your rhythm, a breath, two knocks from inside, and it swings open into "You're in". About 3 seconds, and a tap skips it. A no has no door and no sound.
 
 On the map: a door is a party, honey around it means live, a small house with a number is several. Tap a door and its card slides in; tap again and you are inside.
 

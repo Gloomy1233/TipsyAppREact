@@ -71,7 +71,7 @@ In Expo Go everything here works, because the demo sets its pings on the phone. 
 | Never asked again | `adb shell pm clear host.exp.exponent` starts over |
 
 ## The key, the door and the end of the night
-Key Hour (02) works: `event/<id>` as guest, `event/<id>/requests?tab=approved` as host. Of the door, codes, jobs, knocks, the last songs and the lift note only the data is here; **their screens come with step 11**, feature by feature. Alex is a guest where it doesn't say "host".
+Key Hour (02) and The Knock (03) work: `event/<id>` as guest, `event/<id>/requests` as host (`?tab=approved` to count heads). Of the door, codes, jobs, the last songs and the lift note only the data is here; **their screens come with step 11**, feature by feature. Alex is a guest where it doesn't say "host".
 
 | Case | Id |
 |---|---|
@@ -96,6 +96,19 @@ Key Hour (02) works: `event/<id>` as guest, `event/<id>/requests?tab=approved` a
 | No pings at all | `ghost.mode` |
 
 **Codes:** `DEMKEY` opens `e_secret`, `SPLASH` opens `e_pool_sat` (too young as `iris19`, no birthday as `newbie`), `PACKED` is for a full party, `INSIDE` for one I'm in, `USEDUP`, `CLOSED`, `PASTED` (over). `JQNA57` belongs to a friend I bring, `EVA777` to one of Ilias's.
+
+## The knock
+| Case | Id |
+|---|---|
+| Knock yourself: "Ask for a spot", then tap the door. The host answers after 8 seconds, and their yes opens the door | `e_soon_karaoke` |
+| **A yes I haven't seen**: the door opens on the first visit, not on the second. "Start the demo city again" in Settings brings it back | `e_yes_new` |
+| Waiting, with my knock as dots | `e_pool_sat` |
+| Declined with a knock: no door, no dots | `e_boat_sat` |
+| An old yes: no door | `e_techno_wh` |
+| **Host:** one knock (Kim), the longest gaps, slow (Eleni), 8 fast (DJ Luna), broken data (Anna), none. Passed on, with a knock | `e_host_busy` |
+| Both sides: knock, sign in as the host, play it, let in, sign back in | `e_pool_sat`, host `sofia.laz` |
+| Sending fails, knock and message stay | Open `e_open_air`, then "No signal" in Settings, go back, ask |
+| Every step, any time | Gallery, "Knock" |
 
 ## Finding and asking
 - **Night and kind:** the chips in Explore. A night with nothing gives the empty state on the list and on the map.
