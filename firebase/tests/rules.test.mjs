@@ -274,6 +274,10 @@ beforeEach(async () => {
 });
 
 const all = (uids, fn) => Promise.all(uids.map(fn));
+/** Documents the server or an earlier evening left behind. */
+const given = (docs) =>
+  env.withSecurityRulesDisabled((c) =>
+    all(Object.entries(docs), ([path, data]) => setDoc(doc(c.firestore(), path), data, { merge: true })));
 
 describe("the hidden address", () => {
   const read = (uid, id = "rooftop") => getDoc(at(uid, `events/${id}/private/location`));
@@ -311,6 +315,7 @@ describe("parties", () => {
     b.set(doc(d, "events/new/private/details"), details);
     b.set(doc(d, `eventMembers/new_${uid}`), over.row ?? row("new", uid, "host"));
     b.set(doc(d, "chats/event_new"), partyChat("new", [uid], { photoUrl: event.coverUrl, ...over.chat }));
+    if (over.entry) b.set(doc(d, "events/new/private/entry"), over.entry);
     return b.commit();
   };
 
@@ -395,6 +400,23 @@ describe("parties", () => {
       }),
     );
     await assertFails(updateDoc(at("host", "events/new"), { previous: null }));
+  });
+  test("a party with Key Hour, all three jobs and a bell fits in the rules' limit too", async () => {
+    const full = party("host", {
+      previous: { id: "over", title: "Rooftop", startsAt: inHours(-80), albumShared: true },
+      coverUrl: "https://example.com/c.jpg",
+      coverVideoUrl: "https://example.com/c.mp4",
+      playlistUrl: "https://example.com/playlist",
+      dressCode: "Neon",
+      rules: ["No glass", "Shoes off"],
+      minAge: 21,
+      amenities: ["dj", "drinks", "view", "dancefloor", "soundsystem", "garden"],
+      music: ["house", "disco", "techno", "indie", "greek"],
+      keyHour: { opensBefore: 300, locksAfter: 120 },
+      jobs: { door: 0, music: 60, introducer: 120 },
+    });
+    const entry = { bell: "Papadaki", floor: "4", hint: "Blue door", exit: "Quietly" };
+    await assertSucceeds(publish("host", full, { entry }));
   });
   test("nobody signed out sees parties", () => assertFails(getDoc(doc(signedOut(), "events/rooftop"))));
   test("an invite-only party is seen by its guests only", async () => {
@@ -580,6 +602,507 @@ describe("the night", () => {
     await all(["host", "carol"], (u) => Promise.all([assertSucceeds(announce(u)), assertSucceeds(ask(u))]));
     await all(["alice", "mallory"], (u) => Promise.all([assertFails(announce(u)), assertFails(ask(u))]));
     await assertFails(announce("host", { text: { a: 1 } }));
+  });
+});
+
+describe("Key Hour", () => {
+  const read = (uid, what = "location") => getDoc(at(uid, `events/rooftop/private/${what}`));
+  const key = (uid, x = {}) =>
+    setDoc(at(uid, `events/rooftop/keys/${uid}`), { answer: "coming", plusOnes: 0, answeredAt: now(), ...x });
+  // The party is from 3 to 8 hours from now.
+  const opens = (opensBefore, x = {}) =>
+    given({ "events/rooftop": { keyHour: { opensBefore: opensBefore * 60, locksAfter: 120 }, ...x } });
+  beforeEach(() => given({ "events/rooftop/private/entry": { bell: "Papadaki", floor: "4", hint: null, exit: null } }));
+
+  test("before it opens the address is shut for guests, not for the host", async () => {
+    await opens(2);
+    await all(["location", "entry"], (what) => assertFails(read("alice", what)));
+    await all(["host", "carol"], (u) => assertSucceeds(read(u)));
+    await assertFails(key("alice"));
+  });
+  test("a guest's own yes opens it, nobody else's", async () => {
+    await opens(4);
+    await assertFails(read("alice"));
+    await assertFails(setDoc(at("host", "events/rooftop/keys/alice"), { answer: "coming", plusOnes: 0, answeredAt: now() }));
+    await assertFails(key("mallory"));
+    await assertFails(key("alice", { answer: "cant" }));
+    await assertFails(key("alice", { plusOnes: 2 }));
+    await assertFails(key("alice", { answeredAt: inHours(-1) }));
+    await assertSucceeds(key("alice"));
+    await all(["location", "entry"], (what) => assertSucceeds(read("alice", what)));
+    await all(["bob", "mallory"], (u) => assertFails(read(u)));
+  });
+  test("it locks again after the party, whatever was answered", async () => {
+    await given({ "events/rooftop/keys/alice": { answer: "coming", plusOnes: 0, answeredAt: inHours(-4) } });
+    await opens(5, { startsAt: inHours(-8), endsAt: inHours(-3) });
+    await assertFails(read("alice"));
+    await assertFails(key("alice"));
+  });
+  test("a guest brings as many as were agreed, or fewer", async () => {
+    await opens(4);
+    await given({ "eventMembers/rooftop_alice": { plusOnes: 2 } });
+    await assertFails(key("alice", { plusOnes: 3 }));
+    await assertSucceeds(key("alice", { plusOnes: 1 }));
+  });
+  test("the host sees every answer and asks a silent guest again, once", async () => {
+    await opens(4);
+    const ask = (uid) => setDoc(at(uid, "events/rooftop/keys/alice"),
+      { answer: null, plusOnes: 0, answeredAt: null, askedAgainAt: now() });
+    await all(["alice", "mallory"], (u) => assertFails(ask(u)));
+    await assertSucceeds(ask("host"));
+    await assertFails(updateDoc(at("host", "events/rooftop/keys/alice"), { askedAgainAt: now() }));
+    await assertFails(updateDoc(at("host", "events/rooftop/keys/alice"), { answer: "coming" }));
+    await assertSucceeds(updateDoc(at("alice", "events/rooftop/keys/alice"), { answer: "coming", answeredAt: now() }));
+    await assertSucceeds(getDocs(collection(db("carol"), "events/rooftop/keys")));
+    await all(["alice", "mallory"], (u) => assertFails(getDocs(collection(db(u), "events/rooftop/keys"))));
+    await assertSucceeds(getDoc(at("alice", "events/rooftop/keys/alice")));
+  });
+  test("the hours fit the party, and only the host sets them", async () => {
+    const set = (uid, keyHour) => updateDoc(at(uid, "events/rooftop"), { keyHour });
+    await assertFails(set("alice", null));
+    await assertFails(set("host", { opensBefore: -60, locksAfter: 120 }));
+    await assertFails(set("host", { opensBefore: 300, locksAfter: 60 * 80 }));
+    await assertFails(set("host", { opensBefore: "5", locksAfter: 120 }));
+    await assertFails(set("host", { opensBefore: 300 }));
+    await assertSucceeds(set("host", { opensBefore: 300, locksAfter: 120 }));
+    await assertSucceeds(set("host", null));
+  });
+  test("the host's side writes the bell and the floor, short", async () => {
+    const entry = (uid, x) => setDoc(at(uid, "events/rooftop/private/entry"), { bell: "P", floor: null, hint: null, exit: null, ...x });
+    await assertSucceeds(entry("carol"));
+    await assertFails(entry("host", { bell: "x".repeat(61) }));
+    await assertFails(entry("host", { address: "Hidden 1" }));
+    await assertFails(entry("alice"));
+  });
+});
+
+describe("knocks, friends and jobs on a request", () => {
+  const ask = (x) => setDoc(at("mallory", "eventRequests/rooftop_mallory"), request("rooftop", "mallory", x));
+  const friend = (i, x = {}) => ({ id: `g${i}`, name: "Eleni", status: "with", ...x });
+
+  test("everything together, as the app sends it", () =>
+    assertSucceeds(ask({
+      plusOnes: 5, guests: [0, 1, 2, 3, 4].map((i) => friend(i)), guestsOldEnough: true,
+      knock: [120, 300, 90, 90, 400, 200, 60], job: "door",
+    })));
+  test("a knock is at most eight taps, and only numbers", async () => {
+    await assertSucceeds(ask({ knock: [] }));
+    for (const knock of [[1, 2, 3, 4, 5, 6, 7, 8], ["x"], [-1], [99999], "tap", [{ a: 1 }]])
+      await assertFails(ask({ knock }));
+  });
+  test("friends have a first name each, or none has", async () => {
+    await assertFails(ask({ plusOnes: 2, guests: [friend(0)] }));
+    await assertFails(ask({ plusOnes: 1, guests: [friend(0, { name: "" })] }));
+    await assertFails(ask({ plusOnes: 1, guests: [friend(0, { name: "x".repeat(25) })] }));
+    await assertFails(ask({ plusOnes: 1, guests: [friend(0, { status: "keyUsed" })] }));
+    await assertFails(ask({ plusOnes: 1, guests: [friend(0, { surname: "Papadaki" })] }));
+  });
+  test("nobody gives themselves a job, or says that the host looked", async () => {
+    await assertFails(ask({ job: "bouncer" }));
+    await assertFails(ask({ jobGiven: true }));
+    await assertFails(ask({ seenAt: now() }));
+  });
+  test("a guest offers a job later and gives it back, the host hands it out", async () => {
+    await given({ "eventRequests/rooftop_alice": request("rooftop", "alice", { status: "approved" }) });
+    const mine = (uid, x) => updateDoc(at(uid, "eventRequests/rooftop_alice"), x);
+    await assertSucceeds(mine("alice", { job: "music" }));
+    await assertFails(mine("alice", { job: "door" }));
+    await assertFails(mine("alice", { jobGiven: true }));
+    await assertFails(mine("host", { jobGiven: true }));
+    await assertFails(mine("mallory", { job: null }));
+    await assertSucceeds(mine("alice", { job: null }));
+  });
+  test("the host's side says once that it looked", async () => {
+    const seen = (uid, x = {}) => updateDoc(at(uid, "eventRequests/rooftop_bob"), { seenAt: now(), ...x });
+    await all(["bob", "alice"], (u) => assertFails(seen(u)));
+    await assertFails(seen("host", { status: "approved" }));
+    await assertFails(seen("host", { seenAt: inHours(-3) }));
+    await assertSucceeds(seen("carol"));
+    await assertFails(seen("host"));
+  });
+  test("you can ask whether you asked, not whether someone else did", async () => {
+    await assertSucceeds(getDoc(at("mallory", "eventRequests/rooftop_mallory")));
+    await assertFails(getDoc(at("mallory", "eventRequests/rooftop_carol")));
+    await assertFails(getDoc(at("mallory", "eventRequests/rooftop_bob")));
+  });
+  test("a party has up to three jobs, and never a paid one", async () => {
+    const set = (jobs, x = {}) => updateDoc(at("host", "events/rooftop"), { jobs, ...x });
+    await assertSucceeds(set({ door: 0, music: 60, introducer: 30 }));
+    await assertSucceeds(set({}));
+    await assertFails(set({ bouncer: 0 }));
+    await assertFails(set({ door: -30 }));
+    await assertFails(set({ door: "late" }));
+    await assertFails(set({ door: 0 }, { entry: { type: "paid", price: 500, currency: "EUR" } }));
+    await assertFails(set({ door: 0 }, { jobsTaken: ["door"] }));
+  });
+});
+
+describe("the door", () => {
+  const ringing = (uid, x = {}) =>
+    setDoc(at(uid, `events/tonight/rings/${uid}`),
+      { plusOnes: 0, knock: null, at: now(), count: 1, status: "waiting", takenBy: null, ...x });
+  const door = (uid, x) => setDoc(at(uid, "events/tonight/private/door"), { people: [], watching: {}, ...x });
+  const waiting = (x = {}) =>
+    ({ plusOnes: 0, knock: null, at: inHours(-0.1), count: 1, status: "waiting", takenBy: null, ...x });
+  const guest = (uid, x = {}) => given({ [`eventMembers/tonight_${uid}`]: { ...row("tonight", uid), ...x } });
+
+  test("a guest rings on the night, for themselves", async () => {
+    await assertSucceeds(ringing("alice", { knock: [100, 200] }));
+    await assertFails(ringing("mallory"));
+    await assertFails(setDoc(at("alice", "events/tonight/rings/bob"), waiting({ at: now() })));
+    await assertFails(setDoc(at("alice", "events/rooftop/rings/alice"), waiting({ at: now() })));
+    await assertFails(setDoc(at("alice", "events/over/rings/alice"), waiting({ at: now() })));
+  });
+  test("not already let in, not without a key", async () => {
+    await assertFails(ringing("alice", { status: "in" }));
+    await assertFails(ringing("alice", { takenBy: "host" }));
+    await given({ "events/tonight": { keyHour: { opensBefore: 300, locksAfter: 120 } } });
+    await assertFails(ringing("alice"));
+    await given({ "events/tonight/keys/alice": { answer: "coming", plusOnes: 0, answeredAt: inHours(-2) } });
+    await assertSucceeds(ringing("alice"));
+  });
+  test("again after a minute, and five times at most", async () => {
+    await given({ "events/tonight/rings/alice": waiting({ at: Timestamp.now() }) });
+    await assertFails(ringing("alice", { count: 2 }));
+    await given({ "events/tonight/rings/alice": waiting() });
+    await assertFails(ringing("alice", { count: 1 }));
+    await assertSucceeds(ringing("alice", { count: 2 }));
+    await given({ "events/tonight/rings/alice": waiting({ count: 5 }) });
+    await assertFails(ringing("alice", { count: 6 }));
+  });
+  test("the first to take a ring has it, and lets them in", async () => {
+    await given({ "events/tonight/rings/alice": waiting(), "events/tonight": { coHostIds: ["carol"] } });
+    const set = (uid, x) => updateDoc(at(uid, "events/tonight/rings/alice"), x);
+    await assertFails(set("alice", { status: "in" }));
+    await assertFails(set("mallory", { status: "taken", takenBy: "mallory" }));
+    await assertFails(set("host", { status: "taken", takenBy: "carol" }));
+    await assertFails(set("host", { status: "in" }));
+    await assertSucceeds(set("host", { status: "taken", takenBy: "host" }));
+    await assertFails(set("carol", { status: "taken", takenBy: "carol" }));
+    await assertFails(set("carol", { status: "in" }));
+    await assertSucceeds(set("host", { status: "in" }));
+  });
+  test("people at the door see who rings, other guests don't", async () => {
+    await guest("bob");
+    await given({ "events/tonight/rings/alice": waiting() });
+    const list = (uid) => getDocs(collection(db(uid), "events/tonight/rings"));
+    await assertFails(list("bob"));
+    await given({ "events/tonight/private/door": { people: ["bob"], watching: {} } });
+    await assertSucceeds(list("bob"));
+    await assertSucceeds(list("host"));
+    await assertFails(list("alice"));
+    await assertFails(list("mallory"));
+    await assertSucceeds(getDoc(at("alice", "events/tonight/rings/alice")));
+  });
+  test("the door job opens the list for its own three quarters of an hour", async () => {
+    await given({ "events/tonight/rings/alice": waiting() });
+    const list = () => getDocs(collection(db("bob"), "events/tonight/rings"));
+    const job = (kind, from, to) => ({ job: { kind, startsAt: inHours(from), endsAt: inHours(to) } });
+    await guest("bob", job("door", -0.2, 0.5));
+    await assertSucceeds(list());
+    await assertSucceeds(door("bob", { watching: { bob: now() } }));
+    await guest("bob", job("door", -2, -1));
+    await assertFails(list());
+    await guest("bob", job("music", -0.2, 0.5));
+    await assertFails(list());
+  });
+  test("the host picks up to three guests, and people watch for themselves", async () => {
+    await guest("bob");
+    await assertFails(door("host", { people: ["mallory"] }));
+    await assertFails(door("bob", { people: ["bob"] }));
+    await assertFails(door("host", { people: ["bob", "alice", "bob", "alice"] }));
+    await assertSucceeds(door("host", { people: ["bob"] }));
+    const watch = (uid, x) => updateDoc(at(uid, "events/tonight/private/door"), x);
+    await assertSucceeds(watch("bob", { "watching.bob": now() }));
+    await assertFails(watch("bob", { "watching.host": now() }));
+    await assertFails(watch("bob", { people: ["bob", "alice"] }));
+    await assertFails(watch("alice", { "watching.alice": now() }));
+    await assertSucceeds(watch("bob", { "watching.bob": deleteField() }));
+    await assertSucceeds(getDoc(at("alice", "events/tonight/private/door")));
+    await assertFails(getDoc(at("mallory", "events/tonight/private/door")));
+  });
+  test("\"It's not them\" comes from who took the ring, and only the host reads it", async () => {
+    await guest("bob");
+    await given({
+      "events/tonight/private/door": { people: ["bob"], watching: {} },
+      "events/tonight/rings/alice": waiting({ status: "taken", takenBy: "bob" }),
+    });
+    const alert = (uid) => setDoc(at(uid, "events/tonight/doorAlerts/alice"), { by: uid, at: now() });
+    await all(["alice", "mallory", "host"], (u) => assertFails(alert(u)));
+    await assertSucceeds(alert("bob"));
+    const see = (uid) => getDoc(at(uid, "events/tonight/doorAlerts/alice"));
+    await all(["alice", "bob"], (u) => assertFails(see(u)));
+    await assertSucceeds(see("host"));
+  });
+});
+
+describe("the end of the night", () => {
+  const ending = (x = {}) => ({
+    songsLeft: 3, options: [{ id: "s0", label: "One" }, { id: "s1", label: "Two" }], line: "Thank you",
+    tally: {}, winnerId: null, startedAt: now(), ...x,
+  });
+  const live = (uid, id = "tonight") => at(uid, `events/${id}/live/ending`);
+  const vote = (uid, optionId, as = uid) =>
+    setDoc(at(uid, `events/tonight/live/ending/votes/${as}`), { optionId, at: now() });
+  beforeEach(() => given({ "events/tonight": { startsAt: inHours(-3) } }));
+
+  test("the host starts the last three songs, not in the first hour", async () => {
+    await all(["alice", "mallory"], (u) => assertFails(setDoc(live(u), ending())));
+    await assertFails(setDoc(live("host", "rooftop"), ending()));
+    await given({ "events/tonight": { startsAt: inHours(-0.5) } });
+    await assertFails(setDoc(live("host"), ending()));
+    await given({ "events/tonight": { startsAt: inHours(-3) } });
+    await assertFails(setDoc(live("host"), ending({ songsLeft: 1 })));
+    await assertFails(setDoc(live("host"), ending({ line: "x".repeat(141) })));
+    await assertFails(setDoc(live("host"), ending({ options: [{ id: "x", label: "One" }] })));
+    await assertSucceeds(setDoc(live("host"), ending()));
+    await assertSucceeds(getDoc(live("alice")));
+    await assertFails(getDoc(live("mallory")));
+  });
+  test("one song at a time, and the choice stays", async () => {
+    await given({ "events/tonight/live/ending": ending({ startedAt: inHours(-0.1) }) });
+    const set = (uid, x) => updateDoc(live(uid), x);
+    await assertFails(set("alice", { songsLeft: 2 }));
+    await assertFails(set("host", { songsLeft: 1 }));
+    await assertFails(set("host", { options: [] }));
+    await assertFails(set("host", { tally: { s0: "many" } }));
+    await assertSucceeds(set("host", { songsLeft: 2, tally: { s0: 3 } }));
+    await assertSucceeds(set("host", { songsLeft: 1, winnerId: "s0" }));
+    // "Not yet" is for the first minutes.
+    await assertFails(deleteDoc(live("host")));
+    await given({ "events/tonight/live/ending": { startedAt: Timestamp.now() } });
+    await assertFails(deleteDoc(live("alice")));
+    await assertSucceeds(deleteDoc(live("host")));
+  });
+  test("a guest votes for themselves, for a song that is there, in secret", async () => {
+    await given({ "events/tonight/live/ending": ending() });
+    await assertSucceeds(vote("alice", "s0"));
+    await assertSucceeds(vote("alice", "s1"));
+    await assertFails(vote("alice", "s2"));
+    await assertFails(vote("alice", "s0", "host"));
+    await assertFails(vote("mallory", "s0"));
+    const votes = (uid) => getDocs(collection(db(uid), "events/tonight/live/ending/votes"));
+    await assertSucceeds(votes("host"));
+    await assertFails(votes("alice"));
+    await given({ "events/tonight/live/ending": { songsLeft: 1 } });
+    await assertFails(vote("alice", "s0"));
+  });
+  test("the host closes the night, once", async () => {
+    const close = (uid) => updateDoc(at(uid, "events/tonight"), { endsAt: now(), updatedAt: now() });
+    await assertFails(close("alice"));
+    await assertSucceeds(close("host"));
+    await assertFails(close("host"));
+  });
+  test("how many are here: for guests to read, for nobody to write", async () => {
+    await given({ "events/tonight/live/now": { checkedIn: 4, newHere: 1 } });
+    await all(["alice", "host"], (u) => assertSucceeds(getDoc(at(u, "events/tonight/live/now"))));
+    await assertFails(getDoc(at("mallory", "events/tonight/live/now")));
+    await assertFails(setDoc(at("host", "events/tonight/live/now"), { checkedIn: 400, newHere: 1 }));
+    await assertFails(getDoc(at("host", "events/tonight/private/newcomers")));
+  });
+});
+
+describe("thank-yous", () => {
+  const path = (uid, id = "tonight") => `farewells/${id}_${uid}`;
+  const farewell = (uid, x = {}, id = "tonight") =>
+    ({ eventId: id, userId: uid, note: "Thanks!", deliverAt: inHours(12), ...x });
+
+  test("a guest leaves one, changes it and takes it back; nobody else sees it", async () => {
+    await assertSucceeds(getDoc(at("alice", path("alice"))));
+    await assertSucceeds(setDoc(at("alice", path("alice")), farewell("alice")));
+    await all(["host", "mallory"], (u) => assertFails(getDoc(at(u, path("alice")))));
+    await assertFails(getDocs(query(collection(db("host"), "farewells"), where("eventId", "==", "tonight"))));
+    await assertSucceeds(updateDoc(at("alice", path("alice")), { note: "Thank you!" }));
+    await assertFails(updateDoc(at("alice", path("alice")), { deliverAt: inHours(0) }));
+    await assertFails(deleteDoc(at("host", path("alice"))));
+    await assertSucceeds(deleteDoc(at("alice", path("alice"))));
+  });
+  test("not as someone else, from outside, before the party or days after", async () => {
+    await assertFails(setDoc(at("mallory", path("mallory")), farewell("mallory")));
+    await assertFails(setDoc(at("mallory", path("alice")), farewell("alice")));
+    await assertFails(setDoc(at("alice", path("alice", "rooftop")), farewell("alice", {}, "rooftop")));
+    await assertFails(setDoc(at("alice", path("alice", "over")), farewell("alice", {}, "over")));
+    await assertFails(setDoc(at("alice", path("alice")), farewell("alice", { note: "" })));
+    await assertFails(setDoc(at("alice", path("alice")), farewell("alice", { note: "x".repeat(121) })));
+  });
+  test("the host reads what was delivered, and answers once", async () => {
+    await given({ "events/over/notes/alice": { user: person("alice"), note: "Thanks!", at: inHours(-50), answeredAt: null } });
+    const note = (uid) => at(uid, "events/over/notes/alice");
+    await assertSucceeds(getDocs(collection(db("host"), "events/over/notes")));
+    await all(["alice", "mallory"], (u) => assertFails(getDoc(note(u))));
+    await assertFails(updateDoc(note("host"), { note: "x" }));
+    await assertSucceeds(updateDoc(note("host"), { answeredAt: now() }));
+    await assertFails(updateDoc(note("host"), { answeredAt: now() }));
+    await assertFails(setDoc(at("alice", "events/over/notes/bob"), { note: "x" }));
+    await assertSucceeds(deleteDoc(note("host")));
+  });
+});
+
+describe("the note for the neighbours", () => {
+  const token = "Abcdefgh1234567890XY";
+  const path = `neighbourNotes/${token}`;
+  const hang = async (uid, x = {}, { id = token, eventId = "tonight" } = {}) => {
+    const { startsAt, endsAt } = (await getDoc(at("host", "events/tonight"))).data();
+    const d = db(uid);
+    const b = writeBatch(d);
+    b.set(doc(d, `neighbourNotes/${id}`), { startsAt, endsAt, answer: null, seenAt: null, mutedUntil: null, closed: false, ...x });
+    b.set(doc(d, `neighbourNotes/${id}/private/owner`), { eventId });
+    b.set(doc(d, "events/tonight/private/neighbour"), { token: id });
+    return b.commit();
+  };
+  const slot = (shift = 0) => String(Math.floor(Date.now() / 600_000) + shift);
+  const signal = (x = {}, s = slot()) =>
+    setDoc(doc(signedOut(), `${path}/signals/${s}`), { kind: "bit", at: now(), ...x });
+  // The ten minutes may turn between the two clocks: then the next one is right.
+  const heard = (x) => signal(x).catch(() => signal(x));
+
+  test("the host hangs it, with the party's own hours and nothing about it", async () => {
+    await assertFails(hang("alice"));
+    await assertFails(hang("host", { title: "Rooftop" }));
+    await assertFails(hang("host", { endsAt: inHours(50) }));
+    await assertFails(hang("host", {}, { id: "short" }));
+    await assertSucceeds(hang("host"));
+    await assertSucceeds(getDoc(at("host", "events/tonight/private/neighbour")));
+    await all(["alice", "mallory"], (u) => assertFails(getDoc(at(u, "events/tonight/private/neighbour"))));
+  });
+  test("a neighbour without an account reads it, and can't find whose it is", async () => {
+    await hang("host");
+    await assertSucceeds(getDoc(doc(signedOut(), path)));
+    await assertFails(getDocs(collection(signedOut(), "neighbourNotes")));
+    await assertFails(getDoc(doc(signedOut(), `${path}/private/owner`)));
+    await assertFails(updateDoc(doc(signedOut(), path), { closed: true }));
+  });
+  test("one signal every ten minutes, which may only get louder", async () => {
+    await hang("host");
+    await assertFails(signal({}, slot(-3)));
+    await assertFails(signal({}, slot(3)));
+    await assertFails(signal({ kind: "Flat 4, turn it down" }));
+    await assertFails(signal({ text: "x" }));
+    await assertSucceeds(heard());
+    await assertSucceeds(heard({ kind: "far" }));
+    await assertFails(signal());
+    await assertFails(getDocs(collection(signedOut(), `${path}/signals`)));
+    await assertSucceeds(getDocs(collection(db("host"), `${path}/signals`)));
+    await assertFails(getDocs(collection(db("alice"), `${path}/signals`)));
+  });
+  test("a muted or closed note takes no signals", async () => {
+    await hang("host");
+    await assertSucceeds(updateDoc(at("host", path), { mutedUntil: inHours(0.4) }));
+    await assertFails(signal());
+    await assertFails(updateDoc(at("host", path), { mutedUntil: inHours(3) }));
+    await assertSucceeds(updateDoc(at("host", path), { mutedUntil: null, answer: "down", seenAt: now() }));
+    await assertFails(updateDoc(at("host", path), { answer: "Go away" }));
+    await assertFails(updateDoc(at("alice", path), { answer: "down" }));
+    await assertSucceeds(updateDoc(at("host", path), { closed: true }));
+    await assertFails(signal());
+    await assertFails(updateDoc(at("host", path), { closed: false }));
+  });
+});
+
+describe("invitations", () => {
+  const code = (x = {}) => ({
+    eventId: "secret", kind: "plusOne", fromId: "alice", fromName: "alice", guestId: "g0", label: "Eleni",
+    maxUses: 1, usedBy: [], closed: false, expiresAt: inHours(3), createdAt: now(), ...x,
+  });
+  beforeEach(() => given({ "invites/ABC234": code() }));
+
+  test("who made it and the host see it, a guess doesn't", async () => {
+    await all(["alice", "host"], (u) => assertSucceeds(getDoc(at(u, "invites/ABC234"))));
+    await all(["mallory", "bob"], (u) => assertFails(getDoc(at(u, "invites/ABC234"))));
+    await assertFails(getDoc(at("mallory", "invites/ZZZ999")));
+    await assertSucceeds(getDocs(query(collection(db("host"), "invites"), where("eventId", "==", "secret"))));
+    await assertSucceeds(getDocs(query(collection(db("alice"), "invites"), where("fromId", "==", "alice"))));
+    await assertFails(getDocs(collection(db("mallory"), "invites")));
+  });
+  test("both close it, for good; nobody makes or uses one by hand", async () => {
+    await assertFails(updateDoc(at("mallory", "invites/ABC234"), { closed: true }));
+    await assertFails(updateDoc(at("alice", "invites/ABC234"), { maxUses: 10 }));
+    await assertFails(updateDoc(at("alice", "invites/ABC234"), { usedBy: ["mallory"] }));
+    await assertSucceeds(updateDoc(at("alice", "invites/ABC234"), { closed: true }));
+    await assertFails(updateDoc(at("alice", "invites/ABC234"), { closed: false }));
+    await assertFails(setDoc(at("host", "invites/NEW234"), code({ fromId: "host" })));
+    await assertFails(deleteDoc(at("host", "invites/ABC234")));
+  });
+});
+
+describe("blocking", () => {
+  const block = (by, whom, x = {}) =>
+    ({ byId: by, userId: whom, user: person(whom), createdAt: now(), ...x });
+  const put = (uid, id, data) => setDoc(at(uid, `blocks/${id}`), data);
+
+  test("you block for yourself, and only you see it", async () => {
+    await assertFails(put("mallory", "alice_bob", block("alice", "bob")));
+    await assertFails(put("alice", "alice_alice", block("alice", "alice")));
+    await assertFails(put("alice", "alice_bob", block("alice", "bob", { user: person("host") })));
+    await assertFails(put("alice", "bob_alice", block("alice", "bob")));
+    await assertSucceeds(put("alice", "alice_bob", block("alice", "bob")));
+    await assertSucceeds(getDocs(query(collection(db("alice"), "blocks"), where("byId", "==", "alice"))));
+    await assertFails(getDoc(at("bob", "blocks/alice_bob")));
+    await assertFails(getDocs(query(collection(db("bob"), "blocks"), where("userId", "==", "bob"))));
+    await assertFails(deleteDoc(at("bob", "blocks/alice_bob")));
+    await assertSucceeds(deleteDoc(at("alice", "blocks/alice_bob")));
+  });
+  test("the blocked person doesn't find the profile or the party", async () => {
+    await given({ "blocks/host_mallory": block("host", "mallory") });
+    await assertFails(getDoc(at("mallory", "users/host")));
+    await assertFails(getDoc(at("mallory", "events/rooftop")));
+    await assertFails(setDoc(at("mallory", "eventRequests/rooftop_mallory"), request("rooftop", "mallory")));
+    await assertSucceeds(getDoc(at("bob", "users/host")));
+    await assertSucceeds(getDoc(at("host", "users/mallory")));
+  });
+  for (const [by, whom] of [["alice", "mallory"], ["mallory", "alice"]])
+    test(`after ${by} blocks ${whom}: no messages and no friend requests, either way`, async () => {
+      await given({
+        [`blocks/${by}_${whom}`]: block(by, whom),
+        "chats/dm_alice_mallory": chat(["alice", "mallory"]),
+      });
+      const send = (uid) =>
+        addDoc(collection(db(uid), "chats/dm_alice_mallory/messages"), message(uid, { chatId: "dm_alice_mallory" }));
+      await all(["alice", "mallory"], (u) => assertFails(send(u)));
+      await assertFails(setDoc(at("mallory", "friends/alice_mallory"), friendship("mallory", "alice")));
+      await assertFails(setDoc(at("alice", "friends/alice_mallory"), friendship("alice", "mallory")));
+      // What was said stays readable, to report it.
+      await assertSucceeds(getDocs(collection(db("alice"), "chats/dm_alice_mallory/messages")));
+    });
+  test("nobody starts a chat with someone who blocked them", async () => {
+    await given({ "blocks/alice_mallory": block("alice", "mallory") });
+    await assertFails(setDoc(at("mallory", "chats/dm_alice_mallory"), chat(["alice", "mallory"])));
+  });
+  test("at a party both still talk to everyone", async () => {
+    await given({ "blocks/alice_host": block("alice", "host") });
+    await assertSucceeds(addDoc(collection(db("alice"), "chats/event_rooftop/messages"), message("alice")));
+  });
+  test("the list of hidden people is your own, and the server's to write", async () => {
+    await given({ "users/alice/private/hidden": { ids: ["bob"] } });
+    await assertSucceeds(getDoc(at("alice", "users/alice/private/hidden")));
+    await assertFails(getDoc(at("bob", "users/alice/private/hidden")));
+    await assertFails(setDoc(at("alice", "users/alice/private/hidden"), { ids: [] }));
+  });
+});
+
+describe("pings and the server's own notes", () => {
+  const push = (uid, x = {}, of = uid) =>
+    setDoc(at(uid, `users/${of}/private/push`), { tokens: ["ExponentPushToken[abc]"], ...x });
+
+  test("your phones and your switches are yours alone", async () => {
+    await assertSucceeds(push("alice", { parties: true, requests: false, messages: true }));
+    await assertSucceeds(getDoc(at("alice", "users/alice/private/push")));
+    await assertFails(getDoc(at("bob", "users/alice/private/push")));
+    await assertFails(push("bob", {}, "alice"));
+    await assertFails(push("alice", { tokens: Array(11).fill("x") }));
+    await assertFails(push("alice", { tokens: [{ a: 1 }] }));
+    await assertFails(push("alice", { parties: "yes" }));
+    await assertFails(push("alice", { location: "Hidden 1" }));
+    await assertSucceeds(deleteDoc(at("alice", "users/alice/private/push")));
+  });
+  test("nobody reads or writes what only functions keep", async () => {
+    const paths = ["pings/tonight", "limits/alice", "cleanups/tonight_door", "nowhere/x", "events/tonight/private/newcomers"];
+    await given(Object.fromEntries(paths.map((p) => [p, { eventId: "tonight" }])));
+    for (const p of paths)
+      await all(["host", "alice"], async (u) => {
+        await assertFails(getDoc(at(u, p)));
+        await assertFails(setDoc(at(u, p), { eventId: "tonight" }));
+      });
   });
 });
 

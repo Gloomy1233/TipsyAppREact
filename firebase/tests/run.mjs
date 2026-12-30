@@ -55,6 +55,12 @@ const build = spawnSync(process.execPath, [join(functions, "node_modules/typescr
 });
 if (build.status) process.exit(build.status);
 
+// One part only: `npm run test:rules -- "the door"` (words from the names of tests), or `-- rules`
+// or `-- functions` for one of the two files.
+const [only] = process.argv.slice(2);
+const files = ["rules", "functions"].filter((f) => only !== (f === "rules" ? "functions" : "rules"));
+const pattern = only && !["rules", "functions"].includes(only) ? ` --test-name-pattern="${only.replace(/"/g, "")}"` : "";
+
 const { status } = spawnSync(
   process.execPath,
   [
@@ -63,7 +69,7 @@ const { status } = spawnSync(
     "--project=demo-tipsy",
     `--config=${join(here, "..", "emulators.test.json")}`,
     "--only=firestore,storage",
-    "node --test --test-reporter=spec tests/rules.test.mjs tests/functions.test.mjs",
+    `node --test --test-reporter=spec${pattern} ${files.map((f) => `tests/${f}.test.mjs`).join(" ")}`,
   ],
   {
     // The emulators write their log files here.

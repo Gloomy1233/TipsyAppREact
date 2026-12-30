@@ -3,6 +3,7 @@ rules_version = '2';
 // Everything is refused unless a line below allows it. Whatever a client may
 // create is checked field by field: names and photos must be the sender's own,
 // counters start at zero and only Cloud Functions move them.
+// Every collection, its fields and who may see it: docs/renewal/DATA.md.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -33,8 +34,12 @@ service cloud.firestore {
       return value is string && value.size() >= min && value.size() <= max;
     }
 
+    function upTo(value, max) {
+      return value is string && value.size() <= max;
+    }
+
     function textOrNull(value, max) {
-      return value == null || text(value, 0, max);
+      return value == null || upTo(value, max);
     }
 
     function linkOrNull(value) {
@@ -93,6 +98,62 @@ service cloud.firestore {
       return isEventMember(eventId) || isEventHost(eventId);
     }
 
+    // Nobody blocked the other. The block says who did it, so both ways are asked.
+    function notBlocked(a, b) {
+      return !exists(/databases/$(database)/documents/blocks/$(a + '_' + b))
+        && !exists(/databases/$(database)/documents/blocks/$(b + '_' + a));
+    }
+
+    function memberPath(eventId, userId) {
+      return /databases/$(database)/documents/eventMembers/$(eventId + '_' + userId);
+    }
+
+    // The server's clock and the guest's own yes open the address, never the phone.
+    function keyTurned(eventId, event, hour) {
+      return hour == null
+        || (inKeyHour(event, hour)
+            && get(/databases/$(database)/documents/events/$(eventId)/keys/$(me())).data.answer == 'coming');
+    }
+
+    function inKeyHour(event, hour) {
+      return request.time >= event.startsAt - duration.value(hour.opensBefore, 'm')
+        && request.time < event.endsAt + duration.value(hour.locksAfter, 'm');
+    }
+
+    // A guest whose key is open, until two days after the end.
+    function hasOpenKey(eventId, event) {
+      return isEventMember(eventId)
+        && event.endsAt + duration.value(48, 'h') > request.time
+        && keyTurned(eventId, event, event.get('keyHour', null));
+    }
+
+    // Host, co-host, the guests they chose, and whoever has the door job right now.
+    function isOnDoor(eventId) {
+      return isEventHost(eventId)
+        || (isEventMember(eventId)
+            && (hasDoorJob(get(memberPath(eventId, me())).data.get('job', null))
+                || me() in get(/databases/$(database)/documents/events/$(eventId)/private/door).data.people));
+    }
+
+    function hasDoorJob(job) {
+      return job != null && job.kind == 'door'
+        && request.time >= job.startsAt && request.time < job.endsAt;
+    }
+
+    // The gaps between knocks, in milliseconds. One knock alone is an empty list.
+    function validKnock(k) {
+      return k == null || (k is list && k.size() <= 7
+        && gap(k, 0) && gap(k, 1) && gap(k, 2) && gap(k, 3) && gap(k, 4) && gap(k, 5) && gap(k, 6));
+    }
+
+    function gap(k, i) {
+      return k.size() <= i || (k[i] is int && k[i] >= 0 && k[i] <= 4000);
+    }
+
+    function validJob(job) {
+      return job == null || job in ['door', 'music', 'introducer'];
+    }
+
     // In at a later party this event opened its album to. Functions keep that list.
     function isAtLaterParty(eventId) {
       let later = get(eventPath(eventId)).data.get('albumOpenTo', []);
@@ -139,17 +200,17 @@ service cloud.firestore {
       function validProfile() {
         let u = next();
         return text(u.displayName, 1, 40)
-          && text(u.bio, 0, 160)
+          && upTo(u.bio, 160)
           && linkOrNull(u.avatarUrl)
           && linkOrNull(u.coverUrl)
           && u.role in ['host', 'guest', 'both']
           && texts(u.interests, 20, 400)
           && u.socialLinks is map
           && u.socialLinks.keys().hasOnly(['instagram', 'tiktok', 'spotify', 'website'])
-          && text(u.socialLinks.get('instagram', ''), 0, 200)
-          && text(u.socialLinks.get('tiktok', ''), 0, 200)
-          && text(u.socialLinks.get('spotify', ''), 0, 200)
-          && text(u.socialLinks.get('website', ''), 0, 200)
+          && upTo(u.socialLinks.get('instagram', ''), 200)
+          && upTo(u.socialLinks.get('tiktok', ''), 200)
+          && upTo(u.socialLinks.get('spotify', ''), 200)
+          && upTo(u.socialLinks.get('website', ''), 200)
           && u.settings.keys().hasOnly(
                ['discoverable', 'showDistance', 'allowFriendRequests', 'pushEnabled', 'quiet'])
           && u.settings.get('quiet', []) is list
@@ -160,7 +221,9 @@ service cloud.firestore {
           && u.settings.pushEnabled is bool;
       }
 
-      allow get: if signedIn();
+      // To someone they blocked, a person looks as if they had left.
+      allow get: if isUser(userId)
+        || (signedIn() && !exists(/databases/$(database)/documents/blocks/$(userId + '_' + me())));
       // People who don't want to be found aren't in any list.
       allow list: if signedIn()
         && resource.data.settings.discoverable == true
@@ -194,6 +257,22 @@ service cloud.firestore {
           && ageOn(next().birthDate, request.time) >= 13
           && ageOn(next().birthDate, request.time) <= 120;
       }
+
+      // Phones that get pings, and which ones.
+      match /private/push {
+        allow read, delete: if isUser(userId);
+        allow create, update: if isUser(userId)
+          && next().keys().hasOnly(['tokens', 'parties', 'requests', 'messages'])
+          && texts(next().tokens, 10, 2000)
+          && next().get('parties', true) is bool
+          && next().get('requests', true) is bool
+          && next().get('messages', true) is bool;
+      }
+
+      // Everyone blocked in either direction, so lists can leave them out. Functions write it.
+      match /private/hidden {
+        allow get: if isUser(userId);
+      }
     }
 
     // ------------------------------------------------------------------
@@ -204,11 +283,11 @@ service cloud.firestore {
         let e = next();
         let entry = e.entry;
         return text(e.title, 1, 60)
-          && text(e.description, 0, 4000)
+          && upTo(e.description, 4000)
           && text(e.category, 1, 30)
           && linkOrNull(e.coverUrl)
           && linkOrNull(e.get('coverVideoUrl', null))
-          && e.startsAt is timestamp && e.endsAt is timestamp
+          // Comparing and adding fails by itself for anything that isn't a time.
           && e.endsAt > e.startsAt
           // Otherwise a few parties "live" for years would fill every list.
           && e.endsAt <= e.startsAt + duration.value(72, 'h')
@@ -227,7 +306,32 @@ service cloud.firestore {
               || (entry.type == 'paid' && entry.price is int
                   && entry.price > 0 && entry.price <= 10000000))
           && e.visibility in ['public', 'private', 'inviteOnly']
-          && validPlace(e.location);
+          && validPlace(e.location)
+          && validHour(e.get('keyHour', null))
+          && validJobs(e.get('jobs', {}), entry);
+      }
+
+      // Minutes before the start and after the end, so they move with the party.
+      // null: the address opens right after approval.
+      function validHour(hour) {
+        return hour == null
+          || (hour.size() == 2
+              && hour.opensBefore is int && hour.opensBefore >= 0 && hour.opensBefore <= 10080
+              && hour.locksAfter is int && hour.locksAfter >= 0 && hour.locksAfter <= 2880);
+      }
+
+      // Small jobs a guest may take, each with its start in minutes after the party's.
+      // Never at a paid party. Functions keep `jobsTaken`.
+      function validJobs(jobs, entry) {
+        return jobs == {}
+          || (entry.type == 'free'
+              && jobs.keys().hasOnly(['door', 'music', 'introducer'])
+              && jobAt(jobs.get('door', 0)) && jobAt(jobs.get('music', 0))
+              && jobAt(jobs.get('introducer', 0)));
+      }
+
+      function jobAt(minutes) {
+        return minutes is int && minutes >= 0 && minutes <= 4320;
       }
 
       // Hosted again: only after a party of your own, under its own name.
@@ -247,16 +351,22 @@ service cloud.firestore {
       function validPlace(place) {
         let approx = place.approx;
         return place.keys().hasOnly(['approx', 'city', 'hiddenUntilApproved'])
-          && text(place.city, 0, 100)
+          && upTo(place.city, 100)
           && place.hiddenUntilApproved is bool
           && approx.keys().hasOnly(['latitude', 'longitude', 'radiusM', 'areaLabel'])
-          && approx.latitude is number && approx.latitude >= -90 && approx.latitude <= 90
-          && approx.longitude is number && approx.longitude >= -180 && approx.longitude <= 180
-          && approx.radiusM is number && approx.radiusM >= 100 && approx.radiusM <= 5000
-          && text(approx.areaLabel, 0, 100);
+          // The same for anything that isn't a number.
+          && approx.latitude >= -90 && approx.latitude <= 90
+          && approx.longitude >= -180 && approx.longitude <= 180
+          && approx.radiusM >= 100 && approx.radiusM <= 5000
+          && upTo(approx.areaLabel, 100);
       }
 
-      allow read: if signedIn()
+      allow get: if hosts(resource.data)
+        || (signedIn() && resource.data.visibility in ['public', 'private']
+            && notBlocked(resource.data.hostId, me()))
+        || isEventMember(eventId);
+      // A list can't ask about blocks one by one. The app leaves those people out.
+      allow list: if signedIn()
         && (resource.data.visibility in ['public', 'private']
             || hosts(resource.data)
             || isEventMember(eventId));
@@ -271,7 +381,8 @@ service cloud.firestore {
              'coverUrl', 'gallery', 'startsAt', 'endsAt', 'timezone', 'capacity', 'counts',
              'minAge', 'maxAge', 'rules', 'amenities', 'music', 'playlistUrl', 'dressCode',
              'entry', 'visibility', 'status', 'location', 'coHostIds', 'tags',
-             'isFeatured', 'createdAt', 'updatedAt', 'coverVideoUrl', 'previous', 'albumOpenTo'])
+             'isFeatured', 'createdAt', 'updatedAt', 'coverVideoUrl', 'previous', 'albumOpenTo',
+             'keyHour', 'jobs'])
           && e.hostId == me()
           && host.displayName == user.displayName
           && host.handle == user.handle
@@ -300,17 +411,19 @@ service cloud.firestore {
       allow update: if hosts(resource.data)
         && changed().hasOnly(['title', 'description', 'category', 'coverUrl', 'coverVideoUrl', 'startsAt',
              'endsAt', 'capacity', 'minAge', 'rules', 'amenities', 'music', 'playlistUrl',
-             'dressCode', 'entry', 'visibility', 'status', 'location', 'tags', 'updatedAt'])
+             'dressCode', 'entry', 'visibility', 'status', 'location', 'tags', 'updatedAt',
+             'keyHour', 'jobs'])
         && resource.data.status in ['upcoming', 'live']
         && resource.data.endsAt > request.time
-        && next().endsAt > request.time
+        // "Close the night" ends it now.
+        && next().endsAt >= request.time
         && (next().status == resource.data.status || next().status == 'cancelled')
         && (next().capacity == resource.data.capacity
             || next().capacity >= resource.data.counts.approved)
         && validEvent();
 
       // ---- the exact address ------------------------------------------
-      // For the host's side and approved guests, until two days after the end.
+      // For the host's side, and for guests whose key is open.
       // Everyone may read it when the host chose a public address.
       match /private/location {
         function validAddress() {
@@ -323,12 +436,206 @@ service cloud.firestore {
 
         allow get: if signedIn()
           && (isEventHost(eventId)
-              || (get(eventPath(eventId)).data.endsAt + duration.value(48, 'h') > request.time
-                  && (isEventMember(eventId)
-                      || (get(eventPath(eventId)).data.location.hiddenUntilApproved == false
-                          && get(eventPath(eventId)).data.visibility != 'inviteOnly'))));
+              || isOpenAddress(get(eventPath(eventId)).data)
+              || hasOpenKey(eventId, get(eventPath(eventId)).data));
         allow create: if isEventHostAfter(eventId) && validAddress();
         allow update: if isEventHost(eventId) && validAddress();
+      }
+
+      function isOpenAddress(e) {
+        return e.location.hiddenUntilApproved == false
+          && e.visibility != 'inviteOnly'
+          && e.endsAt + duration.value(48, 'h') > request.time;
+      }
+
+      // ---- which bell, which floor --------------------------------------
+      match /private/entry {
+        function validEntry() {
+          let e = next();
+          return e.keys().hasOnly(['bell', 'floor', 'hint', 'exit'])
+            && textOrNull(e.get('bell', null), 60) && textOrNull(e.get('floor', null), 60)
+            && textOrNull(e.get('hint', null), 60) && textOrNull(e.get('exit', null), 60);
+        }
+
+        // Also at a public address: a name on a bell is for guests.
+        allow get: if isEventHost(eventId) || hasOpenKey(eventId, get(eventPath(eventId)).data);
+        allow create: if isEventHostAfter(eventId) && validEntry();
+        allow update: if isEventHost(eventId) && validEntry();
+        allow delete: if isEventHost(eventId);
+      }
+
+      // ---- the guest's answer to "Still coming?" -------------------------
+      match /keys/{userId} {
+        function answers() {
+          let k = next();
+          let event = get(eventPath(eventId)).data;
+          return k.keys().hasOnly(['answer', 'plusOnes', 'answeredAt', 'askedAgainAt'])
+            && k.answer == 'coming'
+            && k.plusOnes is int && k.plusOnes >= 0
+            && k.plusOnes <= get(memberPath(eventId, me())).data.get('plusOnes', 0)
+            && k.answeredAt == request.time
+            && inKeyHour(event, event.keyHour);
+        }
+
+        allow get: if isUser(userId) || isEventHost(eventId);
+        allow list: if isEventHost(eventId);
+        // "I can't make it" goes through `leaveParty`, which also frees the place.
+        allow create: if (isUser(userId) && answers() && next().get('askedAgainAt', null) == null)
+          || (isEventHost(eventId)
+              && exists(memberPath(eventId, userId))
+              && next() == {'answer': null, 'plusOnes': 0, 'answeredAt': null, 'askedAgainAt': request.time});
+        // The host asks a silent guest once more, and only once.
+        allow update: if (isUser(userId) && answers()
+              && next().get('askedAgainAt', null) == resource.data.get('askedAgainAt', null))
+          || (isEventHost(eventId)
+              && changed().hasOnly(['askedAgainAt'])
+              && resource.data.get('askedAgainAt', null) == null
+              && next().askedAgainAt == request.time);
+      }
+
+      // ---- at the door ---------------------------------------------------
+      match /private/door {
+        function isGuestAt(people, i) {
+          return people.size() <= i || exists(memberPath(eventId, people[i]));
+        }
+
+        function watchesMyself(was) {
+          let w = next().get('watching', {});
+          return w.diff(was).affectedKeys().hasOnly([me()])
+            && (!(me() in w) || w[me()] == request.time || w[me()] == was.get(me(), null));
+        }
+
+        allow get: if isInside(eventId);
+        // Whoever has the door job may be the first to say "I'm watching the door".
+        allow create: if next().keys().hasOnly(['people', 'watching'])
+          && next().people is list
+          && watchesMyself({})
+          && ((next().people.size() == 0 && isOnDoor(eventId))
+              || (isEventHost(eventId) && next().people.size() <= 3
+                  && isGuestAt(next().people, 0) && isGuestAt(next().people, 1)
+                  && isGuestAt(next().people, 2)));
+        allow update: if next().keys().hasOnly(['people', 'watching'])
+          && watchesMyself(resource.data.get('watching', {}))
+          && ((next().people == resource.data.people && isOnDoor(eventId))
+              || (isEventHost(eventId)
+                  && next().people is list && next().people.size() <= 3
+                  && isGuestAt(next().people, 0) && isGuestAt(next().people, 1)
+                  && isGuestAt(next().people, 2)));
+      }
+
+      match /rings/{userId} {
+        function rings() {
+          let r = next();
+          let e = get(eventPath(eventId)).data;
+          return r.keys().hasOnly(['plusOnes', 'knock', 'at', 'count', 'status', 'takenBy'])
+            && r.plusOnes is int && r.plusOnes >= 0 && r.plusOnes <= 5
+            && validKnock(r.knock)
+            && r.at == request.time
+            && r.status == 'waiting' && r.takenBy == null
+            && e.status in ['upcoming', 'live']
+            && request.time >= e.startsAt - duration.value(1, 'h') && request.time < e.endsAt
+            && (e.location.hiddenUntilApproved == false
+                ? isEventMember(eventId)
+                : hasOpenKey(eventId, e));
+        }
+
+        allow get: if isUser(userId) || isOnDoor(eventId);
+        allow list: if isOnDoor(eventId);
+        allow create: if isUser(userId) && rings() && next().count == 1;
+        // Again after a minute, five times a night. The first to say "I'll get it" has it.
+        allow update: if (isUser(userId) && rings()
+              && resource.data.status != 'in'
+              && next().count == resource.data.count + 1 && next().count <= 5
+              && resource.data.at + duration.value(60, 's') <= request.time)
+          || (isOnDoor(eventId)
+              && ((resource.data.status == 'waiting' && resource.data.takenBy == null
+                    && changed().hasOnly(['status', 'takenBy'])
+                    && next().status == 'taken' && next().takenBy == me())
+                  // "It's them": a function checks the guest in.
+                  || (resource.data.status == 'taken' && resource.data.takenBy == me()
+                    && changed().hasOnly(['status']) && next().status == 'in')));
+      }
+
+      // "It's not them". The guest never learns what was pressed.
+      match /doorAlerts/{userId} {
+        allow read: if isEventHost(eventId);
+        allow create: if isOnDoor(eventId)
+          && next().keys().hasOnly(['by', 'at'])
+          && next().by == me() && next().at == request.time
+          && get(/databases/$(database)/documents/events/$(eventId)/rings/$(userId)).data.takenBy == me();
+      }
+
+      // ---- the end of the night --------------------------------------------
+      // How many are here. Functions write it, so nobody reads the whole list for a number.
+      match /live/now {
+        allow get: if isInside(eventId);
+      }
+
+      match /live/ending {
+        function song(options, i) {
+          return options.size() <= i
+            || (options[i].keys().hasOnly(['id', 'label'])
+                && options[i].id == 's' + string(i) && text(options[i].label, 1, 80));
+        }
+
+        function validTally(tally) {
+          return tally is map && tally.keys().hasOnly(['s0', 's1', 's2'])
+            && tally.get('s0', 0) is int && tally.get('s1', 0) is int && tally.get('s2', 0) is int;
+        }
+
+        allow get: if isInside(eventId);
+        allow create: if isEventHost(eventId)
+          && next().keys().hasOnly(['songsLeft', 'options', 'line', 'tally', 'winnerId', 'startedAt'])
+          && next().songsLeft == 3
+          && next().options is list && next().options.size() <= 3
+          && song(next().options, 0) && song(next().options, 1) && song(next().options, 2)
+          && textOrNull(next().line, 140)
+          && next().tally == {} && next().winnerId == null
+          && next().startedAt == request.time
+          // Nothing in the first hour.
+          && get(eventPath(eventId)).data.startsAt + duration.value(1, 'h') <= request.time
+          && get(eventPath(eventId)).data.endsAt > request.time
+          && get(eventPath(eventId)).data.status in ['upcoming', 'live'];
+        allow update: if isEventHost(eventId)
+          && changed().hasOnly(['songsLeft', 'tally', 'winnerId'])
+          && next().songsLeft >= 0
+          && (next().songsLeft == resource.data.songsLeft || next().songsLeft == resource.data.songsLeft - 1)
+          && validTally(next().tally)
+          && next().winnerId in [null, 's0', 's1', 's2'];
+        // "Not yet", for a minute. Twice that, because a signal can be slow.
+        allow delete: if isEventHost(eventId)
+          && request.time < resource.data.startedAt + duration.value(2, 'm');
+
+        match /votes/{userId} {
+          function ending() {
+            return get(/databases/$(database)/documents/events/$(eventId)/live/ending).data;
+          }
+
+          allow get: if isUser(userId) || isEventHost(eventId);
+          allow list: if isEventHost(eventId);
+          allow create, update: if isUser(userId) && isInside(eventId)
+            && next().keys().hasOnly(['optionId', 'at'])
+            && next().at == request.time
+            && next().optionId in ['s0', 's1', 's2']
+            && int(next().optionId[1]) < ending().options.size()
+            && ending().songsLeft > 1;
+        }
+      }
+
+      // Thank-yous, delivered together the next morning by a function.
+      match /notes/{userId} {
+        allow read, delete: if isEventHost(eventId);
+        allow update: if isEventHost(eventId)
+          && changed().hasOnly(['answeredAt'])
+          && resource.data.answeredAt == null && next().answeredAt == request.time;
+      }
+
+      // Which note hangs in the lift.
+      match /private/neighbour {
+        allow get, delete: if isEventHost(eventId);
+        allow create, update: if isEventHost(eventId)
+          && next().keys().hasOnly(['token'])
+          && getAfter(/databases/$(database)/documents/neighbourNotes/$(next().token)/private/owner).data.eventId == eventId;
       }
 
       // ---- what a private party shows only to its guests ---------------
@@ -336,7 +643,7 @@ service cloud.firestore {
         function validDetails() {
           let d = next();
           return d.keys().hasOnly(['description', 'rules', 'playlistUrl', 'dressCode'])
-            && text(d.description, 0, 4000)
+            && upTo(d.description, 4000)
             && texts(d.rules, 30, 4000)
             && linkOrNull(d.playlistUrl)
             && textOrNull(d.dressCode, 100);
@@ -411,7 +718,8 @@ service cloud.firestore {
         let event = get(eventPath(r.eventId)).data;
         let user = userData(me());
         return r.keys().hasOnly(['eventId', 'userId', 'user', 'hostId', 'status', 'message',
-               'plusOnes', 'answeredAt', 'createdAt'])
+               'plusOnes', 'answeredAt', 'createdAt', 'knock', 'guests', 'guestsOldEnough',
+               'job', 'seenAt'])
           && r.userId == me()
           && requestId == r.eventId + '_' + me()
           && r.status == 'pending'
@@ -431,12 +739,37 @@ service cloud.firestore {
           && event.visibility != 'inviteOnly'
           && event.status in ['upcoming', 'live']
           && event.endsAt > request.time
-          && oldEnough(event);
+          && oldEnough(event)
+          && notBlocked(me(), event.hostId)
+          && validKnock(r.get('knock', null))
+          && validGuests(r.get('guests', []), r.plusOnes)
+          && r.get('guestsOldEnough', null) in [null, true, false]
+          && validJob(r.get('job', null))
+          && r.get('seenAt', null) == null;
       }
 
+      // The friends someone brings: first names, all of them or none.
+      function validGuests(guests, plusOnes) {
+        return guests is list
+          && (guests.size() == 0
+              || (guests.size() == plusOnes
+                  && guest(guests, 0) && guest(guests, 1) && guest(guests, 2)
+                  && guest(guests, 3) && guest(guests, 4)));
+      }
+
+      function guest(guests, i) {
+        return guests.size() <= i
+          || (guests[i].keys().hasOnly(['id', 'name', 'status'])
+              && guests[i].id == 'g' + string(i)
+              && text(guests[i].name, 1, 24)
+              && guests[i].status == 'with');
+      }
+
+      // Only your own missing one: anyone else's would say who didn't ask.
       allow get: if signedIn()
         && (resource == null
-            || resource.data.userId == me()
+            ? requestId.matches('.*_' + me())
+            : resource.data.userId == me()
             || resource.data.hostId == me()
             || isEventHost(resource.data.eventId));
       allow list: if signedIn()
@@ -450,7 +783,21 @@ service cloud.firestore {
               && next().status == 'cancelled'
               && changed().hasOnly(['status', 'answeredAt']))
             // After taking it back you may ask again. After a "no" you may not.
-            || (resource.data.status == 'cancelled' && validRequest()));
+            || (resource.data.status == 'cancelled' && validRequest())
+            // Once in: offer to do a job, or give it back. Handing it out is the host's.
+            || (resource.data.status == 'approved'
+                && changed().hasOnly(['job'])
+                && (next().job == null
+                    || (validJob(next().job)
+                        && resource.data.get('job', null) == null
+                        && resource.data.get('jobGiven', false) == false))
+                && get(eventPath(resource.data.eventId)).data.endsAt > request.time));
+      // The host's phone says that it was looked at, once.
+      allow update: if resource.data.status == 'pending'
+        && changed().hasOnly(['seenAt'])
+        && resource.data.get('seenAt', null) == null
+        && next().seenAt == request.time
+        && isEventHost(resource.data.eventId);
     }
 
     // ------------------------------------------------------------------
@@ -509,7 +856,8 @@ service cloud.firestore {
           && next().eventId == null && next().name == null && next().photoUrl == null
           && next().participants.keys().hasOnly(ids)
           && isFace(next().participants[ids[0]], ids[0])
-          && isFace(next().participants[ids[1]], ids[1]);
+          && isFace(next().participants[ids[1]], ids[1])
+          && notBlocked(ids[0], ids[1]);
       }
 
       function validGroup() {
@@ -559,12 +907,18 @@ service cloud.firestore {
             && me() in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds;
         }
 
+        // At a party both may talk to everyone. Alone, a block ends it.
+        function mayWrite() {
+          let c = get(/databases/$(database)/documents/chats/$(chatId)).data;
+          return c.type != 'dm' || notBlocked(c.participantIds[0], c.participantIds[1]);
+        }
+
         function validReply(reply) {
           return reply == null
             || (reply.keys().hasOnly(['messageId', 'text', 'senderName'])
                 && text(reply.messageId, 1, 100)
-                && text(reply.text, 0, 2000)
-                && text(reply.senderName, 0, 60));
+                && upTo(reply.text, 2000)
+                && upTo(reply.senderName, 60));
         }
 
         // Everyone who reacted with one emoji: only you came or went.
@@ -577,7 +931,7 @@ service cloud.firestore {
         }
 
         allow read: if isIn();
-        allow create: if isIn()
+        allow create: if isIn() && mayWrite()
           && next().keys().hasOnly(['chatId', 'senderId', 'sender', 'type', 'text', 'mediaUrl',
                'mediaAspectRatio', 'replyTo', 'reactions', 'readBy', 'createdAt'])
           && next().chatId == chatId
@@ -713,7 +1067,8 @@ service cloud.firestore {
           && next().users.keys().hasOnly(ids)
           && isPerson(next().users[ids[0]], ids[0])
           && isPerson(next().users[ids[1]], ids[1])
-          && userData(other).get('settings', {}).get('allowFriendRequests', true) == true;
+          && userData(other).get('settings', {}).get('allowFriendRequests', true) == true
+          && notBlocked(ids[0], ids[1]);
       }
 
       allow read: if signedIn() && me() in resource.data.userIds;
@@ -726,6 +1081,114 @@ service cloud.firestore {
         && resource.data.status == 'pending'
         && next().status == 'accepted';
       allow delete: if signedIn() && me() in resource.data.userIds;
+    }
+
+    // ------------------------------------------------------------------
+    // blocks: id is `${byId}_${userId}`. Whoever is blocked isn't told.
+    // ------------------------------------------------------------------
+    match /blocks/{blockId} {
+      allow read, delete: if signedIn() && resource.data.byId == me();
+      allow create: if signedIn()
+        && next().keys().hasOnly(['byId', 'userId', 'user', 'createdAt'])
+        && next().byId == me()
+        && next().userId != me()
+        && blockId == me() + '_' + next().userId
+        && isPerson(next().user, next().userId)
+        && next().createdAt == request.time;
+    }
+
+    // ------------------------------------------------------------------
+    // invites: the id is the code. Functions make them and count their use;
+    // looking one up by its code is a function too, which counts wrong tries.
+    // ------------------------------------------------------------------
+    match /invites/{code} {
+      allow read: if signedIn()
+        && (resource.data.fromId == me() || isEventHost(resource.data.eventId));
+      allow update: if signedIn()
+        && changed().hasOnly(['closed']) && next().closed == true
+        && (resource.data.fromId == me() || isEventHost(resource.data.eventId));
+    }
+
+    // ------------------------------------------------------------------
+    // farewells: a thank-you that waits for the morning. Its date would tell
+    // the host when someone left, so not even they may read it here.
+    // ------------------------------------------------------------------
+    match /farewells/{farewellId} {
+      function validNote() {
+        return text(next().note, 1, 120);
+      }
+
+      allow get: if signedIn()
+        && (resource == null ? farewellId.matches('.*_' + me()) : resource.data.userId == me());
+      allow create: if signedIn()
+        && next().keys().hasOnly(['eventId', 'userId', 'note', 'deliverAt'])
+        && next().userId == me()
+        && farewellId == next().eventId + '_' + me()
+        && validNote()
+        && next().deliverAt is timestamp
+        && isEventMember(next().eventId)
+        && get(eventPath(next().eventId)).data.startsAt <= request.time
+        && get(eventPath(next().eventId)).data.endsAt + duration.value(2, 'h') > request.time;
+      allow update: if signedIn() && resource.data.userId == me()
+        && changed().hasOnly(['note']) && validNote();
+      allow delete: if signedIn() && resource.data.userId == me();
+    }
+
+    // ------------------------------------------------------------------
+    // neighbourNotes: the only thing people without an account may read, and
+    // only with the token from the lift. No host, title, floor or address.
+    // ------------------------------------------------------------------
+    match /neighbourNotes/{token} {
+      function ownerPath() {
+        return /databases/$(database)/documents/neighbourNotes/$(token)/private/owner;
+      }
+
+      allow get: if true;
+      allow create: if signedIn()
+        && token.matches('^[A-Za-z0-9]{20}$')
+        && next().keys().hasOnly(['startsAt', 'endsAt', 'answer', 'seenAt', 'mutedUntil', 'closed'])
+        && next().answer == null && next().seenAt == null
+        && next().mutedUntil == null && next().closed == false
+        && isEventHost(getAfter(ownerPath()).data.eventId)
+        && next().startsAt == get(eventPath(getAfter(ownerPath()).data.eventId)).data.startsAt
+        && next().endsAt == get(eventPath(getAfter(ownerPath()).data.eventId)).data.endsAt;
+      allow update: if signedIn()
+        && isEventHost(get(ownerPath()).data.eventId)
+        && changed().hasOnly(['answer', 'seenAt', 'mutedUntil', 'closed'])
+        && next().answer in [null, 'down', 'five']
+        && (next().seenAt == resource.data.seenAt || next().seenAt == request.time)
+        && (next().mutedUntil == null
+            || (next().mutedUntil is timestamp
+                && next().mutedUntil <= request.time + duration.value(31, 'm')))
+        && next().closed is bool && (next().closed || !resource.data.closed);
+
+      match /private/owner {
+        allow create: if signedIn()
+          && next().keys().hasOnly(['eventId'])
+          && isEventHost(next().eventId);
+      }
+
+      // The id is the number of the ten minutes it is in: six an hour, with no server.
+      match /signals/{slot} {
+        function listening() {
+          let note = get(/databases/$(database)/documents/neighbourNotes/$(token)).data;
+          return !note.closed
+            && (note.mutedUntil == null || note.mutedUntil <= request.time)
+            && note.startsAt <= request.time && note.endsAt > request.time
+            && slot == string(int(math.floor(request.time.toMillis() / 600000)));
+        }
+
+        allow get: if true;
+        allow list: if signedIn() && isEventHost(get(ownerPath()).data.eventId);
+        allow create: if next().keys().hasOnly(['kind', 'at'])
+          && next().kind in ['bit', 'far']
+          && next().at == request.time
+          && listening();
+        allow update: if changed().hasOnly(['kind', 'at'])
+          && resource.data.kind == 'bit' && next().kind == 'far'
+          && next().at == request.time
+          && listening();
+      }
     }
 
     // ------------------------------------------------------------------
@@ -747,7 +1210,7 @@ service cloud.firestore {
         && next().keys().hasOnly(['reporterId', 'targetType', 'targetId', 'reason',
              'details', 'status', 'createdAt'])
         && next().reporterId == me()
-        && next().targetType in ['user', 'event', 'media', 'message', 'story']
+        && next().targetType in ['user', 'event', 'media', 'message', 'story', 'note']
         && text(next().targetId, 1, 200)
         && text(next().reason, 1, 40)
         && textOrNull(next().details, 2000)
