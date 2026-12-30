@@ -310,7 +310,7 @@ describe("parties", () => {
     b.set(doc(d, "events/new/private/location"), over.address ?? address);
     b.set(doc(d, "events/new/private/details"), details);
     b.set(doc(d, `eventMembers/new_${uid}`), over.row ?? row("new", uid, "host"));
-    b.set(doc(d, "chats/event_new"), partyChat("new", [uid], over.chat));
+    b.set(doc(d, "chats/event_new"), partyChat("new", [uid], { photoUrl: event.coverUrl, ...over.chat }));
     return b.commit();
   };
 
@@ -365,6 +365,36 @@ describe("parties", () => {
     const spot = (approx) => party("mallory", { location: { ...place, approx: { ...place.approx, ...approx } } });
     await assertFails(publish("mallory", spot({ latitude: "(alert(1),37.9)" })));
     await assertFails(publish("mallory", spot({ longitude: 200 })));
+  });
+  test("a cover video is a link too", async () => {
+    await assertSucceeds(publish("bob", party("bob", { coverVideoUrl: "https://example.com/c.mp4" })));
+    await assertFails(updateDoc(at("host", "events/rooftop"), { coverVideoUrl: "file:///sdcard/c.mp4" }));
+    await assertSucceeds(updateDoc(at("host", "events/rooftop"), { coverVideoUrl: null }));
+  });
+  test("hosted again: only after a party of your own, under its own name", async () => {
+    const last = { id: "over", title: "Rooftop", startsAt: inHours(-80), albumShared: true };
+    const again = (uid, previous, x) => publish(uid, party(uid, { previous, albumOpenTo: [], ...x }));
+    await assertFails(again("bob", last));
+    await assertFails(again("carol", { ...last, id: "rooftop" }));
+    await assertFails(again("host", { ...last, title: "The best night in Athens" }));
+    await assertFails(again("host", { ...last, id: "nowhere" }));
+    await assertFails(again("host", { ...last, address: "Hidden 1" }));
+    await assertFails(again("host", last, { albumOpenTo: ["secret"] }));
+    // With everything a party can have: the rules have a limit of their own.
+    await assertSucceeds(
+      again("host", last, {
+        coverUrl: "https://example.com/c.jpg",
+        coverVideoUrl: "https://example.com/c.mp4",
+        playlistUrl: "https://example.com/playlist",
+        dressCode: "Neon",
+        rules: ["No glass", "Shoes off"],
+        minAge: 21,
+        amenities: ["dj", "drinks", "view", "dancefloor", "soundsystem", "garden"],
+        music: ["house", "disco", "techno", "indie", "greek"],
+        entry: { type: "paid", price: 1050, currency: "EUR" },
+      }),
+    );
+    await assertFails(updateDoc(at("host", "events/new"), { previous: null }));
   });
   test("nobody signed out sees parties", () => assertFails(getDoc(doc(signedOut(), "events/rooftop"))));
   test("an invite-only party is seen by its guests only", async () => {
@@ -638,6 +668,40 @@ describe("photos and stories", () => {
     await use("alice", assertSucceeds);
     await use("mallory", assertFails);
   });
+  describe("the album of last time", () => {
+    beforeEach(() =>
+      env.withSecurityRulesDisabled(async (c) => {
+        const d = c.firestore();
+        await Promise.all([
+          setDoc(doc(d, "media/last"), mediaRow("alice", { eventId: "over" })),
+          setDoc(doc(d, "media/last/comments/c"), comment("alice", { mediaId: "last" })),
+          setDoc(doc(d, "events/again"), party("host")),
+          setDoc(doc(d, "events/bobs"), party("bob")),
+          setDoc(doc(d, "eventMembers/again_bob"), row("again", "bob")),
+        ]);
+      }),
+    );
+    const open = (to) =>
+      env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), "events/over"), { albumOpenTo: to }));
+    const look = (uid) => getDocs(query(collection(db(uid), "media"), where("eventId", "==", "over"), limit(60)));
+
+    test("opens to the list of a later party, to look at only", async () => {
+      await assertFails(look("bob"));
+      for (const list of [["again"], ["bobs", "again"], ["bobs", "secret", "again"]]) {
+        await open(list);
+        await assertSucceeds(look("bob"));
+      }
+      await assertSucceeds(getDoc(at("bob", "media/last")));
+      await assertSucceeds(getDocs(collection(db("bob"), "media/last/comments")));
+      await assertSucceeds(look("alice"));
+      await assertFails(look("mallory"));
+      await assertFails(updateDoc(at("bob", "media/last"), { likedBy: ["bob"], likeCount: 1 }));
+      await assertFails(addDoc(collection(db("bob"), "media/last/comments"), comment("bob", { mediaId: "last" })));
+      await assertFails(addDoc(collection(db("bob"), "media"), mediaRow("bob", { eventId: "over" })));
+    });
+    test("is opened by the server, never by hand", () =>
+      all(["host", "alice", "bob"], (u) => assertFails(updateDoc(at(u, "events/over"), { albumOpenTo: ["again"] }))));
+  });
   test("P2-46: a like is your own, and the number fits", async () => {
     await assertFails(updateDoc(at("alice", "media/pic"), { likedBy: [], likeCount: 0 }));
     await assertFails(updateDoc(at("alice", "media/pic"), { likedBy: ["host", "bob"], likeCount: 2 }));
@@ -699,6 +763,14 @@ describe("files", () => {
     await assertSucceeds(uploadBytes(ref(files("alice"), "chatMedia/event_rooftop/2.jpg"), ...photo("alice")));
     await assertFails(uploadBytes(ref(files("alice"), "media/rooftop/new2.jpg"), ...photo("bob")));
     await assertFails(uploadBytes(ref(files("mallory"), "users/alice/avatar.jpg"), ...photo("mallory")));
+  });
+  test("a party's front is a photo or a video, in your own folder", async () => {
+    const put = (uid, path, contentType) =>
+      uploadBytes(ref(files(uid), path), new Uint8Array([1, 2]), { contentType, customMetadata: { ownerId: uid } });
+    await assertSucceeds(put("host", "eventCovers/host/a.jpg", "image/jpeg"));
+    await assertSucceeds(put("host", "eventCovers/host/a.mp4", "video/mp4"));
+    await assertFails(put("host", "eventCovers/host/a.html", "text/html"));
+    await assertFails(put("bob", "eventCovers/host/b.mp4", "video/mp4"));
   });
   test("P0-2: a stranger can't list or download party photos or chat photos", async () => {
     for (const path of [wall, private_]) {

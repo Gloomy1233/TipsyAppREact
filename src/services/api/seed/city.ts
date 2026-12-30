@@ -234,6 +234,7 @@ export class City {
       description: "",
       category: "house",
       coverUrl: null,
+      coverVideoUrl: null,
       gallery: [],
       timezone: "Europe/Athens",
       capacity: 40,
@@ -261,6 +262,8 @@ export class City {
       isFeatured: false,
       guestPreview: [],
       detailsHidden: false,
+      previous: null,
+      albumOpenTo: [],
       createdAt: this.now - 6 * DAY,
       updatedAt: this.now - HOUR,
       ...rest,
@@ -285,6 +288,14 @@ export class City {
     });
     this.join(id, hostId, { role: "host", joinedAt: event.createdAt });
     event.coHostIds.forEach((uid) => this.join(id, uid, { role: "cohost" }));
+  }
+
+  /** A party hosted again. `albumShared` lets its guests see the photos of last time. */
+  follows(laterId: string, earlierId: string, albumShared: boolean) {
+    const earlier = this.party(earlierId);
+    const { id, title, startsAt } = earlier;
+    this.party(laterId).previous = { id, title, startsAt, albumShared };
+    if (albumShared) earlier.albumOpenTo = [laterId, ...earlier.albumOpenTo];
   }
 
   /** Puts someone on the guest list and in the group chat. */

@@ -1,25 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { storage, StorageKeys } from "@/services/storage";
-import type { GeoPointLite } from "@/types/models";
-import { newDraft, type EventDraft } from "@/utils/eventDraft";
+import type { GeoPointLite, TipsyEvent } from "@/types/models";
+import { draftFrom, newDraft, type EventDraft } from "@/utils/eventDraft";
 import { reverseGeocode, type AddressSuggestion } from "@/utils/geocoding";
 
 const SAVE_AFTER_MS = 500;
 
-/** The wizard's draft. Saved while typing, so a closed app loses nothing. */
-export function useEventDraft() {
+/**
+ * The wizard's draft. Saved while typing, so a closed app loses nothing.
+ * Hosting a past party again has a draft of its own.
+ */
+export function useEventDraft(from?: TipsyEvent) {
+  const [key] = useState(() => (from ? `${StorageKeys.draftEvent}.${from.id}` : StorageKeys.draftEvent));
   const [draft, setDraft] = useState<EventDraft>(() => ({
-    ...newDraft(),
-    ...storage.getObject<Partial<EventDraft>>(StorageKeys.draftEvent),
+    ...(from ? draftFrom(from) : newDraft()),
+    ...storage.getObject<Partial<EventDraft>>(key),
   }));
-  const [touched, setTouched] = useState(() => !!storage.getString(StorageKeys.draftEvent));
+  const [touched, setTouched] = useState(() => !!storage.getString(key));
   const lookup = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (!touched) return;
-    const timer = setTimeout(() => storage.setObject(StorageKeys.draftEvent, draft), SAVE_AFTER_MS);
+    const timer = setTimeout(() => storage.setObject(key, draft), SAVE_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [draft, touched]);
+  }, [draft, key, touched]);
 
   useEffect(() => () => lookup.current?.abort(), []);
 
@@ -31,12 +35,12 @@ export function useEventDraft() {
   /** Leaves nothing behind. Also after publishing. */
   const discard = useCallback(() => {
     setTouched(false);
-    storage.delete(StorageKeys.draftEvent);
-  }, []);
+    storage.delete(key);
+  }, [key]);
 
   const keep = useCallback(() => {
-    if (touched) storage.setObject(StorageKeys.draftEvent, draft);
-  }, [draft, touched]);
+    if (touched) storage.setObject(key, draft);
+  }, [draft, key, touched]);
 
   const typeAddress = useCallback(
     (address: string) => {

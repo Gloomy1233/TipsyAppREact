@@ -62,6 +62,7 @@ export function addGuests(c: City) {
   c.ask("e_cancelled_in", ME, "approved", { ago: 5 * DAY });
   c.ask("e_past_in", ME, "approved", { ago: 6 * DAY, checkedInAt: c.party("e_past_in").startsAt + HOUR });
   c.ask("e_past_unanswered", ME, "pending", { message: "Is there space on the sofa?", ago: 4 * DAY });
+  c.ask("e_again_in", ME, "approved", { message: "Missed the last one, not this one.", ago: 2 * DAY });
   // Invited straight onto the list, so there is no request at all.
   c.join("e_afterparty", ME);
 
@@ -176,4 +177,9 @@ export function addGuests(c: City) {
   ["u_long", "u_eleni_gr", "u_sam"].forEach((id) => c.join("e_past_in", id));
   fill(c, "e_past_in", 40, 0, c.party("e_past_in").startsAt + 30 * MIN);
   fill(c, "e_past_unanswered", 4, 50);
+  fill(c, "e_past_missed", 17, 8, c.party("e_past_missed").startsAt + 10 * MIN);
+  fill(c, "e_again_in", 9, 10);
+  fill(c, "e_again_new", 3, 14);
+  fill(c, "e_again_out", 22, 4);
+  fill(c, "e_again_closed", 2, 50);
 }

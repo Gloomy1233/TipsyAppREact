@@ -126,6 +126,7 @@ export const eventModel: Model<TipsyEvent> = z.object({
   description: text,
   category: z.enum(ids(EVENT_CATEGORIES)).catch("house"),
   coverUrl: textOrNull,
+  coverVideoUrl: textOrNull,
   gallery: textList,
   startsAt: time,
   endsAt: time,
@@ -167,6 +168,11 @@ export const eventModel: Model<TipsyEvent> = z.object({
   guestPreview: z.array(face).catch([]),
   // Known once the private documents have been asked for.
   detailsHidden: z.unknown().transform(() => false),
+  previous: z
+    .object({ id, title: text, startsAt: time, albumShared: flag(false) })
+    .nullable()
+    .catch(null),
+  albumOpenTo: textList,
   createdAt: time.catch(0),
   updatedAt: time.catch(0),
 });
@@ -329,6 +335,7 @@ export const notificationModel: Model<AppNotification> = z.object({
     "mediaLike",
     "mediaComment",
     "announcement",
+    "hostedAgain",
   ]),
   title: z.string(),
   body: text,

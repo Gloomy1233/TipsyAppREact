@@ -3,6 +3,7 @@ import dayjs from "dayjs";
 import type { CreateEventInput } from "@/services/api";
 import type {
   Amenity,
+  TipsyEvent,
   EventCategory,
   EventVisibility,
   GeoPointLite,
@@ -30,6 +31,9 @@ export interface EventDraft {
   description: string;
   category: EventCategory;
   coverUri: string | null;
+  coverVideoUri: string | null;
+  /** `coverUri` was taken out of the video. */
+  coverFromVideo: boolean;
   startsAt: number;
   durationH: number;
   music: MusicGenre[];
@@ -52,6 +56,8 @@ export interface EventDraft {
   entryType: "free" | "paid";
   price: string;
   rulesText: string;
+  /** The party this one follows. */
+  previous: TipsyEvent["previous"];
 }
 
 export const newDraft = (now: number = Date.now()): EventDraft => ({
@@ -60,6 +66,8 @@ export const newDraft = (now: number = Date.now()): EventDraft => ({
   description: "",
   category: "house",
   coverUri: null,
+  coverVideoUri: null,
+  coverFromVideo: false,
   startsAt: dayjs(now).add(2, "day").hour(21).minute(0).second(0).millisecond(0).valueOf(),
   durationH: 5,
   music: [],
@@ -80,7 +88,50 @@ export const newDraft = (now: number = Date.now()): EventDraft => ({
   entryType: "free",
   price: "",
   rulesText: "Respect the space\nNo photos without consent",
+  previous: null,
 });
+
+const DAY = 24 * 3600_000;
+
+/** A past party with everything it had, on the next such weekday at the same hour. */
+export function draftFrom(event: TipsyEvent, now: number = Date.now()): EventDraft {
+  const weeks = Math.max(0, Math.ceil((now + DAY - event.startsAt) / (7 * DAY)));
+  const { exact, address, postalCode, city, approx, hiddenUntilApproved } = event.location;
+  const cents = event.entry.price ?? 0;
+  return {
+    ...newDraft(now),
+    title: event.title,
+    description: event.description,
+    category: event.category,
+    coverUri: event.coverUrl,
+    coverVideoUri: event.coverVideoUrl,
+    startsAt: dayjs(event.startsAt).add(weeks, "week").valueOf(),
+    durationH: Math.min(24, Math.max(1, Math.round((event.endsAt - event.startsAt) / 3600_000))),
+    music: event.music,
+    amenities: event.amenities,
+    dressCode: event.dressCode,
+    playlistUrl: event.playlistUrl ?? "",
+    address: address ?? "",
+    addressTyped: !!address,
+    areaLabel: approx.areaLabel,
+    city,
+    postalCode: postalCode ?? "",
+    pin: exact ?? null,
+    pinChecked: !!exact,
+    hiddenUntilApproved,
+    capacity: event.capacity,
+    minAge: event.minAge,
+    visibility: event.visibility,
+    entryType: event.entry.type === "paid" ? "paid" : "free",
+    price: cents ? (cents / 100).toFixed(cents % 100 ? 2 : 0) : "",
+    rulesText: event.rules.join("\n"),
+    // A party that was called off never happened, so nothing follows it.
+    previous:
+      event.status === "cancelled"
+        ? null
+        : { id: event.id, title: event.title, startsAt: event.startsAt, albumShared: event.counts.media > 0 },
+  };
+}
 
 /** "10", "10.50" and "10,50" in cents. Null for anything else, and for nothing. */
 export function parsePrice(text: string): number | null {
@@ -135,6 +186,7 @@ export function toEventInput(d: EventDraft): CreateEventInput {
     description: d.description.trim(),
     category: d.category,
     coverUrl: d.coverUri,
+    coverVideoUrl: d.coverVideoUri,
     startsAt: d.startsAt,
     endsAt: d.startsAt + d.durationH * 3600_000,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Athens",
@@ -158,5 +210,6 @@ export function toEventInput(d: EventDraft): CreateEventInput {
     areaLabel: d.areaLabel.trim(),
     hiddenUntilApproved: d.hiddenUntilApproved,
     tags: [],
+    previous: d.previous,
   };
 }

@@ -12,9 +12,12 @@ import {
   useToggleMediaLike,
 } from "@/hooks/useSocial";
 import { useAction } from "@/hooks/useAction";
+import { useClip } from "@/hooks/useClip";
+import { useMyMembership } from "@/hooks/useEvents";
 import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
+import { ClipButtons, ClipView } from "@/components/media/Clip";
 import { goBack } from "@/utils/goBack";
 import { fromNow } from "@/utils/datetime";
 import { compactNumber } from "@/utils/format";
@@ -52,6 +55,11 @@ export default function MediaViewer() {
     enabled: !onWall && !wall.loading,
   });
   const found = onWall ?? single.data;
+
+  // Guests of a later party may look, and leave it at that.
+  const { membership, loading: memberLoading } = useMyMembership(found?.eventId);
+  const wasThere = !!membership;
+  const clip = useClip(found?.kind === "video" ? found.url : null);
 
   const comments = useMediaComments(id);
   const addComment = useAddMediaComment(id);
@@ -119,15 +127,25 @@ export default function MediaViewer() {
       />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
-        <Image
-          source={{ uri: found.url }}
-          style={{
-            width,
-            height: width / Math.max(0.5, Math.min(1.8, found.aspectRatio)),
-          }}
-          contentFit="cover"
-          transition={150}
-        />
+        <View style={{ width, height: width / Math.max(0.5, Math.min(1.8, found.aspectRatio)) }}>
+          <Image
+            source={{ uri: found.kind === "video" ? (found.thumbUrl ?? undefined) : found.url }}
+            style={{ flex: 1 }}
+            contentFit="cover"
+            transition={150}
+          />
+          {found.kind === "video" ? (
+            <>
+              <ClipView clip={clip} style={{ position: "absolute", inset: 0 }} />
+              <ClipButtons clip={clip} style={{ position: "absolute", right: 16, bottom: 12 }} />
+            </>
+          ) : null}
+        </View>
+        {clip.failed ? (
+          <AppText variant="caption" className="px-5 pt-3">
+            This video doesn&apos;t play right now.
+          </AppText>
+        ) : null}
 
         {/* Actions */}
         <View className="flex-row items-center gap-4 px-5 py-3.5">
@@ -135,7 +153,9 @@ export default function MediaViewer() {
             haptic="light"
             pressScale={0.8}
             accessibilityLabel={`Like, ${found.likeCount} so far`}
-            accessibilityState={{ selected: liked }}
+            accessibilityState={{ selected: liked, disabled: !wasThere }}
+            disabled={!wasThere}
+            isStatus={!wasThere}
             onPress={() => like.run(found.id)}
             className="min-h-[48px] min-w-[48px] flex-row items-center gap-2"
           >
@@ -181,6 +201,7 @@ export default function MediaViewer() {
         className="border-t border-line bg-app px-5 pt-2.5"
         style={{ paddingBottom: keyboardOpen ? 10 : Math.max(insets.bottom, 10) }}
       >
+        {wasThere ? (
         <Input
           placeholder="Add a comment…"
           value={text}
@@ -198,6 +219,11 @@ export default function MediaViewer() {
             />
           }
         />
+        ) : memberLoading ? null : (
+          <AppText variant="caption" className="py-2 text-center">
+            Likes and comments are for people who were there.
+          </AppText>
+        )}
       </View>
       <Dialog
         visible={confirmDelete}

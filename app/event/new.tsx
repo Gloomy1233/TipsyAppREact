@@ -1,37 +1,45 @@
 import React, { useEffect, useState } from "react";
 import { BackHandler, Platform, ScrollView, View } from "react-native";
-import { Image } from "expo-image";
 import { useIsFocused } from "@react-navigation/native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { Icon } from "@/components/icons/Icon";
 import dayjs from "dayjs";
 import { AMENITIES, DRESS_CODES, EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
-import type { EventVisibility } from "@/types/models";
+import type { EventVisibility, TipsyEvent } from "@/types/models";
 import { useAction } from "@/hooks/useAction";
-import { useCreateEvent } from "@/hooks/useEvents";
+import { useCreateEvent, useEvent } from "@/hooks/useEvents";
 import { useEventDraft } from "@/hooks/useEventDraft";
 import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
-import { pickFromLibrary } from "@/hooks/useMediaPicker";
 import { useNow } from "@/hooks/useNow";
+import { useMyUserId } from "@/store/authStore";
 import { useLocationStore } from "@/store/locationStore";
 import { AddressSearchField } from "@/components/events/AddressSearchField";
+import { CoverPicker } from "@/components/events/CoverPicker";
 import { OsmMap } from "@/components/maps/OsmMap";
 import { firstUnfinished, LIMITS, STEPS, stepProblem, toEventInput } from "@/utils/eventDraft";
+import { dayLabel } from "@/utils/datetime";
+import { deriveEventState } from "@/utils/eventState";
 import { goBack } from "@/utils/goBack";
+import { pluralize } from "@/utils/format";
 import { duration } from "@/theme/motion";
 import {
   AnimatedPressable,
   AppText,
   Button,
+  Card,
   Chip,
+  Header,
   IconButton,
   Input,
   KeyboardSpace,
+  ListRow,
+  NotAvailable,
   SegmentedControl,
   Sheet,
+  Skeleton,
   Stepper,
   useToast,
 } from "@/components/ui";
@@ -40,7 +48,40 @@ import { cn } from "@/utils/cn";
 const toggle = <T,>(list: T[], item: T): T[] =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 
+/** A new party. With `from`, a past one of mine again: all filled in, on a new date. */
 export default function CreateEvent() {
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  return from ? <CreateFrom id={from} /> : <Wizard />;
+}
+
+function CreateFrom({ id }: { id: string }) {
+  const userId = useMyUserId();
+  const { event, loading, error, retry } = useEvent(id, true);
+  if (loading && !event) {
+    return (
+      <View className="flex-1 bg-app">
+        <Header title="Host it again" />
+        <View className="gap-5 px-5 pt-2">
+          <Skeleton className="h-52 w-full" />
+          <Skeleton className="h-14 w-full" />
+        </View>
+      </View>
+    );
+  }
+  if (!event || event.hostId !== userId || !["ended", "cancelled"].includes(deriveEventState(event))) {
+    return (
+      <NotAvailable
+        title="Not this one"
+        message="You can host your own parties again, once they're over."
+        error={error}
+        onRetry={retry}
+      />
+    );
+  }
+  return <Wizard from={event} />;
+}
+
+function Wizard({ from }: { from?: TipsyEvent }) {
   const router = useRouter();
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
@@ -48,7 +89,7 @@ export default function CreateEvent() {
   const { coords, precise } = useLocationStore();
   const createEvent = useCreateEvent();
   const { draft, touched, set, discard, keep, typeAddress, chooseAddress, placePin } =
-    useEventDraft();
+    useEventDraft(from);
   const now = useNow(draft.startsAt);
   const keyboardOpen = useKeyboardHeight() > 0;
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -82,14 +123,6 @@ export default function CreateEvent() {
     return () => sub.remove();
   });
 
-  const pickCover = useAction(
-    async () => {
-      const picked = await pickFromLibrary({ aspect: [16, 10] });
-      if (picked) set({ coverUri: picked.uri });
-    },
-    { title: "Couldn't open your gallery" },
-  );
-
   const publish = useAction(
     async () => {
       const unfinished = firstUnfinished(draft);
@@ -101,8 +134,12 @@ export default function CreateEvent() {
       discard();
       toast.show(
         "success",
-        "Your party is up",
-        draft.visibility === "inviteOnly" ? "Only you can see it for now." : "Guests nearby can now find it.",
+        draft.previous ? "Your party is back" : "Your party is up",
+        draft.visibility === "inviteOnly"
+          ? "Only you can see it for now."
+          : draft.previous
+            ? "Everyone from last time just heard about it."
+            : "Guests nearby can now find it.",
       );
       router.replace(`/event/${id}`);
     },
@@ -122,7 +159,7 @@ export default function CreateEvent() {
           onPress={back}
         />
         <View className="flex-1">
-          <AppText variant="heading">New event</AppText>
+          <AppText variant="heading">{from ? "Host it again" : "New event"}</AppText>
           <AppText variant="caption">
             Step {step + 1} of {STEPS.length}: {stepName}
           </AppText>
@@ -154,30 +191,38 @@ export default function CreateEvent() {
             entering={FadeIn.duration(duration.quick)}
             className="gap-5"
           >
-            {/* Cover */}
-            <AnimatedPressable
-              onPress={() => pickCover.run()}
-              className="h-48 items-center justify-center overflow-hidden rounded-lg border-2 border-dashed border-line-strong bg-surface"
-            >
-              {draft.coverUri ? (
-                <>
-                  <Image
-                    source={{ uri: draft.coverUri }}
-                    style={{ width: "100%", height: "100%" }}
-                    contentFit="cover"
-                  />
-                  <View className="absolute bottom-2 right-2 rounded-sm bg-brand p-2.5">
-                    <Icon name="camera" size={22} onPaint />
+            {from && draft.previous ? (
+              <Card className="p-4">
+                <View className="flex-row items-center gap-3">
+                  <Icon name="again" size={26} />
+                  <View className="flex-1">
+                    <AppText variant="subheading">{from.title}</AppText>
+                    <AppText variant="caption">
+                      {dayLabel(from.startsAt, from.timezone)}, {pluralize(from.counts.approved, "person was", "people were")} there
+                    </AppText>
                   </View>
-                </>
-              ) : (
-                <View className="items-center gap-2">
-                  <Icon name="addPhoto" size={40} />
-                  <AppText variant="bodyMedium">Add a cover photo</AppText>
-                  <AppText variant="caption">Optional. Shows on the card and the party page</AppText>
                 </View>
-              )}
-            </AnimatedPressable>
+                {from.counts.media > 0 ? (
+                  <ListRow
+                    className="-mb-2 mt-2 px-0"
+                    icon="photo"
+                    title="Show last time's album"
+                    subtitle={`${pluralize(from.counts.media, "photo")} and videos, only for people you let in`}
+                    switchValue={draft.previous.albumShared}
+                    onSwitchChange={(albumShared) =>
+                      draft.previous && set({ previous: { ...draft.previous, albumShared } })
+                    }
+                  />
+                ) : null}
+              </Card>
+            ) : null}
+
+            <CoverPicker
+              value={{ photo: draft.coverUri, video: draft.coverVideoUri, photoFromVideo: draft.coverFromVideo }}
+              onChange={({ photo, video, photoFromVideo }) =>
+                set({ coverUri: photo, coverVideoUri: video, coverFromVideo: photoFromVideo })
+              }
+            />
 
             <Input
               label="Title"

@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
-import { PartyDoor } from "@/components/door/PartyDoor";
+import { PartyPhoto } from "@/components/events/PartyPhoto";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import type { AppNotification } from "@/types/models";
 import { useAction } from "@/hooks/useAction";
@@ -42,6 +42,7 @@ const LOOK: Partial<Record<AppNotification["type"], IconName>> = {
   mediaLike: "heart",
   mediaComment: "chats",
   announcement: "announce",
+  hostedAgain: "again",
 };
 
 const FROM_PEOPLE: AppNotification["type"][] = [
@@ -53,7 +54,7 @@ const FROM_PEOPLE: AppNotification["type"][] = [
   "mention",
 ];
 
-/** A face in a circle, a party behind its door, a photo as a photo. */
+/** A face in a circle, everything else in a square. */
 function Picture({ item }: { item: AppNotification }) {
   if (FROM_PEOPLE.includes(item.type)) return <Avatar uri={item.imageUrl} name={item.title} />;
   if (item.type === "mediaLike" || item.type === "mediaComment")
@@ -65,11 +66,7 @@ function Picture({ item }: { item: AppNotification }) {
         accessible={false}
       />
     );
-  return (
-    <View className="w-11 items-center">
-      <PartyDoor coverUrl={item.imageUrl} width={42} height={54} />
-    </View>
-  );
+  return <PartyPhoto coverUrl={item.imageUrl} width={44} height={44} style={{ borderRadius: 10 }} />;
 }
 
 function NotificationRow({ item }: { item: AppNotification }) {

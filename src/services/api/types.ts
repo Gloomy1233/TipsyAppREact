@@ -55,6 +55,7 @@ export interface CreateEventInput {
   description: string;
   category: EventCategory;
   coverUrl: string | null;
+  coverVideoUrl: string | null;
   startsAt: number;
   endsAt: number;
   /** Where the party is, e.g. "Europe/Athens". */
@@ -75,6 +76,8 @@ export interface CreateEventInput {
   areaLabel: string;
   hiddenUntilApproved: boolean;
   tags: string[];
+  /** The party this one follows. Its guests hear about the new one. */
+  previous: TipsyEvent["previous"];
 }
 
 export interface SendMessageInput {
@@ -166,7 +169,7 @@ export interface TipsyApi {
   createEvent(hostId: string, input: CreateEventInput): Promise<string>;
   updateEvent(
     eventId: string,
-    patch: Partial<CreateEventInput> & { status?: TipsyEvent["status"] },
+    patch: Partial<Omit<CreateEventInput, "previous">> & { status?: TipsyEvent["status"] },
   ): Promise<void>;
   cancelEvent(eventId: string): Promise<void>;
   listEventsHostedBy(userId: string): Promise<TipsyEvent[]>;

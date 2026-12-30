@@ -399,6 +399,43 @@ async function closePending(db: Firestore, eventId: string): Promise<string[]> {
   return open.docs.map((d) => d.data().userId as string);
 }
 
+/** The album stays where it is. The earlier party only says who else may look. */
+const openAlbum = (db: Firestore, earlierId: string, laterId: string, hostId: string) =>
+  db.runTransaction(async (tx) => {
+    const ref = db.doc(`events/${earlierId}`);
+    const earlier = (await tx.get(ref)).data();
+    if (earlier?.hostId !== hostId) return;
+    const others = ((earlier.albumOpenTo ?? []) as string[]).filter((id) => id !== laterId);
+    tx.update(ref, { albumOpenTo: [laterId, ...others].slice(0, 3) });
+  });
+
+/** The party is back: its guests may see last time's album, and last time's guests hear it first. */
+export async function hostedAgain(
+  db: Firestore,
+  push: Push,
+  eventId: string,
+  event: DocumentData,
+): Promise<void> {
+  if (!event.previous?.id) return;
+  if (event.previous.albumShared) await openAlbum(db, event.previous.id, eventId, event.hostId);
+  // Whoever can't find it shouldn't hear about it either.
+  if (event.visibility === "inviteOnly") return;
+  await tellMembers(
+    db,
+    push,
+    event.previous.id,
+    {
+      imageUrl: event.coverUrl,
+      data: { eventId },
+      key: `again_${eventId}`,
+      type: "hostedAgain",
+      title: `${event.host.displayName.split(" ")[0]} is hosting again`,
+      body: `You were at ${event.previous.title}, so you hear it first: ${event.title}.${event.previous.albumShared ? " Its guests can see your album too." : ""}`,
+    },
+    event.hostId,
+  );
+}
+
 export async function eventChanged(
   db: Firestore,
   push: Push,

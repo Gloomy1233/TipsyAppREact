@@ -173,6 +173,37 @@ describe("the guest list", () => {
     for (let i = 0; i < 2; i++) await logic.memberChanged(db, row("e", "alice"), checkedIn);
     assert.equal((await get("users/alice")).stats.attended, 1);
   });
+  test("a party that is back tells everyone from last time, once, but not its host", async () => {
+    await db.doc("eventMembers/e_alice").set(row("e", "alice"));
+    const again = {
+      ...party({ title: "Rooftop II" }),
+      host: person("host"),
+      previous: { id: "e", title: "Rooftop", startsAt: inHours(-80), albumShared: true },
+    };
+    await logic.hostedAgain(db, push, "e2", { ...again, visibility: "inviteOnly" });
+    await logic.hostedAgain(db, push, "e3", { ...again, previous: null });
+    assert.deepEqual(await inbox("alice"), []);
+    for (let i = 0; i < 2; i++) await logic.hostedAgain(db, push, "e2", again);
+    assert.deepEqual(await inbox("alice"), ["hostedAgain"]);
+    assert.deepEqual(await inbox("host"), []);
+    assert.equal(pushed.length, 1);
+    assert.match(pushed[0].body, /Rooftop II.*see your album/);
+  });
+  test("last time's album opens to the newest three parties of the same host", async () => {
+    const again = (id, x = {}) =>
+      logic.hostedAgain(db, push, id, {
+        ...party({ visibility: "inviteOnly" }),
+        host: person("host"),
+        previous: { id: "e", title: "Rooftop", startsAt: inHours(-80), albumShared: true },
+        ...x,
+      });
+    await again("stolen", { hostId: "bob" });
+    await again("kept", { previous: { id: "e", albumShared: false } });
+    assert.equal((await get("events/e")).albumOpenTo, undefined);
+    for (const id of ["a", "b", "b", "c", "d"]) await again(id);
+    assert.deepEqual((await get("events/e")).albumOpenTo, ["d", "c", "b"]);
+    await again("x", { previous: { id: "nowhere", albumShared: true } });
+  });
   test("P2-26: hosted, photos and comments are counted, up and down", async () => {
     await logic.recountHosted(db, "host");
     assert.equal((await get("users/host")).stats.hosted, 1);

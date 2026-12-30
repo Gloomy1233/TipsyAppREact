@@ -21,6 +21,7 @@ import { logger } from "firebase-functions";
 import {
   decide,
   eventChanged,
+  hostedAgain,
   filesOfMedia,
   filesOfStory,
   memberChanged,
@@ -112,6 +113,7 @@ export const onEventCreated = onDocumentCreated("events/{eventId}", async (event
   if (!e) return;
   await recountHosted(db, e.hostId);
   await refreshGuestPreview(db, event.params.eventId);
+  await hostedAgain(db, push, event.params.eventId, e);
 });
 
 export const onEventUpdated = onDocumentUpdated("events/{eventId}", async (event) => {

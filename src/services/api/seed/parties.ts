@@ -4,7 +4,7 @@
  * `docs/renewal/DEMO.md` lists which one to open for which case.
  */
 import { AMENITIES, MUSIC_GENRES } from "@/constants/events";
-import { DAY, HOUR, ME, MIN, SHOTS, photo, type City } from "./city";
+import { CLIP, DAY, HOUR, ME, MIN, SHOTS, photo, type City } from "./city";
 
 const paid = (price: number) =>
   ({ type: "paid", price, currency: "EUR" }) as const;
@@ -260,6 +260,7 @@ export function addParties(c: City) {
       "Blankets, portable turntable, natural wine and Acropolis views. Golden hour picnic with strictly vinyl sets — bring a record if you have one, bring snacks either way.",
     category: "outdoor",
     coverUrl: photo("1506157786151-b8491531f063"),
+    coverVideoUrl: CLIP,
     startsAt: c.at(2, 17),
     endsAt: c.at(2, 21),
     capacity: 35,
@@ -624,4 +625,79 @@ export function addParties(c: City) {
     city: "Piraeus",
     coHostIds: [ME],
   });
+
+  // -- hosted again: Alex wasn't at the first swim, and is in for one of the next two -----
+  const swim = {
+    category: "beach",
+    capacity: 24,
+    amenities: ["byob", "view"],
+    music: ["indie"],
+    exact: { latitude: 37.8094, longitude: 23.7761 },
+    address: "Second cove after the kiosk, Vouliagmeni",
+    areaLabel: "Vouliagmeni",
+  } as const;
+  c.addParty("e_past_missed", "u_sofia", {
+    ...swim,
+    amenities: [...swim.amenities],
+    music: [...swim.music],
+    title: "Moonlight Swim",
+    description: "Cold for a minute, perfect after that. Thank you for the towels.",
+    coverUrl: photo(SHOTS[9]),
+    startsAt: c.at(-13, 21),
+    endsAt: c.at(-12, 1),
+    status: "ended",
+  });
+  c.addParty("e_again_in", "u_sofia", {
+    ...swim,
+    amenities: [...swim.amenities],
+    music: [...swim.music],
+    title: "Moonlight Swim: Low Tide",
+    description: "Same cove, fewer waves. Bring two towels and something hot to drink.",
+    coverUrl: photo(SHOTS[14]),
+    startsAt: c.at(8, 21),
+    endsAt: c.at(9, 1),
+  });
+  c.addParty("e_again_new", "u_sofia", {
+    ...swim,
+    amenities: [...swim.amenities],
+    music: [...swim.music],
+    title: "Moonlight Swim: Full Moon",
+    description: "The one we waited for. No torches needed, only nerve.",
+    coverUrl: photo(SHOTS[25]),
+    startsAt: c.at(15, 22),
+    endsAt: c.at(16, 2),
+  });
+  c.addParty("e_again_out", "u_artemis", {
+    title: "Kypseli Courtyard Disco, Round Two",
+    description: "The neighbors asked when the next one is. This is the next one.",
+    category: "house",
+    coverUrl: photo("1527529482837-4698179dc6ce"),
+    startsAt: c.at(12, 21),
+    endsAt: c.at(13, 4),
+    capacity: 50,
+    amenities: ["garden", "dj", "dancefloor"],
+    music: ["disco"],
+    exact: { latitude: 38.0027, longitude: 23.7401 },
+    address: "Agias Zonis 12, Kypseli",
+    areaLabel: "Kypseli",
+  });
+  c.addParty("e_again_closed", "u_ryan_c", {
+    title: "Sunday Football & More Leftovers",
+    description: "The fridge has recovered. So has the referee.",
+    category: "games",
+    coverUrl: photo(SHOTS[21]),
+    coverVideoUrl: "https://interactive-examples.mdn.mozilla.net/media/missing-on-purpose.mp4",
+    startsAt: c.at(10, 18),
+    endsAt: c.at(10, 22),
+    capacity: 10,
+    amenities: ["games", "food"],
+    exact: { latitude: 37.9476, longitude: 23.7135 },
+    address: "Amfitheas 40, Nea Smyrni",
+    areaLabel: "Nea Smyrni",
+  });
+  c.follows("e_again_in", "e_past_missed", true);
+  c.follows("e_again_new", "e_past_missed", true);
+  c.follows("e_again_out", "e_past_in", true);
+  c.follows("e_again_closed", "e_past_unanswered", false);
+  c.follows("e_house_next", "e_house_past", true);
 }

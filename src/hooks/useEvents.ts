@@ -148,7 +148,7 @@ export function useUpdateEvent(eventId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (
-      patch: Partial<CreateEventInput> & { status?: TipsyEvent["status"] },
+      patch: Partial<Omit<CreateEventInput, "previous">> & { status?: TipsyEvent["status"] },
     ) => getApi().updateEvent(eventId, patch),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["events"] }),
   });

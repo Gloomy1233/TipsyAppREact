@@ -83,6 +83,21 @@ export function addNights(c: City) {
     });
   }
 
+  // -- an album Alex can only look at: he is on the list of the next one ------------------------
+  const swim = c.party("e_past_missed").startsAt;
+  const swimmers = guestsOf("e_past_missed");
+  for (let i = 0; i < 7; i++) {
+    c.addMedia(`md_swim_${i}`, "e_past_missed", i ? pick(swimmers, i * 2) : "u_sofia", {
+      shot: pick(SHOTS, i * 6 + 1),
+      kind: i === 2 ? "video" : "photo",
+      ...(i === 2 && { url: CLIP }),
+      aspectRatio: [1.33, 0.75, 1.78, 1, 1.5, 0.67, 1][i],
+      caption: i === 0 ? "nobody wanted to get out" : null,
+      likedBy: all.slice(0, i * 2),
+      at: swim + (i * 20 + 15) * MIN,
+    });
+  }
+
   // -- a small album. e_host_live and e_host_past_empty have none -------------------------------
   const home = c.party("e_house_past").startsAt;
   c.addMedia("md6", "e_house_past", "u_elena", { shot: SHOTS[4], aspectRatio: 1.33, caption: "4B forever", likedBy: ["u_maria", ME, ...all.slice(0, 12)], at: home + 3 * HOUR });
@@ -101,7 +116,7 @@ export function addNights(c: City) {
   c.addStory("u_thodoris", { shot: SHOTS[19], ago: 8 * HOUR });
   c.addStory("u_aris", { shot: "1485872299829-c673f5194813", ago: 9 * HOUR, eventId: "e_cancelled_in" });
   c.addStory("u_ryan_c", { url: "https://images.unsplash.com/photo-missing-on-purpose", ago: 10 * HOUR }); // never loads
-  c.addStory("u_luna", { shot: SHOTS[12], ago: HOUR, kind: "video" });
+  c.addStory("u_luna", { url: CLIP, ago: HOUR, kind: "video" });
   c.addStory("u_petros", { shot: SHOTS[25], ago: DAY - 4 * MIN }); // disappears in 4 minutes
   c.addStory("u_giannis", { shot: SHOTS[25], ago: DAY + HOUR }); // expired: must not show
 

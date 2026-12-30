@@ -72,6 +72,7 @@ import { firstAnswer } from "../firebase/firstAnswer";
 import { toAppError } from "../firebase/errors";
 import { AVATAR_PX, THUMB_PX, uploadFile, uploadPhoto } from "../firebase/upload";
 import { secureRandom } from "../random";
+import { videoStill } from "../videoStill";
 import { assertCanAsk } from "./checks";
 import type { CreateEventInput, OnError, SignUpInput, TipsyApi } from "./types";
 import {
@@ -240,6 +241,16 @@ const uploadCover = async (coverUrl: string | null, hostId: string, eventId: str
         ownerId: hostId,
       })
     : coverUrl;
+
+const uploadCoverVideo = async (videoUrl: string | null, hostId: string, eventId: string) =>
+  videoUrl && !isRemoteMediaUrl(videoUrl)
+    ? uploadFile({
+        uri: videoUrl,
+        path: `eventCovers/${hostId}/${eventId}_${Date.now()}.mp4`,
+        ownerId: hostId,
+        kind: "video",
+      })
+    : videoUrl;
 
 /** Drops keys without a value. Firestore refuses the whole write for one `undefined`. */
 const defined = (values: object) =>
@@ -467,7 +478,11 @@ export const firebaseApi: TipsyApi = {
     const db = getDb();
     const host = await requireMe(hostId);
     const eventRef = doc(collection(db, "events"));
-    const coverUrl = await uploadCover(input.coverUrl, hostId, eventRef.id);
+    const [coverUrl, coverVideoUrl] = await Promise.all([
+      uploadCover(input.coverUrl, hostId, eventRef.id),
+      uploadCoverVideo(input.coverVideoUrl, hostId, eventRef.id),
+    ]);
+    const { previous } = input;
     const { shown, hidden } = splitDetails(input);
 
     const batch = writeBatch(db);
@@ -477,6 +492,7 @@ export const firebaseApi: TipsyApi = {
       title: input.title,
       category: input.category,
       coverUrl,
+      coverVideoUrl,
       gallery: [],
       startsAt: Timestamp.fromMillis(input.startsAt),
       endsAt: Timestamp.fromMillis(input.endsAt),
@@ -498,6 +514,8 @@ export const firebaseApi: TipsyApi = {
       coHostIds: [],
       tags: input.tags,
       isFeatured: false,
+      previous: previous && { ...previous, startsAt: Timestamp.fromMillis(previous.startsAt) },
+      albumOpenTo: [],
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       ...shown,
@@ -548,6 +566,7 @@ export const firebaseApi: TipsyApi = {
       startsAt,
       endsAt,
       coverUrl,
+      coverVideoUrl,
       description,
       rules,
       playlistUrl,
@@ -562,6 +581,7 @@ export const firebaseApi: TipsyApi = {
         startsAt: startsAt && Timestamp.fromMillis(startsAt),
         endsAt: endsAt && Timestamp.fromMillis(endsAt),
         coverUrl: coverUrl && (await uploadCover(coverUrl, event.hostId, eventId)),
+        coverVideoUrl: coverVideoUrl && (await uploadCoverVideo(coverVideoUrl, event.hostId, eventId)),
         "location.city": city || undefined,
         "location.hiddenUntilApproved": hiddenUntilApproved,
       }),
@@ -897,6 +917,10 @@ export const firebaseApi: TipsyApi = {
     let url: string;
     let thumbUrl: string | null = null;
     if (kind === "video") {
+      const still = await videoStill(uri, THUMB_PX);
+      thumbUrl = await uploadPhoto({ uri: still, path: `${place}.thumb.jpg`, ownerId, maxPx: THUMB_PX }, {
+        signal: options?.signal,
+      });
       url = await uploadFile({ uri, path: `${place}.mp4`, ownerId, kind }, options);
     } else {
       thumbUrl = await uploadPhoto({ uri, path: `${place}.thumb.jpg`, ownerId, maxPx: THUMB_PX }, {

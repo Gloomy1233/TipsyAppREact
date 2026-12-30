@@ -7,6 +7,7 @@ import { useHostedEvents } from "@/hooks/useEvents";
 import { deriveEventState } from "@/utils/eventState";
 import { compactNumber } from "@/utils/format";
 import { EventRow } from "@/components/events/EventRow";
+import { HostAgain } from "@/components/events/HostAgain";
 import {
   AppText,
   Badge,
@@ -34,6 +35,10 @@ export default function HostDashboard() {
       events.filter((e) =>
         ["upcoming", "startingSoon", "full"].includes(deriveEventState(e)),
       ),
+    [events],
+  );
+  const past = useMemo(
+    () => events.filter((e) => deriveEventState(e) === "ended"),
     [events],
   );
   // Past parties can still hold unanswered requests. Nobody is waiting for those.
@@ -137,6 +142,19 @@ export default function HostDashboard() {
             </View>
           )}
         </View>
+
+        {past.length > 0 && (
+          <View>
+            <AppText variant="heading" className="mb-3">
+              Worth another round
+            </AppText>
+            <View className="gap-3">
+              {past.map((e) => (
+                <EventRow key={e.id} event={e} right={<HostAgain event={e} />} />
+              ))}
+            </View>
+          </View>
+        )}
 
         {/* Host tips */}
         <Card className="gap-2.5 p-4">

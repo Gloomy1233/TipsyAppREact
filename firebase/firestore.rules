@@ -93,6 +93,14 @@ service cloud.firestore {
       return isEventMember(eventId) || isEventHost(eventId);
     }
 
+    // In at a later party this event opened its album to. Functions keep that list.
+    function isAtLaterParty(eventId) {
+      let later = get(eventPath(eventId)).data.get('albumOpenTo', []);
+      return (later.size() > 0 && isEventMember(later[0]))
+        || (later.size() > 1 && isEventMember(later[1]))
+        || (later.size() > 2 && isEventMember(later[2]));
+    }
+
     function ageOn(birth, day) {
       return day.year() - birth.year()
         - ((day.month() < birth.month()
@@ -191,10 +199,12 @@ service cloud.firestore {
     match /events/{eventId} {
       function validEvent() {
         let e = next();
+        let entry = e.entry;
         return text(e.title, 1, 60)
           && text(e.description, 0, 4000)
           && text(e.category, 1, 30)
           && linkOrNull(e.coverUrl)
+          && linkOrNull(e.get('coverVideoUrl', null))
           && e.startsAt is timestamp && e.endsAt is timestamp
           && e.endsAt > e.startsAt
           // Otherwise a few parties "live" for years would fill every list.
@@ -208,13 +218,26 @@ service cloud.firestore {
           && texts(e.tags, 30, 600)
           && linkOrNull(e.playlistUrl)
           && textOrNull(e.dressCode, 100)
-          && e.entry.keys().hasOnly(['type', 'price', 'currency'])
-          && text(e.entry.currency, 3, 3)
-          && ((e.entry.type == 'free' && e.entry.price == null)
-              || (e.entry.type == 'paid' && e.entry.price is int
-                  && e.entry.price > 0 && e.entry.price <= 10000000))
+          && entry.keys().hasOnly(['type', 'price', 'currency'])
+          && text(entry.currency, 3, 3)
+          && ((entry.type == 'free' && entry.price == null)
+              || (entry.type == 'paid' && entry.price is int
+                  && entry.price > 0 && entry.price <= 10000000))
           && e.visibility in ['public', 'private', 'inviteOnly']
           && validPlace(e.location);
+      }
+
+      // Hosted again: only after a party of your own, under its own name.
+      function validPrevious(p) {
+        return p == null || (text(p.id, 1, 60) && follows(p, get(eventPath(p.id)).data));
+      }
+
+      function follows(p, earlier) {
+        return p.keys().hasOnly(['id', 'title', 'startsAt', 'albumShared'])
+          && p.startsAt is timestamp
+          && p.albumShared is bool
+          && p.title == earlier.title
+          && earlier.hostId == me();
       }
 
       // Only these keys: an address or an exact point is refused here.
@@ -235,34 +258,44 @@ service cloud.firestore {
             || hosts(resource.data)
             || isEventMember(eventId));
 
-      allow create: if signedIn()
-        && next().keys().hasOnly(['hostId', 'host', 'title', 'description', 'category',
+      // Everything is looked up once: publishing writes five documents together,
+      // and all their rules share one limit of 1000 expressions.
+      function validNew() {
+        let e = next();
+        let host = e.host;
+        let user = userData(me());
+        return e.keys().hasOnly(['hostId', 'host', 'title', 'description', 'category',
              'coverUrl', 'gallery', 'startsAt', 'endsAt', 'timezone', 'capacity', 'counts',
              'minAge', 'maxAge', 'rules', 'amenities', 'music', 'playlistUrl', 'dressCode',
              'entry', 'visibility', 'status', 'location', 'coHostIds', 'tags',
-             'isFeatured', 'createdAt', 'updatedAt'])
-        && next().hostId == me()
-        && next().host.displayName == userData(me()).displayName
-        && next().host.handle == userData(me()).handle
-        && next().host.avatarUrl == userData(me()).avatarUrl
-        && next().host.isVerified == userData(me()).isVerified
-        && next().host.rating == userData(me()).stats.rating
-        && next().host.size() == 5
-        && validEvent()
-        && next().endsAt > request.time
-        && next().status == 'upcoming'
-        && next().counts == {'approved': 1, 'pending': 0, 'interested': 0, 'media': 0}
-        && next().gallery == []
-        && next().coHostIds == []
-        && next().maxAge == null
-        && next().isFeatured == false
-        && text(next().timezone, 1, 60)
-        && next().createdAt == request.time;
+             'isFeatured', 'createdAt', 'updatedAt', 'coverVideoUrl', 'previous', 'albumOpenTo'])
+          && e.hostId == me()
+          && host.displayName == user.displayName
+          && host.handle == user.handle
+          && host.avatarUrl == user.avatarUrl
+          && host.isVerified == user.isVerified
+          && host.rating == user.stats.rating
+          && host.size() == 5
+          && validEvent()
+          && e.endsAt > request.time
+          && e.status == 'upcoming'
+          && e.counts == {'approved': 1, 'pending': 0, 'interested': 0, 'media': 0}
+          && e.gallery == []
+          && e.coHostIds == []
+          && e.maxAge == null
+          && e.isFeatured == false
+          && e.get('albumOpenTo', []) == []
+          && validPrevious(e.get('previous', null))
+          && text(e.timezone, 1, 60)
+          && e.createdAt == request.time;
+      }
+
+      allow create: if signedIn() && validNew();
 
       // Host, counters, badge and featured are not in the list. A party that is
       // over or cancelled stays as it is.
       allow update: if hosts(resource.data)
-        && changed().hasOnly(['title', 'description', 'category', 'coverUrl', 'startsAt',
+        && changed().hasOnly(['title', 'description', 'category', 'coverUrl', 'coverVideoUrl', 'startsAt',
              'endsAt', 'capacity', 'minAge', 'rules', 'amenities', 'music', 'playlistUrl',
              'dressCode', 'entry', 'visibility', 'status', 'location', 'tags', 'updatedAt'])
         && resource.data.status in ['upcoming', 'live']
@@ -278,10 +311,11 @@ service cloud.firestore {
       // Everyone may read it when the host chose a public address.
       match /private/location {
         function validAddress() {
-          return next().keys().hasOnly(['exact', 'address', 'postalCode'])
-            && next().exact.latitude is number && next().exact.longitude is number
-            && text(next().address, 1, 300)
-            && textOrNull(next().get('postalCode', null), 20);
+          let a = next();
+          return a.keys().hasOnly(['exact', 'address', 'postalCode'])
+            && a.exact.latitude is number && a.exact.longitude is number
+            && text(a.address, 1, 300)
+            && textOrNull(a.get('postalCode', null), 20);
         }
 
         allow get: if signedIn()
@@ -297,11 +331,12 @@ service cloud.firestore {
       // ---- what a private party shows only to its guests ---------------
       match /private/details {
         function validDetails() {
-          return next().keys().hasOnly(['description', 'rules', 'playlistUrl', 'dressCode'])
-            && text(next().description, 0, 4000)
-            && texts(next().rules, 30, 4000)
-            && linkOrNull(next().playlistUrl)
-            && textOrNull(next().dressCode, 100);
+          let d = next();
+          return d.keys().hasOnly(['description', 'rules', 'playlistUrl', 'dressCode'])
+            && text(d.description, 0, 4000)
+            && texts(d.rules, 30, 4000)
+            && linkOrNull(d.playlistUrl)
+            && textOrNull(d.dressCode, 100);
         }
 
         allow get: if signedIn() && isInside(eventId);
@@ -447,16 +482,17 @@ service cloud.firestore {
     // ------------------------------------------------------------------
     match /chats/{chatId} {
       function empty() {
-        return next().keys().hasOnly(['type', 'eventId', 'name', 'photoUrl', 'participantIds',
+        let c = next();
+        return c.keys().hasOnly(['type', 'eventId', 'name', 'photoUrl', 'participantIds',
                'participants', 'lastMessage', 'unread', 'readAt', 'typing', 'mutedBy',
                'createdAt', 'updatedAt'])
-          && next().lastMessage == null
-          && next().unread == {}
-          && next().get('readAt', {}) == {}
-          && next().typing == {}
-          && next().mutedBy == []
-          && next().createdAt == request.time
-          && next().updatedAt == request.time;
+          && c.lastMessage == null
+          && c.unread == {}
+          && c.get('readAt', {}) == {}
+          && c.typing == {}
+          && c.mutedBy == []
+          && c.createdAt == request.time
+          && c.updatedAt == request.time;
       }
 
       // The id names both people, so nobody can sit in somebody else's place.
@@ -474,14 +510,16 @@ service cloud.firestore {
       }
 
       function validGroup() {
-        return next().type == 'event'
-          && chatId == 'event_' + next().eventId
-          && next().participantIds == [me()]
-          && next().participants.keys().hasOnly([me()])
-          && isFace(next().participants[me()], me())
-          && next().name == getAfter(eventPath(next().eventId)).data.title
-          && next().photoUrl == getAfter(eventPath(next().eventId)).data.coverUrl
-          && isEventHostAfter(next().eventId);
+        let c = next();
+        let e = getAfter(eventPath(c.eventId)).data;
+        return c.type == 'event'
+          && chatId == 'event_' + c.eventId
+          && c.participantIds == [me()]
+          && c.participants.keys().hasOnly([me()])
+          && isFace(c.participants[me()], me())
+          && c.name == e.title
+          && c.photoUrl == e.coverUrl
+          && hosts(e);
       }
 
       // In a map with one entry per person, only your own entry changed.
@@ -568,7 +606,9 @@ service cloud.firestore {
     // media & comments: for the guests of the party
     // ------------------------------------------------------------------
     match /media/{mediaId} {
-      allow read: if signedIn() && isInside(resource.data.eventId);
+      // Looking only: liking and commenting stay with those who were there.
+      allow read: if signedIn()
+        && (isInside(resource.data.eventId) || isAtLaterParty(resource.data.eventId));
       allow create: if signedIn()
         && next().keys().hasOnly(['eventId', 'ownerId', 'owner', 'kind', 'url', 'thumbUrl',
              'aspectRatio', 'caption', 'likeCount', 'commentCount', 'likedBy', 'createdAt'])
@@ -605,7 +645,8 @@ service cloud.firestore {
           return get(/databases/$(database)/documents/media/$(mediaId)).data;
         }
 
-        allow read: if signedIn() && isInside(photo().eventId);
+        allow read: if signedIn()
+          && (isInside(photo().eventId) || isAtLaterParty(photo().eventId));
         allow create: if signedIn()
           && next().keys().hasOnly(['mediaId', 'userId', 'user', 'text', 'createdAt'])
           && next().mediaId == mediaId

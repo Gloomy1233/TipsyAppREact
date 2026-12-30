@@ -1,5 +1,6 @@
 import { isFirebaseConfigured } from "../firebase/config";
 import { storage, StorageKeys } from "../storage";
+import { allowLocalMedia } from "@/utils/mediaUrl";
 import type { TipsyApi } from "./types";
 import { demoApi, loadDemoDb, openDemoDb, resetDemoDb } from "./demoApi";
 
@@ -29,6 +30,7 @@ export function setPreferDemoBackend(prefer: boolean): void {
  */
 export function getApi(): TipsyApi {
   if (cached) return cached;
+  allowLocalMedia(isDemoBackend());
   if (isDemoBackend()) {
     openDemoDb();
     cached = demoApi;

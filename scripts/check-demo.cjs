@@ -51,6 +51,13 @@ function checkCity(now, label) {
     e.coHostIds.forEach((id) => ref("members", `${e.id}_${id}`, e.id));
     check(e.startsAt < e.endsAt, at(`${e.id} ends before it starts`));
     check(e.counts.approved <= e.capacity, at(`${e.id} is over capacity`));
+    if (e.previous) {
+      ref("events", e.previous.id, e.id);
+      const earlier = db.events.find((x) => x.id === e.previous.id);
+      check(earlier?.hostId === e.hostId, at(`${e.id} follows somebody else's party`));
+      check(earlier?.albumOpenTo.includes(e.id) === e.previous.albumShared, at(`${e.id} and ${e.previous.id} disagree about the album`));
+    }
+    check(e.albumOpenTo.length <= 3, at(`${e.id} opened its album to more than three`));
   }
   for (const r of [...db.requests, ...db.members]) {
     check(r.id === `${r.eventId}_${r.userId}`, at(`${r.id} has the wrong id`));
@@ -154,7 +161,16 @@ function checkCity(now, label) {
   cover("my story, 10 in a row, a video story, an expired one", stories.some((s) => s.ownerId === ME) && stories.filter((s) => s.ownerId === "u_zoe").length >= 10 && stories.some((s) => s.kind === "video") && stories.length < db.stories.length);
   const friends = db.friendships.filter((f) => f.userIds.includes(ME));
   cover("friends, requests in and requests out", friends.some((f) => f.status === "accepted") && friends.some((f) => f.status === "pending" && f.requestedBy === ME) && friends.some((f) => f.status === "pending" && f.requestedBy !== ME));
-  has(db.notifications.filter((n) => n.userId === ME).map((n) => n.type), ["requestApproved", "requestRejected", "newRequest", "eventReminder", "eventLive", "eventCancelled", "eventUpdated", "nearbyEvent", "friendRequest", "friendAccepted", "newFollower", "message", "mention", "mediaLike", "mediaComment", "announcement"], "notification");
+  has(db.notifications.filter((n) => n.userId === ME).map((n) => n.type), ["requestApproved", "requestRejected", "newRequest", "eventReminder", "eventLive", "eventCancelled", "eventUpdated", "nearbyEvent", "friendRequest", "friendAccepted", "newFollower", "message", "mention", "mediaLike", "mediaComment", "announcement", "hostedAgain"], "notification");
+  const follows = db.events.filter((e) => e.previous);
+  const iAmAt = (id) => ids.members.has(`${id}_${ME}`);
+  cover("a party with a video, and a video that doesn't load", db.events.some((e) => e.coverUrl && e.coverVideoUrl) && db.events.some((e) => e.coverVideoUrl?.includes("missing-on-purpose")));
+  cover("a video story that plays", db.stories.some((s) => s.kind === "video" && s.url.endsWith(".mp4")));
+  cover("an old album I may look at because I'm in now", follows.some((e) => e.previous.albumShared && iAmAt(e.id) && !iAmAt(e.previous.id) && wall(e.previous.id).length));
+  cover("an old album I can't see yet", follows.some((e) => e.previous.albumShared && !iAmAt(e.id) && !iAmAt(e.previous.id)));
+  cover("a party I was at, hosted again without me", follows.some((e) => !iAmAt(e.id) && iAmAt(e.previous.id)));
+  cover("a party hosted again with its album kept closed", follows.some((e) => !e.previous.albumShared));
+  cover("my own party hosted again, and one I can host again", follows.some((e) => e.hostId === ME) && hosted.some((e) => state(e) === "ended" && wall(e.id).length));
   const newbie = JSON.stringify({ ...db, users: [] });
   cover("an account with nothing in it", ids.users.has("u_newbie") && !newbie.includes("u_newbie"));
 

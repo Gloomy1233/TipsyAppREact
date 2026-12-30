@@ -155,7 +155,10 @@ export interface TipsyEvent {
   title: string;
   description: string;
   category: EventCategory;
+  /** Also the still of `coverVideoUrl`, for cards and while the video loads. */
   coverUrl: string | null;
+  /** A few seconds without sound, for the top of its page. */
+  coverVideoUrl: string | null;
   gallery: string[];
   startsAt: number;
   endsAt: number;
@@ -195,8 +198,21 @@ export interface TipsyEvent {
    * playlist are empty because the viewer may not read them.
    */
   detailsHidden: boolean;
+  /** The earlier party this one follows, when it is hosted again. */
+  previous: PreviousParty | null;
+  /** Later parties whose guests may look at this album. Newest first, three at most. */
+  albumOpenTo: string[];
   createdAt: number;
   updatedAt: number;
+}
+
+/** A copy, because the guests of the next party may not be able to read the earlier one. */
+export interface PreviousParty {
+  id: string;
+  title: string;
+  startsAt: number;
+  /** Guests of the new party may look at the photos of this one. */
+  albumShared: boolean;
 }
 
 /** Derived, client-side convenience states. */
@@ -399,7 +415,8 @@ export type NotificationType =
   | "mention"
   | "mediaLike"
   | "mediaComment"
-  | "announcement";
+  | "announcement"
+  | "hostedAgain";
 
 export interface AppNotification {
   id: string;

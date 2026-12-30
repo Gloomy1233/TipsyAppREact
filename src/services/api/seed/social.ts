@@ -27,6 +27,7 @@ export function addSocial(c: City) {
   c.tell(ME, "message", "Kim Holm", "Hi! Is it weird if I come alone?", 14 * MIN, { chatId: "c_dm_kim" });
   c.tell(ME, "mediaComment", "Konstantinos-Alexandros Papadimitrakopoulos-Hatzigiannakis commented", "I would like to add, for the record, that I was standing exactly there, that the cable was not mine, and that the lamp was already broken when I arrived.", 10 * MIN, { mediaId: "md_talked", eventId: "e_past_in" }, shot("md_talked"));
   c.tell(ME, "eventReminder", "Starts in 95 minutes ⏰", "Courtyard Vinyl & Vermouth. The address is unlocked.", 25 * MIN, { eventId: "e_soon_in" }, cover("e_soon_in"));
+  c.tell(ME, "hostedAgain", "Artemis is hosting again", "You were at Kypseli Courtyard Disco, so you hear it first: Kypseli Courtyard Disco, Round Two. Its guests can see your album too.", 90 * MIN, { eventId: "e_again_out" }, { ...cover("e_again_out"), read: true });
   c.tell(ME, "eventLive", "Golden Hour Rooftop Sessions is live 🎉", "The rooftop is officially open.", 2 * HOUR, { eventId: "e_rooftop_live" }, cover("e_rooftop_live"));
   c.tell(ME, "requestRejected", "Request declined", "The host couldn't fit you into Saronic Sunset Sail & Swim this time.", 2.2 * HOUR, { eventId: "e_boat_sat" }, cover("e_boat_sat"));
   c.tell(ME, "newRequest", "New join request", "Elena Vasili wants to join Neon Nights: Balcony Edition (+1).", 3 * HOUR, { eventId: "e_house_next", requestId: "e_house_next_u_elena" }, from("u_elena"));

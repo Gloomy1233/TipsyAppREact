@@ -66,12 +66,25 @@ test("a good party arrives whole, with times as epoch ms", () => {
     // Added here: what outsiders see of the guests, and whether the details are closed to me.
     guestPreview: [],
     detailsHidden: false,
+    // Written before these existed.
+    coverVideoUrl: null,
+    previous: null,
+    albumOpenTo: [],
     startsAt: at.toMillis(),
     endsAt: at.toMillis(),
     createdAt: at.toMillis(),
     updatedAt: at.toMillis(),
   });
   expect(warn).not.toHaveBeenCalled();
+});
+
+test("a party hosted again knows the last one, and a broken memory is left out", () => {
+  const previous = { id: "e0", title: "Round one", startsAt: at, albumShared: true };
+  expect(readDoc(eventModel, snap("e1", { ...party, previous }))?.previous).toEqual({
+    ...previous,
+    startsAt: at.toMillis(),
+  });
+  expect(readDoc(eventModel, snap("e1", { ...party, previous: { title: "Round one" } }))?.previous).toBeNull();
 });
 
 test("one malformed party is reported and skipped, the others stay", () => {

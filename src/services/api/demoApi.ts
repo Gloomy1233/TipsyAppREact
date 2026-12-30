@@ -87,8 +87,17 @@ export function loadDemoDb() {
       [...city[key as keyof DemoDb].filter(madeHere), ...seeded],
     ]),
   ) as unknown as DemoDb;
+  // The rebuilt parties don't know yet that they were hosted again.
+  for (const e of db.events) {
+    if (madeHere(e) && e.previous?.albumShared) shareAlbum(e.previous.id, e.id);
+  }
   syncCounts(db);
 }
+
+const shareAlbum = (earlierId: string, laterId: string) => {
+  const earlier = db.events.find((e) => e.id === earlierId);
+  if (earlier) earlier.albumOpenTo = [laterId, ...earlier.albumOpenTo].slice(0, 3);
+};
 
 /** Puts the city back to its original state and refreshes every open screen. */
 export function resetDemoDb() {
@@ -455,6 +464,7 @@ export const demoApi: TipsyApi = {
       description: input.description,
       category: input.category,
       coverUrl: input.coverUrl,
+      coverVideoUrl: input.coverVideoUrl,
       gallery: [],
       startsAt: input.startsAt,
       endsAt: input.endsAt,
@@ -484,6 +494,8 @@ export const demoApi: TipsyApi = {
       isFeatured: false,
       guestPreview: [],
       detailsHidden: false,
+      previous: input.previous,
+      albumOpenTo: [],
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
@@ -516,6 +528,25 @@ export const demoApi: TipsyApi = {
       updatedAt: Date.now(),
     });
     host.stats.hosted += 1;
+    const earlier = input.previous && eventOf(input.previous.id);
+    if (earlier) {
+      if (input.previous!.albumShared) shareAlbum(earlier.id, id);
+      // Whoever can't find it shouldn't hear about it either.
+      if (input.visibility !== "inviteOnly") {
+        db.members
+          .filter((m) => m.eventId === earlier.id && m.userId !== hostId)
+          .forEach((m) =>
+            pushNotification({
+              userId: m.userId,
+              type: "hostedAgain",
+              title: `${host.displayName.split(" ")[0]} is hosting again`,
+              body: `You were at ${earlier.title}, so you hear it first: ${event.title}.${input.previous!.albumShared ? " Its guests can see your album too." : ""}`,
+              imageUrl: event.coverUrl,
+              data: { eventId: id },
+            }),
+          );
+      }
+    }
     notify("events", "members", "chats", "users");
     return id;
   },
