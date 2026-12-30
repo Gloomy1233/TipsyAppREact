@@ -7,7 +7,7 @@ Until you do this, the live project most likely still has the holes P0-1 to P0-6
 
 **You said on 2026-12-30 that only testers use the app.** Until all of this is done, don't publish a party at a real home address. If other people start using it first, close the app: see "Closing the app" below.
 
-Do these in order, in PowerShell, in the project folder, on the branch `renewal/07-design-system` or a later one (step 07 added to the rules and the functions). Plan half an hour in which testers don't use the app.
+Do these in order, in PowerShell, in the project folder, on the branch `renewal/08-main-screens` or a later one (steps 07 and 08 added to the rules and the functions; without the new functions "Let in after all" fails). Plan half an hour in which testers don't use the app.
 
 1. **Look first.** In the Firebase console (project `tipsyreact`), open Firestore Database, Rules, and Storage, Rules. Save a copy of both texts, so you can go back. Under Firestore Database, Indexes, note any index that is not in `firebase/firestore.indexes.json`.
 2. **Blaze plan.** Cloud Functions need it. It has a free allowance but asks for a card. Set a budget alert. Without functions the new app can't approve guests on live, so don't go on without it.
@@ -81,6 +81,9 @@ service firebase.storage {
   }
 }
 ```
+
+## From step 08
+**Optional: the password reset email.** It works as it is, in English and from a Firebase address. To change the text or the sender: Firebase console, Authentication, Templates, "Password reset".
 
 ## Also from step 06
 1. **Nobody checks birthdays.** The app asks once and says so. If you host 18+ parties for strangers, ask a lawyer whether that is enough.

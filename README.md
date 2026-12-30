@@ -16,7 +16,7 @@ npm start              # then press a (Android) / i (iOS) or scan with Expo Go
 
 > Without `EXPO_PUBLIC_USE_DEMO=1` the app uses the **live** Firebase project written in `src/services/firebase/config.ts`.
 
-No Firebase needed: with `EXPO_PUBLIC_USE_DEMO=1` the app boots a **bundled demo backend** — a fully seeded sample city (Athens) with users, live and upcoming events, chats, stories, notifications and auto-replying DMs. Tap **"Explore the demo city"** on the welcome screen.
+No Firebase needed: with `EXPO_PUBLIC_USE_DEMO=1` the app boots a **bundled demo backend** — a fully seeded sample city (Athens) with users, live and upcoming events, chats, stories, notifications and auto-replying DMs. Tap **"Look around first"** on the welcome screen.
 
 > Local state persists between reloads. Reset it in **Settings → Reset demo data**.
 
@@ -40,7 +40,7 @@ npm run deploy:functions   # Cloud Functions (Node 22)
 
 ```
 app/                      # Expo Router routes (screens only — no business logic)
-  (auth)/                 # welcome, login, register, onboarding
+  (auth)/                 # welcome, login, register
   (tabs)/                 # home, explore (map+list), chats, profile
   event/                  # details, create wizard, live mode, requests, album, edit
   chat/[id], user/[id]    # conversation, public profiles

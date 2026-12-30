@@ -2,7 +2,7 @@
 
 Every state of the app, ready to open. It runs on the phone alone and never touches the live project.
 
-**Start:** `$env:EXPO_PUBLIC_USE_DEMO = "1"; npx expo start --offline`, then "Explore the demo city". You are Alex.
+**Start:** `$env:EXPO_PUBLIC_USE_DEMO = "1"; npx expo start --offline`, then "Look around first". You are Alex.
 **Open a case:** `adb shell am start -a android.intent.action.VIEW -d "exp://127.0.0.1:8081/--/<route>" host.exp.exponent`
 **Be someone else:** sign out, then sign in with `<handle>@tipsy.demo` and any password. What Alex did is still there, so you can test both sides on one phone.
 **Start over:** Settings, "Reset demo data". The city also rebuilds itself about 10 hours after it was made, so "live" stays live. Then only what you created in the app is kept.
@@ -24,7 +24,7 @@ Every state of the app, ready to open. It runs on the phone alone and never touc
 | Invite only: on the list, and as an outsider | `e_afterparty`, `e_games_thu` |
 | Almost nothing filled in, 2 spots, no cover | `e_first` |
 | Longest title, text, rules, 3 days, 500 spots, €125 | `e_long` |
-| In another city | `e_far` |
+| In another city: tap the place on Home and name "Thessaloniki" | `e_far` |
 | On another clock (times are Lisbon's), €10.50 | `e_lisbon` |
 | Private, not asked yet: plan, rules and guest list are closed | `e_private_new` |
 | Cancelled after Alex was in | `e_cancelled_in` |
@@ -49,9 +49,17 @@ Every state of the app, ready to open. It runs on the phone alone and never touc
 | Cancelled | `e_host_cancelled` |
 | Over with photos, and over with no guests and no photos: "Host it again" | `e_house_past`, `e_host_past_empty` |
 | Cancelled: "Set a new date" | `e_host_cancelled` |
+| **Let in after all**: 4 passed on. 3 blocked have no way back | `e_host_busy`, tab "Passed" |
 | Alex is co-host, 3 waiting | `e_cohost` |
 
 Routes: `event/<id>`, `event/<id>/requests`, `event/<id>/live`, `event/<id>/album`, `event/<id>/edit`, `event/new?from=<id>` (hosting it again).
+
+## Finding and asking
+- **Night and kind:** the chips in Explore. A night with nothing gives the empty state on the list and on the map.
+- **No location:** refuse it when the place sheet asks. The city stays Athens, any other can be named.
+- **Asking without a birthday:** as `newbie` for an 18+ party. **Too young:** as `iris19` for `e_pool_sat` or another 21+ party.
+- **Nothing of my own yet:** Home as `newbie`.
+- **A forgotten password:** sign in, "Forgot password?". The demo sends nothing.
 
 ## Photos (`media/<id>?eventId=<event>`)
 In `e_past_in`, except where noted.
@@ -87,6 +95,7 @@ In `e_past_in`, except where noted.
 | Handle | Who |
 |---|---|
 | `newbie` | Nothing at all: every list is empty. No birthday, so an 18+ party asks for it |
+| `halfway` | Has an account but no profile: "Almost in" (`finish-profile`) |
 | `kim.alone` | Knows nobody, no photo, asks for the first time |
 | `thanos.first` | Hosts for the first time |
 | `konstantinos.alexandros` | Longest name and bio |

@@ -258,6 +258,52 @@ Not checked: a real phone, iOS, and uploading a video to a Firebase project (the
 - The host can't close an opened album afterwards.
 - Changing date and place of a party that is still to come: not possible yet, only hosting a past one again.
 
+## 08 Main screens
+- Branch: `renewal/08-main-screens`. First launch to the approval, rebuilt. Images: `after/`, by night and with `-day`.
+- **Getting in:** two short steps instead of a form and three onboarding pages. Password reset. "Look around first" opens the demo city without an account.
+- **Home:** my own nights as doors with what is due ("2 knocking", "On now"), then the city night by night. A place can be named instead of sharing the location.
+- **Explore:** tonight, tomorrow, weekend and kind as chips, the rest in one sheet. The map draws and clusters in MapLibre alone; Leaflet is gone.
+- **Event page:** once you have asked, the address card comes first. Directions, playlist, "Read more", reports with a reason.
+- **At the door:** let in, pass, let in after all. Blocking asks first.
+- **Hosting:** three short steps, then a preview and extras that can all stay empty.
+- **Kit:** `StepBar`, `BottomBar`, `SectionHeading`, `PickField`, `LongText`; every sheet stays above the keyboard.
+
+### Screens
+| Step | Screens |
+|---|---|
+| **08, done** | `/`, `look`, `welcome`, `login`, `register`, `finish-profile`, `home`, `explore`, `event/[id]` with its sheets, `event/[id]/requests`, `event/new` |
+| **09** | `chats`, `chat/[id]`, `profile`, `user/[id]`, `edit-profile`, `friends`, `search`, `notifications`, `requests`, `settings`, `dashboard`, `event/[id]/edit`, `event/[id]/live`, `event/[id]/album`, `media/[id]`, `story/[ownerId]`, `story/new` |
+
+`gallery` is for development only.
+
+### Checked
+| Check | Result |
+|---|---|
+| Every part of `npm run check` | Passes: types, lint, app tests, demo city, rules and functions tests |
+| Emulator, large screen, day and night | The whole path in pastel: sign-up, Home, Explore, asking as Nia, letting in as Alex, the open address, hosting and publishing. In neon only the event page, the door, Extras and the map |
+| Small screen (360 by 640 dp) | Home, map, filters, event page, the door, all four hosting steps |
+| Largest text (200%) on the small screen | Home, Explore, event page, the door, first hosting step |
+| Location refused | The sheet offers Settings or a city by name; Thessaloniki works |
+| No network | Demo city and saved map tiles still show. The "No signal" states only in the gallery and in tests |
+
+Not checked: a real phone, iOS, TalkBack read aloud, a real reset email, and the live backend.
+
+### Decisions
+- No looking around in live data before signing in: event documents hold names of hosts and guests and the rough place of a home. A public list made by the server would allow it; step 10 may.
+- Onboarding is gone: role and interests changed nothing. They stay in Edit profile.
+- "Featured" is gone from Home: nothing ever set it. The field stays.
+- Invite only is no longer offered until invites exist.
+- A no can become a yes; a block can't.
+- "Tonight" isn't remembered, or tomorrow's list would look empty.
+- No "search this area": all parties around the chosen place are on the map already.
+- A cancelled party says who was on the list, not who was there.
+- New person `halfway`, whose sign-up was cut off. The stored demo data is unchanged, so `SEED_VERSION` stays 5.
+
+### Left
+- **Step 09:** the screens above.
+- **Step 10:** three indexes for `isFeatured` are unused now.
+- Small maps take a few seconds the first time, while the map code loads.
+
 ## Feature checklist for step 11
 Build in this order. Tick a feature only when its checks were run and its cases are in the demo city.
 
