@@ -15,7 +15,7 @@ test("guest asks, host approves, guest gets the address and the chat", async () 
 
   fireEvent.press(screen.getByText(/^Ask for a spot/));
   fireEvent.press(await screen.findByText(/^Send request/));
-  fireEvent.press(await screen.findByText("Back to the party", {}, slow));
+  fireEvent.press(await screen.findByText("I'll check myself", {}, slow));
   expect(await screen.findByText("Take my request back", {}, slow)).toBeOnTheScreen();
   expect(screen.queryByText(ADDRESS)).toBeNull();
   screen.unmount();

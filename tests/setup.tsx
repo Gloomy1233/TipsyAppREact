@@ -62,3 +62,14 @@ jest.mock("expo-image-manipulator", () => ({}));
 global.fetch = jest.fn(async () => {
   throw new Error("offline in tests");
 }) as typeof fetch;
+
+// Pings: one fake phone, which tests can look at (`phone` in `tests/phone.ts`).
+jest.mock("expo-notifications/build/NotificationPermissions", () => jest.requireActual("./phone").modules.permissions);
+jest.mock("expo-notifications/build/NotificationsEmitter", () => jest.requireActual("./phone").modules.emitter);
+jest.mock("expo-notifications/build/NotificationsHandler", () => jest.requireActual("./phone").modules.handler);
+jest.mock("expo-notifications/build/scheduleNotificationAsync", () => jest.requireActual("./phone").modules.schedule);
+jest.mock("expo-notifications/build/cancelScheduledNotificationAsync", () => jest.requireActual("./phone").modules.cancel);
+jest.mock("expo-notifications/build/cancelAllScheduledNotificationsAsync", () => jest.requireActual("./phone").modules.cancelAll);
+jest.mock("expo-notifications/build/getAllScheduledNotificationsAsync", () => jest.requireActual("./phone").modules.list);
+jest.mock("expo-notifications/build/dismissAllNotificationsAsync", () => async () => {});
+jest.mock("expo-notifications/build/setNotificationChannelAsync", () => async () => null);
