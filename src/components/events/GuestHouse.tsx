@@ -23,13 +23,19 @@ export function GuestHouse({
   const { approved } = event.counts;
   const left = placesLeft(event);
   const alone = approved <= 1;
-  const title = over
+  // Called off: nobody was there.
+  const cancelled = event.status === "cancelled";
+  const title = cancelled
     ? alone
-      ? "Nobody else came"
-      : `${approved} of ${event.capacity} were there`
-    : alone
-      ? "Nobody on the list yet"
-      : `${approved} of ${event.capacity} going`;
+      ? "Nobody was on the list"
+      : `${approved} were on the list`
+    : over
+      ? alone
+        ? "Nobody else came"
+        : `${approved} of ${event.capacity} were there`
+      : alone
+        ? "Nobody on the list yet"
+        : `${approved} of ${event.capacity} going`;
   const detail = over
     ? null
     : left === 0

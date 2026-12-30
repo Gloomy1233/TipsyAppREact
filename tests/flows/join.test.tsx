@@ -118,3 +118,9 @@ test("the times of a party abroad are its own", async () => {
   await openApp("/event/e_lisbon", "alexp");
   expect(await screen.findByText(/21:00.*Lisbon time$/)).toBeOnTheScreen();
 });
+
+test("nobody was at a party that was called off", async () => {
+  await openApp("/event/e_cancelled_in", "alexp");
+  expect(await screen.findByText("14 were on the list")).toBeOnTheScreen();
+  expect(screen.queryByText(/were there/)).toBeNull();
+});

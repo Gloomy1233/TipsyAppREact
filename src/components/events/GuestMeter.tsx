@@ -40,11 +40,22 @@ export function Windows({ event, count = 8, size = 8 }: { event: Seats; count?: 
 }
 
 /** "41 of 60 in", for a card or a row. Also when nobody is: then it is an invitation. */
-export function GuestMeter({ event, over = false, className }: { event: Seats; over?: boolean; className?: string }) {
+export function GuestMeter({
+  event,
+  over = false,
+  cancelled = false,
+  className,
+}: {
+  event: Seats;
+  over?: boolean;
+  /** Called off: nobody was there. */
+  cancelled?: boolean;
+  className?: string;
+}) {
   const { approved } = event.counts;
   const left = placesLeft(event);
   const words = over
-    ? `${compactNumber(approved)} were there`
+    ? `${compactNumber(approved)} were ${cancelled ? "on the list" : "there"}`
     : approved <= 1
       ? "Be the first"
       : `${compactNumber(approved)} of ${compactNumber(event.capacity)}`;

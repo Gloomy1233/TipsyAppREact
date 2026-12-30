@@ -144,7 +144,7 @@ export const EventCard = memo(function EventCard({ event, preview = false }: Eve
               <AppText variant="caption">New host</AppText>
             )}
           </View>
-          <GuestMeter event={event} over={state === "ended" || state === "cancelled"} />
+          <GuestMeter event={event} over={state === "ended" || state === "cancelled"} cancelled={state === "cancelled"} />
         </View>
       </View>
     </AnimatedPressable>
