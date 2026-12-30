@@ -123,10 +123,10 @@ test("Explore narrows by night and by words, and always offers a way back", asyn
 
 test("an address that waits for an answer says so, and doesn't blame the signal", async () => {
   await openApp("/event/e_key_open", "alexp");
-  expect(await screen.findByText("Address still closed", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("Still coming?", {}, slow)).toBeOnTheScreen();
   expect(screen.queryByText("Address didn't load")).toBeNull();
   await openApp("/event/e_key_later", "alexp");
-  expect(await screen.findByText(/^The address opens /, {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText(/^Your key opens /, {}, slow)).toBeOnTheScreen();
   await openApp("/event/e_key_yes", "alexp");
   expect(await screen.findByText("Ymittou 88, Pangrati", {}, slow)).toBeOnTheScreen();
 });

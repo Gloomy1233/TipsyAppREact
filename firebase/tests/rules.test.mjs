@@ -632,6 +632,14 @@ describe("Key Hour", () => {
     await all(["location", "entry"], (what) => assertSucceeds(read("alice", what)));
     await all(["bob", "mallory"], (u) => assertFails(read(u)));
   });
+  test("a guest who said yes and was taken off the list sees nothing anymore", async () => {
+    await opens(4);
+    await assertSucceeds(key("alice"));
+    await assertSucceeds(read("alice"));
+    await env.withSecurityRulesDisabled((c) => deleteDoc(doc(c.firestore(), "eventMembers/rooftop_alice")));
+    await all(["location", "entry"], (what) => assertFails(read("alice", what)));
+    await assertFails(key("alice"));
+  });
   test("it locks again after the party, whatever was answered", async () => {
     await given({ "events/rooftop/keys/alice": { answer: "coming", plusOnes: 0, answeredAt: inHours(-4) } });
     await opens(5, { startsAt: inHours(-8), endsAt: inHours(-3) });
