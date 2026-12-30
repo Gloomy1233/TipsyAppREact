@@ -1,8 +1,10 @@
 import type { When } from "@/utils/when";
+import type { FeatureApi } from "./featureTypes";
 import type {
   AppNotification,
   BlockedPerson,
   Chat,
+  EntryInfo,
   EventAnnouncement,
   EventCategory,
   EventMember,
@@ -10,6 +12,7 @@ import type {
   EventRequest,
   Friendship,
   GeoPointLite,
+  JobKind,
   LiveReaction,
   MediaComment,
   MediaItem,
@@ -79,6 +82,20 @@ export interface CreateEventInput {
   tags: string[];
   /** The party this one follows. Its guests hear about the new one. */
   previous: TipsyEvent["previous"];
+  /** Left out: guests have the address right after approval. */
+  keyHour?: TipsyEvent["keyHour"];
+  jobs?: TipsyEvent["jobs"];
+  /** Later through `setEntryInfo`. */
+  entryInfo?: EntryInfo | null;
+}
+
+/** What a guest can add when they ask for a spot. */
+export interface JoinExtras {
+  knock?: number[] | null;
+  /** First names of all the friends they bring, or none. */
+  guests?: string[];
+  guestsOldEnough?: boolean | null;
+  job?: JobKind | null;
 }
 
 export interface SendMessageInput {
@@ -108,7 +125,7 @@ export interface UploadOptions {
  * Backend contract used by the entire app.
  * Implemented by `demoApi` (bundled, zero-config) and `firebaseApi`.
  */
-export interface TipsyApi {
+export interface TipsyApi extends FeatureApi {
   // -- auth ----------------------------------------------------------------
   onAuthChanged(cb: (userId: string | null) => void): Unsubscribe;
   signIn(email: string, password: string): Promise<string>;
@@ -147,7 +164,7 @@ export interface TipsyApi {
   ): Promise<void>;
   /**
    * Removes the account and what the person made, and calls off the parties they
-   * host. Can't be undone. Offered only where `backendHas("accountDeletion")`.
+   * host. Can't be undone.
    */
   deleteAccount(userId: string): Promise<void>;
   /** Your own only. */
@@ -176,7 +193,7 @@ export interface TipsyApi {
   createEvent(hostId: string, input: CreateEventInput): Promise<string>;
   updateEvent(
     eventId: string,
-    patch: Partial<Omit<CreateEventInput, "previous">> & { status?: TipsyEvent["status"] },
+    patch: Partial<Omit<CreateEventInput, "previous" | "entryInfo">> & { status?: TipsyEvent["status"] },
   ): Promise<void>;
   cancelEvent(eventId: string): Promise<void>;
   listEventsHostedBy(userId: string): Promise<TipsyEvent[]>;
@@ -188,12 +205,18 @@ export interface TipsyApi {
     userId: string,
     message: string | null,
     plusOnes: number,
+    extras?: JoinExtras,
   ): Promise<void>;
   cancelJoinRequest(eventId: string, userId: string): Promise<void>;
-  /** Refused when the guests don't fit. "blocked" also removes an approved guest. */
+  /**
+   * Refused when the guests don't fit. "blocked" also removes an approved guest.
+   * "released" takes back the place of one who didn't answer: they may ask again.
+   * `withJob` gives them the job they offered to do, together with the yes.
+   */
   respondToRequest(
     requestId: string,
-    decision: Extract<RequestStatus, "approved" | "rejected" | "blocked">,
+    decision: Extract<RequestStatus, "approved" | "rejected" | "blocked"> | "released",
+    options?: { withJob?: boolean },
   ): Promise<void>;
   subscribeEventRequests(
     eventId: string,
@@ -297,7 +320,7 @@ export interface TipsyApi {
     accept: boolean,
   ): Promise<void>;
   removeFriend(friendshipId: string): Promise<void>;
-  /** People you blocked, newest first. Offered only where `backendHas("blocking")`. */
+  /** People you blocked, newest first. */
   subscribeBlocked(
     userId: string,
     cb: (people: BlockedPerson[]) => void,
@@ -358,7 +381,7 @@ export interface TipsyApi {
   // -- safety -------------------------------------------------------------------
   submitReport(
     reporterId: string,
-    targetType: "user" | "event" | "media" | "message" | "story",
+    targetType: "user" | "event" | "media" | "message" | "story" | "note",
     targetId: string,
     reason: ReportReason,
     details: string | null,

@@ -56,6 +56,8 @@ export interface UserProfile {
     following: number;
     rating: number; // 0..5 host rating
     ratingCount: number;
+    /** Guests who came to the parties of this host, all of them together. */
+    welcomed?: number;
   };
   settings: {
     /** Can be found by searching. */
@@ -172,6 +174,8 @@ export interface TipsyEvent {
     pending: number;
     interested: number;
     media: number;
+    /** Guests who came. Known once the party is over. */
+    checkedIn?: number;
   };
   minAge: number | null;
   maxAge: number | null;
@@ -204,6 +208,12 @@ export interface TipsyEvent {
   previous: PreviousParty | null;
   /** Later parties whose guests may look at this album. Newest first, three at most. */
   albumOpenTo: string[];
+  /** When the address opens for guests who say they're coming. Null: right after approval. */
+  keyHour: KeyHour | null;
+  /** Small jobs a guest may take, each with its start in minutes after the party's. Free parties only. */
+  jobs: Partial<Record<JobKind, number>>;
+  /** Jobs somebody has. */
+  jobsTaken: JobKind[];
   createdAt: number;
   updatedAt: number;
 }
@@ -216,6 +226,14 @@ export interface PreviousParty {
   /** Guests of the new party may look at the photos of this one. */
   albumShared: boolean;
 }
+
+/** Minutes, so that they move with the party. */
+export interface KeyHour {
+  opensBefore: number;
+  locksAfter: number;
+}
+
+export type JobKind = "door" | "music" | "introducer";
 
 /** Derived, client-side convenience states. */
 export type EventDerivedState =
@@ -255,6 +273,33 @@ export interface EventRequest {
   plusOnes: number;
   answeredAt: number | null;
   createdAt: number;
+  /** How they knocked: the gaps in milliseconds. One knock alone is an empty list. */
+  knock: number[] | null;
+  /** The friends they bring, by first name: all of them, or none. */
+  guests: PlusOne[];
+  /** What the guest says about those friends, where there is an age limit. */
+  guestsOldEnough: boolean | null;
+  /** A job they offer to do. */
+  job: JobKind | null;
+  jobGiven: boolean;
+  /** When the host first looked at it. */
+  seenAt: number | null;
+  /** They let themselves in with a code. */
+  byKey: boolean;
+  invitedBy: { userId: string; displayName: string } | null;
+  /** Why an approved request is cancelled: the host took the place back, or the guest can't come. */
+  takenBack: boolean;
+  left: boolean;
+}
+
+export type PlusOneStatus = "with" | "keySent" | "keyUsed" | "cant";
+
+export interface PlusOne {
+  id: string; // "g0" to "g4"
+  name: string;
+  status: PlusOneStatus;
+  /** Their own code, once it was sent. */
+  code: string | null;
 }
 
 export type MemberRole = "host" | "cohost" | "guest";
@@ -273,6 +318,7 @@ export interface EventMember {
   plusOnes: number;
   checkedInAt: number | null;
   joinedAt: number;
+  job: { kind: JobKind; startsAt: number; endsAt: number } | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -418,7 +464,12 @@ export type NotificationType =
   | "mediaLike"
   | "mediaComment"
   | "announcement"
-  | "hostedAgain";
+  | "hostedAgain"
+  | "stillComing"
+  | "guestNews"
+  | "job"
+  | "doorAlert"
+  | "farewellNotes";
 
 /** News that can be switched off. Answers to your own requests always arrive. */
 export type NewsKind = "hosting" | "going" | "friends" | "memories" | "nearby";
@@ -437,6 +488,8 @@ export interface AppNotification {
     userId?: string;
     mediaId?: string;
     requestId?: string;
+    /** Who it is about, when a tap leads somewhere else. */
+    byId?: string;
   };
   read: boolean;
   createdAt: number;
@@ -497,3 +550,156 @@ export type ReportReason =
   | "inappropriateContent"
   | "underage"
   | "other";
+
+/** A phone's locked screen shows a ping, so these say less than the inbox. */
+export interface PingSettings {
+  parties: boolean;
+  requests: boolean;
+  messages: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// The key: still coming, which bell, codes
+// ---------------------------------------------------------------------------
+
+/** One guest's answer to "Still coming?". */
+export interface GuestKey {
+  userId: string;
+  answer: "coming" | "cant" | null;
+  /** How many friends they still bring. */
+  plusOnes: number;
+  answeredAt: number | null;
+  /** The host asked once more. */
+  askedAgainAt: number | null;
+}
+
+/** For whoever has the address. */
+export interface EntryInfo {
+  bell: string | null;
+  floor: string | null;
+  hint: string | null;
+  exit: string | null;
+}
+
+/** A code that lets people in. */
+export interface Invite {
+  code: string;
+  eventId: string;
+  /** Made by the host, or for a friend a guest brings. */
+  kind: "host" | "plusOne";
+  fromId: string;
+  fromName: string;
+  guestId: string | null;
+  label: string | null;
+  maxUses: number;
+  usedBy: string[];
+  closed: boolean;
+  createdAt: number;
+}
+
+/** What someone with a code sees before they use it. */
+export interface InvitePreview {
+  code: string;
+  eventId: string;
+  title: string;
+  startsAt: number;
+  timezone: string | null;
+  area: string;
+  hostName: string;
+  coverUrl: string | null;
+  minAge: number | null;
+  kind: Invite["kind"];
+  fromName: string;
+  /** Full: using it asks the host instead. */
+  problem: "already-in" | "age-needed" | "too-young" | "full" | null;
+}
+
+// ---------------------------------------------------------------------------
+// The door
+// ---------------------------------------------------------------------------
+
+export interface DoorTeam {
+  /** Guests the host chose, three at most. Hosts are always on the door. */
+  people: string[];
+  /** Who said "I'm watching the door", and when. */
+  watching: Record<string, number>;
+}
+
+/** Someone is downstairs. */
+export interface Ring {
+  userId: string;
+  plusOnes: number;
+  knock: number[] | null;
+  at: number;
+  /** Five a night. */
+  count: number;
+  status: "waiting" | "taken" | "in";
+  takenBy: string | null;
+}
+
+/** "It's not them." For hosts only. */
+export interface DoorAlert {
+  userId: string;
+  by: string;
+  at: number;
+}
+
+// ---------------------------------------------------------------------------
+// The end of the night
+// ---------------------------------------------------------------------------
+
+export interface LiveNow {
+  checkedIn: number;
+  /** Of those, who is at a Tipsy party for the first time. */
+  newHere: number;
+}
+
+/** Three songs left. */
+export interface Ending {
+  songsLeft: number;
+  /** To vote for as the last song. */
+  options: { id: string; label: string }[];
+  /** How to get home, or a goodbye. */
+  line: string | null;
+  tally: Record<string, number>;
+  winnerId: string | null;
+  startedAt: number;
+}
+
+export interface SongVote {
+  userId: string;
+  optionId: string;
+  at: number;
+}
+
+/** A thank-you that waits for the morning. Only its writer sees it until then. */
+export interface Farewell {
+  note: string;
+  deliverAt: number;
+}
+
+export interface FarewellNote {
+  userId: string;
+  user: { displayName: string; handle: string; avatarUrl: string | null };
+  note: string;
+  at: number;
+  answeredAt: number | null;
+}
+
+/** The page behind the note in the lift. It says nothing about who or where. */
+export interface NeighbourNote {
+  token: string;
+  startsAt: number;
+  endsAt: number;
+  answer: "down" | "five" | null;
+  seenAt: number | null;
+  mutedUntil: number | null;
+  closed: boolean;
+}
+
+export interface NeighbourSignal {
+  id: string;
+  /** A bit loud, or far too loud. */
+  kind: "bit" | "far";
+  at: number;
+}

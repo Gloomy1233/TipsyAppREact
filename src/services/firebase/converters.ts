@@ -18,22 +18,39 @@ import { z } from "zod";
 import type {
   AppNotification,
   Chat,
+  DoorAlert,
+  DoorTeam,
+  Ending,
+  EntryInfo,
   EventAnnouncement,
   EventMember,
   EventPoll,
   EventRequest,
+  Farewell,
+  FarewellNote,
   Friendship,
   GeoPointLite,
+  GuestKey,
+  Invite,
+  JobKind,
+  LiveNow,
   LiveReaction,
   MediaComment,
   MediaItem,
   Message,
+  NeighbourNote,
+  NeighbourSignal,
+  PingSettings,
+  Ring,
+  SongVote,
   Story,
   TipsyEvent,
   UserProfile,
 } from "@/types/models";
 import { AMENITIES, EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
+import { cleanKnock } from "@/utils/knock";
 import { NEWS_KINDS } from "@/utils/news";
+import { JOB_KINDS } from "@/utils/night";
 import { reportError } from "../errors";
 
 export type Model<T> = z.ZodType<T, z.ZodTypeDef, unknown>;
@@ -70,6 +87,11 @@ const point: Model<GeoPointLite> = z.object({
   longitude: z.number().min(-180).max(180),
 });
 
+/** A rhythm the phone plays, so nothing long or silent gets through. */
+const knock = z.unknown().transform(cleanKnock);
+const jobKind: Model<JobKind> = z.enum(["door", "music", "introducer"]);
+const minutes = z.number().int().nonnegative();
+
 const name = z.string().catch("Someone");
 const face = z.object({ displayName: name, avatarUrl: textOrNull });
 const person = face.extend({ handle: text });
@@ -105,6 +127,7 @@ export const userModel: Model<UserProfile> = z.object({
       following: count,
       rating: count,
       ratingCount: count,
+      welcomed: count.optional(),
     }),
   ),
   settings: z.preprocess(
@@ -142,6 +165,7 @@ export const eventModel: Model<TipsyEvent> = z.object({
     pending: count,
     interested: count,
     media: count,
+    checkedIn: z.number().finite().optional().catch(undefined),
   }),
   minAge: z.number().nullable().catch(null),
   maxAge: z.number().nullable().catch(null),
@@ -178,6 +202,18 @@ export const eventModel: Model<TipsyEvent> = z.object({
     .nullable()
     .catch(null),
   albumOpenTo: textList,
+  keyHour: z.object({ opensBefore: minutes, locksAfter: minutes }).nullable().catch(null),
+  jobs: z
+    .object({
+      door: minutes.optional().catch(undefined),
+      music: minutes.optional().catch(undefined),
+      introducer: minutes.optional().catch(undefined),
+    })
+    .catch({}),
+  jobsTaken: z
+    .array(z.unknown())
+    .catch([])
+    .transform((list) => JOB_KINDS.filter((kind) => list.includes(kind))),
   createdAt: time.catch(0),
   updatedAt: time.catch(0),
 });
@@ -217,6 +253,25 @@ export const requestModel: Model<EventRequest> = z.object({
   plusOnes: count,
   answeredAt: timeOrNull,
   createdAt: time,
+  knock,
+  guests: z
+    .array(
+      z.object({
+        id: z.string(),
+        name,
+        status: z.enum(["with", "keySent", "keyUsed", "cant"]),
+        code: textOrNull,
+      }),
+    )
+    .catch([]),
+  guestsOldEnough: z.boolean().nullable().catch(null),
+  job: jobKind.nullable().catch(null),
+  jobGiven: flag(false),
+  seenAt: timeOrNull,
+  byKey: flag(false),
+  invitedBy: z.object({ userId: id, displayName: name }).nullable().catch(null),
+  takenBack: flag(false),
+  left: flag(false),
 });
 
 export const memberModel: Model<EventMember> = z.object({
@@ -228,6 +283,7 @@ export const memberModel: Model<EventMember> = z.object({
   plusOnes: count,
   checkedInAt: timeOrNull,
   joinedAt: time,
+  job: z.object({ kind: jobKind, startsAt: time, endsAt: time }).nullable().catch(null),
 });
 
 const messageType = z.enum(["text", "image", "video", "system", "announcement"]);
@@ -341,6 +397,11 @@ export const notificationModel: Model<AppNotification> = z.object({
     "mediaComment",
     "announcement",
     "hostedAgain",
+    "stillComing",
+    "guestNews",
+    "job",
+    "doorAlert",
+    "farewellNotes",
   ]),
   title: z.string(),
   body: text,
@@ -352,6 +413,7 @@ export const notificationModel: Model<AppNotification> = z.object({
       userId: z.string().optional(),
       mediaId: z.string().optional(),
       requestId: z.string().optional(),
+      byId: z.string().optional(),
     })
     .catch({}),
   read: flag(false),
@@ -393,6 +455,133 @@ export const reactionModel: Model<LiveReaction> = z.object({
   userId: id,
   emoji: z.string(),
   createdAt: time,
+});
+
+// -- the key, the door and the end of the night ----------------------------------
+
+/** `users/{id}/private/push`. What isn't there is on. */
+export const pushModel: Model<PingSettings & { tokens: string[] }> = z.object({
+  tokens: textList,
+  parties: flag(true),
+  requests: flag(true),
+  messages: flag(true),
+});
+
+/** `users/{id}/private/hidden`: everyone blocked, in either direction. */
+export const hiddenModel: Model<{ ids: string[] }> = z.object({ ids: textList });
+
+/** `blocks/{byId_userId}` */
+export const blockModel: Model<{ userId: string; user: z.infer<typeof person>; createdAt: number }> =
+  z.object({ userId: id, user: person, createdAt: time });
+
+/** `events/{id}/keys/{userId}` */
+export const keyModel: Model<GuestKey> = z
+  .object({
+    id,
+    answer: z.enum(["coming", "cant"]).nullable().catch(null),
+    plusOnes: count,
+    answeredAt: timeOrNull,
+    askedAgainAt: timeOrNull,
+  })
+  .transform(({ id: userId, ...key }) => ({ userId, ...key }));
+
+/** `events/{id}/private/entry` */
+export const entryModel: Model<EntryInfo> = z.object({
+  bell: textOrNull,
+  floor: textOrNull,
+  hint: textOrNull,
+  exit: textOrNull,
+});
+
+/** `events/{id}/private/door` */
+export const doorModel: Model<DoorTeam> = z.object({ people: textList, watching: recordOf(time) });
+
+/** `events/{id}/rings/{userId}` */
+export const ringModel: Model<Ring> = z
+  .object({
+    id,
+    plusOnes: count,
+    knock,
+    at: time,
+    count: z.number().int().positive(),
+    status: z.enum(["waiting", "taken", "in"]),
+    takenBy: textOrNull,
+  })
+  .transform(({ id: userId, ...ring }) => ({ userId, ...ring }));
+
+/** `events/{id}/doorAlerts/{userId}` */
+export const doorAlertModel: Model<DoorAlert> = z
+  .object({ id, by: id, at: time })
+  .transform(({ id: userId, ...alert }) => ({ userId, ...alert }));
+
+/** `invites/{code}` */
+export const inviteModel: Model<Invite> = z
+  .object({
+    id,
+    eventId: id,
+    kind: z.enum(["host", "plusOne"]),
+    fromId: id,
+    fromName: name,
+    guestId: textOrNull,
+    label: textOrNull,
+    maxUses: z.number().int().positive(),
+    usedBy: textList,
+    closed: flag(false),
+    createdAt: time,
+  })
+  .transform(({ id: code, ...invite }) => ({ code, ...invite }));
+
+/** `events/{id}/live/now` */
+export const liveNowModel: Model<LiveNow> = z.object({ checkedIn: count, newHere: count });
+
+/** `events/{id}/live/ending` */
+export const endingModel: Model<Ending> = z.object({
+  songsLeft: z.number().int().min(0).max(3),
+  options: z.array(z.object({ id: z.string(), label: text })).catch([]),
+  line: textOrNull,
+  tally: recordOf(count),
+  winnerId: textOrNull,
+  startedAt: time,
+});
+
+/** `events/{id}/live/ending/votes/{userId}` */
+export const songVoteModel: Model<SongVote> = z
+  .object({ id, optionId: z.string(), at: time })
+  .transform(({ id: userId, ...vote }) => ({ userId, ...vote }));
+
+/** `farewells/{eventId_userId}` */
+export const farewellModel: Model<Farewell> = z.object({ note: z.string(), deliverAt: time });
+
+/** `events/{id}/notes/{userId}` */
+export const farewellNoteModel: Model<FarewellNote> = z.object({
+  userId: id,
+  user: person,
+  note: z.string(),
+  at: time,
+  answeredAt: timeOrNull,
+});
+
+/** `events/{id}/private/neighbour` */
+export const neighbourTokenModel: Model<{ token: string }> = z.object({ token: id });
+
+/** `neighbourNotes/{token}` */
+export const neighbourNoteModel: Model<NeighbourNote> = z
+  .object({
+    id,
+    startsAt: time,
+    endsAt: time,
+    answer: z.enum(["down", "five"]).nullable().catch(null),
+    seenAt: timeOrNull,
+    mutedUntil: timeOrNull,
+    closed: flag(false),
+  })
+  .transform(({ id: token, ...note }) => ({ token, ...note }));
+
+/** `neighbourNotes/{token}/signals/{slot}` */
+export const neighbourSignalModel: Model<NeighbourSignal> = z.object({
+  id,
+  kind: z.enum(["bit", "far"]),
+  at: time,
 });
 
 // -- reading -------------------------------------------------------------------

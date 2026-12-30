@@ -18,6 +18,7 @@ import {
   getFirestore,
   memoryLocalCache,
   memoryLruGarbageCollector,
+  terminate,
   type Firestore,
 } from "firebase/firestore";
 import {
@@ -74,6 +75,16 @@ export function getDb(): Firestore {
     if (emulatorHost) connectFirestoreEmulator(db, emulatorHost, 8080);
   }
   return db;
+}
+
+/**
+ * After signing out. What was read stays in memory, and the next person on this
+ * phone would see it before the rules can refuse. The next call starts empty.
+ */
+export async function forgetDb(): Promise<void> {
+  const old = db;
+  db = undefined;
+  if (old) await terminate(old);
 }
 
 export function getFbStorage(): FirebaseStorage {

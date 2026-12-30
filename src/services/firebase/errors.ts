@@ -1,6 +1,6 @@
 /** Firebase's codes, in words the user understands. */
 import { AppError } from "../errors";
-import { ALREADY_ANSWERED, PARTY_OVER, fullMessage } from "../api/checks";
+import { refusal } from "../api/checks";
 import { copy } from "@/copy";
 
 const OFFLINE = copy.errors.youreOfflineTryAgain;
@@ -30,21 +30,13 @@ const OFFLINE_CODES = [
   "functions/deadline-exceeded",
 ];
 
-/** What `decideRequest` in firebase/functions answers when it says no. */
-function decisionMessage(details: unknown): string | null {
-  const { reason, left } = (details ?? {}) as { reason?: string; left?: number };
-  if (reason === "full") return fullMessage(left ?? 0);
-  if (reason === "already-answered") return ALREADY_ANSWERED;
-  if (reason === "over") return PARTY_OVER;
-  return null;
-}
-
 export function toAppError(error: unknown): Error {
   if (error instanceof AppError) return error;
   const { code, details } = (error ?? {}) as { code?: string; details?: unknown };
   if (!code) return error instanceof Error ? error : new Error(String(error));
-  const decision = decisionMessage(details);
-  if (decision) return new AppError(decision, "full");
+  const { reason, left } = (details ?? {}) as { reason?: string; left?: number };
+  const no = refusal(reason, left);
+  if (no) return no;
   if (code === "storage/canceled") return new AppError(copy.errors.uploadCancelled, "cancelled");
   if (OFFLINE_CODES.includes(code)) return new AppError(OFFLINE, "offline");
   const message = MESSAGES[code];

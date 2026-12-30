@@ -1,6 +1,7 @@
 /** Rules both backends share, with the words the user reads. Firestore rules enforce them too. */
-import type { TipsyEvent } from "@/types/models";
+import type { Ring, TipsyEvent } from "@/types/models";
 import { deriveEventState } from "@/utils/eventState";
+import { inKeyHour } from "@/utils/night";
 import { AppError } from "../errors";
 import { copy } from "@/copy";
 
@@ -20,5 +21,74 @@ export const fullMessage = (left: number): string =>
     ? copy.refused.thePartyIsFull
     : copy.refused.onlyLeftAndThey(left);
 
-export const ALREADY_ANSWERED = copy.refused.someoneAlreadyAnsweredThis;
-export const PARTY_OVER = copy.refused.thePartyIsOver;
+const { errors, refused } = copy;
+
+const REFUSED: Record<string, string> = {
+  "bad-request": errors.thatDidntWorkGive,
+  "no-request": errors.thisRequestIsntThere,
+  "no-event": refused.thisPartyIsntAvailable,
+  "not-host": errors.youDontHaveAccess,
+  "already-answered": refused.someoneAlreadyAnsweredThis,
+  over: refused.thePartyIsOver,
+  "age-needed": refused.addABirthdayFirst,
+  "too-young": refused.theyreTooYoung,
+  "no-job": refused.theyTookTheOfferBack,
+  "job-taken": refused.somebodyHasThatJob,
+  "not-in": refused.notOnTheList,
+  "no-guest": refused.thatFriendIsntThere,
+  used: refused.thisCodeIsUsed,
+  closed: refused.thisCodeIsClosed,
+  unknown: refused.weDontKnowThisCode,
+  "already-in": refused.youreAlreadyIn,
+  "too-many-tries": refused.tooManyWrongCodes,
+  "too-many-invites": refused.thatsEnoughCodes,
+  "try-again": errors.thatDidntWorkGive,
+};
+
+/** The reasons with which functions say no, in firebase/functions/src. Null for one we don't know. */
+export function refusal(reason: string | undefined, left = 0): AppError | null {
+  if (reason === "full") return new AppError(fullMessage(left), "full");
+  const words = reason && REFUSED[reason];
+  if (!words) return null;
+  const code = reason === "not-host" ? "forbidden" : /^(age-needed|too-young)$/.test(reason) ? "age" : "other";
+  return new AppError(words, code);
+}
+
+type Night = Pick<TipsyEvent, "status" | "startsAt" | "endsAt" | "keyHour">;
+
+const isOver = (e: Night) => e.status === "cancelled" || e.status === "ended" || e.endsAt <= Date.now();
+
+export function assertCanConfirm(event: Night): void {
+  if (!inKeyHour(event)) throw new AppError(refused.notTheHourYet);
+}
+
+const HOUR = 3_600_000;
+const RING_AGAIN = 60_000;
+export const RINGS_A_NIGHT = 5;
+
+export function assertCanRing(event: Night, last: Ring | null): void {
+  if (isOver(event)) throw new AppError(refused.thisPartyIsOver);
+  if (Date.now() < event.startsAt - HOUR) throw new AppError(refused.theDoorOpensLater);
+  if (!last) return;
+  if (last.status === "in") throw new AppError(refused.youreInside);
+  if (last.count >= RINGS_A_NIGHT) throw new AppError(refused.thatsEnoughRinging);
+  if (Date.now() < last.at + RING_AGAIN) throw new AppError(refused.theyHeardYou);
+}
+
+export function assertCanStartEnding(event: Night): void {
+  if (isOver(event)) throw new AppError(refused.thisPartyIsOver);
+  if (Date.now() < event.startsAt + HOUR) throw new AppError(refused.itsTooEarlyToEnd);
+}
+
+/** Taking "three songs left" back. */
+export const UNDO_MS = 2 * 60_000;
+
+/** From the start until two hours after the end: before the notes go out. */
+export function assertCanThank(event: Night): void {
+  const now = Date.now();
+  const open = event.status !== "cancelled" && now >= event.startsAt && now < event.endsAt + 2 * HOUR;
+  if (!open) throw new AppError(refused.notesAreForTheNight);
+}
+
+/** A code as people type it: case, spaces and the dash don't matter. */
+export const cleanCode = (typed: string): string => typed.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);

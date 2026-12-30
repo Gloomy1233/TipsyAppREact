@@ -31,7 +31,6 @@ import {
   useRespondFriendRequest,
   useSendFriendRequest,
 } from "@/hooks/useSocial";
-import { backendHas } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
 import type { UserProfile } from "@/types/models";
 import { deriveEventState } from "@/utils/eventState";
@@ -274,14 +273,13 @@ export default function UserProfileScreen() {
             subtitle: copy.common.onlyTipsySeesIt,
             onPress: () => setReporting(true),
           },
-          backendHas("blocking") &&
-            !isBlocked && {
-              icon: "hide",
-              title: copy.person.block(name),
-              subtitle: copy.person.theyArentTold,
-              danger: true,
-              onPress: () => setQuestion("block"),
-            },
+          !isBlocked && {
+            icon: "hide",
+            title: copy.person.block(name),
+            subtitle: copy.person.theyArentTold,
+            danger: true,
+            onPress: () => setQuestion("block"),
+          },
         ]}
       />
       <Dialog

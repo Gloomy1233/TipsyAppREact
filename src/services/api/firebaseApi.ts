@@ -1,26 +1,9 @@
 /**
  * Firebase implementation of the TipsyApi contract.
  *
- * Firestore layout (see firebase/firestore.rules for the matching security):
- *   users/{userId}
- *   users/{userId}/private/account      <- birth date, owner only
- *   handles/{handle}              <- public uniqueness index for signup
- *   events/{eventId}
- *   events/{eventId}/private/location   <- exact address, gated by rules
- *   events/{eventId}/private/details    <- a private party's description, for guests
- *   eventRequests/{eventId_userId}
- *   eventMembers/{eventId_userId}
- *   chats/{chatId}
- *   chats/{chatId}/messages/{messageId}
- *   media/{mediaId}
- *   media/{mediaId}/comments/{commentId}
- *   stories/{storyId}
- *   friends/{lowId_highId}
- *   notifications/{notificationId}
- *   events/{eventId}/announcements/{id}
- *   events/{eventId}/polls/{id}
- *   events/{eventId}/reactions/{id}
- *   reports/{reportId}
+ * Collections, fields and who may read them: docs/renewal/DATA.md.
+ * How documents are read: ./firebaseRead. The key, the door, codes and the end
+ * of the night: ./firebaseFeatures.
  *
  * Offline, slow connections and error messages: ./guard, wrapped around all this.
  */
@@ -40,7 +23,6 @@ import {
   deleteField,
   doc,
   getDoc,
-  getDocFromCache,
   getDocs,
   getDocsFromServer,
   limit,
@@ -56,167 +38,63 @@ import {
   where,
   writeBatch,
   Timestamp,
-  type DocumentReference,
-  type FirestoreError,
-  type Query,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
-import type { TipsyEvent, UserProfile } from "@/types/models";
+import type { Chat, Story, TipsyEvent } from "@/types/models";
 import { ageOn } from "@/utils/age";
 import { byStart } from "@/utils/eventFilters";
 import { approximateLocation, boundingBox, circleStillFits, distanceKm } from "@/utils/geo";
 import { isRemoteMediaUrl } from "@/utils/mediaUrl";
+import { nextTurnOfKey } from "@/utils/night";
+import { matchesPerson, plain, wordsOf } from "@/utils/search";
 import { AppError, reportError } from "../errors";
-import { getDb, getFbFunctions, getFirebaseAuth } from "../firebase/app";
-import { firstAnswer } from "../firebase/firstAnswer";
-import { toAppError } from "../firebase/errors";
+import { forgetDb, getDb, getFbFunctions, getFirebaseAuth } from "../firebase/app";
 import { AVATAR_PX, THUMB_PX, uploadFile, uploadPhoto } from "../firebase/upload";
 import { secureRandom } from "../random";
 import { videoStill } from "../videoStill";
 import { assertCanAsk } from "./checks";
-import type { CreateEventInput, OnError, SignUpInput, TipsyApi } from "./types";
+import { firebaseFeatures } from "./firebaseFeatures";
+import {
+  chunk,
+  exceptHidden,
+  face,
+  forgetHidden,
+  getUser,
+  onListenError,
+  person,
+  privateDoc,
+  readList,
+  requireMe,
+  requireUser,
+  watchDoc,
+  watchList,
+  withPrivate,
+  withoutHidden,
+} from "./firebaseRead";
+import type { CreateEventInput, SignUpInput, TipsyApi } from "./types";
 import {
   accountModel,
   announcementModel,
+  blockModel,
   chatModel,
   commentModel,
   eventModel,
   friendshipModel,
+  keyModel,
   mediaModel,
   memberModel,
   messageModel,
   notificationModel,
   pollModel,
-  privateDetailsModel,
-  privateLocationModel,
   reactionModel,
   readDoc,
   readDocs,
   requestModel,
   storyModel,
   userModel,
-  type Model,
 } from "../firebase/converters";
 import { copy } from "@/copy";
-
-// ---------------------------------------------------------------------------
-// Reading. Every document goes through its model in ../firebase/converters.
-// ---------------------------------------------------------------------------
-
-const chunk = <T>(arr: T[], size: number): T[][] => {
-  const out: T[][] = [];
-  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
-  return out;
-};
-
-const onListenError = (what: string, onError?: OnError) => (error: FirestoreError) => {
-  reportError(error, `listener ${what}`);
-  onError?.(toAppError(error));
-};
-
-const watchDoc = <T>(
-  ref: DocumentReference,
-  model: Model<T>,
-  cb: (value: T | null) => void,
-  onError?: OnError,
-) => {
-  const sure = firstAnswer();
-  return onSnapshot(
-    ref,
-    { includeMetadataChanges: true },
-    (snap) => {
-      if (sure(snap, !snap.exists())) cb(readDoc(model, snap));
-    },
-    onListenError(ref.path, onError),
-  );
-};
-
-const watchList = <T>(
-  what: string,
-  target: Query,
-  model: Model<T>,
-  cb: (rows: T[]) => void,
-  onError?: OnError,
-  everyChange = false,
-) => {
-  const sure = firstAnswer();
-  let shown = false;
-  return onSnapshot(
-    target,
-    { includeMetadataChanges: true },
-    (snap) => {
-      if (!sure(snap, snap.empty)) return;
-      // Only the origin changed, not the rows. Chats want that too: see "Sending".
-      if (shown && !everyChange && snap.docChanges().length === 0) return;
-      shown = true;
-      cb(readDocs(model, snap));
-    },
-    onListenError(what, onError),
-  );
-};
-
-/** Lists from the server only: without a signal it fails, instead of answering "nothing here". */
-const readList = async <T>(target: Query, model: Model<T>): Promise<T[]> =>
-  readDocs(model, await getDocsFromServer(target));
-
-const getUser = async (userId: string) =>
-  readDoc(userModel, await getDoc(doc(getDb(), "users", userId)));
-
-const requireUser = async (userId: string, message: string): Promise<UserProfile> => {
-  const user = await getUser(userId);
-  if (!user) throw new AppError(message);
-  return user;
-};
-
-/** The signed-in person. Their profile is always being listened to, so it is on the phone. */
-const requireMe = async (userId: string): Promise<UserProfile> => {
-  const cached = await getDocFromCache(doc(getDb(), "users", userId)).catch(() => null);
-  const me = cached && readDoc(userModel, cached);
-  return me ?? requireUser(userId, "Your profile is missing. Sign out and back in.");
-};
-
-/** Copies that travel with what someone does. The rules compare them with the profile. */
-const face = (u: UserProfile) => ({ displayName: u.displayName, avatarUrl: u.avatarUrl });
-const person = (u: UserProfile) => ({ ...face(u), handle: u.handle });
-
-const privateDoc = (eventId: string, name: "location" | "details") =>
-  doc(getDb(), "events", eventId, "private", name);
-
-/** A private document of a party, or null when this person may not read it. */
-async function readPrivate<T>(eventId: string, name: "location" | "details", model: Model<T>) {
-  const read = async () => readDoc(model, await getDoc(privateDoc(eventId, name)));
-  try {
-    return await read();
-  } catch (e) {
-    if ((e as FirestoreError).code === "permission-denied") return null;
-    // A hiccup, not an answer: once more, or the address would seem to be gone.
-    await new Promise((r) => setTimeout(r, 1500));
-    return read().catch((again) => {
-      reportError(again, `reading ${name} of ${eventId}`);
-      return null;
-    });
-  }
-}
-
-/** Adds what only guests may read: the exact address, and a private party's details. */
-async function withPrivate(event: TipsyEvent): Promise<TipsyEvent> {
-  const [place, details] = await Promise.all([
-    readPrivate(event.id, "location", privateLocationModel),
-    event.visibility === "private" ? readPrivate(event.id, "details", privateDetailsModel) : null,
-  ]);
-  return {
-    ...event,
-    ...details,
-    detailsHidden: event.visibility === "private" && !details && !event.description,
-    location: {
-      ...event.location,
-      exact: place?.exact ?? null,
-      address: place?.address ?? null,
-      postalCode: place?.postalCode ?? null,
-    },
-  };
-}
 
 type Details = Pick<TipsyEvent, "description" | "rules" | "playlistUrl" | "dressCode">;
 const NO_DETAILS: Details = { description: "", rules: [], playlistUrl: null, dressCode: null };
@@ -258,21 +136,25 @@ const uploadCoverVideo = async (videoUrl: string | null, hostId: string, eventId
 const defined = (values: object) =>
   Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined));
 
+const DAY = 24 * 3600_000;
 const PAGE = 100;
-/** Enough for a region. Beyond that, search needs an index of its own (step 10). */
+/** Enough for a region. Beyond that, search needs an index of its own. */
 const MAX_SCAN = 500;
 
 // ---------------------------------------------------------------------------
 
-const notHereYet = () => new AppError(copy.errors.thisIsntPossibleYet);
+const blocksOf = (userId: string) => query(collection(getDb(), "blocks"), where("byId", "==", userId));
 
 export const firebaseApi: TipsyApi = {
+  ...firebaseFeatures,
+
   // -- auth -------------------------------------------------------------------
   onAuthChanged(cb) {
     return onAuthStateChanged(getFirebaseAuth(), (user) => cb(user?.uid ?? null));
   },
 
   async signIn(email, password) {
+    forgetHidden();
     const cred = await signInWithEmailAndPassword(getFirebaseAuth(), email, password);
     return cred.user.uid;
   },
@@ -328,7 +210,9 @@ export const firebaseApi: TipsyApi = {
   },
 
   async signOut() {
+    forgetHidden();
     await fbSignOut(getFirebaseAuth());
+    await forgetDb();
   },
 
   async sendPasswordReset(email) {
@@ -397,19 +281,23 @@ export const firebaseApi: TipsyApi = {
   },
 
   async searchUsers(queryText) {
-    const q = queryText.trim().toLowerCase().replace(/^@/, "");
-    if (!q) return [];
-    // By the start of the handle. Searching names needs a search index (step 10).
-    return readList(
+    // The longest word finds the fewest people. The others are compared here.
+    const [word] = [plain(queryText).replace(/^@/, ""), ...wordsOf(queryText)]
+      .filter((w) => !/\s/.test(w))
+      .sort((x, y) => y.length - x.length);
+    if (!word) return [];
+    const found = await readList(
       query(
         collection(getDb(), "users"),
         where("settings.discoverable", "==", true),
-        where("handle", ">=", q),
-        where("handle", "<=", `${q}\uf8ff`),
-        limit(20),
+        // A function keeps every beginning of every word, up to fifteen letters.
+        where("searchKeys", "array-contains", [...word].slice(0, 15).join("")),
+        limit(30),
       ),
       userModel,
     );
+    const people = await withoutHidden(found, (u) => u.id);
+    return people.filter((u) => matchesPerson(u, queryText)).slice(0, 20);
   },
 
   async isHandleAvailable(handle) {
@@ -441,7 +329,7 @@ export const firebaseApi: TipsyApi = {
       if (page.size < PAGE) break;
       last = page.docs[page.size - 1];
     }
-    return found
+    return (await withoutHidden(found, (e) => e.hostId))
       .filter((e) => !box || distanceKm(center!, e.location.approx) <= maxDistanceKm)
       .sort(byStart);
   },
@@ -452,20 +340,53 @@ export const firebaseApi: TipsyApi = {
   },
 
   subscribeEvent(eventId, cb, onError) {
+    const me = getFirebaseAuth().currentUser?.uid;
+    let event: TipsyEvent | null = null;
     // Two changes in a row: the slower answer to the first must not win.
     let latest = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopKey: (() => void) | undefined;
+
+    const send = async () => {
+      const mine = ++latest;
+      clearTimeout(timer);
+      const turn = event?.keyHour ? nextTurnOfKey(event) : null;
+      if (turn && turn - Date.now() < DAY) timer = setTimeout(send, turn - Date.now() + 1000);
+      const full = event && (await withPrivate(event));
+      if (mine === latest) cb(full);
+    };
+
+    // Saying "I'm coming" opens the address, once the server has it.
+    const watchKey = () => {
+      let answer: string | null | undefined;
+      return onSnapshot(
+        doc(getDb(), "events", eventId, "keys", me!),
+        { includeMetadataChanges: true },
+        (snap) => {
+          if (snap.metadata.hasPendingWrites) return;
+          const now = readDoc(keyModel, snap)?.answer ?? null;
+          if (answer !== undefined && answer !== now) send();
+          answer = now;
+        },
+        onListenError(`key of ${eventId}`),
+      );
+    };
+
     const stop = watchDoc(
       doc(getDb(), "events", eventId),
       eventModel,
-      async (event) => {
-        const mine = ++latest;
-        const full = event && (await withPrivate(event));
-        if (mine === latest) cb(full);
+      (found) => {
+        event = found;
+        const isGuest = me && event && event.hostId !== me && !event.coHostIds.includes(me);
+        if (event?.keyHour && isGuest) stopKey ??= watchKey();
+        send();
       },
       onError,
     );
     return () => {
       latest = -1;
+      clearTimeout(timer);
+      stopKey?.();
       stop();
     };
   },
@@ -512,6 +433,8 @@ export const firebaseApi: TipsyApi = {
       isFeatured: false,
       previous: previous && { ...previous, startsAt: Timestamp.fromMillis(previous.startsAt) },
       albumOpenTo: [],
+      keyHour: input.keyHour ?? null,
+      jobs: input.jobs ?? {},
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       ...shown,
@@ -522,6 +445,7 @@ export const firebaseApi: TipsyApi = {
       postalCode: input.postalCode || null,
     });
     if (hidden) batch.set(privateDoc(eventRef.id, "details"), hidden);
+    if (input.entryInfo) batch.set(privateDoc(eventRef.id, "entry"), input.entryInfo);
     batch.set(doc(db, "eventMembers", `${eventRef.id}_${hostId}`), {
       eventId: eventRef.id,
       userId: hostId,
@@ -652,7 +576,7 @@ export const firebaseApi: TipsyApi = {
   },
 
   // -- requests -----------------------------------------------------------------
-  async requestToJoin(eventId, userId, message, plusOnes) {
+  async requestToJoin(eventId, userId, message, plusOnes, extras = {}) {
     const db = getDb();
     const [event, birthDate] = await Promise.all([
       getDoc(doc(db, "events", eventId)).then((snap) => readDoc(eventModel, snap)),
@@ -676,6 +600,10 @@ export const firebaseApi: TipsyApi = {
       plusOnes,
       answeredAt: null,
       createdAt: serverTimestamp(),
+      knock: extras.knock ?? null,
+      guests: (extras.guests ?? []).map((name, i) => ({ id: `g${i}`, name, status: "with" })),
+      guestsOldEnough: extras.guestsOldEnough ?? null,
+      job: extras.job ?? null,
     });
     // `onRequestWritten` updates the counter and tells the host.
   },
@@ -687,9 +615,9 @@ export const firebaseApi: TipsyApi = {
     });
   },
 
-  async respondToRequest(requestId, decision) {
+  async respondToRequest(requestId, decision, { withJob = false } = {}) {
     // On the server, because only there two answers at once can't overfill the party.
-    await httpsCallable(getFbFunctions(), "decideRequest")({ requestId, decision });
+    await httpsCallable(getFbFunctions(), "decideRequest")({ requestId, decision, withJob });
   },
 
   subscribeEventRequests(eventId, cb, onError) {
@@ -758,7 +686,14 @@ export const firebaseApi: TipsyApi = {
 
   // -- chats -------------------------------------------------------------------
   subscribeChats(userId, cb, onError) {
-    return watchList(
+    // Only chats with people I blocked. Whoever blocked me shouldn't show by a missing chat.
+    let chats: Chat[] | null = null;
+    let blocked: string[] | null = null;
+    const send = () => {
+      if (!chats || !blocked) return;
+      cb(chats.filter((c) => c.type !== "dm" || !c.participantIds.some((id) => blocked!.includes(id))));
+    };
+    const stopChats = watchList(
       "chats",
       query(
         collection(getDb(), "chats"),
@@ -767,9 +702,30 @@ export const firebaseApi: TipsyApi = {
         limit(50),
       ),
       chatModel,
-      cb,
+      (rows) => {
+        chats = rows;
+        send();
+      },
       onError,
     );
+    const stopBlocked = watchList(
+      "blocks",
+      blocksOf(userId),
+      blockModel,
+      (rows) => {
+        blocked = rows.map((b) => b.userId);
+        send();
+      },
+      () => {
+        // Better every chat than none.
+        blocked ??= [];
+        send();
+      },
+    );
+    return () => {
+      stopChats();
+      stopBlocked();
+    };
   },
 
   subscribeMessages(chatId, count, cb, onError) {
@@ -849,7 +805,7 @@ export const firebaseApi: TipsyApi = {
     }
     const [me, other] = await Promise.all([
       requireMe(userId),
-      requireUser(otherUserId, "That person isn't here anymore."),
+      requireUser(otherUserId, copy.errors.thatPersonIsntHere),
     ]);
     await setDoc(doc(db, "chats", chatId), {
       type: "dm",
@@ -988,7 +944,8 @@ export const firebaseApi: TipsyApi = {
 
   // -- stories ------------------------------------------------------------------
   subscribeStories(_userId, cb, onError) {
-    return watchList(
+    const list = exceptHidden<Story>((story) => story.ownerId, cb);
+    const stop = watchList(
       "stories",
       query(
         collection(getDb(), "stories"),
@@ -997,9 +954,13 @@ export const firebaseApi: TipsyApi = {
         limit(50),
       ),
       storyModel,
-      cb,
+      list.take,
       onError,
     );
+    return () => {
+      list.stop();
+      stop();
+    };
   },
 
   async postStory(ownerId, input, options) {
@@ -1058,7 +1019,7 @@ export const firebaseApi: TipsyApi = {
     const [low, high] = [fromId, toId].sort();
     const [from, to] = await Promise.all([
       requireMe(fromId),
-      requireUser(toId, "That person isn't here anymore."),
+      requireUser(toId, copy.errors.thatPersonIsntHere),
     ]);
     if (!to.settings.allowFriendRequests) {
       throw new AppError(copy.errors.isntTakingFriendRequests(to.displayName));
@@ -1091,20 +1052,42 @@ export const firebaseApi: TipsyApi = {
     await deleteDoc(doc(getDb(), "friends", friendshipId));
   },
 
-  // Blocking has to reach rules and counters, and a deleted account leaves
-  // copies all over: both wait for Cloud Functions. See `backendHas`.
-  subscribeBlocked(_userId, cb) {
-    cb([]);
-    return () => undefined;
+  subscribeBlocked(userId, cb, onError) {
+    return watchList(
+      "blocks",
+      blocksOf(userId),
+      blockModel,
+      (rows) =>
+        cb(
+          rows
+            .map((b) => ({ userId: b.userId, ...b.user, blockedAt: b.createdAt }))
+            .sort((x, y) => y.blockedAt - x.blockedAt),
+        ),
+      onError,
+    );
   },
-  async blockUser() {
-    throw notHereYet();
+
+  async blockUser(userId, otherId) {
+    const other = await requireUser(otherId, copy.errors.thatPersonIsntHere);
+    await setDoc(doc(getDb(), "blocks", `${userId}_${otherId}`), {
+      byId: userId,
+      userId: otherId,
+      user: person(other),
+      createdAt: serverTimestamp(),
+    });
+    // `onBlockWritten` ends the friendship and closes requests between the two.
   },
-  async unblockUser() {
-    throw notHereYet();
+
+  async unblockUser(userId, otherId) {
+    await deleteDoc(doc(getDb(), "blocks", `${userId}_${otherId}`));
   },
+
   async deleteAccount() {
-    throw notHereYet();
+    // Goes through everything they made, so it can take minutes.
+    await httpsCallable(getFbFunctions(), "deleteAccount", { timeout: 540_000 })();
+    forgetHidden();
+    await fbSignOut(getFirebaseAuth());
+    await forgetDb();
   },
 
   // -- notifications -------------------------------------------------------------

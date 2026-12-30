@@ -45,10 +45,16 @@ const LOOK: Record<AppNotification["type"], IconName> = {
   mediaComment: "chats",
   announcement: "announce",
   hostedAgain: "again",
+  stillComing: "key",
+  guestNews: "person",
+  job: "check",
+  doorAlert: "door",
+  farewellNotes: "heart",
 };
 
 const FROM_PEOPLE: AppNotification["type"][] = [
   "newRequest",
+  "guestNews",
   "friendRequest",
   "friendAccepted",
   "newFollower",

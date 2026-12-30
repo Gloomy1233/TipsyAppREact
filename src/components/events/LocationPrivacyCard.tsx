@@ -7,7 +7,9 @@ import { Icon } from "@/components/icons/Icon";
 import type { TipsyEvent } from "@/types/models";
 import { categoryMeta } from "@/constants/events";
 import { paintClass } from "@/theme/palette";
+import { eventDate } from "@/utils/datetime";
 import { deriveEventState } from "@/utils/eventState";
+import { keyOpensAt } from "@/utils/night";
 import { useAction } from "@/hooks/useAction";
 import { openDirections } from "@/utils/directions";
 import { AppText, Button, IconButton, useToast } from "@/components/ui";
@@ -38,6 +40,7 @@ export function LocationPrivacyCard({
   const { address } = event.location;
   const directions = useAction(() => openDirections(event.location), { title: copy.locationPrivacyCard.noMapsAppAnswered });
   const unlocked = !!address;
+  const opensAt = keyOpensAt(event);
   const mayKnow = isInside || !event.location.hiddenUntilApproved;
   const over = ["ended", "cancelled"].includes(deriveEventState(event));
   const area = `${event.location.approx.areaLabel}, ${event.location.city}`;
@@ -48,7 +51,9 @@ export function LocationPrivacyCard({
       : ["open", copy.locationPrivacyCard.openAddress, copy.locationPrivacyCard.theHostSharesIt]
     : over
       ? ["dark", copy.locationPrivacyCard.addressClosed, copy.locationPrivacyCard.theAddressIsHidden]
-      : mayKnow
+      : isInside && opensAt && opensAt > Date.now()
+        ? ["ajar", copy.locationPrivacyCard.theAddressOpens(eventDate(opensAt, event.timezone)), copy.locationPrivacyCard.onceYouSayYoure]
+        : mayKnow
         ? ["closed", copy.locationPrivacyCard.addressDidntLoad, copy.locationPrivacyCard.checkYourSignalAnd]
         : pending
           ? ["ajar", copy.common.youKnocked, copy.locationPrivacyCard.theAddressAppearsHere]

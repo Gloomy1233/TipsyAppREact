@@ -272,6 +272,9 @@ export function previewOf(d: EventDraft, me: UserProfile): TipsyEvent {
     guestPreview: [],
     detailsHidden: false,
     albumOpenTo: [],
+    keyHour: null,
+    jobs: {},
+    jobsTaken: [],
     createdAt: 0,
     updatedAt: 0,
   };

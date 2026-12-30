@@ -11,6 +11,7 @@ import type {
   Chat,
   EventMember,
   EventRequest,
+  JobKind,
   LiveReaction,
   MediaItem,
   Message,
@@ -23,9 +24,12 @@ import { fullDate } from "@/utils/datetime";
 import { deriveEventState, placesLeft } from "@/utils/eventState";
 import { approximateLocation, circleStillFits, distanceKm } from "@/utils/geo";
 import { AppError } from "@/services/errors";
+import { ADDRESS_CLOSES, inKeyHour, jobTimes, keyOpensAt, nextTurnOfKey, JOB_KINDS } from "@/utils/night";
+import { matchesPerson } from "@/utils/search";
 import { secureRandom } from "@/services/random";
 import { storage, StorageKeys } from "@/services/storage";
-import { ALREADY_ANSWERED, PARTY_OVER, assertCanAsk, fullMessage } from "./checks";
+import { assertCanAsk } from "./checks";
+import { createDemoFeatures, refuse } from "./demoFeatures";
 import type {
   CreateEventInput,
   ProfileInput,
@@ -38,6 +42,7 @@ import type {
 import {
   DEMO_USER_ID,
   HALFWAY_USER_ID,
+  NOTHING_EXTRA,
   SEED_VERSION,
   buildDemoCity,
   syncCounts,
@@ -58,7 +63,8 @@ let db: DemoDb = null as unknown as DemoDb;
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Records made in the app carry an id from `uid()`; the seed never uses one. */
-const madeHere = (x: { id: string }) => /(^|_)id_/.test(x.id);
+const madeHere = (x: { id: string; eventId?: string | null }) =>
+  /(^|_)id_/.test(x.id) || /(^|_)id_/.test(x.eventId ?? "");
 
 export function openDemoDb() {
   if (!db) loadDemoDb();
@@ -87,7 +93,7 @@ export function loadDemoDb() {
   db = Object.fromEntries(
     Object.entries(fresh).map(([key, seeded]) => [
       key,
-      [...city[key as keyof DemoDb].filter(madeHere), ...seeded],
+      [...(city[key as keyof DemoDb] as { id: string }[]).filter(madeHere), ...seeded],
     ]),
   ) as unknown as DemoDb;
   // The rebuilt parties don't know yet that they were hosted again.
@@ -117,7 +123,7 @@ const persist = () => {
   }, 400);
 };
 
-type Topic =
+export type Topic =
   | "events"
   | "requests"
   | "members"
@@ -130,7 +136,13 @@ type Topic =
   | "announcements"
   | "polls"
   | "users"
-  | "blocks";
+  | "blocks"
+  | "keys"
+  | "door"
+  | "invites"
+  | "ending"
+  | "notes"
+  | "neighbours";
 
 const listeners = new Map<Topic, Set<() => void>>();
 
@@ -209,7 +221,11 @@ const isInside = (event: TipsyEvent, userId: string | null) =>
   isHost(event, userId) ||
   db.members.some((m) => m.eventId === event.id && m.userId === userId);
 
-const ADDRESS_CLOSES = 48 * 3600_000;
+/** Hosts always see the address. A guest needs an open key, where the party has a key hour. */
+const keyTurned = (event: TipsyEvent, userId: string | null) =>
+  !event.keyHour ||
+  (inKeyHour(event) &&
+    db.keys.some((k) => k.eventId === event.id && k.userId === userId && k.answer === "coming"));
 
 /**
  * The party as this person may see it, like the live rules: the address, a
@@ -221,7 +237,7 @@ const seenBy = (event: TipsyEvent, viewerId: string | null): TipsyEvent => {
   const inside = isInside(event, viewerId);
   const open = Date.now() < event.endsAt + ADDRESS_CLOSES;
   const address =
-    host || (open && (inside || (!event.location.hiddenUntilApproved && event.visibility !== "inviteOnly")));
+    host || (open && ((inside && keyTurned(event, viewerId)) || (!event.location.hiddenUntilApproved && event.visibility !== "inviteOnly")));
   const detailsHidden = event.visibility === "private" && !inside;
   return {
     ...event,
@@ -278,6 +294,87 @@ const closePending = (eventId: string): string[] => {
   return open.map((r) => r.userId);
 };
 
+/** On the list and in the chat. `places` is 0 for a friend's friend: theirs was counted already. */
+const addGuest = (
+  event: TipsyEvent,
+  userId: string,
+  { plusOnes, places, job = null }: { plusOnes: number; places: number; job?: JobKind | null },
+) => {
+  const user = getUser(userId);
+  event.counts.approved += places;
+  db.members.push({
+    id: `${event.id}_${userId}`,
+    eventId: event.id,
+    userId,
+    role: "guest",
+    user: userSnap(user),
+    plusOnes,
+    checkedInAt: null,
+    joinedAt: Date.now(),
+    job: job && jobTimes(event, job),
+  });
+  if (job) event.jobsTaken = [...event.jobsTaken, job];
+  const chat = db.chats.find((c) => c.eventId === event.id);
+  if (chat && !chat.participantIds.includes(userId)) {
+    chat.participantIds.push(userId);
+    chat.participants[userId] = faceOf(user);
+  }
+};
+
+/** Off the list and out of the chat, with everything they had at this party. */
+const removeGuest = (event: TipsyEvent, request: EventRequest) => {
+  event.counts.approved -= 1 + request.plusOnes;
+  if (request.jobGiven) event.jobsTaken = event.jobsTaken.filter((kind) => kind !== request.job);
+  Object.assign(request, { job: null, jobGiven: false });
+  const isTheirs = (x: { eventId: string; userId: string }) =>
+    x.eventId === event.id && x.userId === request.userId;
+  db.members = db.members.filter((m) => !isTheirs(m));
+  db.keys = db.keys.filter((k) => !isTheirs(k));
+  db.rings = db.rings.filter((x) => !isTheirs(x));
+  db.doors.forEach((d) => {
+    if (d.id === event.id) d.people = d.people.filter((id) => id !== request.userId);
+  });
+  db.invites.forEach((i) => {
+    if (i.eventId === event.id && i.fromId === request.userId) i.closed = true;
+  });
+  const chat = db.chats.find((c) => c.eventId === event.id);
+  if (chat) {
+    chat.participantIds = chat.participantIds.filter((id) => id !== request.userId);
+    delete chat.participants[request.userId];
+  }
+};
+
+/** The party moved, or its jobs did. Whoever has one keeps it at its new time. */
+const syncNight = (event: TipsyEvent, startedAt: number) => {
+  if (startedAt !== event.startsAt && (keyOpensAt(event) ?? 0) > Date.now()) {
+    // A yes for Saturday isn't a yes for Sunday.
+    db.keys = db.keys.filter((k) => k.eventId !== event.id);
+  }
+  event.jobsTaken = JOB_KINDS.filter((kind) => event.jobsTaken.includes(kind) && jobTimes(event, kind));
+  db.requests.forEach((r) => {
+    if (r.eventId !== event.id || !r.jobGiven) return;
+    const times = r.job && jobTimes(event, r.job);
+    if (!times) Object.assign(r, { job: null, jobGiven: false });
+    const member = db.members.find((m) => m.id === r.id);
+    if (member) member.job = times;
+  });
+  db.liftNotes.forEach((n) => {
+    if (n.eventId === event.id) Object.assign(n, { startsAt: event.startsAt, endsAt: event.endsAt });
+  });
+};
+
+const tellHosts = (event: TipsyEvent, type: AppNotification["type"], title: string, body: string, by: UserProfile) =>
+  [event.hostId, ...event.coHostIds].forEach((userId) =>
+    pushNotification({
+      userId,
+      type,
+      title,
+      body,
+      imageUrl: by.avatarUrl,
+      data: { eventId: event.id, byId: by.id },
+    }),
+  );
+
 const profileOf = (id: string, input: ProfileInput): UserProfile => ({
   id,
   handle: input.handle.toLowerCase(),
@@ -309,6 +406,9 @@ const callOff = (e: TipsyEvent) => {
   const title = "Party called off";
   const body = `${e.title} isn't happening. The host called it off.`;
   tellGuests(e, "eventCancelled", title, body);
+  db.liftNotes.forEach((n) => {
+    if (n.eventId === e.id) n.closed = true;
+  });
   closePending(e.id).forEach((userId) =>
     pushNotification({
       userId,
@@ -325,7 +425,29 @@ const callOff = (e: TipsyEvent) => {
 // API implementation
 // ---------------------------------------------------------------------------
 
+const features = createDemoFeatures({
+  db: () => db,
+  me: () => currentUserId,
+  on,
+  notify,
+  wait,
+  uid,
+  eventOf,
+  getUser,
+  userSnap,
+  isHost,
+  isInside,
+  keyTurned,
+  blockedBetween,
+  addGuest,
+  removeGuest,
+  pushNotification,
+  tellHosts,
+});
+
 export const demoApi: TipsyApi = {
+  ...features,
+
   // -- auth -----------------------------------------------------------------
   onAuthChanged(cb) {
     authListeners.add(cb);
@@ -434,6 +556,7 @@ export const demoApi: TipsyApi = {
       if (request?.status === "pending") e.counts.pending = Math.max(0, e.counts.pending - 1);
       const member = db.members.find((m) => m.id === `${e.id}_${userId}`);
       if (member) e.counts.approved = Math.max(0, e.counts.approved - 1 - member.plusOnes);
+      if (member?.job) e.jobsTaken = e.jobsTaken.filter((kind) => kind !== member.job!.kind);
       e.counts.media -= db.media.filter((m) => m.eventId === e.id && m.ownerId === userId).length;
       e.coHostIds = e.coHostIds.filter((id) => id !== userId);
       if (e.hostId === userId) {
@@ -465,6 +588,14 @@ export const demoApi: TipsyApi = {
     db.friendships = db.friendships.filter((f) => !f.userIds.includes(userId));
     db.notifications = db.notifications.filter((n) => n.userId !== userId && n.data.userId !== userId);
     db.blocks = db.blocks.filter((b) => b.byId !== userId && b.userId !== userId);
+    const others = <T extends { userId: string }>(rows: T[]) => rows.filter((row) => row.userId !== userId);
+    db.keys = others(db.keys);
+    db.rings = others(db.rings);
+    db.songVotes = others(db.songVotes);
+    db.farewells = others(db.farewells);
+    db.farewellNotes = others(db.farewellNotes);
+    db.invites = db.invites.filter((i) => i.fromId !== userId);
+    db.pings = db.pings.filter((x) => x.id !== userId);
     db.users = db.users.filter((u) => u.id !== userId);
     setSession(null);
     notify(...(listeners.keys() as Iterable<Topic>));
@@ -488,14 +619,9 @@ export const demoApi: TipsyApi = {
 
   async searchUsers(query) {
     await wait();
-    const q = query.trim().toLowerCase().replace(/^@/, "");
-    if (!q) return [];
     return db.users
       .filter(
-        (u) =>
-          u.settings.discoverable &&
-          !blockedBetween(u.id, currentUserId) &&
-          (u.displayName.toLowerCase().includes(q) || u.handle.toLowerCase().includes(q)),
+        (u) => u.settings.discoverable && !blockedBetween(u.id, currentUserId) && matchesPerson(u, query),
       )
       .slice(0, 20);
   },
@@ -534,17 +660,24 @@ export const demoApi: TipsyApi = {
   },
 
   subscribeEvent(eventId, cb, onError) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const send = () => {
       const e = eventOf(eventId);
+      clearTimeout(timer);
+      const turn = e?.keyHour ? nextTurnOfKey(e) : null;
+      if (turn && turn - Date.now() < 24 * 3600_000) timer = setTimeout(send, turn - Date.now() + 1000);
       if (e && !mayOpen(e, currentUserId)) onError?.(NO_ACCESS());
       else cb(e ? seenBy(e, currentUserId) : null);
     };
     const off1 = on("events", send);
-    // Being let in, or removed, changes what is shown.
+    // Being let in, or removed, changes what is shown. So does saying "I'm coming".
     const off2 = on("members", send);
+    const off3 = on("keys", send);
     return () => {
+      clearTimeout(timer);
       off1();
       off2();
+      off3();
     };
   },
 
@@ -598,10 +731,14 @@ export const demoApi: TipsyApi = {
       detailsHidden: false,
       previous: input.previous,
       albumOpenTo: [],
+      keyHour: input.keyHour ?? null,
+      jobs: input.jobs ?? {},
+      jobsTaken: [],
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
     db.events.unshift(event);
+    if (input.entryInfo) db.entries.push({ id, ...input.entryInfo });
     db.members.push({
       id: `${id}_${hostId}`,
       eventId: id,
@@ -611,6 +748,7 @@ export const demoApi: TipsyApi = {
       plusOnes: 0,
       checkedInAt: null,
       joinedAt: Date.now(),
+      job: null,
     });
     // event group chat
     db.chats.unshift({
@@ -683,6 +821,7 @@ export const demoApi: TipsyApi = {
     if (hiddenUntilApproved !== undefined) {
       e.location.hiddenUntilApproved = hiddenUntilApproved;
     }
+    syncNight(e, before.startsAt);
     const chat = db.chats.find((c) => c.eventId === eventId);
     if (chat) Object.assign(chat, { name: e.title, photoUrl: e.coverUrl });
     if (e.startsAt !== before.startsAt) {
@@ -691,7 +830,7 @@ export const demoApi: TipsyApi = {
     if (e.location.address !== before.address) {
       tellGuests(e, "eventUpdated", "New address", `${e.title} has moved. The new address is on its page.`);
     }
-    notify("events", "chats");
+    notify("events", "chats", "members", "requests", "keys", "neighbours");
   },
 
   async cancelEvent(eventId) {
@@ -702,7 +841,7 @@ export const demoApi: TipsyApi = {
       throw new AppError(copy.errors.thisPartyIsOver);
     }
     callOff(e);
-    notify("events", "requests");
+    notify("events", "requests", "neighbours");
   },
 
   async listEventsHostedBy(userId) {
@@ -728,7 +867,7 @@ export const demoApi: TipsyApi = {
   },
 
   // -- requests ------------------------------------------------------------------
-  async requestToJoin(eventId, userId, message, plusOnes) {
+  async requestToJoin(eventId, userId, message, plusOnes, extras = {}) {
     await wait(300);
     const user = getUser(userId);
     const found = eventOf(eventId) ?? null;
@@ -757,6 +896,11 @@ export const demoApi: TipsyApi = {
       plusOnes,
       answeredAt: null,
       createdAt: Date.now(),
+      ...NOTHING_EXTRA,
+      knock: extras.knock ?? null,
+      guests: (extras.guests ?? []).map((name, i) => ({ id: `g${i}`, name, status: "with", code: null })),
+      guestsOldEnough: extras.guestsOldEnough ?? null,
+      job: extras.job ?? null,
     };
     if (existing) Object.assign(existing, request);
     else db.requests.push(request);
@@ -782,79 +926,60 @@ export const demoApi: TipsyApi = {
     notify("requests", "events");
   },
 
-  async respondToRequest(requestId, decision) {
+  async respondToRequest(requestId, decision, { withJob = false } = {}) {
     await wait(300);
     const r = db.requests.find((x) => x.id === requestId);
     const event = r && eventOf(r.eventId);
-    if (!r || !event) throw new AppError(copy.errors.thisRequestIsntThere);
-    if (r.status === decision) return;
-    const removed = r.status === "approved" && decision === "blocked";
+    if (!r || !event) throw refuse("no-request");
+    if (r.status === decision || (decision === "released" && r.takenBack)) return;
+    const removed = r.status === "approved" && (decision === "blocked" || decision === "released");
     const secondThought = r.status === "rejected" && decision === "approved";
-    if (r.status !== "pending" && !removed && !secondThought) throw new AppError(ALREADY_ANSWERED);
-    if (["ended", "cancelled"].includes(deriveEventState(event))) throw new AppError(PARTY_OVER);
+    if (!removed && !secondThought && (r.status !== "pending" || decision === "released")) {
+      throw refuse("already-answered");
+    }
+    if (["ended", "cancelled"].includes(deriveEventState(event))) throw refuse("over");
     const people = 1 + r.plusOnes;
-    if (decision === "approved" && people > placesLeft(event)) {
-      throw new AppError(fullMessage(placesLeft(event)), "full");
+    if (decision === "approved" && people > placesLeft(event)) throw refuse("full", placesLeft(event));
+    if (decision === "approved" && withJob) {
+      if (!r.job) throw refuse("no-job");
+      if (event.jobs[r.job] === undefined || event.jobsTaken.includes(r.job)) throw refuse("job-taken");
     }
-    r.status = decision;
+    if (r.status === "pending") event.counts.pending = Math.max(0, event.counts.pending - 1);
+    r.status = decision === "released" ? "cancelled" : decision;
     r.answeredAt = Date.now();
-    const chat = db.chats.find((c) => c.eventId === r.eventId);
+    if (decision === "released") r.takenBack = true;
+    if (removed) removeGuest(event, r);
 
-    if (removed) {
-      event.counts.approved -= people;
-      db.members = db.members.filter((m) => m.id !== requestId);
-      if (chat) {
-        chat.participantIds = chat.participantIds.filter((id) => id !== r.userId);
-        delete chat.participants[r.userId];
-      }
+    const tell = (type: AppNotification["type"], title: string, body: string) =>
       pushNotification({
         userId: r.userId,
-        type: "requestRejected",
-        title: "You're off the guest list",
-        body: `The host removed you from ${event.title}.`,
+        type,
+        title,
+        body,
         imageUrl: event.coverUrl,
         data: { eventId: r.eventId },
       });
-    } else if (!secondThought) {
-      event.counts.pending = Math.max(0, event.counts.pending - 1);
-    }
-
     if (decision === "approved") {
-      event.counts.approved += people;
-      const user = getUser(r.userId);
-      db.members.push({
-        id: `${r.eventId}_${r.userId}`,
-        eventId: r.eventId,
-        userId: r.userId,
-        role: "guest",
-        user: userSnap(user),
-        plusOnes: r.plusOnes,
-        checkedInAt: null,
-        joinedAt: Date.now(),
-      });
-      if (chat && !chat.participantIds.includes(r.userId)) {
-        chat.participantIds.push(r.userId);
-        chat.participants[r.userId] = faceOf(user);
-      }
-      pushNotification({
-        userId: r.userId,
-        type: "requestApproved",
-        title: "You're in! 🎊",
-        body: `${event.title} is open to you. The address is on its page.`,
-        imageUrl: event.coverUrl,
-        data: { eventId: r.eventId },
-      });
+      addGuest(event, r.userId, { plusOnes: r.plusOnes, places: people, job: withJob ? r.job : null });
+      r.jobGiven = withJob;
+      const opensAt = keyOpensAt(event);
+      const address =
+        opensAt !== null && opensAt > Date.now()
+          ? `The address opens ${fullDate(opensAt, event.timezone)}, once you say you're still coming.`
+          : "The address is on its page.";
+      tell("requestApproved", "You're in! 🎊", `${event.title} is open to you. ${address}`);
     } else if (decision === "rejected") {
-      pushNotification({
-        userId: r.userId,
-        type: "requestRejected",
-        title: "No spot this time",
-        body: `The host couldn't fit you into ${event.title} this time.`,
-        imageUrl: event.coverUrl,
-        data: { eventId: r.eventId },
-      });
+      tell("requestRejected", "No spot this time", `The host couldn't fit you into ${event.title} this time.`);
+    } else if (decision === "released") {
+      tell(
+        "requestRejected",
+        "Your spot is free again",
+        `The host of ${event.title} didn't hear from you and took it back. Still up for it? Just ask again.`,
+      );
+    } else if (removed) {
+      tell("requestRejected", "You're off the guest list", `The host removed you from ${event.title}.`);
     }
-    notify("requests", "members", "events", "chats", "users");
+    notify("requests", "members", "events", "chats", "users", "keys", "door", "invites");
   },
 
   subscribeEventRequests(eventId, cb) {

@@ -14,7 +14,7 @@ const clocks = new Map<string, Intl.DateTimeFormat>();
  * Minutes `zone` is ahead of UTC at that moment. Not dayjs' own timezone plugin:
  * it reads back a written date, which Android's JavaScript engine gets wrong.
  */
-const offsetOf = (ms: number, zone: string): number => {
+export const offsetOf = (ms: number, zone: string): number => {
   let clock = clocks.get(zone);
   if (!clock) {
     clock = new Intl.DateTimeFormat("en-US", {

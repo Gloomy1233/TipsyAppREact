@@ -23,9 +23,18 @@ const FREE = new Set<keyof TipsyApi>([
   "markChatRead",
   "markStoryViewed",
   "markNotificationRead",
+  "markRequestSeen",
 ]);
 /** These take as long as they take, and show it. */
-const LONG = new Set<keyof TipsyApi>(["uploadMedia", "postStory", "createEvent", "updateEvent", "updateProfile", "signUp"]);
+const LONG = new Set<keyof TipsyApi>([
+  "uploadMedia",
+  "postStory",
+  "createEvent",
+  "updateEvent",
+  "updateProfile",
+  "signUp",
+  "deleteAccount",
+]);
 
 async function inTime<T>(work: Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;

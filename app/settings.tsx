@@ -18,7 +18,7 @@ import type { IconName } from "@/components/icons/Icon";
 import { useAction } from "@/hooks/useAction";
 import { useHostedEvents } from "@/hooks/useEvents";
 import { useBlocked } from "@/hooks/useSocial";
-import { backendHas, getApi, isDemoBackend, resetDemoDb } from "@/services/api";
+import { getApi, isDemoBackend, resetDemoDb } from "@/services/api";
 import { useAuthStore, useMyProfile, useMyUserId } from "@/store/authStore";
 import { useLocationStore, usePlaceName } from "@/store/locationStore";
 import { useTheme, type ThemePreference } from "@/theme/ThemeProvider";
@@ -174,15 +174,13 @@ export default function Settings() {
         <RowGroup title={copy.common.you}>
           <ListRow icon="edit" title={copy.common.editProfile} chevron onPress={() => router.push("/edit-profile")} />
           <ListRow icon="people" title={copy.common.friends} chevron onPress={() => router.push("/friends")} />
-          {backendHas("blocking") ? (
-            <ListRow
-              icon="hide"
-              title={copy.settings.blockedPeople}
-              subtitle={blocked.length ? copy.common.countPeople(blocked.length) : copy.settings.nobody}
-              chevron
-              onPress={() => router.push("/blocked")}
-            />
-          ) : null}
+          <ListRow
+            icon="hide"
+            title={copy.settings.blockedPeople}
+            subtitle={blocked.length ? copy.common.countPeople(blocked.length) : copy.settings.nobody}
+            chevron
+            onPress={() => router.push("/blocked")}
+          />
         </RowGroup>
 
         {me ? <Choices me={me} /> : null}
@@ -214,9 +212,7 @@ export default function Settings() {
 
         <RowGroup>
           <ListRow icon="signOut" title={copy.settings.signOut} onPress={() => setQuestion("signOut")} />
-          {backendHas("accountDeletion") ? (
-            <ListRow icon="remove" title={copy.settings.deleteMyAccount} danger onPress={() => setQuestion("delete")} />
-          ) : null}
+          <ListRow icon="remove" title={copy.settings.deleteMyAccount} danger onPress={() => setQuestion("delete")} />
         </RowGroup>
 
         <AppText variant="micro" className="text-center">
