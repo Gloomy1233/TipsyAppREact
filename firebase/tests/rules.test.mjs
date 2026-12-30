@@ -698,6 +698,14 @@ describe("knocks, friends and jobs on a request", () => {
     for (const knock of [[1, 2, 3, 4, 5, 6, 7, 8], ["x"], [-1], [99999], "tap", [{ a: 1 }]])
       await assertFails(ask({ knock }));
   });
+  test("a knock stays as it was while it waits, and asking again may bring another", async () => {
+    await assertSucceeds(ask({ knock: [100] }));
+    const mine = at("mallory", "eventRequests/rooftop_mallory");
+    await assertFails(updateDoc(mine, { knock: [200] }));
+    await assertFails(updateDoc(mine, { status: "cancelled", answeredAt: now(), knock: [200] }));
+    await given({ "eventRequests/rooftop_mallory": request("rooftop", "mallory", { status: "cancelled", knock: [100] }) });
+    await assertSucceeds(ask({ knock: [200, 300] }));
+  });
   test("friends have a first name each, or none has", async () => {
     await assertFails(ask({ plusOnes: 2, guests: [friend(0)] }));
     await assertFails(ask({ plusOnes: 1, guests: [friend(0, { name: "" })] }));

@@ -27,8 +27,9 @@ test("guest asks, host approves, guest gets the address and the chat", async () 
   screen.unmount();
 
   await openApp(PARTY, "alexp");
-  expect(await screen.findByText("You're in")).toBeOnTheScreen();
-  expect(screen.getByText(ADDRESS)).toBeOnTheScreen();
+  fireEvent.press(await screen.findByLabelText("Rania let you in"));
+  expect(await screen.findByText(ADDRESS)).toBeOnTheScreen();
+  expect(screen.getByText("You're in")).toBeOnTheScreen();
   screen.unmount();
 
   await openApp("/chats", "alexp");

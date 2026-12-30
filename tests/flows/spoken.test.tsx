@@ -56,6 +56,8 @@ test.each([
   "/event/new",
   "/event/e_pool_sat",
   "/event/e_soon_in",
+  "/event/e_yes_new",
+  "/event/e_host_busy/requests",
   "/event/e_house_next",
   "/event/e_key_open",
   "/event/e_key_two",
