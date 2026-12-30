@@ -155,6 +155,8 @@ export default function UserProfileScreen() {
   if (loading && !profile) {
     return (
       <View
+        // Its own view: Android would keep the label on the loaded screen, and read out nothing else.
+        key="loading"
         accessible
         accessibilityLabel={copy.person.loadingAProfile}
         className="flex-1 items-center bg-app px-5"

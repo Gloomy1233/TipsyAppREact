@@ -121,6 +121,8 @@ function LiveMode() {
   if ((loading || memberLoading) && !event) {
     return (
       <View
+        // Its own view: Android would keep the label on the loaded screen, and read out nothing else.
+        key="loading"
         accessible
         accessibilityLabel={copy.live.loadingTheParty}
         className="flex-1 bg-app px-5"

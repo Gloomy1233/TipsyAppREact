@@ -1,8 +1,8 @@
 import "@/theme/global.css";
 import "@/theme/interop";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import * as NavigationBar from "expo-navigation-bar";
@@ -51,6 +51,17 @@ function ThemedShell() {
   const signedIn = useAuthStore((s) => !!s.userId);
   const signedOut = useAuthStore((s) => s.userId === null);
   const profileMissing = useAuthStore((s) => s.profileMissing);
+  const router = useRouter();
+  const wasIn = useRef(false);
+
+  // Pages about a code stay open without an account, so signing out has to close them:
+  // the next person would find the last one's code there, and not Welcome.
+  useEffect(() => {
+    if (signedIn) wasIn.current = true;
+    if (!signedOut || !wasIn.current) return;
+    wasIn.current = false;
+    router.dismissTo("/");
+  }, [signedIn, signedOut, router]);
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(palette.app).catch(() => {});

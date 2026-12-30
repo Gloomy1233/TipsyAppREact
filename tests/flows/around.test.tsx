@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { act, fireEvent, screen, waitFor } from "expo-router/testing-library";
 import { getApi } from "@/services/api";
 import { AppError } from "@/services/errors";
@@ -106,6 +107,17 @@ test("signing out leads to Welcome", async () => {
   fireEvent.press((await screen.findAllByText("Sign out")).at(-1)!);
   await act(() => jest.advanceTimersByTimeAsync(2000));
   expect(await screen.findByText("Behind one of these doors is your night", {}, slow)).toBeOnTheScreen();
+});
+
+test("signing out also closes a code that was open", async () => {
+  await openApp("/invite/DEMKEY", "alexp");
+  expect(await screen.findByText("The Room Behind the Fridge", {}, slow)).toBeOnTheScreen();
+  act(() => router.push("/settings"));
+  fireEvent.press(await screen.findByText("Sign out", {}, slow));
+  fireEvent.press((await screen.findAllByText("Sign out")).at(-1)!);
+  await act(() => jest.advanceTimersByTimeAsync(2000));
+  expect(await screen.findByText("Behind one of these doors is your night", {}, slow)).toBeOnTheScreen();
+  expect(screen.queryByText("The Room Behind the Fridge")).toBeNull();
 });
 
 test("Explore narrows by night and by words, and always offers a way back", async () => {

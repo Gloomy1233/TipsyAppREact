@@ -197,7 +197,7 @@ export default function ChatScreen() {
           error ? (
             <LoadError error={error} onRetry={retry} />
           ) : loading || chatLoading ? (
-            <View accessible accessibilityLabel={copy.chat.loadingTheChat} className="gap-3 px-4 pt-4">
+            <View key="loading" accessible accessibilityLabel={copy.chat.loadingTheChat} className="gap-3 px-4 pt-4">
               <Skeleton className="h-10 w-2/3 rounded-lg" />
               <Skeleton className="h-10 w-1/2 self-end rounded-lg" />
               <Skeleton className="h-10 w-3/5 rounded-lg" />

@@ -189,7 +189,7 @@ export default function EditEvent() {
     return (
       <View className="flex-1 bg-app">
         <Header title={copy.editParty.editParty} />
-        <View accessible accessibilityLabel={copy.editParty.loadingTheParty} className="gap-5 px-5 pt-2">
+        <View key="loading" accessible accessibilityLabel={copy.editParty.loadingTheParty} className="gap-5 px-5 pt-2">
           <Skeleton className="h-14 w-full" />
           <Skeleton className="h-32 w-full" />
         </View>

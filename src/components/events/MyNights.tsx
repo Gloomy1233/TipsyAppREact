@@ -98,7 +98,7 @@ export function MyNights({ nights, hasAsked, loading, error, retry }: ReturnType
           ))}
         </ScrollView>
       ) : loading ? (
-        <View accessible accessibilityLabel={copy.myNights.loadingYourNights} className="flex-row gap-3 px-5 pt-1.5">
+        <View key="loading" accessible accessibilityLabel={copy.myNights.loadingYourNights} className="flex-row gap-3 px-5 pt-1.5">
           {[0, 1, 2].map((i) => (
             <View key={i} style={{ width: WIDTH }} className="gap-2">
               <Skeleton style={{ width: 64, height: 96, borderTopLeftRadius: 32, borderTopRightRadius: 32 }} />
