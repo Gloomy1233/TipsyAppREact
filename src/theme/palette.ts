@@ -1,153 +1,251 @@
 import { vars } from "nativewind";
 
 /**
- * Tipsy design tokens.
+ * Every color of the app, for day and night. The only file with color values.
  *
- * Colors are stored as space-separated RGB triplets so Tailwind can apply
- * alpha via `rgb(var(--token) / <alpha-value>)`. The same values are exposed
- * as hex for imperative consumers (navigation, icons, gradients, maps).
+ * One idea: **the paint stays, the light changes.** Six pastel paints are the
+ * same in both themes, and so is the ink written on them. Only the walls and
+ * the ink on the walls turn from day to night.
+ *
+ * A color has up to three uses, and mixing them up is what makes text
+ * unreadable:
+ * - fill (`bg-brand`): the paint itself. Text on it is always `text-on-paint`.
+ * - mark (`text-brand`, `border-brand`, `palette.brand`): that hue as text or
+ *   as an icon on a wall. Dark by day, the paint itself by night.
+ * - wash (`bg-brand-soft`): a wall tinted with it. Text on it is ink or its mark.
+ *
+ * `tests/unit/contrast.test.ts` measures all of this.
  */
 
 export type ThemeName = "light" | "dark";
+export type PaintName = "lilac" | "honey" | "coral" | "pistachio" | "pool" | "rose";
 
-export interface Palette {
-  name: ThemeName;
-  isDark: boolean;
-  /** Root app background */
+/** The same by day and by night. */
+export const paints: Record<PaintName, string> = {
+  lilac: "#EDCEFF",
+  honey: "#E8BD7C",
+  coral: "#E8827C",
+  pistachio: "#BCD79A",
+  pool: "#A3D3E6",
+  rose: "#F6B4CB",
+};
+
+/** Ink on any paint, day and night. */
+export const onPaint = "#2B1430";
+
+/** What a paint means when it isn't the color of a party. */
+export const roles = {
+  /** Chosen, and mine. */
+  brand: "lilac",
+  /** The one way in, and what waits for you: the main button of a screen, counts. */
+  action: "coral",
+  /** The lights are on: live, starting soon. */
+  live: "honey",
+  warning: "honey",
+  /** You're in, open, done. */
+  success: "pistachio",
+  info: "pool",
+  accent: "rose",
+} as const satisfies Record<string, PaintName>;
+
+type Role = keyof typeof roles;
+
+interface Walls {
+  /** Behind everything. */
   app: string;
-  /** Cards, sheets */
+  /** Cards, rows, fields. */
   surface: string;
-  /** Raised cards, popovers */
+  /** What floats: sheets, dialogs, messages. */
   elevated: string;
-  /** Inset backgrounds (inputs, wells) */
+  /** Pressed into the wall: tracks, wells. */
   sunken: string;
-  /** Hairlines at ~9% alpha */
-  line: string;
-  lineStrong: string;
   ink: string;
   inkDim: string;
+  /** Hints and icons at rest. Never on a wash. */
   inkFaint: string;
-  inkInverse: string;
-  brand: string;
-  brandStrong: string;
-  brandSoft: string;
-  accent: string;
-  accentSoft: string;
-  success: string;
-  warning: string;
+  /** Hairlines, as "r g b". */
+  lineRgb: string;
+  lineAlpha: number;
+  lineStrongAlpha: number;
+  /** The six hues as text or icons. */
+  mark: Record<PaintName, string>;
+  /** Walls tinted with the six paints. */
+  wash: Record<PaintName, string>;
   danger: string;
-  info: string;
-  live: string;
-  /** Gradients used across the brand */
-  gradientBrand: [string, string];
-  gradientSunset: [string, string];
-  gradientNight: [string, string];
-  gradientGlass: [string, string];
-  /** Overlay scrim */
+  dangerWash: string;
+  onDanger: string;
   scrim: string;
-  tabBar: string;
   shadow: string;
+  shadowOpacity: number;
+  /** The streets. The doors standing on them keep their paint. */
+  map: Record<"ground" | "building" | "road" | "lane" | "park" | "water" | "label" | "waterLabel" | "shade", string>;
 }
 
-export const darkPalette: Palette = {
-  name: "dark",
-  isDark: true,
-  app: "#0A0A14",
-  surface: "#131320",
-  elevated: "#1B1B2E",
-  sunken: "#07070F",
-  line: "rgba(235,235,255,0.09)",
-  lineStrong: "rgba(235,235,255,0.18)",
-  ink: "#F5F5FB",
-  inkDim: "#A0A0BA",
-  inkFaint: "#62627E",
-  inkInverse: "#0C0C18",
-  brand: "#8B5CF6",
-  brandStrong: "#7C3AED",
-  brandSoft: "rgba(139,92,246,0.14)",
-  accent: "#F0479C",
-  accentSoft: "rgba(240,71,156,0.14)",
-  success: "#34D399",
-  warning: "#FBBF24",
-  danger: "#FB7185",
-  info: "#38BDF8",
-  live: "#FF3D71",
-  gradientBrand: ["#8B5CF6", "#D946EF"],
-  gradientSunset: ["#F0479C", "#F97316"],
-  gradientNight: ["#12122A", "#0A0A14"],
-  gradientGlass: ["rgba(139,92,246,0.22)", "rgba(240,71,156,0.10)"],
-  scrim: "rgba(4,4,12,0.72)",
-  tabBar: "rgba(15,15,26,0.94)",
-  shadow: "#000000",
-};
-
-export const lightPalette: Palette = {
-  name: "light",
-  isDark: false,
-  app: "#F6F5FB",
+const day: Walls = {
+  app: "#FBF5FE",
   surface: "#FFFFFF",
   elevated: "#FFFFFF",
-  sunken: "#ECEAF5",
-  line: "rgba(20,20,60,0.09)",
-  lineStrong: "rgba(20,20,60,0.18)",
-  ink: "#17172B",
-  inkDim: "#5D5D78",
-  inkFaint: "#9C9CB4",
-  inkInverse: "#FFFFFF",
-  brand: "#7C3AED",
-  brandStrong: "#6D28D9",
-  brandSoft: "rgba(124,58,237,0.12)",
-  accent: "#DB2777",
-  accentSoft: "rgba(219,39,119,0.12)",
-  success: "#059669",
-  warning: "#D97706",
-  danger: "#E11D48",
-  info: "#0284C7",
-  live: "#E8114B",
-  gradientBrand: ["#7C3AED", "#C026D3"],
-  gradientSunset: ["#DB2777", "#EA580C"],
-  gradientNight: ["#1E1B4B", "#0F0E24"],
-  gradientGlass: ["rgba(124,58,237,0.14)", "rgba(219,39,119,0.06)"],
-  scrim: "rgba(12,12,32,0.55)",
-  tabBar: "rgba(255,255,255,0.96)",
-  shadow: "#3E3080",
+  sunken: "#F3E6FA",
+  ink: "#2B1430",
+  inkDim: "#634A6B",
+  inkFaint: "#78607F",
+  lineRgb: "43 20 48",
+  lineAlpha: 0.12,
+  lineStrongAlpha: 0.26,
+  mark: {
+    lilac: "#7A3C9C",
+    honey: "#805010",
+    coral: "#A83A36",
+    pistachio: "#46691F",
+    pool: "#1F6580",
+    rose: "#A23765",
+  },
+  wash: {
+    lilac: "#F6E6FF",
+    honey: "#FBEBD0",
+    coral: "#FCDEDB",
+    pistachio: "#E6F1D6",
+    pool: "#DCEFF7",
+    rose: "#FDE3EC",
+  },
+  danger: "#AD1738",
+  dangerWash: "#FDE2E6",
+  onDanger: "#FFFFFF",
+  scrim: "rgba(43,20,48,0.52)",
+  shadow: "#2B1430",
+  shadowOpacity: 0.16,
+  map: {
+    ground: "#F6ECFB",
+    building: "#EBDCF3",
+    road: "#FFFFFF",
+    lane: "#FDF9FF",
+    park: "#DDEBCB",
+    water: "#BFE0ED",
+    label: "#634A6B",
+    waterLabel: "#1F6580",
+    shade: "rgba(0,0,0,0.28)",
+  },
 };
 
-const hexToTriplet = (hex: string): string => {
-  const h = hex.replace("#", "");
-  const r = parseInt(h.slice(0, 2), 16);
-  const g = parseInt(h.slice(2, 4), 16);
-  const b = parseInt(h.slice(4, 6), 16);
-  return `${r} ${g} ${b}`;
+const night: Walls = {
+  app: "#1E1026",
+  surface: "#2A1834",
+  elevated: "#372243",
+  sunken: "#150A1B",
+  ink: "#FBF1FF",
+  inkDim: "#CDB8D6",
+  inkFaint: "#A992B3",
+  lineRgb: "251 241 255",
+  lineAlpha: 0.12,
+  lineStrongAlpha: 0.28,
+  // Lit windows: at night the paint itself is what glows.
+  mark: paints,
+  wash: {
+    lilac: "#442A55",
+    honey: "#4A3522",
+    coral: "#502833",
+    pistachio: "#33402F",
+    pool: "#273F50",
+    rose: "#4E2A43",
+  },
+  danger: "#FF9AA8",
+  dangerWash: "#4F2131",
+  onDanger: onPaint,
+  scrim: "rgba(13,5,18,0.7)",
+  shadow: "#000000",
+  shadowOpacity: 0.5,
+  map: {
+    ground: "#1E1026",
+    building: "#2C1A37",
+    road: "#553A66",
+    lane: "#3B2548",
+    park: "#26322A",
+    water: "#1D3B4D",
+    label: "#CDB8D6",
+    waterLabel: "#A3D3E6",
+    shade: "rgba(0,0,0,0.28)",
+  },
 };
 
-const buildVars = (p: Palette) =>
-  vars({
-    "--c-app": hexToTriplet(p.app),
-    "--c-surface": hexToTriplet(p.surface),
-    "--c-elevated": hexToTriplet(p.elevated),
-    "--c-sunken": hexToTriplet(p.sunken),
-    "--c-line": p.isDark ? "235 235 255" : "20 20 60",
-    "--c-ink": hexToTriplet(p.ink),
-    "--c-ink-dim": hexToTriplet(p.inkDim),
-    "--c-ink-faint": hexToTriplet(p.inkFaint),
-    "--c-ink-inverse": hexToTriplet(p.inkInverse),
-    "--c-brand": hexToTriplet(p.brand),
-    "--c-brand-strong": hexToTriplet(p.brandStrong),
-    "--c-accent": hexToTriplet(p.accent),
-    "--c-success": hexToTriplet(p.success),
-    "--c-warning": hexToTriplet(p.warning),
-    "--c-danger": hexToTriplet(p.danger),
-    "--c-info": hexToTriplet(p.info),
-    "--c-live": hexToTriplet(p.live),
-  });
+const build = (name: ThemeName, w: Walls) => ({
+  ...w,
+  name,
+  isDark: name === "dark",
+  line: `rgba(${w.lineRgb.replaceAll(" ", ",")},${w.lineAlpha})`,
+  lineStrong: `rgba(${w.lineRgb.replaceAll(" ", ",")},${w.lineStrongAlpha})`,
+  paint: paints,
+  onPaint,
+  /** On a photo, always over a dark scrim. */
+  onPhoto: "#FFFFFF",
+  // Marks by what they mean, for icons and native parts that take no class.
+  brand: w.mark[roles.brand],
+  action: w.mark[roles.action],
+  accent: w.mark[roles.accent],
+  success: w.mark[roles.success],
+  warning: w.mark[roles.warning],
+  info: w.mark[roles.info],
+  live: w.mark[roles.live],
+});
+
+export type Palette = ReturnType<typeof build>;
+
+export const lightPalette = build("light", day);
+export const darkPalette = build("dark", night);
+
+export const palettes: Record<ThemeName, Palette> = { light: lightPalette, dark: darkPalette };
+
+/** "#EDCEFF" as "237 206 255", which lets a class add transparency. */
+const rgb = (hex: string) =>
+  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(" ");
+
+const buildVars = (p: Palette) => {
+  const v: Record<string, string> = {
+    "--app": rgb(p.app),
+    "--surface": rgb(p.surface),
+    "--elevated": rgb(p.elevated),
+    "--sunken": rgb(p.sunken),
+    "--ink": rgb(p.ink),
+    "--ink-dim": rgb(p.inkDim),
+    "--ink-faint": rgb(p.inkFaint),
+    "--ink-inverse": rgb(p.app),
+    "--line": p.line,
+    "--line-strong": p.lineStrong,
+    "--on-paint": rgb(p.onPaint),
+    "--danger": rgb(p.danger),
+    "--danger-wash": rgb(p.dangerWash),
+    "--on-danger": rgb(p.onDanger),
+  };
+  for (const name of Object.keys(paints) as PaintName[]) {
+    v[`--${name}`] = rgb(p.paint[name]);
+    v[`--${name}-mark`] = rgb(p.mark[name]);
+    v[`--${name}-wash`] = rgb(p.wash[name]);
+  }
+  for (const role of Object.keys(roles) as Role[]) {
+    v[`--${role}`] = v[`--${roles[role]}`];
+    v[`--${role}-mark`] = v[`--${roles[role]}-mark`];
+    v[`--${role}-wash`] = v[`--${roles[role]}-wash`];
+  }
+  return vars(v);
+};
 
 export const themeVars: Record<ThemeName, ReturnType<typeof vars>> = {
-  dark: buildVars(darkPalette),
   light: buildVars(lightPalette),
+  dark: buildVars(darkPalette),
 };
 
-export const palettes: Record<ThemeName, Palette> = {
-  dark: darkPalette,
-  light: lightPalette,
+/** Whole class names, because Tailwind only finds those. */
+export const paintClass: Record<PaintName, { fill: string; wash: string; mark: string }> = {
+  lilac: { fill: "bg-lilac", wash: "bg-lilac-soft", mark: "text-lilac" },
+  honey: { fill: "bg-honey", wash: "bg-honey-soft", mark: "text-honey" },
+  coral: { fill: "bg-coral", wash: "bg-coral-soft", mark: "text-coral" },
+  pistachio: { fill: "bg-pistachio", wash: "bg-pistachio-soft", mark: "text-pistachio" },
+  pool: { fill: "bg-pool", wash: "bg-pool-soft", mark: "text-pool" },
+  rose: { fill: "bg-rose", wash: "bg-rose-soft", mark: "text-rose" },
 };
+
+/** What goes between a photo and the white words on it. The only gradients in the app. */
+export const photoShade = {
+  none: "rgba(0,0,0,0)",
+  half: "rgba(0,0,0,0.55)",
+  deep: "rgba(0,0,0,0.75)",
+} as const;

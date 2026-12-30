@@ -8,7 +8,7 @@
     "scheme": "tipsy",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "backgroundColor": "#0A0A14",
+    "backgroundColor": "#1E1026",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "app.tipsy.mobile",
@@ -26,7 +26,7 @@
       "package": "app.tipsy.mobile",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0A0A14"
+        "backgroundColor": "#1E1026"
       },
       "edgeToEdgeEnabled": true,
       "permissions": [
@@ -51,7 +51,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#0A0A14"
+          "backgroundColor": "#1E1026"
         }
       ],
       [
@@ -69,7 +69,7 @@
       [
         "expo-notifications",
         {
-          "color": "#8B5CF6"
+          "color": "#A83A36"
         }
       ],
       "@react-native-community/datetimepicker"

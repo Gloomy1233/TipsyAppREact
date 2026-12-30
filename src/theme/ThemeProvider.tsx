@@ -47,6 +47,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<ThemeName>(() => resolve(preference));
 
   useEffect(() => {
+    // The preference, not the theme it leads to: this also sets the look of the
+    // system's own dialogs, and naming a theme here would stop the phone from
+    // telling us when its day turns into night.
+    nwColorScheme.set(preference);
     if (preference !== "system") {
       setTheme(preference);
       return;
@@ -57,11 +61,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     });
     return () => sub.remove();
   }, [preference]);
-
-  useEffect(() => {
-    // Keep NativeWind's dark: variants in sync with the resolved scheme.
-    nwColorScheme.set(theme);
-  }, [theme]);
 
   const setPreference = useCallback((pref: ThemePreference) => {
     setPreferenceState(pref);
@@ -108,4 +107,19 @@ export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
   if (!ctx) throw new Error("useTheme must be used inside ThemeProvider");
   return ctx;
+}
+
+/** For what floats above the page: sheets, messages, a card on the map. Nothing else has a shadow. */
+export function useShadow() {
+  const { palette } = useTheme();
+  return useMemo(
+    () => ({
+      shadowColor: palette.shadow,
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: palette.shadowOpacity,
+      shadowRadius: 18,
+      elevation: 8,
+    }),
+    [palette],
+  );
 }
