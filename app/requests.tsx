@@ -8,7 +8,7 @@ import { useMyRequests } from "@/hooks/useEvents";
 import { getApi } from "@/services/api";
 import { fromNow, eventDate } from "@/utils/datetime";
 import { Door } from "@/components/door/Door";
-import { PartyDoor } from "@/components/door/PartyDoor";
+import { PartyPhoto } from "@/components/events/PartyPhoto";
 import {
   AnimatedPressable,
   AppText,
@@ -33,13 +33,19 @@ function RequestRow({ request }: { request: EventRequest }) {
       onPress={() => router.push(`/event/${request.eventId}`)}
       className="flex-row items-center gap-4 py-2"
     >
-      <View className="h-24 w-16">
+      <View className="w-24 items-center">
         {event ? (
-          <PartyDoor category={event.category} coverUrl={event.coverUrl} width={64} height={96} />
+          <PartyPhoto
+            category={event.category}
+            coverUrl={event.coverUrl}
+            width={96}
+            height={72}
+            style={{ borderRadius: 12 }}
+          />
         ) : isPending ? (
-          <Skeleton className="h-24 w-16 rounded-t-full" />
+          <Skeleton className="h-[72px] w-24 rounded-[12px]" />
         ) : (
-          <Door state="dark" size={64} />
+          <Door state="dark" size={52} />
         )}
       </View>
       <View className="flex-1 gap-1.5">

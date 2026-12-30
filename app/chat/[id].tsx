@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
-import { PartyDoor } from "@/components/door/PartyDoor";
+import { PartyPhoto } from "@/components/events/PartyPhoto";
 import { Icon } from "@/components/icons/Icon";
 import type { Chat, Message } from "@/types/models";
 import {
@@ -153,7 +153,7 @@ export default function ChatScreen() {
               }
             >
               {chat.type === "event" ? (
-                <PartyDoor coverUrl={chat.photoUrl} width={34} height={44} />
+                <PartyPhoto coverUrl={chat.photoUrl} width={40} height={40} style={{ borderRadius: 10 }} />
               ) : (
                 <Avatar
                   uri={

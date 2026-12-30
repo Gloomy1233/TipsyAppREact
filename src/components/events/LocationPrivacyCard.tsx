@@ -74,7 +74,7 @@ export function LocationPrivacyCard({
         knock={pending}
         sign={<Icon name={icon} size={30} onPaint={door !== "dark"} />}
       >
-        <Icon name="place" size={34} paint="coral" onPaint style={{ marginBottom: 14 }} />
+        <Icon name="place" size={32} paint="coral" onPaint style={{ marginBottom: 26 }} />
       </Door>
       <View className="flex-1 gap-1 self-center pb-5" accessibilityLiveRegion="polite">
         <AppText variant="heading">{title}</AppText>

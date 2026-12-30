@@ -15,6 +15,16 @@ export const placesLeft = (event: Seats): number =>
   Math.max(0, event.capacity - event.counts.approved);
 
 /**
+ * How many of `windows` are lit for a party this full. The host alone lights
+ * none, one guest lights the first, and only a full house lights them all.
+ */
+export const litWindows = (event: Seats, windows: number): number => {
+  if (event.counts.approved <= 1) return 0;
+  if (placesLeft(event) === 0) return windows;
+  return Math.min(windows - 1, Math.max(1, Math.round((event.counts.approved / event.capacity) * windows)));
+};
+
+/**
  * Resolves the user-facing state of an event, combining the stored status
  * with time and capacity. "cancelled" always wins. "full" is only for parties
  * that haven't started: once live, ask `placesLeft` too.

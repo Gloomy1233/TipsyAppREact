@@ -7,10 +7,10 @@ import { useAttendingEvents, useHostedEvents } from "@/hooks/useEvents";
 import { useFriendships } from "@/hooks/useSocial";
 import { deriveEventState } from "@/utils/eventState";
 import { EventRow } from "@/components/events/EventRow";
+import { HostAgain } from "@/components/events/HostAgain";
 import { ProfileCover, StatRow, Traits } from "@/components/social/ProfileParts";
 import {
   AppText,
-  Avatar,
   Badge,
   Button,
   EmptyState,
@@ -57,7 +57,14 @@ export default function Profile() {
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: 130 }}
     >
-      <ProfileCover url={me.coverUrl}>
+      <ProfileCover
+        profile={me}
+        badge={
+          me.role !== "guest" ? (
+            <Badge label={me.role === "both" ? "Host & Guest" : "Host"} tone="brand" />
+          ) : null
+        }
+      >
         <IconButton
           icon="numbers"
           label="Host dashboard"
@@ -67,39 +74,15 @@ export default function Profile() {
         <IconButton icon="settings" label="Settings" look="glass" onPress={() => router.push("/settings")} />
       </ProfileCover>
 
-      {/* Identity */}
-      <View className="-mt-14 px-5">
-        <View className="flex-row items-end justify-between">
-          <Avatar
-            uri={me.avatarUrl}
-            name={me.displayName}
-            size="hero"
-            verified={me.isVerified}
-          />
-          <View className="flex-row gap-2 pb-2">
-            <Button
-              title="Edit profile"
-              variant="secondary"
-              size="sm"
-              onPress={() => router.push("/edit-profile")}
-            />
-          </View>
-        </View>
-
-        <View className="mt-3 flex-row items-center gap-2">
-          <AppText variant="title">{me.displayName}</AppText>
-          {me.role !== "guest" && (
-            <Badge label={me.role === "both" ? "Host & Guest" : "Host"} tone="brand" />
-          )}
-        </View>
-        <AppText variant="caption">@{me.handle}</AppText>
-        {me.bio ? (
-          <AppText variant="body" className="mt-2">
-            {me.bio}
-          </AppText>
-        ) : null}
-
-        <Traits profile={me} />
+      <View className="px-5">
+        <Button
+          title="Edit profile"
+          variant="secondary"
+          size="sm"
+          icon="edit"
+          className="mt-4 self-center"
+          onPress={() => router.push("/edit-profile")}
+        />
 
         <StatRow
           stats={[
@@ -110,10 +93,12 @@ export default function Profile() {
           ]}
         />
 
+        <Traits profile={me} />
+
         <ListRow
           icon="addPerson"
           title="Friends"
-          className="px-0"
+          className="mt-3 px-0"
           right={incoming.length > 0 ? <Badge label={`${incoming.length} new`} tone="accent" /> : undefined}
           chevron
           onPress={() => router.push("/friends")}
@@ -157,7 +142,7 @@ export default function Profile() {
                         Past
                       </AppText>
                       {hostedPast.map((e) => (
-                        <EventRow key={e.id} event={e} />
+                        <EventRow key={e.id} event={e} right={<HostAgain event={e} />} />
                       ))}
                     </>
                   )}

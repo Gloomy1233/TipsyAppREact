@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -8,7 +8,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PartyDoor } from "@/components/door/PartyDoor";
 import { Icon } from "@/components/icons/Icon";
 import {
   useCancelJoinRequest,
@@ -24,20 +23,23 @@ import { useMyUserId } from "@/store/authStore";
 import { getApi } from "@/services/api";
 import { goBack } from "@/utils/goBack";
 import { duration } from "@/theme/motion";
-import { paintClass } from "@/theme/palette";
+import { useTheme } from "@/theme/ThemeProvider";
 import { amenityMeta, categoryMeta, musicMeta } from "@/constants/events";
 import { deriveEventState, isEventHost, placesLeft } from "@/utils/eventState";
 import { eventHours, dayLabel, zoneNote } from "@/utils/datetime";
-import { formatPrice, pluralize } from "@/utils/format";
+import { formatPrice } from "@/utils/format";
 import { OsmMap } from "@/components/maps/OsmMap";
-import { useCountdown } from "@/hooks/useCountdown";
+import { Countdown } from "@/components/events/Countdown";
+import { COVER_OVERLAP, EventCover, useCoverHeight } from "@/components/events/EventCover";
+import { GuestHouse } from "@/components/events/GuestHouse";
 import { EventStateBadge } from "@/components/events/EventStateBadge";
+import { LastTime } from "@/components/events/LastTime";
 import { JoinSheet } from "@/components/events/JoinSheet";
 import { LocationPrivacyCard } from "@/components/events/LocationPrivacyCard";
 import {
   AppText,
   Avatar,
-  AvatarGroup,
+  Badge,
   Button,
   Dialog,
   Fact,
@@ -46,24 +48,9 @@ import {
   NotAvailable,
   Skeleton,
   Trait,
+  WallFade,
   useToast,
 } from "@/components/ui";
-import { cn } from "@/utils/cn";
-
-/** The two biggest units are enough: "2 days 5 h", and in the last hour "12 min 40 s". */
-function Countdown({ startsAt, className }: { startsAt: number; className?: string }) {
-  const { days, hours, minutes, seconds } = useCountdown(startsAt);
-  const left = days
-    ? `${pluralize(days, "day")} ${hours} h`
-    : hours
-      ? `${hours} h ${minutes} min`
-      : `${minutes} min ${seconds} s`;
-  return (
-    <AppText variant="subheading" className={className}>
-      Doors open in {left}
-    </AppText>
-  );
-}
 
 const VISIBILITY = {
   public: { icon: "show", label: "Public" },
@@ -75,7 +62,7 @@ export default function EventDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { palette } = useTheme();
   const toast = useToast();
   const userId = useMyUserId();
 
@@ -118,15 +105,14 @@ export default function EventDetails() {
     { title: "Couldn't send the report" },
   );
 
-  const doorWidth = Math.min(width - 40, 460);
-  const doorHeight = Math.min(doorWidth, height * 0.42);
+  const { height: coverHeight, onRatio } = useCoverHeight(event);
 
   const scrolled = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => scrolled.set(e.contentOffset.y));
   // The name takes its place in the bar as it leaves the page.
-  const [nameEnd, setNameEnd] = useState(doorHeight + 120);
+  const [nameEnd, setNameEnd] = useState(coverHeight + 120);
   const barStyle = useAnimatedStyle(() => ({
-    opacity: withTiming(scrolled.get() > doorHeight - 54 ? 1 : 0, { duration: duration.press }),
+    opacity: withTiming(scrolled.get() > coverHeight - COVER_OVERLAP - insets.top - 60 ? 1 : 0, { duration: duration.press }),
   }));
   const nameStyle = useAnimatedStyle(() => ({
     opacity: withTiming(scrolled.get() > nameEnd ? 1 : 0, { duration: duration.quick }),
@@ -134,14 +120,13 @@ export default function EventDetails() {
 
   if (loading && !event) {
     return (
-      <View className="flex-1 bg-app px-5" style={{ paddingTop: insets.top + 6 }}>
-        <Skeleton
-          className="w-full"
-          style={{ height: doorHeight, borderTopLeftRadius: 999, borderTopRightRadius: 999 }}
-        />
-        <Skeleton className="mt-8 h-10 w-3/4" />
-        <Skeleton className="mt-3 h-5 w-1/2" />
-        <Skeleton className="mt-8 h-14 w-full" />
+      <View className="flex-1 bg-app">
+        <Skeleton className="w-full rounded-none" style={{ height: coverHeight }} />
+        <View className="px-5">
+          <Skeleton className="mt-6 h-10 w-3/4" />
+          <Skeleton className="mt-3 h-5 w-1/2" />
+          <Skeleton className="mt-8 h-14 w-full" />
+        </View>
       </View>
     );
   }
@@ -165,6 +150,23 @@ export default function EventDetails() {
   const cat = categoryMeta(event.category);
 
   const primaryAction = () => {
+    if (event.hostId === userId && (state === "ended" || state === "cancelled")) {
+      return (
+        <View className="flex-1 flex-row gap-2.5">
+          <Button
+            title={state === "ended" ? "Host it again" : "Set a new date"}
+            icon="again"
+            className="flex-1"
+            onPress={() => router.push(`/event/new?from=${event.id}`)}
+          />
+          <IconButton
+            icon="people"
+            label="Requests and guests"
+            onPress={() => router.push(`/event/${event.id}/requests`)}
+          />
+        </View>
+      );
+    }
     if (isHost) {
       return (
         <View className="flex-1 flex-row gap-2.5">
@@ -287,20 +289,6 @@ export default function EventDetails() {
         detail={`${eventHours(event.startsAt, event.endsAt, event.timezone)}${zone ? `, ${zone}` : ""}`}
       />
       <Fact
-        icon="people"
-        title={`${event.counts.approved} of ${event.capacity} going${
-          event.counts.pending > 0 && isHost ? `, ${event.counts.pending} waiting` : ""
-        }`}
-        detail={
-          state === "live" && isInside
-            ? `${checkedInCount} checked in`
-            : left > 0 && left <= 10 && state !== "ended" && state !== "cancelled"
-              ? `${pluralize(left, "place")} left`
-              : undefined
-        }
-        right={<AvatarGroup people={guests} total={event.counts.approved} max={3} />}
-      />
-      <Fact
         icon="ticket"
         title={event.entry.type === "paid" ? `${formatPrice(event.entry.price, event.entry.currency)} entry` : "Free entry"}
       />
@@ -320,41 +308,26 @@ export default function EventDetails() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}
       >
-        {/* The front of the house. The buttons sit where the arch leaves room. */}
-        <View
-          className={cn("items-center", paintClass[cat.paint].wash)}
-          style={{ paddingTop: insets.top + 6 }}
-        >
-          <PartyDoor
-            category={event.category}
-            coverUrl={event.coverUrl}
-            live={state === "live"}
-            width={doorWidth}
-            height={doorHeight}
-            swings
-          />
-        </View>
+        <EventCover event={event} height={coverHeight} onRatio={onRatio} scrolled={scrolled} />
 
-        <View className="gap-9 px-5 pt-5">
+        <View className="gap-9 px-5" style={{ marginTop: -COVER_OVERLAP }}>
           <View className="gap-3">
-            <View className="flex-row flex-wrap items-center gap-x-4 gap-y-2">
+            <View className="flex-row flex-wrap items-center gap-2">
+              <Badge label={cat.label} icon={cat.icon} paint={cat.paint} />
               <EventStateBadge event={event} />
-              <Trait icon={cat.icon} label={cat.label} />
-              <Trait {...VISIBILITY[event.visibility]} />
+              <Badge {...VISIBILITY[event.visibility]} />
             </View>
             {/* A long name still has to leave room for the rest. */}
             <AppText
               variant={event.title.length > 40 ? "title" : "hero"}
+              glow={cat.paint}
               onLayout={({ nativeEvent: { layout } }) =>
                 // From the top of the page to the end of the name, less the bar it goes to.
-                setNameEnd(doorHeight + 20 + layout.y + layout.height - 60)
+                setNameEnd(coverHeight - COVER_OVERLAP + layout.y + layout.height - insets.top - 60)
               }
             >
               {event.title}
             </AppText>
-            {(state === "upcoming" || state === "startingSoon" || state === "full") && (
-              <Countdown startsAt={event.startsAt} className={paintClass[cat.paint].mark} />
-            )}
             <ListRow
               left={
                 <Avatar
@@ -375,7 +348,26 @@ export default function EventDetails() {
             />
           </View>
 
+          {(state === "upcoming" || state === "startingSoon" || state === "full") && (
+            <Countdown startsAt={event.startsAt} paint={cat.paint} />
+          )}
+
+          <GuestHouse
+            event={event}
+            guests={guests}
+            over={state === "ended" || state === "cancelled"}
+            note={
+              state === "live" && isInside
+                ? `${checkedInCount} checked in`
+                : event.counts.pending > 0 && isHost
+                  ? `${event.counts.pending} waiting for you`
+                  : undefined
+            }
+          />
+
           {facts}
+
+          {event.previous ? <LastTime event={event} isInside={isInside} /> : null}
 
           <View className="gap-3">
             <LocationPrivacyCard
@@ -450,11 +442,9 @@ export default function EventDetails() {
       </Animated.ScrollView>
 
       {/* Nothing slides under the clock, and the way back is always there. */}
-      <View
-        pointerEvents="none"
-        className={cn("absolute inset-x-0 top-0", paintClass[cat.paint].wash)}
-        style={{ height: insets.top }}
-      />
+      <View pointerEvents="none" className="absolute inset-x-0 top-0" style={{ height: insets.top + 26 }}>
+        <WallFade color={palette.app} side="top" strength={0.88} />
+      </View>
       <Animated.View
         pointerEvents="none"
         importantForAccessibility="no-hide-descendants"

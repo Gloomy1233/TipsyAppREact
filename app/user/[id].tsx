@@ -14,7 +14,6 @@ import { EventRow } from "@/components/events/EventRow";
 import { ProfileCover, StatRow, Traits } from "@/components/social/ProfileParts";
 import {
   AppText,
-  Avatar,
   Badge,
   Button,
   EmptyState,
@@ -61,10 +60,10 @@ export default function UserProfileScreen() {
 
   if (loading && !profile) {
     return (
-      <View className="flex-1 bg-app px-5" style={{ paddingTop: insets.top + 120 }}>
-        <Skeleton className="h-24 w-24 rounded-full" />
-        <Skeleton className="mt-4 h-7 w-1/2" />
-        <Skeleton className="mt-5 h-20 w-full" />
+      <View className="flex-1 items-center bg-app px-5" style={{ paddingTop: insets.top + 180 }}>
+        <Skeleton className="h-[100px] w-[100px] rounded-full" />
+        <Skeleton className="mt-4 h-8 w-1/2" />
+        <Skeleton className="mt-6 h-20 w-full" />
       </View>
     );
   }
@@ -140,7 +139,10 @@ export default function UserProfileScreen() {
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: 60 }}
     >
-      <ProfileCover url={profile.coverUrl}>
+      <ProfileCover
+        profile={profile}
+        badge={profile.stats.hosted > 4 ? <Badge label="Top host" tone="accent" icon="star" /> : null}
+      >
         <IconButton icon="back" label="Back" look="glass" onPress={goBack} />
         {!isMe && (
           <IconButton
@@ -153,42 +155,20 @@ export default function UserProfileScreen() {
         )}
       </ProfileCover>
 
-      <View className="-mt-12 px-5">
-        <View className="flex-row items-end justify-between">
-          <Avatar
-            uri={profile.avatarUrl}
-            name={profile.displayName}
-            size="hero"
-            verified={profile.isVerified}
-          />
-          <View className="flex-row gap-2 pb-1">
+      <View className="px-5">
+        {!isMe && (
+          <View className="mt-4 flex-row flex-wrap items-center justify-center gap-2.5">
             {friendButton()}
-            {!isMe && (
-              <IconButton
-                icon="chats"
-                label="Message"
-                loading={openDm.busy}
-                onPress={() => openDm.run(profile.id)}
-              />
-            )}
+            <Button
+              title="Message"
+              variant="secondary"
+              size="sm"
+              icon="chats"
+              loading={openDm.busy}
+              onPress={() => openDm.run(profile.id)}
+            />
           </View>
-        </View>
-
-        <View className="mt-3 flex-row items-center gap-2">
-          <AppText variant="title">{profile.displayName}</AppText>
-          {profile.stats.hosted > 4 && <Badge label="Top host" tone="accent" />}
-        </View>
-        <AppText variant="caption">
-          @{profile.handle}
-          {profile.age ? `, ${profile.age}` : ""}
-        </AppText>
-        {profile.bio ? (
-          <AppText variant="body" className="mt-2">
-            {profile.bio}
-          </AppText>
-        ) : null}
-
-        <Traits profile={profile} />
+        )}
 
         <StatRow
           stats={[
@@ -198,6 +178,8 @@ export default function UserProfileScreen() {
             { label: "Rating", value: profile.stats.rating > 0 ? profile.stats.rating.toFixed(1) : "None" },
           ]}
         />
+
+        <Traits profile={profile} />
 
         {/* Upcoming hosted events */}
         <View className="mt-7">

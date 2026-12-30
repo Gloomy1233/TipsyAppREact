@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FlashList } from "@shopify/flash-list";
-import { PartyDoor } from "@/components/door/PartyDoor";
+import { PartyPhoto } from "@/components/events/PartyPhoto";
 import type { Chat } from "@/types/models";
 import { useChats, useTypingUsers } from "@/hooks/useChats";
 import { useMyUserId } from "@/store/authStore";
@@ -48,9 +48,7 @@ function ChatRow({ chat }: { chat: Chat }) {
       className="flex-row items-center gap-3 px-5 py-3"
     >
       {chat.type === "event" ? (
-        <View className="w-[60px] items-center">
-          <PartyDoor coverUrl={photo} width={46} height={58} />
-        </View>
+        <PartyPhoto coverUrl={photo} width={60} height={60} style={{ borderRadius: 14 }} />
       ) : (
         <Avatar uri={photo} name={title} size="lg" />
       )}
