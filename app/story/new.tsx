@@ -4,7 +4,9 @@ import { Image } from "expo-image";
 import { Icon } from "@/components/icons/Icon";
 import { useAttendingEvents, useHostedEvents } from "@/hooks/useEvents";
 import { useAction } from "@/hooks/useAction";
+import { useClip } from "@/hooks/useClip";
 import { captureWithCamera, pickFromLibrary, recoverPicked, type PickedMedia } from "@/hooks/useMediaPicker";
+import { ClipButtons, ClipView } from "@/components/media/Clip";
 import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
 import { deriveEventState } from "@/utils/eventState";
@@ -59,6 +61,8 @@ export default function NewStory() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const clip = useClip(media?.kind === "video" ? media.uri : null);
+
   const post = useAction(
     async () => {
       if (!media || !userId) return;
@@ -83,7 +87,12 @@ export default function NewStory() {
         showsVerticalScrollIndicator={false}
       >
         <View className="h-[420px] items-center justify-center overflow-hidden rounded-lg border border-line bg-surface">
-          {media ? (
+          {media?.kind === "video" ? (
+            <>
+              <ClipView clip={clip} style={{ position: "absolute", inset: 0 }} />
+              <ClipButtons clip={clip} style={{ position: "absolute", right: 12, bottom: 12 }} />
+            </>
+          ) : media ? (
             <Image
               source={{ uri: media.uri }}
               style={{ width: "100%", height: "100%" }}

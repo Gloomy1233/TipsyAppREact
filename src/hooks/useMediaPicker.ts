@@ -32,6 +32,27 @@ export async function pickFromLibrary(options?: {
   );
 }
 
+/** For the front of a party. The storage rules hold the size too. */
+const CLIP = { seconds: 20, mb: 50 };
+
+/** A few seconds of video, or a message for the user when it is too much. */
+export async function pickClip(): Promise<string | null> {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ["videos"],
+    videoMaxDuration: CLIP.seconds,
+  });
+  const asset = result.canceled ? undefined : result.assets[0];
+  if (!asset) return null;
+  const seconds = Math.floor((asset.duration ?? 0) / 1000);
+  if (seconds > CLIP.seconds) {
+    throw new AppError(`That one is ${seconds} seconds long. Pick a video up to ${CLIP.seconds} seconds.`);
+  }
+  if ((asset.fileSize ?? 0) > CLIP.mb * 1024 * 1024) {
+    throw new AppError(`That video is over ${CLIP.mb} MB. Pick a shorter one, or film it in 1080p.`);
+  }
+  return asset.uri;
+}
+
 /** Fails with a message for the user when the camera isn't allowed. */
 export async function captureWithCamera(options?: {
   allowVideo?: boolean;

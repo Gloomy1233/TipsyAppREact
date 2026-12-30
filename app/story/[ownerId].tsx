@@ -16,6 +16,8 @@ import { scheduleOnRN } from "react-native-worklets";
 import { Icon } from "@/components/icons/Icon";
 import { useStories } from "@/hooks/useSocial";
 import { useAction } from "@/hooks/useAction";
+import { useClip } from "@/hooks/useClip";
+import { ClipButtons, ClipView } from "@/components/media/Clip";
 import { getApi } from "@/services/api";
 import { reportError } from "@/services/errors";
 import { useMyUserId } from "@/store/authStore";
@@ -82,13 +84,19 @@ export default function StoryViewer() {
     progress.value = 0;
   }, [storyId, take, progress]);
 
-  const running = !!storyId && shownId === storyId && !held && focused;
+  const isVideo = story?.kind === "video";
+  const clip = useClip(isVideo ? story.url : null, !held);
+  const ready = isVideo ? clip.failed || (clip.playing && clip.length > 0) : shownId === storyId;
+  // A video gets its own length, within reason.
+  const lasts = isVideo && clip.length ? Math.min(30, Math.max(3, clip.length)) * 1000 : STORY_MS;
+
+  const running = !!storyId && ready && !held && focused;
   useEffect(() => {
     if (!running) return;
     // From where it stopped to the end.
     progress.value = withTiming(
       1,
-      { duration: STORY_MS * (1 - progress.value), easing: Easing.linear },
+      { duration: lasts * (1 - progress.value), easing: Easing.linear },
       (done) => {
         if (done) scheduleOnRN(next);
       },
@@ -149,7 +157,7 @@ export default function StoryViewer() {
 
   return (
     <View className="flex-1 bg-black">
-      <Image
+      {isVideo ? <ClipView clip={clip} style={{ position: "absolute", inset: 0 }} /> : <Image
         source={{ uri: story.url }}
         style={{ position: "absolute", width: "100%", height: "100%" }}
         contentFit="cover"
@@ -160,8 +168,8 @@ export default function StoryViewer() {
           setShownId(story.id);
           setBrokenId(story.id);
         }}
-      />
-      {brokenId === story.id && (
+      />}
+      {(brokenId === story.id || clip.failed) && (
         <View className="absolute inset-0 items-center justify-center px-8">
           <AppText className="text-center text-white/70">{"This one didn't load. On to the next."}</AppText>
         </View>
@@ -238,6 +246,10 @@ export default function StoryViewer() {
         <IconButton icon="close" label="Close" look="glass" size={44} onPress={close} />
       </View>
 
+      {isVideo ? (
+        <ClipButtons clip={clip} style={{ position: "absolute", right: 12, top: insets.top + 76 }} />
+      ) : null}
+
       {story.eventId && (
         <AnimatedPressable
           onPress={() => {
@@ -247,7 +259,7 @@ export default function StoryViewer() {
           className="absolute inset-x-10 flex-row items-center justify-center gap-2 min-h-[48px] rounded-md border border-white/45 bg-black/55 px-4 py-2.5"
           style={{ bottom: insets.bottom + 20, maxWidth: width - 80 }}
         >
-          <Icon name="doorOpen" size={20} color={palettes.dark.onPhoto} paint={null} />
+          <Icon name="doorOpen" size={20} color={palettes.pastel.dark.onPhoto} paint={null} />
           <AppText variant="captionMedium" className="shrink text-white" numberOfLines={1}>
             Go to {story.eventTitle}
           </AppText>

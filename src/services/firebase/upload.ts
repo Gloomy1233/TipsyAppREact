@@ -1,6 +1,8 @@
 /** Putting photos and videos in Storage. */
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
+import { File, Paths } from "expo-file-system";
 import { getDownloadURL, ref, uploadBytesResumable } from "firebase/storage";
+import { hidePlace } from "@/utils/videoPlace";
 import type { UploadOptions } from "../api/types";
 import { AppError } from "../errors";
 import { getFbStorage } from "./app";
@@ -29,6 +31,33 @@ export async function preparePhoto(uri: string, maxPx: number): Promise<string> 
   return (await image.saveAsync({ compress: 0.8, format: SaveFormat.JPEG })).uri;
 }
 
+/**
+ * A copy of the video that doesn't say where it was filmed. Reads only the
+ * index of the file, so a long video doesn't have to fit in memory.
+ */
+export function prepareVideo(uri: string): File {
+  const copy = new File(Paths.cache, `upload_${Date.now()}.mp4`);
+  new File(uri).copy(copy);
+  const handle = copy.open();
+  try {
+    const patches = hidePlace((offset, length) => {
+      handle.offset = offset;
+      return handle.readBytes(length);
+    }, copy.size);
+    if (!patches) throw new AppError("That video can't be used here. Pick an MP4 or MOV from your phone.");
+    for (const { offset, bytes } of patches) {
+      handle.offset = offset;
+      handle.writeBytes(bytes);
+    }
+  } catch (e) {
+    handle.close();
+    copy.delete();
+    throw e;
+  }
+  handle.close();
+  return copy;
+}
+
 /** Reads a file on the phone. `fetch` can't do this for every kind of address on Android. */
 function readFile(uri: string): Promise<Blob> {
   return new Promise((resolve, reject) => {
@@ -54,8 +83,18 @@ interface UploadInput {
   kind?: "photo" | "video";
 }
 
-/** Uploads a file as it is and returns its address. Gives up when the signal is gone for a while. */
-export async function uploadFile(
+/** Uploads a file and returns its address. Gives up when the signal is gone for a while. */
+export async function uploadFile(input: UploadInput, options?: UploadOptions): Promise<string> {
+  if (input.kind !== "video") return send(input, options);
+  const clean = prepareVideo(input.uri);
+  try {
+    return await send({ ...input, uri: clean.uri }, options);
+  } finally {
+    clean.delete();
+  }
+}
+
+async function send(
   { uri, path, ownerId, kind = "photo" }: UploadInput,
   { onProgress, signal }: UploadOptions = {},
 ): Promise<string> {

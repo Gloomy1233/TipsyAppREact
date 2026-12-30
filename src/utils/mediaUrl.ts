@@ -3,7 +3,16 @@ export function isRemoteMediaUrl(uri: string | null | undefined): uri is string 
   return typeof uri === "string" && /^https?:\/\//i.test(uri.trim());
 }
 
-/** Use for Image sources — never pass file:// or content:// into release builds. */
+let onThisPhone = false;
+
+/** For the demo city, which keeps what you add on this phone and nowhere else. */
+export const allowLocalMedia = (allowed: boolean) => {
+  onThisPhone = allowed;
+};
+
+/** For anything that shows a picture or a video: somebody else's file path means nothing here. */
 export function safeMediaUrl(uri: string | null | undefined): string | null {
-  return isRemoteMediaUrl(uri) ? uri.trim() : null;
+  const url = uri?.trim();
+  if (!url) return null;
+  return /^https?:\/\//i.test(url) || (onThisPhone && url.startsWith("file://")) ? url : null;
 }

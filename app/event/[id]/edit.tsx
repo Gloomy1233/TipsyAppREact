@@ -5,6 +5,7 @@ import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useCancelEvent, useEvent, useUpdateEvent } from "@/hooks/useEvents";
 import { useAction } from "@/hooks/useAction";
 import { useMyUserId } from "@/store/authStore";
+import { CoverPicker, type Cover } from "@/components/events/CoverPicker";
 import { goBack } from "@/utils/goBack";
 import { LIMITS, linesOf } from "@/utils/eventDraft";
 import { deriveEventState, isEventHost } from "@/utils/eventState";
@@ -31,6 +32,7 @@ export default function EditEvent() {
   const updateEvent = useUpdateEvent(id ?? "");
   const cancelEvent = useCancelEvent(id ?? "");
 
+  const [cover, setCover] = useState<Cover>({ photo: null, video: null, photoFromVideo: false });
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [capacity, setCapacity] = useState(30);
@@ -42,6 +44,7 @@ export default function EditEvent() {
 
   useEffect(() => {
     if (event && !hydrated) {
+      setCover({ photo: event.coverUrl, video: event.coverVideoUrl, photoFromVideo: false });
       setTitle(event.title);
       setDescription(event.description);
       setCapacity(event.capacity);
@@ -55,7 +58,9 @@ export default function EditEvent() {
     hydrated &&
     !!event &&
     !saved &&
-    (title !== event.title ||
+    (cover.photo !== event.coverUrl ||
+      cover.video !== event.coverVideoUrl ||
+      title !== event.title ||
       description !== event.description ||
       capacity !== event.capacity ||
       dressCode !== (event.dressCode ?? "") ||
@@ -75,6 +80,8 @@ export default function EditEvent() {
   const save = useAction(
     async () => {
       await updateEvent.mutateAsync({
+        coverUrl: cover.photo,
+        coverVideoUrl: cover.video,
         title: title.trim(),
         description: description.trim(),
         capacity,
@@ -141,6 +148,7 @@ export default function EditEvent() {
         contentContainerClassName="gap-5 px-5 pb-24 pt-2"
         keyboardShouldPersistTaps="handled"
       >
+        <CoverPicker value={cover} onChange={setCover} />
         <Input label="Title" value={title} onChangeText={setTitle} maxLength={LIMITS.title} />
         <Input
           label="Description"
