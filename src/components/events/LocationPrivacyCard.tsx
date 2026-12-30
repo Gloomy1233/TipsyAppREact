@@ -4,26 +4,38 @@ import { Lock, MapPin, Unlock } from "lucide-react-native";
 import * as Clipboard from "expo-clipboard";
 import type { TipsyEvent } from "@/types/models";
 import { useTheme } from "@/theme/ThemeProvider";
+import { deriveEventState } from "@/utils/eventState";
 import { AppText, Card, useToast, AnimatedPressable } from "@/components/ui";
 
 /**
- * The hidden-address system, visualized. Approved guests see the exact
- * address; everyone else sees the approximate area + a lock explainer.
+ * The hidden-address system, visualized. Goes by what was really read, not by
+ * who should be able to: "unlocked" without an address helps nobody at the door.
  */
 export function LocationPrivacyCard({
   event,
-  isApproved,
-  isHost,
+  isInside,
+  onRetry,
 }: {
   event: TipsyEvent;
-  isApproved: boolean;
-  isHost: boolean;
+  /** On the guest list, or the host. */
+  isInside: boolean;
+  onRetry: () => void;
 }) {
   const { palette } = useTheme();
   const toast = useToast();
-  const unlocked =
-    isHost || isApproved || !event.location.hiddenUntilApproved;
-  const address = event.location.address;
+  const { address } = event.location;
+  const unlocked = !!address;
+  const mayKnow = isInside || !event.location.hiddenUntilApproved;
+  const over = ["ended", "cancelled"].includes(deriveEventState(event));
+  const [title, caption] = unlocked
+    ? isInside
+      ? ["Address unlocked", "You can see the exact location."]
+      : ["Open address", "The host shares it with everyone."]
+    : !mayKnow
+      ? ["Address hidden", "Revealed once the host approves you."]
+      : over
+        ? ["Address closed", "The address is hidden again after the party."]
+        : ["Address didn't load", "Check your signal, then tap to try again."];
 
   return (
     <Card className="gap-3 p-4">
@@ -41,17 +53,15 @@ export function LocationPrivacyCard({
         </View>
         <View className="flex-1">
           <AppText variant="subheading">
-            {unlocked ? "Address unlocked" : "Address hidden"}
+            {title}
           </AppText>
           <AppText variant="caption">
-            {unlocked
-              ? "You can see the exact location."
-              : "Revealed once the host approves you."}
+            {caption}
           </AppText>
         </View>
       </View>
 
-      {unlocked && address ? (
+      {unlocked ? (
         <AnimatedPressable
           onPress={async () => {
             await Clipboard.setStringAsync(address);
@@ -68,12 +78,21 @@ export function LocationPrivacyCard({
           </AppText>
         </AnimatedPressable>
       ) : (
-        <View className="flex-row items-center gap-2.5 rounded-md bg-sunken px-4 py-3">
+        <AnimatedPressable
+          disabled={!mayKnow || over}
+          onPress={onRetry}
+          className="flex-row items-center gap-2.5 rounded-md bg-sunken px-4 py-3"
+        >
           <MapPin size={16} color={palette.inkFaint} />
           <AppText variant="bodyMedium" className="flex-1 text-ink-dim">
             ~ {event.location.approx.areaLabel}, {event.location.city}
           </AppText>
-        </View>
+          {mayKnow && !over && (
+            <AppText variant="micro" className="text-brand">
+              Try again
+            </AppText>
+          )}
+        </AnimatedPressable>
       )}
     </Card>
   );

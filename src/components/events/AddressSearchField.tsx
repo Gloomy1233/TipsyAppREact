@@ -1,101 +1,95 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { MapPinned, Search } from "lucide-react-native";
-import {
-  searchAddresses,
-  type AddressSuggestion,
-} from "@/utils/geocoding";
-import type { GeoPointLite } from "@/types/models";
+import { searchAddresses, type AddressSuggestion } from "@/utils/geocoding";
 import { useTheme } from "@/theme/ThemeProvider";
-import {
-  AnimatedPressable,
-  AppText,
-  Input,
-} from "@/components/ui";
+import { AnimatedPressable, AppText, Input } from "@/components/ui";
 
 interface Props {
-  near?: GeoPointLite | null;
   onSelect: (suggestion: AddressSuggestion) => void;
 }
 
-/** Effod-style address search with a suggestion dropdown. */
-export function AddressSearchField({ near, onSelect }: Props) {
+/**
+ * Address search. Only when asked, by the button or the keyboard's search key:
+ * Nominatim, the free service behind it, forbids searching while you type.
+ */
+export function AddressSearchField({ onSelect }: Props) {
   const { palette } = useTheme();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<AddressSuggestion[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [open, setOpen] = useState(false);
-  const abortRef = useRef<AbortController | null>(null);
-  const { latitude, longitude } = near ?? {};
+  const [status, setStatus] = useState<"idle" | "searching" | "none" | "failed">("idle");
+  const running = useRef<AbortController | null>(null);
+  const ready = query.trim().length >= 3;
 
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 3) {
-      setResults([]);
-      setLoading(false);
-      return;
+  useEffect(() => () => running.current?.abort(), []);
+
+  const search = async () => {
+    if (!ready) return;
+    running.current?.abort();
+    const control = new AbortController();
+    running.current = control;
+    setStatus("searching");
+    setResults([]);
+    try {
+      const hits = await searchAddresses(query, control.signal);
+      if (control.signal.aborted) return;
+      setResults(hits);
+      setStatus(hits.length ? "idle" : "none");
+    } catch {
+      if (!control.signal.aborted) setStatus("failed");
     }
+  };
 
-    setLoading(true);
-    const timer = setTimeout(async () => {
-      abortRef.current?.abort();
-      const ctrl = new AbortController();
-      abortRef.current = ctrl;
-      try {
-        const hits = await searchAddresses(
-          q,
-          latitude != null && longitude != null ? { latitude, longitude } : undefined,
-          ctrl.signal,
-        );
-        if (!ctrl.signal.aborted) {
-          setResults(hits);
-          setOpen(true);
-        }
-      } catch {
-        if (!ctrl.signal.aborted) setResults([]);
-      } finally {
-        if (!ctrl.signal.aborted) setLoading(false);
-      }
-    }, 450);
-
-    return () => {
-      clearTimeout(timer);
-      abortRef.current?.abort();
-    };
-  }, [query, latitude, longitude]);
+  const hint =
+    status === "none"
+      ? "No match. Try the street and the city, or place the pin yourself"
+      : status === "failed"
+        ? "The search isn't answering. Fill in the address below and place the pin"
+        : "Street and city, then tap search";
 
   return (
-    <View className="z-20">
+    <View>
       <Input
         label="Search address"
-        placeholder="Start typing a street or venue…"
+        placeholder="Dimitrakopoulou 88, Athens"
         value={query}
-        onChangeText={(t) => {
-          setQuery(t);
-          setOpen(true);
+        onChangeText={(text) => {
+          setQuery(text);
+          setStatus("idle");
+          setResults([]);
         }}
-        onFocus={() => results.length > 0 && setOpen(true)}
         autoCorrect={false}
-        icon={<Search size={17} color={palette.inkFaint} />}
+        returnKeyType="search"
+        onSubmitEditing={search}
         rightSlot={
-          loading ? <ActivityIndicator size="small" color={palette.brand} /> : null
+          status === "searching" ? (
+            <ActivityIndicator size="small" color={palette.brand} />
+          ) : (
+            <AnimatedPressable
+              accessibilityRole="button"
+              accessibilityLabel="Search this address"
+              disabled={!ready}
+              hitSlop={14}
+              onPress={search}
+            >
+              <Search size={19} color={ready ? palette.brand : palette.inkFaint} />
+            </AnimatedPressable>
+          )
         }
-        hint="Pick a suggestion or fill the fields below by hand"
+        hint={hint}
       />
 
-      {open && results.length > 0 && (
+      {results.length > 0 && (
         <View className="mt-1.5 overflow-hidden rounded-lg border border-line bg-elevated">
-          {results.map((item, index) => (
+          {results.map((item) => (
             <AnimatedPressable
               key={item.id}
               onPress={() => {
                 onSelect(item);
-                setQuery(item.label);
-                setOpen(false);
+                setQuery(item.label.slice(0, 80));
+                setResults([]);
               }}
-              className={`flex-row items-start gap-2.5 px-3.5 py-3 ${
-                index < results.length - 1 ? "border-b border-line" : ""
-              }`}
+              className="flex-row items-start gap-2.5 border-b border-line px-3.5 py-3"
             >
               <MapPinned size={16} color={palette.brand} style={{ marginTop: 2 }} />
               <View className="flex-1">
@@ -103,13 +97,15 @@ export function AddressSearchField({ near, onSelect }: Props) {
                   {item.address || item.label.split(",")[0]}
                 </AppText>
                 <AppText variant="micro" numberOfLines={2}>
-                  {[item.areaLabel, item.postalCode, item.city]
-                    .filter(Boolean)
-                    .join(" · ") || item.label}
+                  {[item.areaLabel, item.postalCode, item.city].filter(Boolean).join(" · ") ||
+                    item.label}
                 </AppText>
               </View>
             </AnimatedPressable>
           ))}
+          <AppText variant="micro" className="px-3.5 py-2">
+            Addresses © OpenStreetMap contributors
+          </AppText>
         </View>
       )}
     </View>
