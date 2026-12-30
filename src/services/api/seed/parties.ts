@@ -529,6 +529,7 @@ export function addParties(c: City) {
     amenities: ["dj", "drinks", "food", "dancefloor", "smoking"],
     music: ["house", "hiphop", "greek"],
     dressCode: "All White",
+    jobs: { door: 0, music: 60, introducer: 30 },
     exact: { latitude: 37.9764, longitude: 23.7189 },
     address: "Iraklidon 30, Thissio",
     areaLabel: "Thissio",

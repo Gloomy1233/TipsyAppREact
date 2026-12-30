@@ -498,6 +498,14 @@ The emulator is ours (port 5570, software graphics). It crashed twice by itself 
 - **Not checked:** the emulator, a real phone, a screen reader, iOS, and the checks of the brief that need them.
 - **Left out or changed:** the brief's demo codes `SHUTXX`, `AGE23X`, `BANNED`, `PARTED`: `CLOSED` and `PASTED` do the same, a too young and a blocked guest have no code of their own yet.
 
+## 11 Feature 06: Give Me a Job
+- Branch: `renewal/11-give-me-a-job`, one commit. The user asked for features 04 to 08 in one go, with few tests.
+- **New:** three small jobs a host can offer and a guest can take, with a tag and a reminder on the night. `SEED_VERSION` is 14.
+- The server half is from step 10.
+- **Checked:** types, lint, demo city, tests for the time rules, giving the music back, the door's second tap, and rings reaching whoever has the door.
+- **Not checked:** the emulator, a real phone, a screen reader, iOS, and the checks of the brief that need them.
+- **Left out or changed:** on the request card a job somebody else got meanwhile reads "Offered a job somebody has by now".
+
 ## Feature checklist for step 11
 Build in this order. Tick a feature only when its checks were run and its cases are in the demo city.
 
@@ -506,6 +514,6 @@ Build in this order. Tick a feature only when its checks were run and its cases 
 - [x] 03 The Knock (`features/03-the-knock.md`)
 - [x] 04 At the Door (`features/04-at-the-door.md`). Built and tested in code, not yet tried on the emulator
 - [x] 05 Named Keys (`features/05-named-keys.md`). Built and tested in code, not yet tried on the emulator
-- [ ] 06 Give Me a Job (`features/06-give-me-a-job.md`)
+- [x] 06 Give Me a Job (`features/06-give-me-a-job.md`). Built and tested in code, not yet tried on the emulator
 - [ ] 07 Three Songs Left (`features/07-three-songs-left.md`)
 - [ ] 08 Lift Note (`features/08-lift-note.md`)

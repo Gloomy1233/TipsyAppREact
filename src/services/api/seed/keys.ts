@@ -391,6 +391,30 @@ export function addKeys(c: City) {
   ring(live, "u_manos", MIN, { plusOnes: 2, knock: LONGEST_KNOCK });
   db.doorAlerts.push({ id: `${live}_u_lefteris`, eventId: live, userId: "u_lefteris", by: "u_nikos", at: now - 4 * MIN });
 
+  // Jobs: Alex has the door right now and somebody knocks, has the music in ten minutes,
+  // and is at a party where only one is left.
+  for (const [id, hostId, title, startsAt, jobs] of [
+    ["e_job_now", "u_maria", "Somebody Get the Door", now - 5 * MIN, { door: 0 }],
+    ["e_job_soon", "u_nikos", "First Song Is Yours", now + 10 * MIN, { music: 0, introducer: 30 }],
+  ] as const) {
+    c.addParty(id, hostId, {
+      title,
+      category: "house",
+      startsAt,
+      endsAt: now + 9 * HOUR,
+      status: startsAt < now ? "live" : "upcoming",
+      capacity: 30,
+      jobs,
+      exact: { latitude: 37.9741, longitude: 23.7302 },
+      address: id === "e_job_now" ? "Nikis 14, Syntagma" : "Nikis 16, Syntagma",
+      areaLabel: "Syntagma",
+    });
+    c.ask(id, ME, "approved", { ago: DAY, checkedInAt: startsAt < now ? now - 4 * MIN : null, extra: { job: id === "e_job_now" ? "door" : "music" } });
+    give(id, ME);
+  }
+  c.ask("e_job_now", "u_faye", "approved", { ago: DAY });
+  ring("e_job_now", "u_faye", 40_000, { plusOnes: 1, knock: SHAVE_AND_A_HAIRCUT });
+
   // Alex stands on the street. At the first door Kwame watches, at the second nobody does,
   // and there is no name on the bell.
   for (const [id, hostId, title] of [

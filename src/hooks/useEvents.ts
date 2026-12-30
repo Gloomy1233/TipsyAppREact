@@ -180,10 +180,12 @@ export function useRespondToRequest() {
     mutationFn: ({
       requestId,
       decision,
+      withJob,
     }: {
       requestId: string;
       decision: "approved" | "rejected" | "blocked" | "released";
-    }) => getApi().respondToRequest(requestId, decision),
+      withJob?: boolean;
+    }) => getApi().respondToRequest(requestId, decision, { withJob }),
     // The numbers on the host's own lists. Nothing else shows them.
     onSuccess: () => qc.invalidateQueries({ queryKey: ["events", "hosted"] }),
   });

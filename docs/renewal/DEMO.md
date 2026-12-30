@@ -129,6 +129,15 @@ Key Hour (02) and The Knock (03) work: `event/<id>` as guest, `event/<id>/reques
 | `event/e_host_keys/requests` | Named friends: none, one, five, Greek, the longest, not old enough |
 | `event/e_host_keys/invites` | Codes in every state. `event/e_host_empty/invites` has none |
 
+## Give Me a Job
+| Open | To see |
+|---|---|
+| `event/e_host_busy/requests` | 9 of 46 offer a job: two the music, one the door |
+| `event/e_host_keys/requests?tab=approved` | The door is given, two want the music, one offers to introduce |
+| `event/e_key_later` | All three free, and Alex offered the door |
+| `event/e_job_soon` | Alex has the music in ten minutes. One other job is left |
+| `event/e_job_now/live` | Alex has the door right now, and Faye knocks |
+
 ## Finding and asking
 - **Night and kind:** the chips in Explore. A night with nothing gives the empty state on the list and on the map.
 - **No location:** refuse it when the place sheet asks. The city stays Athens, any other can be named.

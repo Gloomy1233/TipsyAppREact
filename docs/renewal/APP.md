@@ -122,6 +122,13 @@ Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard
 3. Whoever has a code: `InviteScreen`, typed at `/invite` or linked as `/invite/[code]`. **These two routes have no guard**: without an account the code is kept (`waitingCode`) and `useWaitingCode` opens it after signing up.
 4. `src/utils/invite.ts` writes the shared text. It must never hold the street: there is a test.
 
+### Give Me a Job
+1. The host offers up to three jobs: `JobsQuestion` in the Guests step. `latestJob` in `eventDraft.ts` keeps them before midnight and inside the party, `jobsOf` drops them for paid ones.
+2. The guest picks one in `JoinSheet` (`JobPicker`), or later on the party's page (`MyJob`).
+3. The host's card in `/event/[id]/requests` lets in with or without the job. The door always takes a second tap.
+4. On the night: a tag in `WhoIsHere`, the rings for whoever has the door (`useIsOnDoor`), one line for the introducer, and `plannedJobs` reminds ten minutes before.
+5. `src/store/laterStore.ts` and `useSendLater` keep what was said without a signal, here "I can't do it".
+
 ## Data
 
 **The whole design, with the eight new features, is in `DATA.md`.** The table below is what the screens of today use.

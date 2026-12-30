@@ -87,16 +87,17 @@ export function addGuests(c: City) {
   const busy = "e_host_busy";
   c.ask(busy, "u_petros", "pending", { message: "I'll bring Catan. You can't stop me.", ago: 4 * MIN });
   c.ask(busy, "u_iris", "pending", { message: "I'm 19 but very mature 😇", ago: 9 * MIN });
-  c.ask(busy, "u_kim", "pending", { message: "Hi, first time here. I don't know anyone.", ago: 15 * MIN, extra: { knock: KNOCKS.once } });
+  c.ask(busy, "u_kim", "pending", { message: "Hi, first time here. I don't know anyone.", ago: 15 * MIN, extra: { knock: KNOCKS.once, job: "introducer" } });
   c.ask(busy, "u_long", "pending", { message: MESSAGES[9], plusOnes: 5, ago: 22 * MIN, extra: { knock: KNOCKS.longest } });
   c.ask(busy, "u_eleni_gr", "pending", { message: MESSAGES[10], plusOnes: 1, ago: 31 * MIN, extra: { knock: KNOCKS.slow } });
-  c.ask(busy, "u_luna", "pending", { message: "I can play from 01:00 if you have a mixer.", ago: 44 * MIN, extra: { knock: KNOCKS.fast } });
+  c.ask(busy, "u_luna", "pending", { message: "I can play from 01:00 if you have a mixer.", ago: 44 * MIN, extra: { knock: KNOCKS.fast, job: "music" } });
   CROWD_IDS.slice(0, 40).forEach((id, i) =>
     c.ask(busy, id, "pending", {
       message: pick(MESSAGES, i),
       plusOnes: [0, 0, 1, 0, 2, 0, 0, 3, 0, 5][i % 10],
       ago: HOUR + i * 47 * MIN,
-      extra: i === 0 ? { knock: KNOCKS.broken } : {},
+      // With Kim and Luna nine offer a job: two the music, one the door.
+      extra: i === 0 ? { knock: KNOCKS.broken } : { job: i < 8 ? (["music", "door"] as const)[i - 1] ?? "introducer" : null },
     }),
   );
   ["u_maria", "u_nikos", "u_zoe", "u_elena"].forEach((id, i) =>

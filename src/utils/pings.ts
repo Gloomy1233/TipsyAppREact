@@ -1,10 +1,10 @@
 import type { Href } from "expo-router";
 import { copy } from "@/copy";
 import type { Reminder } from "@/services/notifications";
-import type { TipsyEvent } from "@/types/models";
+import type { EventRequest, TipsyEvent } from "@/types/models";
 import { weekday } from "./datetime";
 import { deriveEventState } from "./eventState";
-import { keyOpensAt } from "./night";
+import { jobTimes, keyOpensAt } from "./night";
 
 /** The screen a ping or a piece of news leads to. Built from ids only, because a ping comes from outside. */
 export function routeOf(data: Record<string, unknown>): Href | null {
@@ -31,6 +31,8 @@ export const dayAndArea = (event: Pick<TipsyEvent, "startsAt" | "timezone" | "lo
 export const REMIND_BEFORE_MS = 2 * 3_600_000;
 export const START = "start:";
 export const KEY = "key:";
+export const JOB = "job:";
+const JOB_BEFORE_MS = 10 * 60_000;
 /** iPhones keep 64 for an app, and there are two kinds. The rest is set as these pass. */
 const MOST = 30;
 
@@ -68,4 +70,20 @@ export const plannedKeys = (events: TipsyEvent[], now = Date.now()): Reminder[] 
     return at === null
       ? null
       : { key: `${KEY}${e.id}`, at, title: copy.keyHour.stillComing, body: copy.keyHour.sayYesAndTheStreet(dayAndArea(e)), type: "stillComing" };
+  });
+
+/** Ten minutes before a job I was given. */
+export const plannedJobs = (events: TipsyEvent[], requests: EventRequest[], now = Date.now()): Reminder[] =>
+  planned(events, now, (e) => {
+    const mine = requests.find((r) => r.eventId === e.id && r.status === "approved" && r.jobGiven);
+    const times = mine?.job ? jobTimes(e, mine.job) : null;
+    return times
+      ? {
+          key: `${JOB}${e.id}`,
+          at: times.startsAt - JOB_BEFORE_MS,
+          title: copy.jobs.inTenMinutes[times.kind],
+          body: copy.jobs.askTheHost(e.host.displayName.split(" ")[0]!),
+          type: "job",
+        }
+      : null;
   });

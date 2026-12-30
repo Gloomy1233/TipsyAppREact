@@ -12,7 +12,7 @@ import type {
   UserProfile,
 } from "@/types/models";
 import { copy } from "@/copy";
-import { USUAL_KEY_HOUR } from "./night";
+import { JOB_MINUTES, USUAL_KEY_HOUR } from "./night";
 
 /** In the order a host thinks: what, when and where, who. The last one can be skipped. */
 export const STEPS = ["party", "place", "guests", "extras"] as const;
@@ -65,6 +65,8 @@ export interface EventDraft {
   keyHour: TipsyEvent["keyHour"];
   /** Which bell, and how to get out again. */
   entry: EntryInfo;
+  /** Small jobs for guests, in minutes after the start. */
+  jobs: TipsyEvent["jobs"];
   capacity: number;
   minAge: number | null;
   visibility: EventVisibility;
@@ -99,6 +101,7 @@ export const newDraft = (now: number = Date.now()): EventDraft => ({
   hiddenUntilApproved: true,
   keyHour: USUAL_KEY_HOUR,
   entry: NO_ENTRY,
+  jobs: {},
   capacity: 30,
   minAge: 18,
   visibility: "public",
@@ -115,6 +118,24 @@ export function cleanEntry(entry: EntryInfo): EntryInfo | null {
   const tidy = (text: string | null) => text?.trim() || null;
   const clean = { bell: tidy(entry.bell), floor: tidy(entry.floor), hint: tidy(entry.hint), exit: tidy(entry.exit) };
   return Object.values(clean).some(Boolean) ? clean : null;
+}
+
+const MINUTES_A_DAY = 24 * 60;
+/** Until then it is still the night before. */
+const MORNING = 6 * 60;
+
+/** How late a job may start, in minutes after the party: not after midnight, and it has to end with the party. -1: no jobs. */
+export function latestJob({ startsAt, durationH }: Pick<EventDraft, "startsAt" | "durationH">): number {
+  const start = dayjs(startsAt).hour() * 60 + dayjs(startsAt).minute();
+  if (start < MORNING) return -1;
+  return Math.min(MINUTES_A_DAY - start, durationH * 60 - JOB_MINUTES);
+}
+
+/** Those that still fit: the party may have moved since they were chosen. */
+export function jobsOf(d: EventDraft): TipsyEvent["jobs"] {
+  const latest = latestJob(d);
+  if (d.entryType === "paid" || latest < 0) return {};
+  return Object.fromEntries(Object.entries(d.jobs ?? {}).map(([kind, after]) => [kind, Math.min(after, latest)]));
 }
 
 /** When guests get to see the street. */
@@ -157,6 +178,7 @@ export function draftOf(event: TipsyEvent): EventDraft {
     pinChecked: !!exact,
     hiddenUntilApproved,
     keyHour: event.keyHour,
+    jobs: event.jobs,
     capacity: event.capacity,
     minAge: event.minAge,
     visibility: event.visibility,
@@ -259,6 +281,7 @@ export function toEventInput(d: EventDraft): CreateEventInput {
     areaLabel: d.areaLabel.trim(),
     hiddenUntilApproved: d.hiddenUntilApproved,
     keyHour: d.hiddenUntilApproved ? d.keyHour : null,
+    jobs: jobsOf(d),
     tags: [],
     previous: d.previous,
     // A draft from before there were bells has none.
@@ -306,7 +329,7 @@ export function previewOf(d: EventDraft, me: UserProfile): TipsyEvent {
     detailsHidden: false,
     albumOpenTo: [],
     keyHour: rest.keyHour ?? null,
-    jobs: {},
+    jobs: rest.jobs ?? {},
     jobsTaken: [],
     createdAt: 0,
     updatedAt: 0,

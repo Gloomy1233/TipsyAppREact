@@ -51,3 +51,7 @@ On `e_host_busy`: 9 of 46 requests offer a job, two want the music, one wants th
 4. "I can't do it": the job is open again, and the guest is still on the list.
 5. A paid party shows no switches, and a start time after midnight can't be chosen.
 6. Unit tests for the time rules. Rules test: a guest can't set `jobGiven`.
+
+## As built
+- One card, one line: the job is text above the buttons, so cards without one look the same.
+- A party that starts after midnight offers no jobs.

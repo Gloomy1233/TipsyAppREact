@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AppState, ScrollView, View } from "react-native";
+import { JobPicker } from "@/components/jobs/JobPicker";
 import { KnockDoor } from "@/components/door/KnockDoor";
 import { KnockDots } from "@/components/door/KnockDots";
 import { Icon } from "@/components/icons/Icon";
@@ -10,12 +11,12 @@ import { useKnocking } from "@/hooks/useKnock";
 import { usePingOffer, useWillPing } from "@/hooks/usePings";
 import { getApi } from "@/services/api";
 import { useMyProfile, useMyUserId } from "@/store/authStore";
-import type { TipsyEvent } from "@/types/models";
+import type { JobKind, TipsyEvent } from "@/types/models";
 import { placesLeft } from "@/utils/eventState";
 import { formatPrice } from "@/utils/format";
 import { knockKnock } from "@/utils/haptics";
 import { squeeze } from "@/utils/knock";
-import { opensWhen } from "@/utils/night";
+import { freeJobs, opensWhen } from "@/utils/night";
 import { cn } from "@/utils/cn";
 import { FRIEND_NAME_MAX } from "@/utils/invite";
 import { AppText, BirthDateField, Button, Input, ListRow, Sheet, Stepper } from "@/components/ui";
@@ -46,6 +47,8 @@ export function JoinSheet({
   const requestToJoin = useRequestToJoin(event.id);
   const [message, setMessage] = useState("");
   const [plusOnes, setPlusOnes] = useState(0);
+  const [job, setJob] = useState<JobKind | null>(null);
+  const free = freeJobs(event);
   const [names, setNames] = useState<string[]>([]);
   const [oldEnough, setOldEnough] = useState(false);
   const [namesMissing, setNamesMissing] = useState(false);
@@ -85,6 +88,8 @@ export function JoinSheet({
         message: message.trim() || null,
         plusOnes,
         knock,
+        // Taken by somebody while this was open: the request still goes.
+        job: job && free.includes(job) ? job : null,
         guests: friends.map((n) => n.trim()),
         guestsOldEnough: event.minAge && plusOnes > 0 ? oldEnough : null,
       });
@@ -106,6 +111,7 @@ export function JoinSheet({
     setMessage("");
     setPlusOnes(0);
     setNames([]);
+    setJob(null);
     setOldEnough(false);
   };
 
@@ -229,6 +235,15 @@ export function JoinSheet({
                 max={Math.min(5, left - 1)}
               />
             </View>
+            {free.length > 0 ? (
+              <View className="mb-6 gap-3">
+                <View>
+                  <AppText variant="bodyMedium">{copy.jobs.takeAJob}</AppText>
+                  <AppText variant="caption">{copy.jobs.anEasyWayIn}</AppText>
+                </View>
+                <JobPicker event={event} value={job} onChange={setJob} />
+              </View>
+            ) : null}
             {plusOnes > 0 ? (
               <View className="mb-6 gap-3">
                 {friends.map((name, i) => (

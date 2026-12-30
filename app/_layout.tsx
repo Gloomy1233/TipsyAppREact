@@ -21,6 +21,7 @@ import { ToastProvider } from "@/components/ui";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { useWaitingYes } from "@/hooks/useKeys";
 import { useWaitingCode } from "@/hooks/useWaitingCode";
+import { useSendLater } from "@/hooks/useLater";
 import { usePings } from "@/hooks/usePings";
 import { AppErrorScreen, screenBoundary } from "@/components/ErrorBoundary";
 import { reportError, reportUncaughtErrors } from "@/services/errors";
@@ -41,6 +42,7 @@ function Pings() {
   usePings();
   useWaitingYes();
   useWaitingCode();
+  useSendLater();
   return null;
 }
 

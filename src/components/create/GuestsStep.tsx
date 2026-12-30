@@ -2,6 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import { Chip, Input, SegmentedControl, Stepper } from "@/components/ui";
 import type { EventVisibility } from "@/types/models";
+import { JobsQuestion } from "@/components/jobs/JobsQuestion";
 import { Question, type StepProps } from "./Question";
 import { copy } from "@/copy";
 
@@ -97,6 +98,7 @@ export function GuestsStep({ draft, set, least = 2 }: StepProps & { least?: numb
           />
         ) : null}
       </Question>
+      <JobsQuestion draft={draft} set={set} />
     </>
   );
 }

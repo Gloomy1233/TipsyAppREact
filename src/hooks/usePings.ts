@@ -8,10 +8,10 @@ import { onPingTapped, showPingsUnless, syncReminders } from "@/services/notific
 import { useMyProfile, useMyUserId } from "@/store/authStore";
 import { usePingStore, type PingOffer } from "@/store/pingStore";
 import type { PingSettings } from "@/types/models";
-import { KEY, plannedKeys, plannedReminders, routeOf, START } from "@/utils/pings";
+import { JOB, KEY, plannedJobs, plannedKeys, plannedReminders, routeOf, START } from "@/utils/pings";
 import { copy } from "@/copy";
 import { useAction } from "./useAction";
-import { useAttendingEvents } from "./useEvents";
+import { useAttendingEvents, useMyRequests } from "./useEvents";
 
 /** What someone wants to be pinged about, on all their phones. */
 export function usePingSettings() {
@@ -63,6 +63,7 @@ export function usePings() {
   const quiet = useMyProfile()?.settings.quiet;
   const allowed = usePingStore((s) => s.access === "granted");
   const { settings } = usePingSettings();
+  const { requests } = useMyRequests();
   const { data: attending } = useAttendingEvents(userId ?? undefined);
 
   // Someone may have changed it in the phone's settings meanwhile.
@@ -87,8 +88,9 @@ export function usePings() {
     Promise.all([
       syncReminders(START, wanted ? plannedReminders(attending) : []),
       syncReminders(KEY, wanted ? plannedKeys(attending) : []),
+      syncReminders(JOB, wanted ? plannedJobs(attending, requests) : []),
     ]).catch((e) => reportError(e, "setting reminders"));
-  }, [userId, attending, settings, quiet, allowed]);
+  }, [userId, attending, requests, settings, quiet, allowed]);
 
   const pathname = usePathname();
   const here = useRef(pathname);

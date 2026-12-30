@@ -10,7 +10,7 @@
 require("./load-ts.cjs");
 const { buildDemoCity, DEMO_USER_ID: ME, HALFWAY_USER_ID } = require("../src/services/api/seed");
 const { deriveEventState } = require("../src/utils/eventState");
-const { countHeads, inKeyHour, keyLocksAt, keyOpensAt, tallyOf, freeJobs } = require("../src/utils/night");
+const { countHeads, inKeyHour, keyLocksAt, keyOpensAt, tallyOf, freeJobs, jobTimes } = require("../src/utils/night");
 const constants = require("../src/constants/events");
 
 const problems = [];
@@ -230,6 +230,9 @@ function checkCity(now, label) {
   const codes = db.invites.filter((i) => i.kind === "host");
   cover("codes that work, are used up, closed, over, for a full party", codes.some((i) => !i.closed && i.usedBy.length < i.maxUses && i.maxUses === 10) && codes.some((i) => i.usedBy.length === i.maxUses) && codes.some((i) => i.closed) && codes.some((i) => state(party(i.eventId)) === "ended") && codes.some((i) => state(party(i.eventId)) === "full"));
   cover("friends of mine in every state on one list", mine.some((r) => ["with", "keySent", "keyUsed", "cant"].every((s) => r.guests.some((g) => g.status === s))));
+  cover("nine of the flood offer a job, two the music, one the door", flood.filter((r) => r.job).length === 9 && flood.some((r) => r.job === "door"));
+  const jobNow = (r) => { const t = r.jobGiven && jobTimes(party(r.eventId), r.job); return t && t.startsAt <= now && t.endsAt > now; };
+  cover("the door is my job right now, and the music in ten minutes", mine.some((r) => r.job === "door" && jobNow(r)) && mine.some((r) => r.jobGiven && r.job === "music" && !jobNow(r)));
   const atMyDoor = db.rings.filter((r) => party(r.eventId).hostId === ME);
   has(atMyDoor.map((r) => r.status), ["waiting", "taken", "in"], "ring");
   cover("a ring I took, one somebody else took, five rings, a stranger", atMyDoor.some((r) => r.status === "taken" && r.takenBy === ME) && atMyDoor.some((r) => r.status === "taken" && r.takenBy !== ME) && atMyDoor.some((r) => r.count === 5) && db.doorAlerts.length);

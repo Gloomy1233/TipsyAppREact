@@ -35,6 +35,8 @@ export const StorageKeys = {
   pingOffers: "tipsy.pings.offers",
   /** "I'm coming", said without a signal and not sent yet. */
   waitingYes: "tipsy.key.waiting",
+  /** A thank-you or a job given back, said without a signal. */
+  later: "tipsy.later",
   /** An invite opened before there was an account. */
   waitingCode: "tipsy.invite.waiting",
   /** Which bell to ring, for parties whose address is open. */
