@@ -260,13 +260,17 @@ export async function deliverFarewells(db: Firestore, push: Push, now = Date.now
       continue;
     }
     const hidden: string[] = (await db.doc(`users/${e.hostId}/private/hidden`).get()).data()?.ids ?? [];
-    const people = await db.getAll(...letters.map((d) => db.doc(`users/${d.data().userId}`)));
+    const [people, requests] = await Promise.all([
+      db.getAll(...letters.map((d) => db.doc(`users/${d.data().userId}`))),
+      db.getAll(...letters.map((d) => db.doc(`eventRequests/${eventId}_${d.data().userId}`))),
+    ]);
     let count = 0;
     letters.forEach((d, i) => {
       const { userId, note } = d.data();
       const user = people[i].data();
       batch.delete(d.ref);
-      if (!user || hidden.includes(userId)) return;
+      // Blocked by the host, everywhere or only from this party.
+      if (!user || hidden.includes(userId) || requests[i].data()?.status === "blocked") return;
       count++;
       batch.set(ref.collection("notes").doc(userId), {
         userId,

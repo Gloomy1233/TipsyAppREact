@@ -93,6 +93,8 @@ export function removeGuest(
     tx.delete(key);
   }
   tx.delete(party.ref.collection("rings").doc(userId));
+  // Otherwise the door would still buzz for them, and open to them if they come back.
+  tx.set(party.ref.collection("private").doc("door"), { people: FieldValue.arrayRemove(userId) }, { merge: true });
   if (party.hasChat) {
     tx.update(db.doc(`chats/event_${party.id}`), {
       participantIds: FieldValue.arrayRemove(userId),
@@ -104,6 +106,8 @@ export function removeGuest(
 }
 
 const NO_JOB = { job: null, jobGiven: false };
+/** A job given back a moment ago is still marked as given: `dropJob` needs that to free it. */
+const noJob = (request: DocumentData) => (request.job ? NO_JOB : {});
 
 export type Decision = "approved" | "rejected" | "blocked" | "released";
 
@@ -165,7 +169,7 @@ export async function decide(
       if (withJob) change.jobGiven = true;
     } else if (request.status === "approved") {
       removeGuest(tx, db, party, request);
-      Object.assign(change, NO_JOB);
+      Object.assign(change, noJob(request));
       if (decision === "released") change.takenBack = true;
     }
     tx.update(requestRef, change);
@@ -183,7 +187,7 @@ export async function leaveParty(db: Firestore, userId: string, eventId: string)
     if (isOver(party.event)) throw new Refused("failed-precondition", "over");
     removeGuest(tx, db, party, request, { cant: true });
     tx.update(requestRef, {
-      ...NO_JOB,
+      ...noJob(request),
       status: "cancelled",
       left: true,
       answeredAt: FieldValue.serverTimestamp(),

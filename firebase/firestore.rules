@@ -436,7 +436,8 @@ service cloud.firestore {
 
         allow get: if signedIn()
           && (isEventHost(eventId)
-              || isOpenAddress(get(eventPath(eventId)).data)
+              || (isOpenAddress(get(eventPath(eventId)).data)
+                  && notBlocked(get(eventPath(eventId)).data.hostId, me()))
               || hasOpenKey(eventId, get(eventPath(eventId)).data));
         allow create: if isEventHostAfter(eventId) && validAddress();
         allow update: if isEventHost(eventId) && validAddress();
@@ -1130,7 +1131,9 @@ service cloud.firestore {
         && get(eventPath(next().eventId)).data.startsAt <= request.time
         && get(eventPath(next().eventId)).data.endsAt + duration.value(2, 'h') > request.time;
       allow update: if signedIn() && resource.data.userId == me()
-        && changed().hasOnly(['note']) && validNote();
+        && changed().hasOnly(['note']) && validNote()
+        // Whoever was sent home can still take their words back, but not change them.
+        && isEventMember(resource.data.eventId);
       allow delete: if signedIn() && resource.data.userId == me();
     }
 

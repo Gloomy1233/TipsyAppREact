@@ -933,6 +933,11 @@ describe("thank-yous", () => {
     await assertFails(deleteDoc(at("host", path("alice"))));
     await assertSucceeds(deleteDoc(at("alice", path("alice"))));
   });
+  test("whoever was sent home can take it back, but not rewrite it", async () => {
+    await given({ [path("bob")]: farewell("bob") }); // Bob isn't on the list
+    await assertFails(updateDoc(at("bob", path("bob")), { note: "Something rude" }));
+    await assertSucceeds(deleteDoc(at("bob", path("bob"))));
+  });
   test("not as someone else, from outside, before the party or days after", async () => {
     await assertFails(setDoc(at("mallory", path("mallory")), farewell("mallory")));
     await assertFails(setDoc(at("mallory", path("alice")), farewell("alice")));
@@ -1059,7 +1064,10 @@ describe("blocking", () => {
     await assertSucceeds(deleteDoc(at("alice", "blocks/alice_bob")));
   });
   test("the blocked person doesn't find the profile or the party", async () => {
+    // Also the street of a party whose address is public.
+    await assertSucceeds(getDoc(at("mallory", "events/open/private/location")));
     await given({ "blocks/host_mallory": block("host", "mallory") });
+    await assertFails(getDoc(at("mallory", "events/open/private/location")));
     await assertFails(getDoc(at("mallory", "users/host")));
     await assertFails(getDoc(at("mallory", "events/rooftop")));
     await assertFails(setDoc(at("mallory", "eventRequests/rooftop_mallory"), request("rooftop", "mallory")));

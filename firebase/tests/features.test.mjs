@@ -107,9 +107,14 @@ describe("Key Hour", () => {
   test("\"I can't make it\" frees every place, tells the host, and they may ask again", async () => {
     await joined();
     assert.equal(await count(), 3);
-    await put({ "events/e/keys/bob": { answer: "coming" }, "events/e/rings/bob": { count: 1 } });
+    await put({
+      "events/e/keys/bob": { answer: "coming" },
+      "events/e/rings/bob": { count: 1 },
+      "events/e/private/door": { people: ["bob", "alice"], watching: {} },
+    });
     const leave = () => guests.leaveParty(db, "bob", "e");
     await requestDelivery("e_bob", leave);
+    assert.deepEqual((await get("events/e/private/door")).people, ["alice"]);
     await leave();
     assert.equal(await count(), 1);
     assert.equal(await get("eventMembers/e_bob"), undefined);
@@ -498,6 +503,15 @@ describe("the end and the morning after", () => {
     assert.deepEqual(note.at, deliverAt);
     assert.equal(await get("farewells/e_alice"), undefined);
     assert.deepEqual(await inbox("host"), ["farewellNotes"]);
+  });
+  test("a note from someone sent home for good isn't delivered either", async () => {
+    await put({
+      "farewells/e_bob": { eventId: "e", userId: "bob", note: "x", deliverAt: inHours(-1) },
+      "events/e": { status: "ended", endsAt: inHours(-60) },
+      "eventRequests/e_bob": { eventId: "e", userId: "bob", hostId: "host", status: "blocked" },
+    });
+    assert.equal(await night.deliverFarewells(db, push), 0);
+    assert.equal(await get("events/e/notes/bob"), undefined);
   });
   test("a note from someone the host blocked isn't delivered", async () => {
     await put({
