@@ -99,6 +99,7 @@ function ThemedShell() {
           <Stack.Screen name="event/[id]/edit" options={{ gestureEnabled: false }} />
           <Stack.Screen name="event/[id]/invites" />
           <Stack.Screen name="event/[id]/live" />
+          <Stack.Screen name="event/[id]/neighbours" />
           <Stack.Screen name="event/[id]/notes" />
           <Stack.Screen name="event/[id]/requests" />
           <Stack.Screen name="event/[id]/sign" options={{ animation: "fade" }} />
@@ -115,6 +116,7 @@ function ThemedShell() {
           <Stack.Screen name="dashboard" />
           <Stack.Screen name="edit-profile" options={{ gestureEnabled: false }} />
           <Stack.Screen name="friends" />
+          <Stack.Screen name="neighbour/[token]" />
           <Stack.Screen name="notifications" />
           <Stack.Screen name="requests" />
           <Stack.Screen name="search" />

@@ -491,6 +491,16 @@ export function addKeys(c: City) {
   );
   liftNote("Lift2demoHostEnds001", end, { answer: "down", seenAt: now - 12 * MIN, mutedUntil: now + 15 * MIN });
 
+  // Over long ago, and a night in which somebody used all six of the hour.
+  liftNote("Lift2demoHostPast001", "e_house_past");
+  const allSix = () => {
+    liftNote("Lift2demoHostLast001", "e_host_last");
+    for (let i = 0; i < 6; i++) {
+      const at = now - i * 10 * MIN;
+      db.signals.push({ id: `Lift2demoHostLast001_${signalSlot(at)}`, token: "Lift2demoHostLast001", kind: i % 2 ? "bit" : "far", at });
+    }
+  };
+
   // Ready to start (the guests vote by themselves), two left with as many for each, and the last song.
   for (const [id, title, songsLeft] of [
     ["e_host_late", "Nobody Is Leaving", null],
@@ -527,6 +537,8 @@ export function addKeys(c: City) {
     if (songsLeft === 2)
       crowd.forEach((userId, i) => db.songVotes.push({ id: `${id}_${userId}`, eventId: id, userId, optionId: `s${i % 2}`, at: startedAt + i * 1000 }));
   }
+
+  allSix();
 
   c.addParty("e_ending", "u_thaleia", {
     title: "Vinyl Until They Knock",

@@ -248,6 +248,7 @@ function checkCity(now, label) {
   cover("a thank-you waiting, notes answered and not, the longest", db.farewells.some((f) => f.userId === ME && f.deliverAt > now) && db.farewellNotes.some((n) => n.answeredAt) && db.farewellNotes.some((n) => !n.answeredAt) && db.farewellNotes.some((n) => n.note.length > 110));
   const lifts = db.liftNotes.filter((n) => party(n.eventId).hostId === ME);
   cover("a lift note that is open, closed, muted, answered, too early", lifts.some((n) => !n.closed && n.startsAt < now) && lifts.some((n) => n.closed) && lifts.some((n) => n.mutedUntil > now && n.answer) && lifts.some((n) => n.startsAt > now));
+  cover("a lift note that is over, and one with six signals in an hour", lifts.some((n) => n.endsAt < now) && lifts.some((n) => db.signals.filter((s) => s.token === n.token && s.at > now - 3_600_000).length === 6));
   has(db.signals.map((s) => s.kind), ["bit", "far"], "neighbour's signal");
   cover("people who are new here", db.members.some((m) => m.checkedInAt && party(m.eventId).hostId === ME && state(party(m.eventId)) === "live" && db.users.find((u) => u.id === m.userId).stats.attended <= 1));
   cover("a host who welcomed people", db.users.some((u) => u.stats.welcomed > 0));

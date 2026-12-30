@@ -53,3 +53,8 @@ Parties of Alex: no note yet (`e_host_empty`), a note without signals, one signa
 4. Rules, not signed in: `get` with the token allowed, list refused, an old or future slot refused, a third kind refused.
 5. After the end the buttons are gone, and the rules refuse a signal.
 6. The page works at 360 px wide and with a screen reader, against the Firebase emulator.
+
+## As built
+- The token stands behind a `#` in the address, so it never reaches a server's log.
+- The page takes the time from the server, because the ten minutes have to match.
+- The preview says "Someone told them" where the page says "Sent" to whoever sent it.

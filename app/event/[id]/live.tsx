@@ -13,6 +13,7 @@ import { EndingPanel, songsLeftText } from "@/components/live/EndingPanel";
 import { LiveReactions } from "@/components/live/LiveReactions";
 import { TonightFeed } from "@/components/live/TonightFeed";
 import { WhoIsHere } from "@/components/live/WhoIsHere";
+import { NeighbourCard } from "@/components/neighbours/NeighbourCard";
 import { MediaGrid } from "@/components/media/MediaGrid";
 import { UploadTray } from "@/components/media/UploadTray";
 import {
@@ -210,6 +211,8 @@ function LiveMode() {
           />
         </Animated.View>
       ) : null}
+
+      {isHost ? <NeighbourCard eventId={event.id} /> : null}
 
       {onDoor && (door.rings.some((r) => r.status !== "in") || door.alerts.length > 0) ? (
         <ScrollView className="mt-3 max-h-72 grow-0" contentContainerClassName="px-5" showsVerticalScrollIndicator={false}>

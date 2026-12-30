@@ -514,6 +514,14 @@ The emulator is ours (port 5570, software graphics). It crashed twice by itself 
 - **Not checked:** the emulator, a real phone, a screen reader, iOS, and the checks of the brief that need them.
 - **Left out or changed:** "Start an ending in the rooftop party" in Settings: `e_ending` shows the guest's side. Twelve notes and a reported one.
 
+## 11 Feature 08: Lift Note
+- Branch: `renewal/11-lift-note`, one commit. The user asked for features 04 to 08 in one go, with few tests.
+- **New:** a note for the lift with a code, the neighbour's page without app or name, the card in live mode, and "Tell the room". New packages `expo-print`, `expo-sharing`, `qrcode-generator` (MIT). `SEED_VERSION` is 16.
+- The server half is from step 10.
+- **Checked:** types, lint, demo city, 3 flow tests, and the real web page against the local rules (3 tests: sent, changed, answered; no false "Sent"; no buttons when over). The full `npm run check` ran at the end, for features 04 to 08 together. It found one real gap, now fixed in 04: Home shows ten nights, and a party waiting for "Still coming?" could fall off the end. It now always stays.
+- **Not checked:** the emulator, a real phone, a screen reader, iOS, and the checks of the brief that need them.
+- **Left out or changed:** nothing. The page is **not published**: see `NEEDS-YOU.md`. Printing, the PDF and scanning the code were not tried.
+
 ## Feature checklist for step 11
 Build in this order. Tick a feature only when its checks were run and its cases are in the demo city.
 
@@ -524,4 +532,4 @@ Build in this order. Tick a feature only when its checks were run and its cases 
 - [x] 05 Named Keys (`features/05-named-keys.md`). Built and tested in code, not yet tried on the emulator
 - [x] 06 Give Me a Job (`features/06-give-me-a-job.md`). Built and tested in code, not yet tried on the emulator
 - [x] 07 Three Songs Left (`features/07-three-songs-left.md`). Built and tested in code, not yet tried on the emulator
-- [ ] 08 Lift Note (`features/08-lift-note.md`)
+- [x] 08 Lift Note (`features/08-lift-note.md`). Built and tested in code, not yet tried on the emulator

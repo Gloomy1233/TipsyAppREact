@@ -357,6 +357,16 @@ export default function EventDetails() {
           onPress={() => router.push(`/event/${event.id}/invites`)}
         />
       ) : null}
+      {isHost && !over ? (
+        <ListRow
+          icon="speaker"
+          title={copy.liftNote.tellTheNeighbours}
+          subtitle={copy.liftNote.aNoteForTheLift}
+          chevron
+          className="px-0"
+          onPress={() => router.push(`/event/${event.id}/neighbours`)}
+        />
+      ) : null}
       {membership && !isHost && !over && myRequest?.status === "approved" ? <YourPeople event={event} request={myRequest} /> : null}
       {membership && !isHost && !over && myRequest?.status === "approved" ? <MyJob event={event} request={myRequest} /> : null}
       <View className="h-48 overflow-hidden rounded-lg bg-sunken">

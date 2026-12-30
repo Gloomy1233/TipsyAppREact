@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Music tonight</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 18px/1.5 system-ui, sans-serif; margin: 0; display: grid; min-height: 100vh; place-items: center; }
+  main { width: min(26rem, calc(100vw - 40px)); padding: 24px 0; box-sizing: border-box; }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 0 0 1.5rem; }
+  button { display: block; width: 100%; min-height: 64px; margin: 0 0 14px; font: inherit; font-weight: 600; border-radius: 14px; border: 2px solid currentColor; background: none; color: inherit; cursor: pointer; }
+  button:disabled { opacity: .5; }
+  p { margin: 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="says" aria-live="polite"></h1>
+  <button id="bit" hidden></button>
+  <button id="far" hidden></button>
+  <p id="trouble" role="alert"></p>
+</main>
+<script>
+// A neighbour's side of the note in the lift. No library, no cookies, nothing about who or where.
+// It decides like `neighbourView` in src/utils/liftNote.ts.
+(function () {
+  "use strict";
+  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var PROJECT = LOCAL ? "demo-tipsy" : "tipsyreact";
+  var HOST = LOCAL ? "http://" + location.hostname + ":8080" : "https://firestore.googleapis.com";
+  var DOCS = "projects/" + PROJECT + "/databases/(default)/documents";
+  var SLOT = 600000;
+  var EVERY = 10000;
+
+  var WORDS = {
+    en: {
+      loading: "One moment…",
+      gone: function () { return "This note isn't in use anymore."; },
+      early: function (end) { return "It hasn't started yet. It ends at " + end + "."; },
+      over: function () { return "It's over. Thank you for your patience."; },
+      resting: function (end) { return "They heard you, and they're on it. It ends at " + end + "."; },
+      ask: function (end) { return "Music tonight until " + end + ". Is it too loud?"; },
+      sent: function (at) { return "Sent at " + at + ". Not seen yet."; },
+      someone: function (at) { return "Someone told them at " + at + "."; },
+      seen: function (at) { return "Seen at " + at + ". "; },
+      down: "They're turning it down. ", five: "They ask for five more minutes. ",
+      ends: function (end) { return "It ends at " + end + "."; },
+      bit: "A bit loud", far: "Far too loud",
+      notSent: "Not sent. Try again.", noSignal: "No connection. This page tries again by itself."
+    },
+    el: {
+      loading: "Μια στιγμή…",
+      gone: function () { return "Αυτό το σημείωμα δεν ισχύει πια."; },
+      early: function (end) { return "Δεν άρχισε ακόμα. Τελειώνει στις " + end + "."; },
+      over: function () { return "Τελείωσε. Ευχαριστούμε για την υπομονή σας."; },
+      resting: function (end) { return "Σας άκουσαν και το φροντίζουν. Τελειώνει στις " + end + "."; },
+      ask: function (end) { return "Μουσική απόψε μέχρι τις " + end + ". Είναι πολύ δυνατά;"; },
+      sent: function (at) { return "Στάλθηκε στις " + at + ". Δεν το είδαν ακόμα."; },
+      someone: function (at) { return "Κάποιος τους το είπε στις " + at + "."; },
+      seen: function (at) { return "Το είδαν στις " + at + ". "; },
+      down: "Χαμηλώνουν τη μουσική. ", five: "Ζητούν πέντε λεπτά ακόμα. ",
+      ends: function (end) { return "Τελειώνει στις " + end + "."; },
+      bit: "Λίγο δυνατά", far: "Πάρα πολύ δυνατά",
+      notSent: "Δεν στάλθηκε. Δοκιμάστε ξανά.", noSignal: "Δεν υπάρχει σύνδεση. Η σελίδα δοκιμάζει ξανά μόνη της."
+    }
+  };
+  var lang = /^el/i.test(navigator.language || "") ? "el" : "en";
+  var t = WORDS[lang];
+  document.documentElement.lang = lang;
+
+  var el = function (id) { return document.getElementById(id); };
+  var says = el("says"), bit = el("bit"), far = el("far"), trouble = el("trouble");
+  bit.textContent = t.bit;
+  far.textContent = t.far;
+  says.textContent = t.loading;
+
+  var token = location.hash.slice(1);
+  var ahead = 0; // the server's clock, less this phone's
+  var mine = null; // the slot this phone wrote in
+  var busy = false;
+
+  var clock = function (ms) { return new Date(ms).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12: false }); };
+  var slotNow = function () { return String(Math.floor((Date.now() + ahead) / SLOT)); };
+  var time = function (field) { return field && field.timestampValue ? Date.parse(field.timestampValue) : 0; };
+  var post = function (what, body) {
+    return fetch(HOST + "/v1/" + DOCS + ":" + what, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+  };
+  var say = function (text) { if (says.textContent !== text) says.textContent = text; };
+
+  function draw(note, signal) {
+    var now = Date.now() + ahead;
+    bit.hidden = far.hidden = true;
+    if (!note) return say(t.gone());
+    var end = clock(time(note.endsAt));
+    if (time(note.endsAt) <= now) return say(t.over());
+    if (note.closed && note.closed.booleanValue) return say(t.gone());
+    if (time(note.startsAt) > now) return say(t.early(end));
+    if (time(note.mutedUntil) > now) return say(t.resting(end));
+    var kind = signal && signal.kind.stringValue;
+    var seen = time(note.seenAt);
+    if (!signal) say(t.ask(end));
+    else if (seen >= time(signal.at)) {
+      var answer = note.answer && note.answer.stringValue;
+      say(t.seen(clock(seen)) + (answer ? t[answer] : "") + t.ends(end));
+    } else say(mine === slotNow() ? t.sent(clock(time(signal.at))) : t.someone(clock(time(signal.at))));
+    bit.hidden = !!signal;
+    far.hidden = kind === "far";
+  }
+
+  function look() {
+    if (!/^[A-Za-z0-9]{20}$/.test(token)) { draw(null); return Promise.resolve(); }
+    var base = DOCS + "/neighbourNotes/" + token;
+    var slot = slotNow();
+    return post("batchGet", { documents: [base, base + "/signals/" + slot] }).then(function (rows) {
+      var found = {};
+      rows.forEach(function (row) {
+        if (row.readTime) ahead = Date.parse(row.readTime) - Date.now();
+        if (row.found) found[row.found.name] = row.found.fields;
+      });
+      // This phone's clock was wrong enough to ask for another ten minutes.
+      if (slot !== slotNow()) return look();
+      draw(found[base], found[base + "/signals/" + slot]);
+      if (trouble.textContent === t.noSignal) trouble.textContent = "";
+    });
+  }
+
+  function send(kind) {
+    if (busy) return;
+    busy = bit.disabled = far.disabled = true;
+    trouble.textContent = "";
+    var slot = slotNow();
+    var write = {
+      update: { name: DOCS + "/neighbourNotes/" + token + "/signals/" + slot, fields: { kind: { stringValue: kind } } },
+      updateMask: { fieldPaths: ["kind"] },
+      updateTransforms: [{ fieldPath: "at", setToServerValue: "REQUEST_TIME" }]
+    };
+    post("commit", { writes: [write] })
+      .then(function () { mine = slot; })
+      .catch(function () { return look().then(function () { if (!far.hidden) trouble.textContent = t.notSent; }); })
+      .then(look)
+      .catch(function () { trouble.textContent = t.notSent; })
+      .then(function () { busy = bit.disabled = far.disabled = false; });
+  }
+  bit.onclick = function () { send("bit"); };
+  far.onclick = function () { send("far"); };
+
+  function again() {
+    if (document.hidden || busy) return;
+    look().catch(function () { trouble.textContent = t.noSignal; });
+  }
+  setInterval(again, EVERY);
+  document.addEventListener("visibilitychange", again);
+  again();
+})();
+</script>
+</body>
+</html>

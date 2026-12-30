@@ -87,6 +87,12 @@ service firebase.storage {
 }
 ```
 
+## From feature 08, Lift Note
+Publish the neighbour's page, after the backend is live. It is free and holds nothing about anyone.
+1. `npx firebase deploy --only hosting --project tipsyreact`
+2. Put the address it prints into `.env` and into the build as `EXPO_PUBLIC_NEIGHBOUR_URL`. Until then "Print" is off and the preview in the app works.
+3. Print one note and scan it with a phone that doesn't have Tipsy.
+
 ## From step 10
 Nothing here blocks step 11. Both make it harder to flood strangers with made-up accounts (P2-47).
 1. **App Check** (only your app may talk to the backend). It needs a real build, not Expo Go, and a native library, so ask for it when there is one. Don't press "Enforce" in the console before: it would lock everybody out.

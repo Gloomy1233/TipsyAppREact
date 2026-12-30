@@ -149,6 +149,18 @@ Key Hour (02) and The Knock (03) work: `event/<id>` as guest, `event/<id>/reques
 | `event/e_ending/live` | As guest: two left, no vote yet, and a note already written ("Slip out") |
 | `event/e_house_past/notes` | Four notes, one answered, one long, one Greek. `event/e_host_past_empty/notes` has none |
 
+## Lift Note
+| Open | To see |
+|---|---|
+| `event/e_host_empty/neighbours` | No note yet |
+| `event/e_host_live/neighbours`, and `/live` | Two signals, one waiting for an answer. The note before it is closed |
+| `event/e_host_keys/neighbours` | A note, and the party hasn't started |
+| `event/e_host_ending/neighbours` | Answered and paused |
+| `event/e_host_last/neighbours` | Six signals in an hour |
+| `event/e_house_past/neighbours` | Over |
+
+"See it as your neighbour" presses the other side.
+
 ## Finding and asking
 - **Night and kind:** the chips in Explore. A night with nothing gives the empty state on the list and on the map.
 - **No location:** refuse it when the place sheet asks. The city stays Athens, any other can be named.

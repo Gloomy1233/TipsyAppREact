@@ -47,6 +47,8 @@ State is for the demo backend unless it says live. "Data" names hooks from `src/
 | `/event/[id]/sign` | `app/event/[id]/sign.tsx` | "3 songs left" as large as it gets, stays on | `useEnding` | Works |
 | `/event/[id]/slip-out` | `app/event/[id]/slip-out.tsx` | Guest: out without goodbyes, how to open the street door, a thank-you | `leaveFarewell`, `useEntryInfo` | Works |
 | `/event/[id]/notes` | `app/event/[id]/notes.tsx` | Host: the thank-yous. Answer, report, block | `subscribeFarewellNotes` | Works |
+| `/event/[id]/neighbours` | `app/event/[id]/neighbours.tsx` | Host: the note for the lift, print, PDF, pause, close | `useLiftNote` | Works; printing once the page is online |
+| `/neighbour/[token]` | `app/neighbour/[token].tsx` | What the neighbour sees, for the host | `subscribeNeighbourNote`, `sendNeighbourSignal` | Works |
 | `/chat/[id]` | `app/chat/[id].tsx` | Messages, replies, reactions, photos | `useChat`, `useMessages`, `useSendMessage` | Works |
 | `/media/[id]` | `app/media/[id].tsx` | One photo, whole; likes, comments, report, remove (own, or on my wall) | `useEventMedia`, `useMediaComments`, `useClip` | Works; look only for guests of a later party |
 | `/story/[ownerId]` | `app/story/[ownerId].tsx` | Full-screen stories, 5 s each, a video its own length. Waits for a screen reader | `useStories`, `markStoryViewed`, `useClip` | Works |
@@ -138,6 +140,12 @@ Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard
 3. `/event/[id]/sign` fills the host's phone. "Close the night" ends the party, and live mode turns into the album.
 4. `/event/[id]/slip-out`: the way out, and a note. Without a signal it waits in `laterStore`.
 5. `/event/[id]/notes`: the host reads them the morning after. Only "Glad you came" opens a chat.
+
+### Lift Note
+1. The host: `/event/[id]/neighbours` makes the note (`LiftPaper`), prints it or shares it as a PDF. `src/utils/liftNote.ts` writes the page, the QR code and the address behind it.
+2. The neighbour: `web/neighbour/index.html`, one plain page that talks to Firestore over REST. `/neighbour/[token]` shows the same to the host inside the app, and `neighbourView` decides for it. **Change one, change the other.**
+3. The host's answer: `NeighbourCard` in live mode.
+4. `EXPO_PUBLIC_NEIGHBOUR_URL` empty: nothing is printed. `firebase/tests/page.test.mjs` runs the page's own script against the rules.
 
 ## Data
 
