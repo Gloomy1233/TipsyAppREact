@@ -409,11 +409,48 @@ Found on the emulator and fixed, after the tests had passed: a force stop delete
 ### Left
 - After the first real build: the two unchecked points above (`NEEDS-YOU.md`), and a white notification icon (step 13).
 
+## 11 Feature 02: Key Hour
+- Branch: `renewal/11-key-hour`. What changed from the brief is at the end of `features/02-key-hour.md`.
+- **New:** a guest's key on the address card, "Still coming?", the turn of the key, "I can't make it" for every guest. The host counts heads, asks again and takes spots back. Three choices for the address when hosting. A reminder when the key opens, "Still coming?" on Home.
+- **Demo:** 8 more parties, guests who answer by themselves, and "No signal" in Settings. `SEED_VERSION` is 10.
+- The server half is from step 10. No rule or function changed. In `firebaseFeatures.ts` one message: a yes the rules refuse says the hour isn't open, not "no access".
+
+### Checked
+On `Medium_Phone_API_34` with Expo Go and the demo city, as Alex and as Dimitris.
+
+| Check of the brief | Result |
+|---|---|
+| 1. Before the hour | Passes. The card says when. A test finds no address in the event on the phone |
+| 2. Yes, then as the host | Passes by hand. The street appeared for Alex, and Dimitris saw "Coming, 1 and 2 friends" |
+| 3. "I can't make it" | Passes. The spots are free, and asking again works |
+| 4. Over | Passes. Gone for the guest, also with the page open. A test sees it still there for the host |
+| 5. Rules | Pass. New: a guest who said yes and was taken off the list. The others are from step 10 |
+| 6. No `keyHour` | Passes. `e_soon_in` and `e_house_next` as before |
+| Also by hand | Head count with answers every 6 seconds, "Ask again", offline, an opened address staying offline, killing the app while a yes waits, dark mode, the largest text, the address choice in edit |
+| `npm run check` | Passes, all six parts |
+| `npm run emulators:check` | Passes, 11 parts, because a line in `firebaseFeatures.ts` changed |
+
+Found by trying and fixed: a yes said offline was forgotten on leaving the page. Editing a party nine days away said "the start is close". A party never loaded waited forever under "No signal".
+
+**Not checked:** iOS, a small screen, the haptic and the look of the full turn of the key (seen going into the lock, not frame by frame), "Take the spot back" by hand (tests only), the reminder on a real phone (tests with a fake one).
+
+The emulator and dev server that were already running were left alone. This step used its own on ports 5570 and 8082, with software graphics: two emulators on the graphics card froze the picture.
+
+### Decisions
+- The yes is sent first and the key turns second, so the animation never promises an address the server refuses.
+- Someone who reads the page on a phone with a wrong clock sees the question early or late, never the address early.
+- The host's list is unchanged for parties without a key hour.
+- Parties made from now on default to "On the day". Existing ones keep "Right after I let them in".
+- A demo guest let in again after "I can't make it" now has to answer again, as on the server.
+
+### Left
+- Features 03 to 08.
+
 ## Feature checklist for step 11
 Build in this order. Tick a feature only when its checks were run and its cases are in the demo city.
 
 - [x] 01 Pings (`features/01-pings.md`)
-- [ ] 02 Key Hour (`features/02-key-hour.md`)
+- [x] 02 Key Hour (`features/02-key-hour.md`)
 - [ ] 03 The Knock (`features/03-the-knock.md`)
 - [ ] 04 At the Door (`features/04-at-the-door.md`)
 - [ ] 05 Named Keys (`features/05-named-keys.md`)

@@ -71,15 +71,23 @@ In Expo Go everything here works, because the demo sets its pings on the phone. 
 | Never asked again | `adb shell pm clear host.exp.exponent` starts over |
 
 ## The key, the door and the end of the night
-The data of the other new features (step 10). **Their screens come with step 11**, feature by feature; until then these are ordinary parties. Alex is a guest where it doesn't say "host".
+Key Hour (02) works: `event/<id>` as guest, `event/<id>/requests?tab=approved` as host. Of the door, codes, jobs, knocks, the last songs and the lift note only the data is here; **their screens come with step 11**, feature by feature. Alex is a guest where it doesn't say "host".
 
 | Case | Id |
 |---|---|
+| Opens in ten minutes. Leave the page open and the question comes | `e_key_ten` |
+| I said yes, with two friends: the address is there | `e_key_two` |
+| Over for an hour, the address is still there for one more | `e_key_after` |
+| Over, and the key is back with the host. As `danae.l` it is still there | `e_key_locked` |
+| Address right after the yes, no key hour | `e_soon_in` |
 | Address waits for "Still coming?", asked twice, two friends (one has a code), first music is mine | `e_key_open` |
 | I said yes, I look after the door, Faye rings | `e_key_yes` |
 | Opens in some days. I offered to do the door | `e_key_later` |
 | My place was taken back | `e_key_back` |
 | **Host, counting heads:** coming, one friend fewer, silent, asked again, can't, taken back. A job given, one two people want, one free. Knocks: none, one, the longest. Codes: open, used, closed. Friends too young, old enough, nobody said | `e_host_keys` |
+| **Host, 12 coming with 4 friends, 9 silent, 5 can't.** With the tab "In" open, a silent guest answers every 6 seconds, mostly yes | `e_host_heads` |
+| Host: nobody answered, everybody is coming, nobody has a key | `e_host_silent`, `e_host_all`, `e_host_empty` |
+| **"Ask again"**, and that guest says yes 6 seconds later | Any of these, in the hour |
 | **Host, the door:** waiting with +2, rang five times, taken by me, taken by Nikos, in. A stranger. Lift note with two signals, an old one | `e_host_live` |
 | **Host, three songs left:** 8 votes, 2 from before "Not yet". Three on the door. Lift note muted | `e_host_ending` |
 | Two songs left, I haven't voted, my thank-you waits | `e_ending` |
@@ -135,6 +143,7 @@ In `e_past_in`, except where noted.
 | Nobody blocked | `blocked` as `newbie` |
 | All news switched off | `ghost.mode`: only answers and called-off parties arrive |
 | A muted chat | `c_event_e_cancelled_in`, or the three dots in any chat |
+| **No signal** | Settings, "No signal". What you ask fails, what was loaded stays. Say yes in `e_key_open` like that (open it before you cut the signal), then switch it off or restart: "Your yes arrived" |
 | Moving a party | `event/e_house_next/edit`, "When and where". Then `notifications` as `zoe.m` |
 | A closed part: over or called off | `event/e_house_past/edit`, `event/e_host_cancelled/edit` |
 | Deleting an account | Settings, as anyone. "Start the demo city again" brings everybody back |

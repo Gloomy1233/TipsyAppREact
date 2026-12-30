@@ -49,3 +49,17 @@ As guest: key opens in 3 days, opens in 10 minutes, open and not answered, answe
 4. Ended party: the address is gone for the guest and still there for the host.
 5. Rules tests: refused before `opensAt`, after `locksAt`, without an answer, for a removed guest. Allowed for host, co-host and a confirmed guest.
 6. An old event without `keyHour` behaves as today.
+
+## Changed while building (2026-12-30)
+- Stored as in `DATA.md`: hours before and after in minutes, so moving a party moves them too.
+- **One yes button, not two.** It reads "Yes, just me" or "Yes, with 2 friends" as the stepper changes.
+- A yes can be changed afterwards ("Change"). Fewer friends doesn't free their places.
+- **"I can't make it" is there for every guest**, also at a party without a key hour. Nothing else let them leave. It asks once more, because the party chat goes too. It is hidden after check-in.
+- After leaving, or when the host took the spot back, the party page says so above "Ask for a spot".
+- The host also sees how many to cook for: "16 guests for sure, friends included. 10 more if everyone says yes." A fourth group shows spots taken back.
+- Before the hour the host sees one list, "On the list". Nobody can be silent yet.
+- The host's own address card says from when guests see it, and leads to the answers. Home says "Still coming?" on the door.
+- An event page left open changes by itself when the hour begins and when the key goes back.
+- A yes said offline is kept on the phone and sent from any screen, also after the app was closed: "Your yes arrived". Signing out forgets it.
+- A question the host has open ("Take the spot back?") closes when that guest answers meanwhile.
+- The demo has a "No signal" switch in Settings, which `FEATURES.md` asked of the first feature that needs it.
