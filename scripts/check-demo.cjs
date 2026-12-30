@@ -217,6 +217,12 @@ function checkCity(now, label) {
   has(toMe.flatMap((r) => r.guests.map((g) => g.status)), ["with", "keySent", "keyUsed", "cant"], "friend of a guest");
   const knocks = toMe.filter((r) => r.status === "pending").map((r) => r.knock);
   cover("no knock, one knock, the longest knock", toMe.some((r) => r.status === "pending" && r.knock === null) && knocks.some((k) => k?.length === 0) && knocks.some((k) => k?.length === 7));
+  const flood = hosted.map(pending).find((all) => all.length === 46) ?? [];
+  const length = (r) => (r.knock ?? []).reduce((a, b) => a + b, 0);
+  cover("in the flood: no knock, one, eight fast ones, a slow one, the longest, a broken one", flood.some((r) => r.knock === null) && flood.some((r) => r.knock?.length === 0) && flood.some((r) => r.knock?.length === 7 && length(r) < 1000) && flood.some((r) => r.knock?.length && r.knock.every((gap) => gap >= 800)) && flood.some((r) => r.knock?.length === 7 && length(r) > 3500) && flood.some((r) => r.knock?.some((gap) => typeof gap !== "number")));
+  cover("someone I passed on who knocked", db.requests.some((r) => r.hostId === ME && r.status === "rejected" && r.knock));
+  cover("my knock while I wait, and one that got a no", mine.some((r) => r.status === "pending" && r.knock) && mine.some((r) => r.status === "rejected" && r.knock));
+  cover("a yes of the last hour, for the door to open", mine.some((r) => r.status === "approved" && now - r.answeredAt < 3_600_000 && r.knock && state(party(r.eventId)) === "upcoming"));
   cover("friends who are old enough, aren't, and nobody said", [true, false, null].every((v) => toMe.some((r) => r.status === "pending" && r.plusOnes && r.guestsOldEnough === v)));
   cover("a request I looked at and one I didn't", toMe.some((r) => r.seenAt) && toMe.some((r) => r.status === "pending" && !r.seenAt));
   cover("guests who came with a code, from me and from a friend", toMe.some((r) => r.byKey && r.invitedBy.userId === ME) && toMe.some((r) => r.byKey && r.invitedBy.userId !== ME));

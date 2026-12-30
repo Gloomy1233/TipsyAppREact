@@ -27,6 +27,7 @@ import { AppError, reportError } from "@/services/errors";
 import { ADDRESS_CLOSES, inKeyHour, jobTimes, keyOpensAt, nextTurnOfKey, JOB_KINDS } from "@/utils/night";
 import { matchesPerson } from "@/utils/search";
 import { secureRandom } from "@/services/random";
+import { markYesSeen } from "@/services/yesSeen";
 import { storage, StorageKeys } from "@/services/storage";
 import { assertCanAsk } from "./checks";
 import { createDemoFeatures, refuse } from "./demoFeatures";
@@ -68,6 +69,13 @@ let persistTimer: ReturnType<typeof setTimeout> | null = null;
 const madeHere = (x: { id: string; eventId?: string | null }) =>
   /(^|_)id_/.test(x.id) || /(^|_)id_/.test(x.eventId ?? "");
 
+/** Alex opened every door in the city already, but not the one of the last hour. */
+function newCity() {
+  const city = buildDemoCity();
+  markYesSeen(city.requests.filter((r) => r.status === "approved" && r.answeredAt! < Date.now() - 3_600_000));
+  return city;
+}
+
 export function openDemoDb() {
   if (!db) loadDemoDb();
 }
@@ -80,7 +88,7 @@ export function loadDemoDb() {
   currentUserId = storage.getString(StorageKeys.authUser) ?? null;
   const saved = storage.getObject<DemoDb & { __v?: number }>(StorageKeys.mockDb);
   if (saved?.__v !== SEED_VERSION) {
-    db = buildDemoCity();
+    db = newCity();
     return;
   }
   const { __v, ...city } = saved;
@@ -93,7 +101,7 @@ export function loadDemoDb() {
     runAnswers();
     return;
   }
-  const fresh = buildDemoCity();
+  const fresh = newCity();
   db = Object.fromEntries(
     Object.entries(fresh).map(([key, seeded]) => [
       key,
@@ -115,7 +123,7 @@ const shareAlbum = (earlierId: string, laterId: string) => {
 /** Puts the city back to its original state and refreshes every open screen. */
 export function resetDemoDb() {
   const me = db?.users.find((u) => u.id === currentUserId);
-  db = buildDemoCity();
+  db = newCity();
   if (me && madeHere(me)) db.users.push(me);
   notify(...(listeners.keys() as Iterable<Topic>));
 }

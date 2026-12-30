@@ -2,6 +2,16 @@
 import { CROWD_IDS } from "./people";
 import { DAY, HOUR, ME, MIN, pick, type City } from "./city";
 
+/** Ways to knock. The last one is what a broken phone could have stored. */
+const KNOCKS = {
+  once: [],
+  fast: [110, 110, 110, 110, 110, 110, 110],
+  slow: [900, 900, 900],
+  longest: [60, 60, 180, 2000, 120, 120, 1400],
+  heartbeat: [160, 620, 160, 620, 160],
+  broken: ["x", -5, 99999] as unknown as number[],
+};
+
 const MESSAGES: (string | null)[] = [
   "Hey! A friend said your parties are the ones worth crossing town for.",
   null,
@@ -52,12 +62,18 @@ export function addGuests(c: City) {
     message: "Bringing the good sunscreen and a speaker backup 🏊",
     plusOnes: 1,
     ago: 5 * HOUR,
-    extra: { seenAt: c.now - 2 * HOUR },
+    extra: { seenAt: c.now - 2 * HOUR, knock: KNOCKS.heartbeat },
   });
   c.ask("e_techno_wh", ME, "approved", { ago: DAY });
   c.ask("e_soon_in", ME, "approved", { message: "I'll bring the vermouth.", plusOnes: 2, ago: 3 * DAY });
   c.ask("e_full_pending", ME, "pending", { message: "I fold up small.", ago: 26 * HOUR });
-  c.ask("e_boat_sat", ME, "rejected", { message: "Room for one more sailor?", ago: DAY });
+  c.ask("e_boat_sat", ME, "rejected", { message: "Room for one more sailor?", ago: DAY, extra: { knock: KNOCKS.slow } });
+  // Let in ten minutes ago, and the door hasn't opened for it yet.
+  c.ask("e_yes_new", ME, "approved", {
+    message: "Five flights is nothing. I'll carry the ice.",
+    ago: 20 * MIN,
+    extra: { knock: [350, 175, 175, 350] },
+  });
   c.ask("e_blocked", ME, "blocked", { message: "I know a bit about whisky.", ago: 4 * DAY });
   c.ask("e_withdrawn", ME, "cancelled", { message: "Count me in!", plusOnes: 3, ago: 2 * DAY });
   c.ask("e_cancelled_in", ME, "approved", { ago: 5 * DAY });
@@ -71,15 +87,16 @@ export function addGuests(c: City) {
   const busy = "e_host_busy";
   c.ask(busy, "u_petros", "pending", { message: "I'll bring Catan. You can't stop me.", ago: 4 * MIN });
   c.ask(busy, "u_iris", "pending", { message: "I'm 19 but very mature 😇", ago: 9 * MIN });
-  c.ask(busy, "u_kim", "pending", { message: "Hi, first time here. I don't know anyone.", ago: 15 * MIN });
-  c.ask(busy, "u_long", "pending", { message: MESSAGES[9], plusOnes: 5, ago: 22 * MIN });
-  c.ask(busy, "u_eleni_gr", "pending", { message: MESSAGES[10], plusOnes: 1, ago: 31 * MIN });
-  c.ask(busy, "u_luna", "pending", { message: "I can play from 01:00 if you have a mixer.", ago: 44 * MIN });
+  c.ask(busy, "u_kim", "pending", { message: "Hi, first time here. I don't know anyone.", ago: 15 * MIN, extra: { knock: KNOCKS.once } });
+  c.ask(busy, "u_long", "pending", { message: MESSAGES[9], plusOnes: 5, ago: 22 * MIN, extra: { knock: KNOCKS.longest } });
+  c.ask(busy, "u_eleni_gr", "pending", { message: MESSAGES[10], plusOnes: 1, ago: 31 * MIN, extra: { knock: KNOCKS.slow } });
+  c.ask(busy, "u_luna", "pending", { message: "I can play from 01:00 if you have a mixer.", ago: 44 * MIN, extra: { knock: KNOCKS.fast } });
   CROWD_IDS.slice(0, 40).forEach((id, i) =>
     c.ask(busy, id, "pending", {
       message: pick(MESSAGES, i),
       plusOnes: [0, 0, 1, 0, 2, 0, 0, 3, 0, 5][i % 10],
       ago: HOUR + i * 47 * MIN,
+      extra: i === 0 ? { knock: KNOCKS.broken } : {},
     }),
   );
   ["u_maria", "u_nikos", "u_zoe", "u_elena"].forEach((id, i) =>
@@ -91,7 +108,7 @@ export function addGuests(c: City) {
   CROWD_IDS.slice(50).forEach((id, i) =>
     c.ask(busy, id, i < 3 ? "blocked" : "rejected", { message: pick(MESSAGES, i), ago: 2 * DAY + i * HOUR }),
   );
-  c.ask(busy, "u_ghost", "rejected", { ago: 2 * DAY });
+  c.ask(busy, "u_ghost", "rejected", { ago: 2 * DAY, extra: { knock: KNOCKS.heartbeat } });
   c.ask(busy, "u_dimitris", "cancelled", { message: "Sorry, wrong weekend.", ago: DAY });
 
   // -- the other parties Alex hosts --------------------------------------------------

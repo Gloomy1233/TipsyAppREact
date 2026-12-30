@@ -102,6 +102,20 @@ export function addParties(c: City) {
   });
 
   // -- the next days ------------------------------------------------------------
+  c.addParty("e_yes_new", "u_rania", {
+    title: "Fifth Floor, No Lift",
+    description: "Small flat, big windows, soup at midnight for everyone who made it up the stairs.",
+    category: "house",
+    coverUrl: photo("1530103862676-de8c9debad1d"),
+    startsAt: c.at(2, 21),
+    endsAt: c.at(3, 3),
+    capacity: 14,
+    amenities: ["food", "byob"],
+    music: ["indie"],
+    exact: { latitude: 37.9779, longitude: 23.7421 },
+    address: "Damareos 64, Pangrati",
+    areaLabel: "Pangrati",
+  });
   c.addParty("e_pool_sat", "u_sofia", {
     title: "Splash! Saturday Pool Party",
     description:
