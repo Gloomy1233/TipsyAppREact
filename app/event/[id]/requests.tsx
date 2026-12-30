@@ -259,8 +259,8 @@ export default function EventRequests() {
             value={tab}
             onChange={setTab}
             options={[
-              { value: "pending", label: `Waiting (${pendingCount})` },
-              { value: "approved", label: `In (${inCount})` },
+              { value: "pending", label: `${pendingCount} waiting` },
+              { value: "approved", label: `${inCount} in` },
               { value: "rejected", label: "Passed" },
             ]}
           />

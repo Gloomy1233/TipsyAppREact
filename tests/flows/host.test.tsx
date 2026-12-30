@@ -117,7 +117,7 @@ test("a group that doesn't fit can't be let in, one that fits can", async () => 
 
 test("a guest who is removed loses the address and the chat", async () => {
   await openApp("/event/e_house_next/requests", "alexp");
-  fireEvent.press(await screen.findByText(/^In \(/));
+  fireEvent.press(await screen.findByText(/^\d+ in$/));
   fireEvent.press(await screen.findByText("Remove"));
   fireEvent.press(await screen.findByText("Remove from the party"));
   expect(await screen.findByText("Zoe Manou is off the list", {}, slow)).toBeOnTheScreen();

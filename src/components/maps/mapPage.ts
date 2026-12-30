@@ -79,6 +79,9 @@ export const MAP_PAGE = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <script>
 function post(m) { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify(m)); }
+// Asked for right away, so the streets are on their way while the libraries load.
+var streetStyle = fetch('${STREETS}').then(function (r) { if (!r.ok) throw 0; return r.json(); });
+streetStyle.catch(function () {});
 </script>
 ${style(LIBRARIES.glCss)}
 ${script(LIBRARIES.gl)}
@@ -299,7 +302,7 @@ html, body, #map { margin: 0; height: 100%; background: transparent; }
   };
 
   // Without the streets the doors still work.
-  fetch('${STREETS}').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (json) {
+  streetStyle.then(function (json) {
     plain = json;
     if (scene) window.draw(scene);
   }).catch(function () { post({ type: 'noStreets' }); });

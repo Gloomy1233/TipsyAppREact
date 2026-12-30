@@ -1,5 +1,5 @@
 import React from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { Door, type DoorState } from "@/components/door/Door";
 import { Icon } from "@/components/icons/Icon";
@@ -10,6 +10,8 @@ import { eventDate } from "@/utils/datetime";
 import { deriveEventState } from "@/utils/eventState";
 
 const WIDTH = 112;
+/** With larger text the name needs more of the wall. */
+const useDoorWidth = () => WIDTH * Math.min(1.5, Math.max(1, useWindowDimensions().fontScale));
 /** More than this is a list, and there is one. */
 const MOST = 10;
 
@@ -28,6 +30,7 @@ function standing({ event, as }: MyNight): { door: DoorState; words: string; to:
 
 function NightDoor({ night }: { night: MyNight }) {
   const router = useRouter();
+  const width = useDoorWidth();
   const { event, as } = night;
   const { icon, paint } = categoryMeta(event.category);
   const { door, words, to, loud } = standing(night);
@@ -38,7 +41,7 @@ function NightDoor({ night }: { night: MyNight }) {
       haptic="light"
       pressScale={0.95}
       onPress={() => router.push(to)}
-      style={{ width: WIDTH }}
+      style={{ width }}
       className="gap-1"
     >
       <View style={{ width: 72 }}>
