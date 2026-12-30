@@ -182,7 +182,7 @@ export function useRespondToRequest() {
       decision,
     }: {
       requestId: string;
-      decision: "approved" | "rejected" | "blocked";
+      decision: "approved" | "rejected" | "blocked" | "released";
     }) => getApi().respondToRequest(requestId, decision),
     // The numbers on the host's own lists. Nothing else shows them.
     onSuccess: () => qc.invalidateQueries({ queryKey: ["events", "hosted"] }),

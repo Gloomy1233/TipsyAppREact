@@ -2,6 +2,7 @@
 import type { EventRequest, PlusOne, PlusOneStatus } from "@/types/models";
 import { jobTimes, morningAfter, signalSlot } from "@/utils/night";
 import { DAY, HOUR, ME, MIN, photo, type City } from "./city";
+import { CROWD_IDS } from "./people";
 
 const LONGEST_KNOCK = [60, 60, 180, 2000, 120, 120, 1400];
 const SHAVE_AND_A_HAIRCUT = [350, 175, 175, 350, 700, 350];
@@ -16,14 +17,14 @@ const friend = (i: number, name: string, status: PlusOneStatus = "with", code: s
 export function addKeys(c: City) {
   const { now, db } = c;
 
-  const key = (eventId: string, userId: string, answer: "coming" | "cant" | null, plusOnes = 0, askedAgo?: number) =>
+  const key = (eventId: string, userId: string, answer: "coming" | "cant" | null, plusOnes = 0, askedAgo?: number, answeredAgo = 35 * MIN) =>
     db.keys.push({
       id: `${eventId}_${userId}`,
       eventId,
       userId,
       answer,
       plusOnes,
-      answeredAt: answer && now - 35 * MIN,
+      answeredAt: answer && now - answeredAgo,
       askedAgainAt: askedAgo ? now - askedAgo : null,
     });
 
@@ -172,6 +173,55 @@ export function addKeys(c: City) {
   });
   c.ask("e_key_back", ME, "cancelled", { plusOnes: 1, ago: 2 * DAY, extra: { takenBack: true } });
 
+  // Ten minutes to go: the card changes while you look at it.
+  c.addParty("e_key_ten", "u_rania", {
+    title: "Lentils and Loud Records",
+    category: "house",
+    startsAt: now + 5 * HOUR + 10 * MIN,
+    endsAt: now + 11 * HOUR,
+    capacity: 16,
+    keyHour: usual,
+    exact: { latitude: 37.9668, longitude: 23.7262 },
+    address: "Falirou 20, Koukaki",
+    areaLabel: "Koukaki",
+  });
+  c.ask("e_key_ten", ME, "approved", { plusOnes: 1, ago: DAY });
+
+  c.addParty("e_key_two", "u_melina", {
+    title: "Pancakes at Midnight",
+    category: "house",
+    coverUrl: photo("1528605248644-14dd04022da1"),
+    startsAt: now + 100 * MIN,
+    endsAt: now + 8 * HOUR,
+    capacity: 22,
+    keyHour: usual,
+    exact: { latitude: 37.9871, longitude: 23.7347 },
+    address: "Kallidromiou 9, Exarcheia",
+    areaLabel: "Exarcheia",
+  });
+  c.ask("e_key_two", ME, "approved", { plusOnes: 2, ago: 2 * DAY });
+  key("e_key_two", ME, "coming", 2);
+
+  // Over for an hour: the address stays one more. Over for longer: the key is back.
+  for (const [id, hostId, title, ended] of [
+    ["e_key_after", "u_artemis", "Matinee in the Laundry Room", HOUR],
+    ["e_key_locked", "u_danae_l", "Breakfast Before Bed", 4 * HOUR],
+  ] as const) {
+    c.addParty(id, hostId, {
+      title,
+      category: "house",
+      startsAt: now - ended - 6 * HOUR,
+      endsAt: now - ended,
+      capacity: 15,
+      keyHour: usual,
+      exact: { latitude: 37.9764, longitude: 23.7189 },
+      address: id === "e_key_after" ? "Iraklidon 12, Thissio" : "Iraklidon 14, Thissio",
+      areaLabel: "Thissio",
+    });
+    c.ask(id, ME, "approved", { ago: 2 * DAY, checkedInAt: now - ended - 5 * HOUR });
+    key(id, ME, "coming", 0, undefined, ended + 7 * HOUR);
+  }
+
   // -- codes ------------------------------------------------------------------------------
   c.addParty("e_secret", "u_luna", {
     title: "The Room Behind the Fridge",
@@ -276,6 +326,39 @@ export function addKeys(c: City) {
   invite("NQTNQW", host, ME, { closed: true });
   // For tonight, and nobody can send anything yet.
   liftNote("Lift2demoHostKeys001", host);
+
+  // Twelve come with four friends, nine are silent, five can't. While the list is
+  // open the silent ones answer, one every six seconds.
+  const heads = "e_host_heads";
+  const mine = { category: "house", exact: { latitude: 37.9702, longitude: 23.7295 }, address: "Veikou 41, 3rd floor, Koukaki", areaLabel: "Koukaki", keyHour: usual } as const;
+  c.addParty(heads, ME, {
+    ...mine,
+    title: "Soup for a Small Army",
+    description: "Three pots, two ladles, bring a bowl.",
+    coverUrl: photo("1504674900247-0877df9cc836"),
+    startsAt: now + 3 * HOUR,
+    endsAt: now + 9 * HOUR,
+    capacity: 40,
+  });
+  CROWD_IDS.slice(0, 26).forEach((userId, i) => {
+    const plusOnes = i < 4 || i === 14 ? 1 : 0;
+    const cant = i >= 21;
+    c.ask(heads, userId, cant ? "cancelled" : "approved", { plusOnes, ago: 3 * DAY, extra: cant ? { left: true } : {} });
+    if (cant) key(heads, userId, "cant");
+    else if (i < 12) key(heads, userId, "coming", plusOnes);
+  });
+
+  // Nobody said anything yet, and everybody did.
+  for (const [id, title, answer] of [
+    ["e_host_silent", "Silent Reading, Then Dancing", null],
+    ["e_host_all", "Six Spoons, One Tiramisu", "coming"],
+  ] as const) {
+    c.addParty(id, ME, { ...mine, title, startsAt: now + 4 * HOUR, endsAt: now + 9 * HOUR, capacity: 12 });
+    CROWD_IDS.slice(30, 36).forEach((userId, i) => {
+      c.ask(id, userId, "approved", { plusOnes: i === 0 ? 1 : 0, ago: DAY });
+      if (answer) key(id, userId, answer, i === 0 ? 1 : 0);
+    });
+  }
 
   // -- the door ---------------------------------------------------------------------------------
   const live = "e_host_live";

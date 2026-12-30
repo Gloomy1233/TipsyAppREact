@@ -1,6 +1,6 @@
 /** Times around a party that the phone and the server have to agree on. */
-import type { Ending, JobKind, SongVote, TipsyEvent } from "@/types/models";
-import { offsetOf } from "./datetime";
+import type { Ending, EventRequest, GuestKey, JobKind, SongVote, TipsyEvent } from "@/types/models";
+import { dayAndTime, offsetOf } from "./datetime";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -20,12 +20,57 @@ type Times = Pick<TipsyEvent, "startsAt" | "endsAt" | "keyHour">;
 export const keyOpensAt = (e: Times): number | null =>
   e.keyHour ? e.startsAt - e.keyHour.opensBefore * MINUTE : null;
 
+/** "Saturday at 17:00", or null once it is open, and for a party without a key hour. */
+export const opensWhen = (e: Times & Pick<TipsyEvent, "timezone">, now = Date.now()): string | null => {
+  const at = keyOpensAt(e);
+  return at !== null && at > now ? dayAndTime(at, e.timezone) : null;
+};
+
 export const keyLocksAt = (e: Times): number =>
   e.keyHour ? e.endsAt + e.keyHour.locksAfter * MINUTE : e.endsAt + ADDRESS_CLOSES;
 
 /** Whether guests can say they're coming, and see the address once they have. */
 export const inKeyHour = (e: Times, now = Date.now()): boolean =>
   e.keyHour !== null && now >= keyOpensAt(e)! && now < keyLocksAt(e);
+
+/**
+ * The party with its address taken off the phone. The phone's clock may only
+ * take away: what opens is up to the server.
+ */
+export const withoutAddress = (e: TipsyEvent): TipsyEvent => ({
+  ...e,
+  location: { ...e.location, exact: null, address: null, postalCode: null },
+});
+
+export type Answer = "coming" | "silent" | "cant" | "takenBack";
+export interface Head {
+  request: EventRequest;
+  key: GuestKey | null;
+  answer: Answer;
+}
+
+/** Who said what to "Still coming?", for the host. Silence is only that. */
+export function countHeads(requests: EventRequest[], keys: GuestKey[]) {
+  const answers = new Map(keys.map((k) => [k.userId, k]));
+  const heads = requests.flatMap((request): Head[] => {
+    const key = answers.get(request.userId) ?? null;
+    if (request.status === "approved") {
+      return [{ request, key, answer: key?.answer === "coming" ? "coming" : "silent" }];
+    }
+    if (request.status !== "cancelled") return [];
+    if (request.takenBack) return [{ request, key, answer: "takenBack" }];
+    return request.left ? [{ request, key, answer: "cant" }] : [];
+  });
+  const of = (answer: Answer) => heads.filter((h) => h.answer === answer);
+  const coming = of("coming");
+  const silent = of("silent");
+  /** Friends come on top. Someone who said yes may bring fewer than were let in. */
+  const friends = {
+    coming: coming.reduce((n, h) => n + (h.key?.plusOnes ?? 0), 0),
+    silent: silent.reduce((n, h) => n + h.request.plusOnes, 0),
+  };
+  return { coming, silent, cant: of("cant"), takenBack: of("takenBack"), friends };
+}
 
 /** The next moment at which a guest's address opens or closes. */
 export const nextTurnOfKey = (e: Times, now = Date.now()): number | null =>

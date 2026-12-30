@@ -133,12 +133,20 @@ export const firebaseFeatures: FeatureApi = {
 
   async confirmComing(eventId, userId, plusOnes) {
     assertCanConfirm(await party(eventId));
-    // merge: the host's question stays on it.
-    await setDoc(
-      inEvent(eventId, "keys", userId),
-      { answer: "coming", plusOnes, answeredAt: serverTimestamp() },
-      { merge: true },
-    );
+    try {
+      // merge: the host's question stays on it.
+      await setDoc(
+        inEvent(eventId, "keys", userId),
+        { answer: "coming", plusOnes, answeredAt: serverTimestamp() },
+        { merge: true },
+      );
+    } catch (e) {
+      // This phone's clock runs ahead, or behind. The server's counts.
+      if ((e as { code?: string }).code === "permission-denied") {
+        throw new AppError(copy.refused.notTheHourYet, "forbidden");
+      }
+      throw e;
+    }
   },
 
   async askAgain(eventId, userId) {

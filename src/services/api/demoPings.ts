@@ -8,6 +8,7 @@ import { copy } from "@/copy";
 import type { AppNotification, PingSettings, TipsyEvent } from "@/types/models";
 import { deriveEventState } from "@/utils/eventState";
 import { wanted } from "@/utils/news";
+import { inKeyHour } from "@/utils/night";
 import { dayAndArea } from "@/utils/pings";
 import { cancelLocal, scheduleLocal, type PingData, type PingText } from "../notifications";
 import { reportError } from "../errors";
@@ -48,6 +49,7 @@ export function testPings(db: DemoDb, me: string | null): TestPing[] {
   const going = (e: TipsyEvent) => db.members.some((m) => m.eventId === e.id && m.userId === me && m.role === "guest");
   const mine = db.events.filter((e) => e.hostId === me && deriveEventState(e) !== "ended");
   const next = db.events.find((e) => going(e) && ["upcoming", "startingSoon"].includes(deriveEventState(e)));
+  const asked = db.events.find((e) => going(e) && deriveEventState(e) !== "ended" && inKeyHour(e));
   const off = db.events.find((e) => going(e) && e.status === "cancelled");
   const one = mine.find((e) => e.counts.pending === 1);
   const many = [...mine].sort((a, b) => b.counts.pending - a.counts.pending).find((e) => e.counts.pending > 1);
@@ -57,6 +59,7 @@ export function testPings(db: DemoDb, me: string | null): TestPing[] {
   return [
     ...party("doorOpen", "requestApproved", () => "You're in", next ?? db.events.find((e) => e.id === "e_open_air")),
     ...party("clock", "eventReminder", () => copy.pings.doorsInTwoHours, next),
+    ...party("key", "stillComing", () => copy.keyHour.stillComing, asked),
     ...party("close", "eventCancelled", () => "Party called off", off),
     ...party("knock", "newRequest", () => "Someone wants to come", one),
     ...party("people", "newRequest", (e) => `${e.counts.pending} people are waiting`, many),

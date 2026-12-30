@@ -10,7 +10,7 @@
 require("./load-ts.cjs");
 const { buildDemoCity, DEMO_USER_ID: ME, HALFWAY_USER_ID } = require("../src/services/api/seed");
 const { deriveEventState } = require("../src/utils/eventState");
-const { inKeyHour, keyOpensAt, tallyOf, freeJobs } = require("../src/utils/night");
+const { countHeads, inKeyHour, keyLocksAt, keyOpensAt, tallyOf, freeJobs } = require("../src/utils/night");
 const constants = require("../src/constants/events");
 
 const problems = [];
@@ -93,7 +93,7 @@ function checkCity(now, label) {
     }
   }
   const event = (id) => db.events.find((e) => e.id === id);
-  for (const k of db.keys) check(k.answer !== "coming" || inKeyHour(event(k.eventId), now), at(`${k.id} answered before the key hour`));
+  for (const k of db.keys) check(k.answer !== "coming" || inKeyHour(event(k.eventId), k.answeredAt), at(`${k.id} answered outside the key hour`));
   for (const d of db.doors) {
     check(d.people.length <= 3, at(`${d.id} has too many on the door`));
     d.people.forEach((id) => ref("members", `${d.id}_${id}`, `doors/${d.id}`));
@@ -202,6 +202,13 @@ function checkCity(now, label) {
   const invitedTo = db.events.filter((e) => iAmAt(e.id) && e.hostId !== ME && e.keyHour);
   cover("a key hour that is open and I haven't answered, asked again", invitedTo.some((e) => inKeyHour(e, now) && !myKey(e.id)?.answer && myKey(e.id)?.askedAgainAt));
   cover("a key I turned, and one that opens in some days", invitedTo.some((e) => myKey(e.id)?.answer === "coming") && invitedTo.some((e) => keyOpensAt(e) > now));
+  cover("a key that opens within ten minutes", invitedTo.some((e) => keyOpensAt(e) > now && keyOpensAt(e) - now <= 10 * 60_000));
+  cover("a key I turned for me and two friends", invitedTo.some((e) => inKeyHour(e, now) && myKey(e.id)?.answer === "coming" && myKey(e.id).plusOnes === 2));
+  cover("a party that is over with its key still out, and one with the key back", invitedTo.some((e) => e.endsAt < now && inKeyHour(e, now)) && invitedTo.some((e) => keyLocksAt(e) < now && myKey(e.id)?.answer === "coming"));
+  cover("an address that opens right after the yes", db.events.some((e) => iAmAt(e.id) && e.hostId !== ME && !e.keyHour && e.location.hiddenUntilApproved && state(e) === "upcoming"));
+  const counted = hosted.filter((e) => e.keyHour).map((e) => ({ open: inKeyHour(e, now), ...countHeads(db.requests.filter((r) => r.eventId === e.id), db.keys.filter((k) => k.eventId === e.id)) }));
+  cover("12 coming with 4 friends, 9 silent, 5 can't", counted.some((h) => h.open && h.coming.length === 12 && h.friends.coming === 4 && h.silent.length === 9 && h.cant.length === 5));
+  cover("nobody answered, everybody is coming, nobody has a key", counted.some((h) => h.open && !h.coming.length && !h.cant.length && h.silent.length > 1) && counted.some((h) => h.open && h.coming.length > 1 && !h.silent.length && !h.cant.length) && counted.some((h) => !h.coming.length && !h.silent.length && !h.cant.length));
   cover("my place taken back", mine.some((r) => r.takenBack));
   const toMe = db.requests.filter((r) => r.hostId === ME && party(r.eventId).keyHour);
   const answers = toMe.map((r) => db.keys.find((k) => k.id === r.id));

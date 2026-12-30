@@ -8,7 +8,7 @@ import { onPingTapped, showPingsUnless, syncReminders } from "@/services/notific
 import { useMyProfile, useMyUserId } from "@/store/authStore";
 import { usePingStore, type PingOffer } from "@/store/pingStore";
 import type { PingSettings } from "@/types/models";
-import { plannedReminders, routeOf, START } from "@/utils/pings";
+import { KEY, plannedKeys, plannedReminders, routeOf, START } from "@/utils/pings";
 import { copy } from "@/copy";
 import { useAction } from "./useAction";
 import { useAttendingEvents } from "./useEvents";
@@ -84,9 +84,10 @@ export function usePings() {
     // Not known yet isn't the same as nothing to remind of.
     if (!userId || !attending || !settings || !quiet) return;
     const wanted = allowed && settings.parties && !quiet.includes("going");
-    syncReminders(START, wanted ? plannedReminders(attending) : []).catch((e) =>
-      reportError(e, "setting reminders"),
-    );
+    Promise.all([
+      syncReminders(START, wanted ? plannedReminders(attending) : []),
+      syncReminders(KEY, wanted ? plannedKeys(attending) : []),
+    ]).catch((e) => reportError(e, "setting reminders"));
   }, [userId, attending, settings, quiet, allowed]);
 
   const pathname = usePathname();

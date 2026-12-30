@@ -5,7 +5,7 @@
 import { copy } from "@/copy";
 import type { AppNotification, EventRequest, JobKind, TipsyEvent, UserProfile } from "@/types/models";
 import { deriveEventState, placesLeft } from "@/utils/eventState";
-import { jobTimes, morningAfter, signalSlot } from "@/utils/night";
+import { inKeyHour, jobTimes, morningAfter, signalSlot } from "@/utils/night";
 import { AppError } from "../errors";
 import {
   assertCanConfirm,
@@ -60,6 +60,10 @@ const NO_ACCESS = () => new AppError(copy.errors.youDontHaveAccess, "forbidden")
 const first = (name: string) => name.split(" ")[0];
 const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
+/** While its host counts heads, one guest after the other answers. */
+const ANSWERING = "e_host_heads";
+const ANSWER_EVERY_MS = 6000;
+
 export function createDemoFeatures(t: DemoTools): FeatureApi {
   const { on, notify, wait } = t;
   const rowId = (eventId: string, userId: string) => `${eventId}_${userId}`;
@@ -76,6 +80,56 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
   };
   const memberOf = (eventId: string, userId: string | null) =>
     t.db().members.find((m) => m.eventId === eventId && m.userId === userId);
+
+  /** "I can't make it." */
+  const leave = (event: TipsyEvent, request: EventRequest) => {
+    t.removeGuest(event, request);
+    Object.assign(request, { status: "cancelled", left: true, answeredAt: Date.now() });
+    t.db().keys.push({
+      id: request.id,
+      eventId: event.id,
+      userId: request.userId,
+      answer: "cant",
+      plusOnes: 0,
+      answeredAt: Date.now(),
+      askedAgainAt: null,
+    });
+    const user = t.getUser(request.userId);
+    const spots = 1 + request.plusOnes;
+    t.tellHosts(
+      event,
+      "guestNews",
+      `${first(user.displayName)} can't make it`,
+      `${spots === 1 ? "One spot is" : `${spots} spots are`} free again at ${event.title}.`,
+      user,
+    );
+    notify("requests", "members", "events", "chats", "keys", "door", "invites");
+  };
+
+  /** "I'm coming." */
+  const come = (eventId: string, userId: string, plusOnes: number) => {
+    const { keys } = t.db();
+    const id = rowId(eventId, userId);
+    const answer = { answer: "coming" as const, plusOnes, answeredAt: Date.now() };
+    const key = byId(keys, id);
+    if (key) Object.assign(key, answer);
+    else keys.push({ id, eventId, userId, askedAgainAt: null, ...answer });
+    notify("keys");
+  };
+
+  /** A guest of the demo makes up their mind: this one, or the next who hasn't said anything. */
+  const demoGuestAnswers = (eventId: string, userId?: string) => {
+    const event = t.eventOf(eventId);
+    // Whoever signed out can now be the guest, and answer by hand.
+    if (!event || isOver(event) || !inKeyHour(event) || !t.isHost(event, t.me())) return;
+    const db = t.db();
+    const answered = (r: EventRequest) => Boolean(byId(db.keys, r.id)?.answer);
+    const silent = db.requests.filter((r) => r.eventId === eventId && r.status === "approved" && !answered(r));
+    const guest = userId ? silent.find((r) => r.userId === userId) : silent[0];
+    if (!guest) return;
+    if (!userId && silent.length % 4 === 0) leave(event, guest);
+    else come(eventId, guest.userId, guest.plusOnes);
+  };
 
   /** Hosts, the guests they chose, and whoever has the door job right now. */
   const isOnDoor = (eventId: string, userId: string | null) => {
@@ -218,27 +272,7 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
       if (request?.status === "cancelled") return;
       if (request?.status !== "approved") throw refuse("not-in");
       if (isOver(event)) throw refuse("over");
-      t.removeGuest(event, request);
-      Object.assign(request, { status: "cancelled", left: true, answeredAt: Date.now() });
-      t.db().keys.push({
-        id: rowId(eventId, userId),
-        eventId,
-        userId,
-        answer: "cant",
-        plusOnes: 0,
-        answeredAt: Date.now(),
-        askedAgainAt: null,
-      });
-      const user = t.getUser(userId);
-      const spots = 1 + request.plusOnes;
-      t.tellHosts(
-        event,
-        "guestNews",
-        `${first(user.displayName)} can't make it`,
-        `${spots === 1 ? "One spot is" : `${spots} spots are`} free again at ${event.title}.`,
-        user,
-      );
-      notify("requests", "members", "events", "chats", "keys", "door", "invites");
+      leave(event, request);
     },
     async offerJob(eventId, userId, job) {
       await wait();
@@ -306,7 +340,13 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
     },
     subscribeKeys(eventId, cb, onError) {
       const send = () => cb(t.db().keys.filter((k) => k.eventId === eventId).map((k) => ({ ...k })));
-      return listen(["keys"], hosting(eventId), send, onError);
+      const stop = listen(["keys"], hosting(eventId), send, onError);
+      const answers =
+        eventId === ANSWERING ? setInterval(() => demoGuestAnswers(eventId), ANSWER_EVERY_MS) : undefined;
+      return () => {
+        clearInterval(answers);
+        stop();
+      };
     },
     async confirmComing(eventId, userId, plusOnes) {
       await wait(300);
@@ -314,13 +354,7 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
       assertCanConfirm(event);
       const member = memberOf(eventId, userId);
       if (!member || plusOnes > member.plusOnes) throw NO_ACCESS();
-      const { keys } = t.db();
-      const id = rowId(eventId, userId);
-      const answer = { answer: "coming" as const, plusOnes, answeredAt: Date.now() };
-      const key = byId(keys, id);
-      if (key) Object.assign(key, answer);
-      else keys.push({ id, eventId, userId, askedAgainAt: null, ...answer });
-      notify("keys");
+      come(eventId, userId, plusOnes);
     },
     async askAgain(eventId, userId) {
       await wait(300);
@@ -341,6 +375,7 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
         data: { eventId },
       });
       notify("keys");
+      setTimeout(() => demoGuestAnswers(eventId, userId), ANSWER_EVERY_MS);
     },
 
     // -- which bell ------------------------------------------------------------------------

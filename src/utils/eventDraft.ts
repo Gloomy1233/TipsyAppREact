@@ -11,6 +11,7 @@ import type {
   UserProfile,
 } from "@/types/models";
 import { copy } from "@/copy";
+import { USUAL_KEY_HOUR } from "./night";
 
 /** In the order a host thinks: what, when and where, who. The last one can be skipped. */
 export const STEPS = ["party", "place", "guests", "extras"] as const;
@@ -59,6 +60,8 @@ export interface EventDraft {
   /** The pin and the address are the same place, as far as we know. */
   pinChecked: boolean;
   hiddenUntilApproved: boolean;
+  /** When a hidden address opens. Null: with the host's yes. */
+  keyHour: TipsyEvent["keyHour"];
   capacity: number;
   minAge: number | null;
   visibility: EventVisibility;
@@ -91,6 +94,7 @@ export const newDraft = (now: number = Date.now()): EventDraft => ({
   pin: null,
   pinChecked: false,
   hiddenUntilApproved: true,
+  keyHour: USUAL_KEY_HOUR,
   capacity: 30,
   minAge: 18,
   visibility: "public",
@@ -98,6 +102,18 @@ export const newDraft = (now: number = Date.now()): EventDraft => ({
   price: "",
   rulesText: copy.draft.houseRules,
   previous: null,
+});
+
+/** When guests get to see the street. */
+export type AddressOpens = "onTheDay" | "afterYes" | "public";
+type Address = Pick<EventDraft, "hiddenUntilApproved" | "keyHour">;
+
+export const addressOpens = (d: Address): AddressOpens =>
+  !d.hiddenUntilApproved ? "public" : d.keyHour ? "onTheDay" : "afterYes";
+
+export const openAddress = (how: AddressOpens): Address => ({
+  hiddenUntilApproved: how !== "public",
+  keyHour: how === "onTheDay" ? USUAL_KEY_HOUR : null,
 });
 
 const DAY = 24 * 3600_000;
@@ -127,6 +143,7 @@ export function draftOf(event: TipsyEvent): EventDraft {
     pin: exact ?? null,
     pinChecked: !!exact,
     hiddenUntilApproved,
+    keyHour: event.keyHour,
     capacity: event.capacity,
     minAge: event.minAge,
     visibility: event.visibility,
@@ -228,6 +245,7 @@ export function toEventInput(d: EventDraft): CreateEventInput {
     postalCode: d.postalCode.trim(),
     areaLabel: d.areaLabel.trim(),
     hiddenUntilApproved: d.hiddenUntilApproved,
+    keyHour: d.hiddenUntilApproved ? d.keyHour : null,
     tags: [],
     previous: d.previous,
   };
@@ -272,7 +290,7 @@ export function previewOf(d: EventDraft, me: UserProfile): TipsyEvent {
     guestPreview: [],
     detailsHidden: false,
     albumOpenTo: [],
-    keyHour: null,
+    keyHour: rest.keyHour ?? null,
     jobs: {},
     jobsTaken: [],
     createdAt: 0,

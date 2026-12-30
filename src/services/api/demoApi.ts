@@ -307,6 +307,8 @@ const addGuest = (
   { plusOnes, places, job = null }: { plusOnes: number; places: number; job?: JobKind | null },
 ) => {
   const user = getUser(userId);
+  // An answer from an earlier time on the list doesn't open the address now.
+  db.keys = db.keys.filter((k) => k.id !== `${event.id}_${userId}`);
   event.counts.approved += places;
   db.members.push({
     id: `${event.id}_${userId}`,

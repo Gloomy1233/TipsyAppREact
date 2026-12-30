@@ -70,6 +70,17 @@ export const eventDate = (ms: number, zone?: string) =>
     sameElse: "ddd D MMM, HH:mm",
   });
 
+/** Inside a sentence: "today at 17:00", "Saturday at 17:00", and with the date when it is further away. */
+export const dayAndTime = (ms: number, zone?: string) =>
+  at(ms, zone).calendar(at(Date.now(), zone), {
+    sameDay: "[today at] HH:mm",
+    nextDay: "[tomorrow at] HH:mm",
+    nextWeek: "dddd [at] HH:mm",
+    lastDay: "[yesterday at] HH:mm",
+    lastWeek: "ddd D MMM [at] HH:mm",
+    sameElse: "ddd D MMM [at] HH:mm",
+  });
+
 /** Never "tomorrow": for text that is read days later. */
 export const fullDate = (ms: number, zone?: string) => at(ms, zone).format("ddd D MMM, HH:mm");
 

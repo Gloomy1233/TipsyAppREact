@@ -528,6 +528,7 @@ export function addParties(c: City) {
     startsAt: c.at(9, 19),
     endsAt: c.at(9, 23),
     capacity: 6,
+    keyHour: { opensBefore: 300, locksAfter: 120 },
     amenities: ["drinks", "view"],
     music: ["mixed"],
     exact: { latitude: 37.9687, longitude: 23.728 },
