@@ -8,16 +8,17 @@
  */
 import { City, syncCounts, type DemoDb } from "./city";
 import { addGuests } from "./guests";
+import { addKeys } from "./keys";
 import { addNights } from "./nights";
 import { addParties } from "./parties";
 import { addPeople } from "./people";
 import { addSocial } from "./social";
 import { addTalk } from "./talk";
 
-export { DEMO_USER_ID, HALFWAY_USER_ID, syncCounts, type DemoDb } from "./city";
+export { DEMO_USER_ID, HALFWAY_USER_ID, NOTHING_EXTRA, cameTo, syncCounts, type DemoDb } from "./city";
 
 /** Raise this when the seed changes, so installed copies are rebuilt. */
-export const SEED_VERSION = 7;
+export const SEED_VERSION = 8;
 
 export function buildDemoCity(now: number = Date.now()): DemoDb {
   const city = new City(now);
@@ -27,6 +28,7 @@ export function buildDemoCity(now: number = Date.now()): DemoDb {
   addTalk(city);
   addNights(city);
   addSocial(city);
+  addKeys(city);
   syncCounts(city.db);
   return city.db;
 }

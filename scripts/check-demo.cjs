@@ -7,24 +7,10 @@
  * Runs the real seed in Node by compiling TypeScript on the fly, so it needs
  * no test runner. When you add a feature, add its cases to `cover` below.
  */
-const fs = require("node:fs");
-const path = require("node:path");
-const Module = require("node:module");
-const ts = require("typescript");
-
-const root = path.resolve(__dirname, "..");
-require.extensions[".ts"] = (module, file) => {
-  const { outputText } = ts.transpileModule(fs.readFileSync(file, "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  });
-  module._compile(outputText, file);
-};
-const resolve = Module._resolveFilename;
-Module._resolveFilename = (request, ...rest) =>
-  resolve(request.startsWith("@/") ? path.join(root, "src", request.slice(2)) : request, ...rest);
-
+require("./load-ts.cjs");
 const { buildDemoCity, DEMO_USER_ID: ME, HALFWAY_USER_ID } = require("../src/services/api/seed");
 const { deriveEventState } = require("../src/utils/eventState");
+const { inKeyHour, keyOpensAt, tallyOf, freeJobs } = require("../src/utils/night");
 const constants = require("../src/constants/events");
 
 const problems = [];
@@ -97,6 +83,36 @@ function checkCity(now, label) {
     ref("users", b.userId, b.id);
     past(b.createdAt, b.id);
   }
+  // Everything that hangs on a party: the key, the door, the end of the night.
+  for (const [name, inside] of [["keys"], ["rings", true], ["doorAlerts", true], ["songVotes", true], ["farewells", true], ["farewellNotes", true]]) {
+    for (const row of db[name]) {
+      check(row.id === `${row.eventId}_${row.userId}`, at(`${name}/${row.id} has the wrong id`));
+      ref("events", row.eventId, `${name}/${row.id}`);
+      if (inside || row.answer === "coming") ref("members", row.id, `${name}/${row.id}`);
+      [row.answeredAt, row.askedAgainAt, row.at].forEach((t) => past(t, `${name}/${row.id}`));
+    }
+  }
+  const event = (id) => db.events.find((e) => e.id === id);
+  for (const k of db.keys) check(k.answer !== "coming" || inKeyHour(event(k.eventId), now), at(`${k.id} answered before the key hour`));
+  for (const d of db.doors) {
+    check(d.people.length <= 3, at(`${d.id} has too many on the door`));
+    d.people.forEach((id) => ref("members", `${d.id}_${id}`, `doors/${d.id}`));
+  }
+  for (const name of ["entries", "endings"]) db[name].forEach((row) => ref("events", row.id, name));
+  for (const i of db.invites) {
+    ref("events", i.eventId, i.code);
+    check(/^[A-Z0-9]{6}$/.test(i.code) && i.usedBy.length <= i.maxUses, at(`${i.code} is no code`));
+    if (i.kind === "plusOne") {
+      const bringer = db.requests.find((r) => r.id === `${i.eventId}_${i.fromId}`);
+      check(bringer?.guests.some((g) => g.id === i.guestId && g.code === i.code), at(`${i.code} belongs to nobody`));
+    } else check([event(i.eventId).hostId, ...event(i.eventId).coHostIds].includes(i.fromId), at(`${i.code} isn't from the host`));
+  }
+  for (const n of db.liftNotes) check(/^[A-Za-z0-9]{20}$/.test(n.token) && ids.events.has(n.eventId), at(`${n.token} is no token`));
+  for (const s of db.signals) ref("liftNotes", s.token, s.id);
+  for (const m of db.members) {
+    const r = db.requests.find((x) => x.id === m.id);
+    check((m.job?.kind ?? null) === (r?.jobGiven ? r.job : null), at(`${m.id}: job and request disagree`));
+  }
   for (const s of db.stories) if (s.eventId) ref("events", s.eventId, s.id);
   for (const p of db.polls) {
     Object.keys(p.votedBy).forEach((id) => ref("members", `${p.eventId}_${id}`, p.id));
@@ -166,7 +182,7 @@ function checkCity(now, label) {
   cover("my story, 10 in a row, a video story, an expired one", stories.some((s) => s.ownerId === ME) && stories.filter((s) => s.ownerId === "u_zoe").length >= 10 && stories.some((s) => s.kind === "video") && stories.length < db.stories.length);
   const friends = db.friendships.filter((f) => f.userIds.includes(ME));
   cover("friends, requests in and requests out", friends.some((f) => f.status === "accepted") && friends.some((f) => f.status === "pending" && f.requestedBy === ME) && friends.some((f) => f.status === "pending" && f.requestedBy !== ME));
-  has(db.notifications.filter((n) => n.userId === ME).map((n) => n.type), ["requestApproved", "requestRejected", "newRequest", "eventReminder", "eventLive", "eventCancelled", "eventUpdated", "nearbyEvent", "friendRequest", "friendAccepted", "newFollower", "message", "mention", "mediaLike", "mediaComment", "announcement", "hostedAgain"], "notification");
+  has(db.notifications.filter((n) => n.userId === ME).map((n) => n.type), ["requestApproved", "requestRejected", "newRequest", "eventReminder", "eventLive", "eventCancelled", "eventUpdated", "nearbyEvent", "friendRequest", "friendAccepted", "newFollower", "message", "mention", "mediaLike", "mediaComment", "announcement", "hostedAgain", "stillComing", "guestNews", "job", "doorAlert", "farewellNotes"], "notification");
   const follows = db.events.filter((e) => e.previous);
   const iAmAt = (id) => ids.members.has(`${id}_${ME}`);
   cover("a party with a video, and a video that doesn't load", db.events.some((e) => e.coverUrl && e.coverVideoUrl) && db.events.some((e) => e.coverVideoUrl?.includes("missing-on-purpose")));
@@ -179,6 +195,43 @@ function checkCity(now, label) {
   cover("someone I blocked and someone who blocked me, both at a party of mine", ["byId", "userId"].every((side) => db.blocks.some((b) => b[side] === ME && db.members.some((m) => m.userId === (side === "byId" ? b.userId : b.byId) && ids.members.has(`${m.eventId}_${ME}`)))));
   cover("a chat I muted", db.chats.some((c) => c.mutedBy.includes(ME)));
   cover("someone with all news switched off", db.users.some((u) => u.settings.quiet.length === 5));
+
+  // The key, the door, codes, jobs, the end of the night, the neighbours.
+  const party = event;
+  const myKey = (id) => db.keys.find((k) => k.id === `${id}_${ME}`);
+  const invitedTo = db.events.filter((e) => iAmAt(e.id) && e.hostId !== ME && e.keyHour);
+  cover("a key hour that is open and I haven't answered, asked again", invitedTo.some((e) => inKeyHour(e, now) && !myKey(e.id)?.answer && myKey(e.id)?.askedAgainAt));
+  cover("a key I turned, and one that opens in some days", invitedTo.some((e) => myKey(e.id)?.answer === "coming") && invitedTo.some((e) => keyOpensAt(e) > now));
+  cover("my place taken back", mine.some((r) => r.takenBack));
+  const toMe = db.requests.filter((r) => r.hostId === ME && party(r.eventId).keyHour);
+  const answers = toMe.map((r) => db.keys.find((k) => k.id === r.id));
+  cover("guests who come, come with fewer, can't, are silent, were asked again", answers.some((k) => k?.answer === "coming") && toMe.some((r, i) => answers[i]?.answer === "coming" && answers[i].plusOnes < r.plusOnes) && answers.some((k) => k?.answer === "cant") && toMe.some((r, i) => r.status === "approved" && !answers[i]) && answers.some((k) => k && !k.answer && k.askedAgainAt));
+  cover("a place I took back, a guest who left", toMe.some((r) => r.takenBack) && toMe.some((r) => r.left));
+  has(toMe.flatMap((r) => r.guests.map((g) => g.status)), ["with", "keySent", "keyUsed", "cant"], "friend of a guest");
+  const knocks = toMe.filter((r) => r.status === "pending").map((r) => r.knock);
+  cover("no knock, one knock, the longest knock", toMe.some((r) => r.status === "pending" && r.knock === null) && knocks.some((k) => k?.length === 0) && knocks.some((k) => k?.length === 7));
+  cover("friends who are old enough, aren't, and nobody said", [true, false, null].every((v) => toMe.some((r) => r.status === "pending" && r.plusOnes && r.guestsOldEnough === v)));
+  cover("a request I looked at and one I didn't", toMe.some((r) => r.seenAt) && toMe.some((r) => r.status === "pending" && !r.seenAt));
+  cover("guests who came with a code, from me and from a friend", toMe.some((r) => r.byKey && r.invitedBy.userId === ME) && toMe.some((r) => r.byKey && r.invitedBy.userId !== ME));
+  cover("a job of mine, one I offered to do, one two people want, one nobody has", mine.some((r) => r.jobGiven) && mine.some((r) => r.job && !r.jobGiven && r.status === "approved") && toMe.filter((r) => r.status === "approved" && r.job && !r.jobGiven).length > 1 && hosted.some((e) => freeJobs(e).length && e.jobsTaken.length));
+  const codes = db.invites.filter((i) => i.kind === "host");
+  cover("codes that work, are used up, closed, over, for a full party", codes.some((i) => !i.closed && i.usedBy.length < i.maxUses && i.maxUses === 10) && codes.some((i) => i.usedBy.length === i.maxUses) && codes.some((i) => i.closed) && codes.some((i) => state(party(i.eventId)) === "ended") && codes.some((i) => state(party(i.eventId)) === "full"));
+  const atMyDoor = db.rings.filter((r) => party(r.eventId).hostId === ME);
+  has(atMyDoor.map((r) => r.status), ["waiting", "taken", "in"], "ring");
+  cover("a ring I took, one somebody else took, five rings, a stranger", atMyDoor.some((r) => r.status === "taken" && r.takenBy === ME) && atMyDoor.some((r) => r.status === "taken" && r.takenBy !== ME) && atMyDoor.some((r) => r.count === 5) && db.doorAlerts.length);
+  cover("a door I look after as a guest, one watched, one with three", db.doors.some((d) => d.people.includes(ME)) && db.doors.some((d) => Object.keys(d.watching).length) && db.doors.some((d) => d.people.length === 3));
+  cover("which bell, for me as guest and as host", db.entries.some((e) => party(e.id).hostId === ME) && db.entries.some((e) => party(e.id).hostId !== ME && iAmAt(e.id)));
+  const endings = db.endings.map((e) => ({ ...e, votes: db.songVotes.filter((v) => v.eventId === e.id) }));
+  cover("an ending I started, one I can vote in, one that is sung", endings.some((e) => party(e.id).hostId === ME && e.songsLeft === 3) && endings.some((e) => e.songsLeft > 1 && party(e.id).hostId !== ME && iAmAt(e.id) && !e.votes.some((v) => v.userId === ME)) && endings.some((e) => e.songsLeft === 0 && e.winnerId));
+  cover("votes from before an ending was taken back", endings.some((e) => e.votes.length > Object.values(tallyOf(e, e.votes)).reduce((a, b) => a + b, 0)));
+  cover("a live party without an ending", db.events.some((e) => state(e) === "live" && iAmAt(e.id) && !ids.endings.has(e.id)));
+  cover("a thank-you waiting, notes answered and not, the longest", db.farewells.some((f) => f.userId === ME && f.deliverAt > now) && db.farewellNotes.some((n) => n.answeredAt) && db.farewellNotes.some((n) => !n.answeredAt) && db.farewellNotes.some((n) => n.note.length > 110));
+  const lifts = db.liftNotes.filter((n) => party(n.eventId).hostId === ME);
+  cover("a lift note that is open, closed, muted, answered, too early", lifts.some((n) => !n.closed && n.startsAt < now) && lifts.some((n) => n.closed) && lifts.some((n) => n.mutedUntil > now && n.answer) && lifts.some((n) => n.startsAt > now));
+  has(db.signals.map((s) => s.kind), ["bit", "far"], "neighbour's signal");
+  cover("people who are new here", db.members.some((m) => m.checkedInAt && party(m.eventId).hostId === ME && state(party(m.eventId)) === "live" && db.users.find((u) => u.id === m.userId).stats.attended <= 1));
+  cover("a host who welcomed people", db.users.some((u) => u.stats.welcomed > 0));
+  cover("someone without pings", db.pings.some((p) => !p.parties && !p.requests && !p.messages));
   const newbie = JSON.stringify({ ...db, users: [] });
   cover("an account whose sign-up was cut off", HALFWAY_USER_ID && !ids.users.has(HALFWAY_USER_ID));
   cover("an account with nothing in it", ids.users.has("u_newbie") && !newbie.includes("u_newbie"));

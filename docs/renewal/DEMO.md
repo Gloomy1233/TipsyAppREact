@@ -54,6 +54,25 @@ Every state of the app, ready to open. It runs on the phone alone and never touc
 
 Routes: `event/<id>`, `event/<id>/requests`, `event/<id>/live`, `event/<id>/album`, `event/<id>/edit`, `event/new?from=<id>` (hosting it again).
 
+## The key, the door and the end of the night
+The data of the eight new features (step 10). **Their screens come with step 11**, feature by feature; until then these are ordinary parties. Alex is a guest where it doesn't say "host".
+
+| Case | Id |
+|---|---|
+| Address waits for "Still coming?", asked twice, two friends (one has a code), first music is mine | `e_key_open` |
+| I said yes, I look after the door, Faye rings | `e_key_yes` |
+| Opens in some days. I offered to do the door | `e_key_later` |
+| My place was taken back | `e_key_back` |
+| **Host, counting heads:** coming, one friend fewer, silent, asked again, can't, taken back. A job given, one two people want, one free. Knocks: none, one, the longest. Codes: open, used, closed. Friends too young, old enough, nobody said | `e_host_keys` |
+| **Host, the door:** waiting with +2, rang five times, taken by me, taken by Nikos, in. A stranger. Lift note with two signals, an old one | `e_host_live` |
+| **Host, three songs left:** 8 votes, 2 from before "Not yet". Three on the door. Lift note muted | `e_host_ending` |
+| Two songs left, I haven't voted, my thank-you waits | `e_ending` |
+| All sung, a winner | `e_past_in` |
+| Thank-yous: four, one answered, the longest. None | `e_house_past`, `e_host_past_empty` |
+| No pings at all | `ghost.mode` |
+
+**Codes:** `DEMKEY` opens `e_secret`, `SPLASH` opens `e_pool_sat` (too young as `iris19`, no birthday as `newbie`), `PACKED` is for a full party, `INSIDE` for one I'm in, `USEDUP`, `CLOSED`, `PASTED` (over). `JQNA57` belongs to a friend I bring, `EVA777` to one of Ilias's.
+
 ## Finding and asking
 - **Night and kind:** the chips in Explore. A night with nothing gives the empty state on the list and on the map.
 - **No location:** refuse it when the place sheet asks. The city stays Athens, any other can be named.
@@ -88,7 +107,7 @@ In `e_past_in`, except where noted.
 
 ## Stories, friends, inbox, live mode
 - `story/u_zoe`: 12 stories, half seen. Also a video that plays (`story/u_luna`), one that ends in 4 minutes, one that never loads (`story/u_ryan_c`), and two by Alex.
-- `friends`: 18 friends, 7 asking, 3 asked. `notifications`: all 17 kinds, 13 unread.
+- `friends`: 18 friends, 7 asking, 3 asked. `notifications`: all 22 kinds, 16 unread.
 - `event/e_rooftop_live/live`: 7 announcements (2 pinned) and 4 polls: open, already voted, empty with 6 options, closed.
 
 ## Settings, blocking, what I hear about

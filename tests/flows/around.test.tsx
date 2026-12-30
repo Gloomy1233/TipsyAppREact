@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "expo-router/testing-library";
+import { act, fireEvent, screen, waitFor } from "expo-router/testing-library";
 import { getApi } from "@/services/api";
 import { AppError } from "@/services/errors";
 import * as geocoding from "@/utils/geocoding";
@@ -20,7 +20,8 @@ test("a list that can't load says so, and never pretends to be empty", async () 
   expect(screen.queryByText(/^Quiet night/)).toBeNull();
   list.mockRestore();
   fireEvent.press(screen.getByText("Try again"));
-  expect(await screen.findByText("On now", {}, slow)).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByText("No signal")).toBeNull(), slow);
+  expect((await screen.findAllByText("On now", {}, slow)).length).toBeGreaterThan(0);
 });
 
 test("without a location the app says it shows Athens, and no made-up distances", async () => {

@@ -5,15 +5,28 @@
 import type {
   AppNotification,
   Chat,
+  DoorAlert,
+  DoorTeam,
+  Ending,
+  EntryInfo,
   EventAnnouncement,
   EventMember,
   EventPoll,
   EventRequest,
+  Farewell,
+  FarewellNote,
   Friendship,
   GeoPointLite,
+  GuestKey,
+  Invite,
   MediaComment,
   MediaItem,
   Message,
+  NeighbourNote,
+  NeighbourSignal,
+  PingSettings,
+  Ring,
+  SongVote,
   Story,
   TipsyEvent,
   UserProfile,
@@ -45,7 +58,24 @@ export interface DemoDb {
   announcements: EventAnnouncement[];
   polls: EventPoll[];
   blocks: Block[];
+  // Rows that belong to a party carry `${eventId}_${userId}` or the party's own id.
+  keys: OfParty<GuestKey>[];
+  entries: Row<EntryInfo>[];
+  doors: Row<DoorTeam>[];
+  rings: OfParty<Ring>[];
+  doorAlerts: OfParty<DoorAlert>[];
+  invites: Row<Invite>[];
+  endings: Row<Ending>[];
+  songVotes: OfParty<SongVote>[];
+  farewells: OfParty<Farewell & { userId: string }>[];
+  farewellNotes: OfParty<FarewellNote>[];
+  liftNotes: OfParty<NeighbourNote>[];
+  signals: (NeighbourSignal & { token: string })[];
+  pings: Row<PingSettings & { tokens: string[] }>[];
 }
+
+type Row<T> = T & { id: string };
+type OfParty<T> = Row<T> & { eventId: string };
 
 /** `userId` can't reach `byId` anymore, and the other way round. */
 export interface Block {
@@ -114,6 +144,20 @@ const dice = (seed: string) => {
   return () => (state = (state * 1_103_515_245 + 12_345) >>> 0) / 2 ** 32;
 };
 
+/** A request with nothing but a message, and nothing that happened to it since. */
+export const NOTHING_EXTRA = {
+  knock: null,
+  guests: [],
+  guestsOldEnough: null,
+  job: null,
+  jobGiven: false,
+  seenAt: null,
+  byKey: false,
+  invitedBy: null,
+  takenBack: false,
+  left: false,
+} satisfies Partial<EventRequest>;
+
 export type PartyInput = Partial<Omit<TipsyEvent, "location" | "counts">> & {
   title: string;
   startsAt: number;
@@ -142,6 +186,19 @@ export class City {
     announcements: [],
     polls: [],
     blocks: [],
+    keys: [],
+    entries: [],
+    doors: [],
+    rings: [],
+    doorAlerts: [],
+    invites: [],
+    endings: [],
+    songVotes: [],
+    farewells: [],
+    farewellNotes: [],
+    liftNotes: [],
+    signals: [],
+    pings: [],
   };
 
   private people = new Map<string, UserProfile>();
@@ -277,6 +334,9 @@ export class City {
       detailsHidden: false,
       previous: null,
       albumOpenTo: [],
+      keyHour: null,
+      jobs: {},
+      jobsTaken: [],
       createdAt: this.now - 6 * DAY,
       updatedAt: this.now - HOUR,
       ...rest,
@@ -331,6 +391,7 @@ export class City {
       plusOnes: opts.plusOnes ?? 0,
       checkedInAt: opts.checkedInAt ?? null,
       joinedAt: opts.joinedAt ?? this.now - 2 * DAY + this.db.members.length * MIN,
+      job: null,
     });
     const chat = this.chat(`c_event_${eventId}`);
     chat.participantIds.push(userId);
@@ -347,6 +408,7 @@ export class City {
       plusOnes?: number;
       ago?: number;
       checkedInAt?: number | null;
+      extra?: Partial<EventRequest>;
     } = {},
   ) {
     const u = this.user(userId);
@@ -366,6 +428,8 @@ export class City {
       plusOnes: opts.plusOnes ?? 0,
       answeredAt,
       createdAt,
+      ...NOTHING_EXTRA,
+      ...opts.extra,
     });
     if (status === "approved") {
       this.join(eventId, userId, {
@@ -583,6 +647,10 @@ export class City {
   }
 }
 
+/** Guests who checked in, without the hosts. */
+export const cameTo = (db: DemoDb, eventId: string) =>
+  db.members.filter((m) => m.eventId === eventId && m.role === "guest" && m.checkedInAt).length;
+
 /** Recomputes every counter and preview from the rows they summarize. */
 export function syncCounts(db: DemoDb) {
   for (const e of db.events) {
@@ -593,6 +661,12 @@ export function syncCounts(db: DemoDb) {
       (r) => r.eventId === e.id && r.status === "pending",
     ).length;
     e.counts.media = db.media.filter((m) => m.eventId === e.id).length;
+    e.jobsTaken = db.requests.flatMap((r) => (r.eventId === e.id && r.jobGiven && r.job ? [r.job] : []));
+    if (e.status === "ended") e.counts.checkedIn = cameTo(db, e.id);
+  }
+  for (const u of db.users) {
+    const nights = db.events.filter((e) => e.hostId === u.id && e.counts.checkedIn !== undefined);
+    if (nights.length) u.stats.welcomed = nights.reduce((sum, e) => sum + e.counts.checkedIn!, 0);
   }
   for (const m of db.media) {
     m.commentCount = db.mediaComments.filter((c) => c.mediaId === m.id).length;
