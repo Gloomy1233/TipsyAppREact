@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { FlashList } from "@shopify/flash-list";
 import { useRouter } from "expo-router";
 import { Bell, Inbox, Search } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,7 +10,10 @@ import { useDiscoveryEvents, useFeaturedEvents, useMyRequests } from "@/hooks/us
 import { useNotifications } from "@/hooks/useSocial";
 import { useTheme } from "@/theme/ThemeProvider";
 import { deriveEventState } from "@/utils/eventState";
+import { pluralize } from "@/utils/format";
+import type { TipsyEvent } from "@/types/models";
 import { EventCard } from "@/components/events/EventCard";
+import { LocationNotice } from "@/components/events/LocationNotice";
 import { StoryRail } from "@/components/social/StoryRail";
 import {
   AnimatedPressable,
@@ -17,34 +21,104 @@ import {
   EmptyState,
   EventCardSkeleton,
   IconButton,
+  LoadError,
 } from "@/components/ui";
+
+/** "Nearby" for someone who hasn't chosen a distance. */
+const NEARBY_KM = 100;
+
+type Row =
+  | { type: "heading"; key: string; title: string; live?: boolean }
+  | { type: "event"; key: string; event: TipsyEvent }
+  | { type: "featured"; key: string; events: TipsyEvent[] };
+
+const eventRow = (event: TipsyEvent): Row => ({ type: "event", key: event.id, event });
+
+function HomeRow({ row }: { row: Row }) {
+  const router = useRouter();
+  if (row.type === "event") {
+    return (
+      <View className="px-5 pb-4">
+        <EventCard event={row.event} />
+      </View>
+    );
+  }
+  if (row.type === "heading") {
+    return (
+      <View className="flex-row items-center gap-2 px-5 pb-3 pt-3">
+        {row.live && <View className="h-2 w-2 rounded-full bg-live" />}
+        <AppText variant="heading">{row.title}</AppText>
+      </View>
+    );
+  }
+  return (
+    <View className="pb-4 pt-3">
+      <View className="mb-3 flex-row items-center justify-between px-5">
+        <AppText variant="heading">Featured</AppText>
+        <AnimatedPressable onPress={() => router.push("/(tabs)/explore")}>
+          <AppText variant="captionMedium" className="text-brand">
+            See all
+          </AppText>
+        </AnimatedPressable>
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        decelerationRate="fast"
+        snapToAlignment="start"
+        contentContainerClassName="gap-4 px-5"
+      >
+        {row.events.map((e) => (
+          <EventCard key={e.id} event={e} hero />
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
 
 export default function Home() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const me = useMyProfile();
   const { palette } = useTheme();
-  const requestLocation = useLocationStore((s) => s.request);
+  const refreshLocation = useLocationStore((s) => s.refresh);
   const { unreadCount } = useNotifications();
   const { requests } = useMyRequests();
 
   const featured = useFeaturedEvents();
-  const nearby = useDiscoveryEvents({ maxDistanceKm: 0, visibility: "all" });
+  const nearby = useDiscoveryEvents({ maxDistanceKm: NEARBY_KM });
+  // Nothing around: show what there is, and say it's further away.
+  const quiet = nearby.isSuccess && !nearby.isPlaceholderData && nearby.events.length === 0;
+  const anywhere = useDiscoveryEvents({ maxDistanceKm: 0 }, quiet);
+  const shown = quiet ? anywhere : nearby;
 
   useEffect(() => {
-    requestLocation();
-  }, [requestLocation]);
+    refreshLocation();
+  }, [refreshLocation]);
 
-  const liveEvents = useMemo(
-    () =>
-      (nearby.data ?? []).filter((e) => deriveEventState(e) === "live"),
-    [nearby.data],
-  );
-  const upcoming = useMemo(
-    () =>
-      (nearby.data ?? []).filter((e) => deriveEventState(e) !== "live"),
-    [nearby.data],
-  );
+  const rows = useMemo<Row[]>(() => {
+    const isLive = (e: TipsyEvent) => deriveEventState(e) === "live";
+    const live = shown.events.filter(isLive);
+    const upcoming = shown.events.filter((e) => !isLive(e));
+    const special = (featured.data ?? []).filter((e) => !isLive(e));
+    return [
+      ...(live.length
+        ? [{ type: "heading", key: "live", title: "Live now", live: true } as const, ...live.map(eventRow)]
+        : []),
+      ...(special.length ? [{ type: "featured", key: "featured", events: special } as const] : []),
+      ...(upcoming.length
+        ? [
+            {
+              type: "heading",
+              key: "soon",
+              title: quiet ? "Further away" : "Happening soon",
+            } as const,
+            ...upcoming.map(eventRow),
+          ]
+        : []),
+    ];
+  }, [shown.events, featured.data, quiet]);
+
   const pendingCount = requests.filter((r) => r.status === "pending").length;
 
   const firstName = me?.displayName.split(" ")[0] ?? "you";
@@ -52,22 +126,8 @@ export default function Home() {
   const greeting =
     hour < 6 ? "Still up" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Ready for tonight";
 
-  return (
-    <ScrollView
-      className="flex-1 bg-app"
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: 120 }}
-      refreshControl={
-        <RefreshControl
-          refreshing={featured.isRefetching || nearby.isRefetching}
-          onRefresh={() => {
-            featured.refetch();
-            nearby.refetch();
-          }}
-          tintColor={palette.brand}
-        />
-      }
-    >
+  const header = (
+    <View className="pb-3">
       {/* Header */}
       <View className="flex-row items-center gap-3 px-5 pb-4">
         <View className="flex-1">
@@ -102,8 +162,7 @@ export default function Home() {
         >
           <Inbox size={18} color={palette.warning} />
           <AppText variant="captionMedium" className="flex-1 text-ink">
-            {pendingCount} request{pendingCount > 1 ? "s" : ""} awaiting host
-            approval
+            {pluralize(pendingCount, "request")} waiting for a host
           </AppText>
           <AppText variant="captionMedium" className="text-warning">
             View
@@ -111,78 +170,44 @@ export default function Home() {
         </AnimatedPressable>
       )}
 
-      {/* Live now */}
-      {liveEvents.length > 0 && (
-        <View className="mt-6">
-          <View className="mb-3 flex-row items-center gap-2 px-5">
-            <View className="h-2 w-2 rounded-full bg-live" />
-            <AppText variant="heading">Live now</AppText>
-          </View>
-          <View className="gap-4 px-5">
-            {liveEvents.map((e) => (
-              <EventCard key={e.id} event={e} />
-            ))}
-          </View>
-        </View>
-      )}
+      <LocationNotice className="mt-4 px-5" />
+    </View>
+  );
 
-      {/* Featured carousel */}
-      <View className="mt-7">
-        <View className="mb-3 flex-row items-center justify-between px-5">
-          <AppText variant="heading">Featured</AppText>
-          <AnimatedPressable onPress={() => router.push("/(tabs)/explore")}>
-            <AppText variant="captionMedium" className="text-brand">
-              See all
-            </AppText>
-          </AnimatedPressable>
-        </View>
-        {featured.isLoading ? (
-          <View className="px-5">
-            <EventCardSkeleton />
-          </View>
-        ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            decelerationRate="fast"
-            snapToAlignment="start"
-            contentContainerClassName="gap-4 px-5"
-          >
-            {(featured.data ?? [])
-              .filter((e) => deriveEventState(e) !== "live")
-              .map((e) => (
-                <EventCard key={e.id} event={e} hero />
-              ))}
-          </ScrollView>
-        )}
-      </View>
-
-      {/* Upcoming nearby */}
-      <View className="mt-7 px-5">
-        <AppText variant="heading" className="mb-3">
-          Happening soon
-        </AppText>
-        {nearby.isLoading ? (
-          <View className="gap-4">
-            <EventCardSkeleton />
-            <EventCardSkeleton />
-          </View>
-        ) : upcoming.length === 0 ? (
-          <EmptyState
-            emoji="🌃"
-            title="Quiet night… for now"
-            message="No upcoming parties in range. Widen your distance filter or start your own."
-            actionTitle="Host something"
-            onAction={() => router.push("/event/new")}
-          />
-        ) : (
-          <View className="gap-4">
-            {upcoming.map((e) => (
-              <EventCard key={e.id} event={e} />
-            ))}
-          </View>
-        )}
-      </View>
-    </ScrollView>
+  return (
+    <View className="flex-1 bg-app">
+      <FlashList
+        data={rows}
+        keyExtractor={(row) => row.key}
+        getItemType={(row) => row.type}
+        renderItem={({ item }) => <HomeRow row={item} />}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: 120 }}
+        refreshing={shown.isRefetching}
+        onRefresh={() => {
+          featured.refetch();
+          nearby.refetch();
+        }}
+        ListHeaderComponent={header}
+        ListFooterComponent={
+          shown.events.length > 0 ? null : shown.error ? (
+            <LoadError error={shown.error} onRetry={shown.refetch} />
+          ) : shown.isLoading || !shown.isSuccess ? (
+            <View className="gap-4 px-5">
+              <EventCardSkeleton />
+              <EventCardSkeleton />
+            </View>
+          ) : (
+            <EmptyState
+              emoji="🌃"
+              title="Quiet night… for now"
+              message="No parties coming up yet. Someone has to start one."
+              actionTitle="Host something"
+              onAction={() => router.push("/event/new")}
+            />
+          )
+        }
+      />
+    </View>
   );
 }

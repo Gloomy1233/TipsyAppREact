@@ -13,6 +13,7 @@ import {
 } from "lucide-react-native";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useChats } from "@/hooks/useChats";
+import { useRefreshOnAnswer } from "@/hooks/useEvents";
 import { AnimatedPressable, AppText } from "@/components/ui";
 import { screenBoundary } from "@/components/ErrorBoundary";
 
@@ -155,6 +156,7 @@ function TipsyTabBar({ state, navigation }: TabBarProps) {
 }
 
 export default function TabsLayout() {
+  useRefreshOnAnswer();
   return (
     <Tabs
       screenLayout={screenBoundary}

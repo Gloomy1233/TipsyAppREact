@@ -10,6 +10,7 @@ import {
   EmptyState,
   Header,
   Input,
+  LoadError,
   RowSkeleton,
   SegmentedControl,
 } from "@/components/ui";
@@ -67,6 +68,8 @@ export default function Search() {
               <RowSkeleton />
               <RowSkeleton />
             </>
+          ) : users.error ? (
+            <LoadError error={users.error} onRetry={users.refetch} />
           ) : (users.data ?? []).length === 0 ? (
             <EmptyState emoji="🫥" title="No one found" />
           ) : (
@@ -88,11 +91,13 @@ export default function Search() {
               <RowSkeleton />
               <RowSkeleton />
             </>
-          ) : (events.data ?? []).length === 0 ? (
+          ) : events.error && events.events.length === 0 ? (
+            <LoadError error={events.error} onRetry={events.refetch} />
+          ) : events.events.length === 0 ? (
             <EmptyState emoji="🫧" title="No events match" />
           ) : (
             <View className="gap-3">
-              {(events.data ?? []).map((e) => (
+              {events.events.map((e) => (
                 <EventRow key={e.id} event={e} />
               ))}
             </View>

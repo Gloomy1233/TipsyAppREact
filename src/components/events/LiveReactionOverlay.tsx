@@ -8,6 +8,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { getApi } from "@/services/api";
+import { reportError } from "@/services/errors";
 import { REACTION_EMOJIS } from "@/constants/events";
 import { useMyUserId } from "@/store/authStore";
 import { AnimatedPressable, AppText } from "@/components/ui";
@@ -83,15 +84,19 @@ export function LiveReactionOverlay({ eventId }: { eventId: string }) {
 
   useEffect(() => {
     const unsub = getApi().subscribeLiveReactions(eventId, (r) => {
-      spawn(r.emoji);
+      // Mine floated up when I tapped it.
+      if (r.userId !== userId) spawn(r.emoji);
     });
     return unsub;
-  }, [eventId, spawn]);
+  }, [eventId, spawn, userId]);
 
   const send = (emoji: string) => {
     if (!userId) return;
-    getApi().sendLiveReaction(eventId, userId, emoji);
-    spawn(emoji); // demo backend echoes only to others; show mine instantly
+    spawn(emoji);
+    // A lost heart isn't worth a message.
+    getApi()
+      .sendLiveReaction(eventId, userId, emoji)
+      .catch((e) => reportError(e, "live reaction"));
   };
 
   return (

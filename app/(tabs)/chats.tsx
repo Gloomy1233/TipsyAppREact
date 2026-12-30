@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FlashList } from "@shopify/flash-list";
 import { SquarePen } from "lucide-react-native";
 import type { Chat } from "@/types/models";
-import { useChats } from "@/hooks/useChats";
+import { useChats, useTypingUsers } from "@/hooks/useChats";
 import { useMyUserId } from "@/store/authStore";
 import { useTheme } from "@/theme/ThemeProvider";
 import { chatTimestamp } from "@/utils/datetime";
@@ -15,6 +15,7 @@ import {
   Avatar,
   EmptyState,
   IconButton,
+  LoadError,
   RowSkeleton,
   SegmentedControl,
 } from "@/components/ui";
@@ -31,9 +32,7 @@ function ChatRow({ chat }: { chat: Chat }) {
   const title = chat.type === "dm" ? (other?.displayName ?? "Chat") : (chat.name ?? "Group");
   const photo = chat.type === "dm" ? (other?.avatarUrl ?? null) : chat.photoUrl;
 
-  const typingNames = Object.entries(chat.typing)
-    .filter(([id, at]) => id !== userId && at > Date.now() - 6000)
-    .map(([id]) => chat.participants[id]?.displayName?.split(" ")[0]);
+  const typingNames = useTypingUsers(chat).map((name) => name.split(" ")[0]);
 
   const preview = typingNames.length
     ? `${typingNames[0]} is typing…`
@@ -93,7 +92,7 @@ export default function Chats() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { palette } = useTheme();
-  const { chats, loading } = useChats();
+  const { chats, loading, error, retry } = useChats();
   const [tab, setTab] = useState<"all" | "dms" | "events">("all");
 
   const filtered = useMemo(() => {
@@ -129,6 +128,8 @@ export default function Chats() {
           <RowSkeleton />
           <RowSkeleton />
         </View>
+      ) : error && chats.length === 0 ? (
+        <LoadError error={error} onRetry={retry} />
       ) : (
         <FlashList
           data={filtered}

@@ -2,7 +2,7 @@ import React from "react";
 import { ScrollView, View } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   AtSign,
@@ -16,12 +16,15 @@ import {
 } from "lucide-react-native";
 import { useProfile, useFriendshipWith, useSendFriendRequest, useRespondFriendRequest } from "@/hooks/useSocial";
 import { useHostedEvents } from "@/hooks/useEvents";
-import { useEnsureDm } from "@/hooks/useChats";
+import { useAction } from "@/hooks/useAction";
+import { useOpenDm } from "@/hooks/useOpenChat";
 import { useMyUserId } from "@/store/authStore";
 import { getApi } from "@/services/api";
+import { goBack } from "@/utils/goBack";
 import { useTheme } from "@/theme/ThemeProvider";
 import { compactNumber } from "@/utils/format";
 import { deriveEventState } from "@/utils/eventState";
+import { safeMediaUrl } from "@/utils/mediaUrl";
 import { EventRow } from "@/components/events/EventRow";
 import {
   AppText,
@@ -31,25 +34,66 @@ import {
   Chip,
   EmptyState,
   IconButton,
+  LoadError,
+  NotAvailable,
+  RowSkeleton,
+  Skeleton,
   useToast,
 } from "@/components/ui";
 
 export default function UserProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { palette } = useTheme();
   const toast = useToast();
   const myId = useMyUserId();
 
-  const { profile, loading } = useProfile(id);
+  const { profile, loading, error, retry } = useProfile(id);
   const hosted = useHostedEvents(id);
   const friendship = useFriendshipWith(id);
   const sendFriendRequest = useSendFriendRequest();
   const respondFriend = useRespondFriendRequest();
-  const ensureDm = useEnsureDm();
+  const openDm = useOpenDm();
+  const befriend = useAction(
+    async () => {
+      if (friendship.status === "incoming" && friendship.friendship) {
+        await respondFriend.mutateAsync({ id: friendship.friendship.id, accept: true });
+        toast.show("success", "You're now friends 🎉");
+      } else if (id) {
+        await sendFriendRequest.mutateAsync(id);
+        toast.show("success", "Friend request sent");
+      }
+    },
+    { title: "That didn't go through" },
+  );
+  const report = useAction(
+    async () => {
+      if (!myId || !id) return;
+      await getApi().submitReport(myId, "user", id, "other", null);
+      toast.show("info", "Report sent", "Thanks for keeping Tipsy safe.");
+    },
+    { title: "Couldn't send the report" },
+  );
 
-  if (loading || !profile) return <View className="flex-1 bg-app" />;
+  if (loading && !profile) {
+    return (
+      <View className="flex-1 bg-app px-5" style={{ paddingTop: insets.top + 120 }}>
+        <Skeleton className="h-24 w-24 rounded-full" />
+        <Skeleton className="mt-4 h-7 w-1/2" />
+        <Skeleton className="mt-5 h-20 w-full" />
+      </View>
+    );
+  }
+  if (!profile) {
+    return (
+      <NotAvailable
+        title="Nobody here"
+        message="This profile was removed, or the link is wrong."
+        error={error}
+        onRetry={retry}
+      />
+    );
+  }
 
   const isMe = myId === id;
   const upcomingHosted = (hosted.data ?? []).filter((e) => {
@@ -68,6 +112,7 @@ export default function UserProfileScreen() {
             size="sm"
             icon={<Check size={14} color={palette.success} />}
             disabled
+            isStatus
           />
         );
       case "requested":
@@ -78,6 +123,7 @@ export default function UserProfileScreen() {
             size="sm"
             icon={<Clock4 size={14} color={palette.inkDim} />}
             disabled
+            isStatus
           />
         );
       case "incoming":
@@ -85,28 +131,20 @@ export default function UserProfileScreen() {
           <Button
             title="Accept request"
             size="sm"
-            onPress={() =>
-              friendship.friendship &&
-              respondFriend.mutate(
-                { id: friendship.friendship.id, accept: true },
-                { onSuccess: () => toast.show("success", "You're now friends 🎉") },
-              )
-            }
+            loading={befriend.busy}
+            onPress={() => befriend.run()}
           />
         );
       default:
+        // They said no to requests: a button would only be refused.
+        if (!profile.settings.allowFriendRequests) return null;
         return (
           <Button
             title="Add friend"
             size="sm"
             icon={<UserPlus size={14} color="#FFF" />}
-            loading={sendFriendRequest.isPending}
-            onPress={() =>
-              id &&
-              sendFriendRequest.mutate(id, {
-                onSuccess: () => toast.show("success", "Friend request sent"),
-              })
-            }
+            loading={befriend.busy}
+            onPress={() => befriend.run()}
           />
         );
     }
@@ -120,9 +158,9 @@ export default function UserProfileScreen() {
     >
       {/* Cover */}
       <View style={{ height: 190 + insets.top }}>
-        {profile.coverUrl ? (
+        {safeMediaUrl(profile.coverUrl) ? (
           <Image
-            source={{ uri: profile.coverUrl }}
+            source={{ uri: safeMediaUrl(profile.coverUrl)! }}
             style={{ width: "100%", height: "100%" }}
             contentFit="cover"
           />
@@ -141,17 +179,17 @@ export default function UserProfileScreen() {
           className="absolute left-5 right-5 flex-row items-center justify-between"
           style={{ top: insets.top + 6 }}
         >
-          <IconButton glass onPress={() => router.back()}>
+          <IconButton
+            glass
+            onPress={goBack}
+          >
             <ChevronLeft size={22} color="#FFF" />
           </IconButton>
           {!isMe && (
             <IconButton
               glass
-              onPress={() => {
-                if (!myId || !id) return;
-                getApi().submitReport(myId, "user", id, "other", null);
-                toast.show("info", "Report sent");
-              }}
+              accessibilityLabel="Report"
+              onPress={() => report.run()}
             >
               <Flag size={18} color="#FFF" />
             </IconButton>
@@ -171,19 +209,9 @@ export default function UserProfileScreen() {
             {friendButton()}
             {!isMe && (
               <IconButton
-                onPress={async () => {
-                  if (!id) return;
-                  try {
-                    const chatId = await ensureDm.mutateAsync(id);
-                    router.push(`/chat/${chatId}`);
-                  } catch (e) {
-                    toast.show(
-                      "error",
-                      "Couldn't open chat",
-                      (e as Error).message,
-                    );
-                  }
-                }}
+                accessibilityLabel="Message"
+                disabled={openDm.busy}
+                onPress={() => openDm.run(profile.id)}
               >
                 <MessageCircle size={18} color={palette.brand} />
               </IconButton>
@@ -270,7 +298,11 @@ export default function UserProfileScreen() {
           <AppText variant="heading" className="mb-3">
             {isMe ? "Your upcoming events" : `Hosting next`}
           </AppText>
-          {upcomingHosted.length === 0 ? (
+          {hosted.error && !hosted.data ? (
+            <LoadError error={hosted.error} onRetry={hosted.refetch} />
+          ) : hosted.isLoading ? (
+            <RowSkeleton />
+          ) : upcomingHosted.length === 0 ? (
             <EmptyState
               emoji="🗓️"
               title="Nothing scheduled"

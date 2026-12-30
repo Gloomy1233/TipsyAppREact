@@ -6,6 +6,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { BarChart3 } from "lucide-react-native";
 import type { EventPoll } from "@/types/models";
+import { useAction } from "@/hooks/useAction";
 import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -71,6 +72,11 @@ function PollOptionRow({
 export function PollCard({ poll }: { poll: EventPoll }) {
   const userId = useMyUserId();
   const { palette } = useTheme();
+  const vote = useAction(
+    (optionId: string) =>
+      userId ? getApi().votePoll(poll.eventId, poll.id, userId, optionId) : undefined,
+    { title: "Your vote didn't count" },
+  );
   const myVote = userId ? poll.votedBy[userId] : undefined;
   const total = poll.options.reduce((s, o) => s + o.votes, 0);
 
@@ -91,9 +97,7 @@ export function PollCard({ poll }: { poll: EventPoll }) {
             total={total}
             selected={myVote === o.id}
             voted={!!myVote}
-            onPress={() =>
-              userId && getApi().votePoll(poll.eventId, poll.id, userId, o.id)
-            }
+            onPress={() => vote.run(o.id)}
           />
         ))}
       </View>

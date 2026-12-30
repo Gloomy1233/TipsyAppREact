@@ -18,6 +18,7 @@ import { useFriendships } from "@/hooks/useSocial";
 import { useTheme } from "@/theme/ThemeProvider";
 import { compactNumber } from "@/utils/format";
 import { deriveEventState } from "@/utils/eventState";
+import { safeMediaUrl } from "@/utils/mediaUrl";
 import { EventRow } from "@/components/events/EventRow";
 import {
   AnimatedPressable,
@@ -28,6 +29,8 @@ import {
   Chip,
   EmptyState,
   IconButton,
+  LoadError,
+  RowSkeleton,
   SegmentedControl,
 } from "@/components/ui";
 
@@ -59,6 +62,8 @@ export default function Profile() {
     [hosted.data],
   );
 
+  const shown = tab === "hosting" ? hosted : attending;
+
   if (!me) return <View className="flex-1 bg-app" />;
 
   return (
@@ -69,9 +74,9 @@ export default function Profile() {
     >
       {/* Cover */}
       <View style={{ height: 200 + insets.top }}>
-        {me.coverUrl ? (
+        {safeMediaUrl(me.coverUrl) ? (
           <Image
-            source={{ uri: me.coverUrl }}
+            source={{ uri: safeMediaUrl(me.coverUrl)! }}
             style={{ width: "100%", height: "100%" }}
             contentFit="cover"
           />
@@ -215,7 +220,14 @@ export default function Profile() {
             ]}
           />
           <View className="mt-4 gap-3">
-            {tab === "hosting" ? (
+            {shown.error && !shown.data ? (
+              <LoadError error={shown.error} onRetry={shown.refetch} />
+            ) : shown.isLoading ? (
+              <>
+                <RowSkeleton />
+                <RowSkeleton />
+              </>
+            ) : tab === "hosting" ? (
               hostedActive.length === 0 && hostedPast.length === 0 ? (
                 <EmptyState
                   emoji="🎈"

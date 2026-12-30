@@ -21,15 +21,21 @@ import {
   useCancelJoinRequest,
   useEvent,
   useEventMembers,
+  useMyMembership,
   useMyRequestFor,
   useRequestToJoin,
 } from "@/hooks/useEvents";
-import { useMyUserId } from "@/store/authStore";
+import { useAction } from "@/hooks/useAction";
+import { useNow } from "@/hooks/useNow";
+import { useOpenEventChat } from "@/hooks/useOpenChat";
+import { useMyProfile, useMyUserId } from "@/store/authStore";
 import { getApi } from "@/services/api";
+import { AppError } from "@/services/errors";
+import { goBack } from "@/utils/goBack";
 import { useTheme } from "@/theme/ThemeProvider";
 import { amenityMeta, categoryMeta, musicMeta } from "@/constants/events";
-import { deriveEventState } from "@/utils/eventState";
-import { eventDateRange, dayLabel } from "@/utils/datetime";
+import { deriveEventState, isEventHost, placesLeft } from "@/utils/eventState";
+import { eventDateRange, dayLabel, zoneNote } from "@/utils/datetime";
 import { formatPrice, pluralize } from "@/utils/format";
 import { safeMediaUrl } from "@/utils/mediaUrl";
 import { OsmMap } from "@/components/maps/OsmMap";
@@ -40,11 +46,13 @@ import {
   AppText,
   Avatar,
   Badge,
+  BirthDateField,
   Button,
   Card,
   Chip,
   IconButton,
   Input,
+  NotAvailable,
   Sheet,
   Skeleton,
   Stepper,
@@ -57,7 +65,8 @@ function CountdownStrip({ startsAt }: { startsAt: number }) {
     { v: days, l: "days" },
     { v: hours, l: "hrs" },
     { v: minutes, l: "min" },
-    { v: seconds, l: "sec" },
+    // Above an hour the clock moves by the minute.
+    ...(days + hours === 0 ? [{ v: seconds, l: "sec" }] : []),
   ];
   return (
     <View className="flex-row gap-2">
@@ -84,45 +93,40 @@ export default function EventDetails() {
   const toast = useToast();
   const userId = useMyUserId();
 
-  const { event, loading } = useEvent(id);
-  const { members } = useEventMembers(id);
-  const { request: myRequest } = useMyRequestFor(id);
+  const me = useMyProfile();
+  const { membership, loading: memberLoading } = useMyMembership(id);
+  const { event, loading, error, retry } = useEvent(id, !!membership);
+  const { request: myRequest, loading: requestLoading } = useMyRequestFor(id);
   const requestToJoin = useRequestToJoin(id ?? "");
   const cancelRequest = useCancelJoinRequest(id ?? "");
+  const openChat = useOpenEventChat();
 
   const [showJoinSheet, setShowJoinSheet] = useState(false);
   const [joinMessage, setJoinMessage] = useState("");
   const [plusOnes, setPlusOnes] = useState(0);
+  const [birthDate, setBirthDate] = useState<number | null>(null);
 
-  const state = event ? deriveEventState(event) : "upcoming";
-  const isHost = !!event && !!userId && (event.hostId === userId || event.coHostIds.includes(userId));
-  const isApproved = myRequest?.status === "approved" ||
-    (!!userId && members.some((m) => m.userId === userId));
+  // Turns "live" and "over" by itself while the page is open.
+  const now = useNow(event?.startsAt ?? 0, event?.endsAt ?? 0);
+  const state = event ? deriveEventState(event, now) : "upcoming";
+  const isHost = isEventHost(event, userId);
+  const isInside = isHost || !!membership;
   const isPending = myRequest?.status === "pending";
+  const { members } = useEventMembers(id, isInside);
+  const asksBirthDate = !!event?.minAge && me?.age === null;
 
   const checkedInCount = useMemo(
     () => members.filter((m) => m.checkedInAt).length,
     [members],
   );
 
-  if (loading || !event) {
-    return (
-      <View className="flex-1 bg-app px-5" style={{ paddingTop: insets.top + 60 }}>
-        <Skeleton className="h-72 w-full rounded-xl" />
-        <Skeleton className="mt-4 h-7 w-3/4" />
-        <Skeleton className="mt-2 h-4 w-1/2" />
-      </View>
-    );
-  }
-
-  const cat = categoryMeta(event.category);
-
-  const submitJoin = async () => {
-    try {
-      await requestToJoin.mutateAsync({
-        message: joinMessage.trim() || null,
-        plusOnes,
-      });
+  const join = useAction(
+    async () => {
+      if (asksBirthDate && userId) {
+        if (birthDate === null) throw new AppError("Pick your birthday first.");
+        await getApi().setBirthDate(userId, birthDate);
+      }
+      await requestToJoin.mutateAsync({ message: joinMessage.trim() || null, plusOnes });
       setShowJoinSheet(false);
       setJoinMessage("");
       setPlusOnes(0);
@@ -131,22 +135,52 @@ export default function EventDetails() {
         "Request sent 🎉",
         "You'll get a ping the moment the host answers.",
       );
-    } catch (e) {
-      toast.show("error", "Couldn't send request", (e as Error).message);
-    }
-  };
+    },
+    { title: "Couldn't send your request" },
+  );
+  const withdraw = useAction(
+    async () => {
+      await cancelRequest.mutateAsync();
+      toast.show("info", "Request cancelled");
+    },
+    { title: "Couldn't cancel it" },
+  );
+  const report = useAction(
+    async () => {
+      if (!userId || !event) return;
+      await getApi().submitReport(userId, "event", event.id, "other", null);
+      toast.show("info", "Report sent", "Thanks for keeping Tipsy safe.");
+    },
+    { title: "Couldn't send the report" },
+  );
 
-  const openEventChat = async () => {
-    // Event chats use deterministic ids: demo -> c_event_*, firebase -> event_*
-    for (const candidate of [`c_event_${event.id}`, `event_${event.id}`]) {
-      const chat = await getApi().getChat(candidate);
-      if (chat) {
-        router.push(`/chat/${chat.id}`);
-        return;
-      }
-    }
-    toast.show("info", "Chat unlocks once you're approved");
-  };
+  if (loading && !event) {
+    return (
+      <View className="flex-1 bg-app px-5" style={{ paddingTop: insets.top + 60 }}>
+        <Skeleton className="h-72 w-full rounded-xl" />
+        <Skeleton className="mt-4 h-7 w-3/4" />
+        <Skeleton className="mt-2 h-4 w-1/2" />
+      </View>
+    );
+  }
+  if (!event) {
+    return (
+      <NotAvailable
+        title="This party isn't here"
+        message="It was removed, or it's invite only and you're not on the list yet."
+        error={error}
+        onRetry={retry}
+      />
+    );
+  }
+
+  const left = placesLeft(event);
+  const zone = zoneNote(event.startsAt, event.timezone);
+  const guests = isInside
+    ? members.map((m) => ({ key: m.id, ...m.user }))
+    : event.guestPreview.map((g, i) => ({ key: String(i), ...g }));
+
+  const cat = categoryMeta(event.category);
 
   const primaryAction = () => {
     if (isHost) {
@@ -166,7 +200,7 @@ export default function EventDetails() {
               icon={<Radio size={16} color="#FFF" />}
               onPress={() => router.push(`/event/${event.id}/live`)}
             />
-          ) : (
+          ) : state === "ended" || state === "cancelled" ? null : (
             <IconButton
               className="h-12 w-12"
               onPress={() => router.push(`/event/${event.id}/edit`)}
@@ -184,10 +218,11 @@ export default function EventDetails() {
           variant="secondary"
           className="flex-1"
           disabled
+          isStatus
         />
       );
     }
-    if (isApproved) {
+    if (membership) {
       return (
         <View className="flex-1 flex-row gap-2.5">
           {state === "live" ? (
@@ -204,9 +239,10 @@ export default function EventDetails() {
               variant="secondary"
               className="flex-1"
               disabled
+              isStatus
             />
           )}
-          <IconButton className="h-12 w-12" onPress={openEventChat}>
+          <IconButton className="h-12 w-12" onPress={() => openChat.run(event.id)}>
             <MessageCircle size={18} color={palette.ink} />
           </IconButton>
         </View>
@@ -215,21 +251,33 @@ export default function EventDetails() {
     if (isPending) {
       return (
         <Button
-          title="Request pending — tap to cancel"
+          title="Request pending. Tap to cancel"
           variant="secondary"
           className="flex-1"
-          loading={cancelRequest.isPending}
-          onPress={() =>
-            cancelRequest.mutate(undefined, {
-              onSuccess: () => toast.show("info", "Request cancelled"),
-            })
-          }
+          loading={withdraw.busy}
+          onPress={() => withdraw.run()}
         />
       );
     }
-    if (state === "full") {
+    if (memberLoading || requestLoading) {
+      return <Skeleton className="h-12 flex-1 rounded-full" />;
+    }
+    if (myRequest?.status === "rejected" || myRequest?.status === "blocked") {
       return (
-        <Button title="Event is full" variant="secondary" className="flex-1" disabled />
+        <Button
+          title={
+            myRequest.status === "rejected" ? "The host passed this time" : "This one's closed to you"
+          }
+          variant="secondary"
+          className="flex-1"
+          disabled
+          isStatus
+        />
+      );
+    }
+    if (left === 0) {
+      return (
+        <Button title="Event is full" variant="secondary" className="flex-1" disabled isStatus />
       );
     }
     return (
@@ -272,17 +320,16 @@ export default function EventDetails() {
             className="absolute left-5 right-5 flex-row items-center justify-between"
             style={{ top: insets.top + 6 }}
           >
-            <IconButton glass onPress={() => router.back()}>
+            <IconButton
+              glass
+              onPress={goBack}
+            >
               <ChevronLeft size={22} color="#FFF" />
             </IconButton>
             <View className="flex-row gap-2">
               <IconButton
                 glass
-                onPress={() => {
-                  if (!userId) return;
-                  getApi().submitReport(userId, "event", event.id, "other", null);
-                  toast.show("info", "Report sent", "Thanks for keeping Tipsy safe.");
-                }}
+                onPress={() => report.run()}
               >
                 <Flag size={18} color="#FFF" />
               </IconButton>
@@ -355,8 +402,11 @@ export default function EventDetails() {
             <View className="flex-row items-center gap-3">
               <CalendarDays size={17} color={palette.brand} />
               <View className="flex-1">
-                <AppText variant="bodyMedium">{dayLabel(event.startsAt)}</AppText>
-                <AppText variant="caption">{eventDateRange(event.startsAt, event.endsAt)}</AppText>
+                <AppText variant="bodyMedium">{dayLabel(event.startsAt, event.timezone)}</AppText>
+                <AppText variant="caption">
+                  {eventDateRange(event.startsAt, event.endsAt, event.timezone)}
+                  {zone ? ` · ${zone}` : ""}
+                </AppText>
               </View>
             </View>
             <View className="h-px bg-line" />
@@ -371,7 +421,10 @@ export default function EventDetails() {
                 </AppText>
                 <AppText variant="caption">
                   {event.minAge ? `${event.minAge}+ only` : "All ages"}
-                  {state === "live" ? ` · ${checkedInCount} checked in` : ""}
+                  {left > 0 && left <= 10 && state !== "ended" && state !== "cancelled"
+                    ? ` · ${pluralize(left, "place")} left`
+                    : ""}
+                  {state === "live" && isInside ? ` · ${checkedInCount} checked in` : ""}
                 </AppText>
               </View>
             </View>
@@ -393,17 +446,12 @@ export default function EventDetails() {
           </Card>
 
           {/* Location privacy */}
-          <LocationPrivacyCard event={event} isApproved={isApproved} isHost={isHost} />
+          <LocationPrivacyCard event={event} isInside={isInside} onRetry={retry} />
 
-          {/* Map — free OpenStreetMap, no API key */}
           <View className="h-44 overflow-hidden rounded-lg border border-line bg-sunken">
             <OsmMap
               center={event.location.approx}
-              pin={
-                isApproved && event.location.exact
-                  ? event.location.exact
-                  : undefined
-              }
+              pin={event.location.exact ?? undefined}
               circleRadiusM={event.location.approx.radiusM}
             />
           </View>
@@ -414,7 +462,9 @@ export default function EventDetails() {
               About
             </AppText>
             <AppText variant="body" className="text-ink-dim leading-6">
-              {event.description}
+              {event.detailsHidden
+                ? "This one's private. The plan, the house rules and the guest list open up once the host lets you in."
+                : event.description}
             </AppText>
           </View>
 
@@ -473,13 +523,13 @@ export default function EventDetails() {
           )}
 
           {/* Guests preview */}
-          {members.length > 0 && (
+          {guests.length > 0 && (
             <View>
               <View className="mb-2.5 flex-row items-center justify-between">
                 <AppText variant="heading">
-                  {pluralize(members.length, "guest")}
+                  {pluralize(event.counts.approved, "person", "people")} going
                 </AppText>
-                {(isApproved || isHost) && state !== "upcoming" && (
+                {isInside && state !== "upcoming" && (
                   <AnimatedPressable onPress={() => router.push(`/event/${event.id}/album`)}>
                     <AppText variant="captionMedium" className="text-brand">
                       Album ({event.counts.media})
@@ -488,14 +538,14 @@ export default function EventDetails() {
                 )}
               </View>
               <View className="flex-row items-center">
-                {members.slice(0, 8).map((m, i) => (
-                  <View key={m.id} style={{ marginLeft: i === 0 ? 0 : -10 }}>
-                    <Avatar uri={m.user.avatarUrl} name={m.user.displayName} size="sm" />
+                {guests.slice(0, 8).map((g, i) => (
+                  <View key={g.key} style={{ marginLeft: i === 0 ? 0 : -10 }}>
+                    <Avatar uri={g.avatarUrl} name={g.displayName} size="sm" />
                   </View>
                 ))}
-                {members.length > 8 && (
+                {event.counts.approved > Math.min(8, guests.length) && (
                   <View className="ml-2 h-9 items-center justify-center rounded-full bg-sunken px-2.5">
-                    <AppText variant="micro">+{members.length - 8}</AppText>
+                    <AppText variant="micro">+{event.counts.approved - Math.min(8, guests.length)}</AppText>
                   </View>
                 )}
               </View>
@@ -530,23 +580,41 @@ export default function EventDetails() {
           multilineHeight={80}
           value={joinMessage}
           onChangeText={setJoinMessage}
+          maxLength={500}
           containerClassName="mb-5"
         />
 
         <View className="mb-6 flex-row items-center justify-between">
           <View>
             <AppText variant="bodyMedium">Bringing friends?</AppText>
-            <AppText variant="caption">Subject to host approval</AppText>
+            <AppText variant="caption">
+              {left <= 5 ? `${pluralize(left, "place")} left, you included` : "Subject to host approval"}
+            </AppText>
           </View>
-          <Stepper value={plusOnes} onChange={setPlusOnes} min={0} max={5} />
+          <Stepper value={plusOnes} onChange={setPlusOnes} min={0} max={Math.min(5, left - 1)} />
         </View>
 
+        {asksBirthDate && (
+          <View className="mb-6">
+            <BirthDateField
+              value={birthDate}
+              onChange={setBirthDate}
+              hint={`This party is ${event.minAge}+. The host sees your age, not the date. You can't change it later.`}
+            />
+          </View>
+        )}
+
+        {join.error && (
+          <AppText variant="caption" className="mb-3 text-danger">
+            {join.error}
+          </AppText>
+        )}
         <Button
           title="Send request"
           size="lg"
           fullWidth
-          loading={requestToJoin.isPending}
-          onPress={submitJoin}
+          loading={join.busy}
+          onPress={() => join.run()}
         />
       </Sheet>
     </View>

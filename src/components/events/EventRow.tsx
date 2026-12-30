@@ -48,7 +48,7 @@ export function EventRow({
           {event.title}
         </AppText>
         <AppText variant="caption" numberOfLines={1}>
-          {eventDate(event.startsAt)} · {event.location.approx.areaLabel}
+          {eventDate(event.startsAt, event.timezone)} · {event.location.approx.areaLabel}
         </AppText>
         <View className="flex-row items-center gap-2">
           {state === "live" ? (

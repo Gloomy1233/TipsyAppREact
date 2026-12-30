@@ -16,6 +16,7 @@ import { useLocationStore } from "@/store/locationStore";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { TipsyEvent } from "@/types/models";
 import { EventCard } from "@/components/events/EventCard";
+import { LocationNotice } from "@/components/events/LocationNotice";
 import { OsmMap } from "@/components/maps/OsmMap";
 import {
   AnimatedPressable,
@@ -27,6 +28,7 @@ import {
   EventCardSkeleton,
   IconButton,
   Input,
+  LoadError,
   SegmentedControl,
   Sheet,
 } from "@/components/ui";
@@ -47,9 +49,8 @@ export default function Explore() {
     () => ({ ...filters, query: search || undefined }),
     [filters, search],
   );
-  const { data, isLoading, refetch, isRefetching } =
+  const { events, error, isLoading, refetch, isRefetching } =
     useDiscoveryEvents(effectiveFilters);
-  const events = data ?? [];
   const filterCount = activeFilterCount();
 
   return (
@@ -148,6 +149,8 @@ export default function Explore() {
         </ScrollView>
       </View>
 
+      <LocationNotice className="px-5 pb-3" />
+
       {view === "list" ? (
         <FlashList
           ref={listRef}
@@ -167,13 +170,18 @@ export default function Explore() {
                 <EventCardSkeleton />
                 <EventCardSkeleton />
               </View>
+            ) : error && events.length === 0 ? (
+              <LoadError error={error} onRetry={refetch} />
             ) : (
               <EmptyState
                 emoji="🔭"
                 title="Nothing matches"
                 message="Try widening the distance or clearing some filters."
                 actionTitle="Reset filters"
-                onAction={resetFilters}
+                onAction={() => {
+                  setSearch("");
+                  resetFilters();
+                }}
               />
             )
           }
@@ -286,14 +294,6 @@ export default function Explore() {
               emoji="🎟️"
               selected={!!filters.freeOnly}
               onPress={() => setFilters({ freeOnly: !filters.freeOnly })}
-            />
-            <Chip
-              label="Friends attending"
-              emoji="👯"
-              selected={!!filters.friendsAttending}
-              onPress={() =>
-                setFilters({ friendsAttending: !filters.friendsAttending })
-              }
             />
           </View>
 

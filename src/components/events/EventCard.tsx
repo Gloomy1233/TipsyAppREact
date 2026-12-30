@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import { View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -26,14 +26,14 @@ export interface EventCardProps {
   hero?: boolean;
 }
 
-export function EventCard({ event, hero = false }: EventCardProps) {
+export const EventCard = memo(function EventCard({ event, hero = false }: EventCardProps) {
   const router = useRouter();
   const { palette } = useTheme();
-  const coords = useLocationStore((s) => s.coords);
+  const coords = useLocationStore((s) => (s.precise ? s.coords : null));
   const { width } = useWindowDimensions();
   const state = deriveEventState(event);
   const cat = categoryMeta(event.category);
-  const dist = formatDistance(distanceKm(coords, event.location.approx));
+  const dist = coords ? ` · ${formatDistance(distanceKm(coords, event.location.approx))}` : "";
 
   const cardWidth = hero ? width * 0.82 : undefined;
   const imageHeight = hero ? 340 : 200;
@@ -100,7 +100,6 @@ export function EventCard({ event, hero = false }: EventCardProps) {
 
         {/* Bottom overlay: title + meta */}
         <View className="absolute inset-x-0 bottom-0 gap-2 p-4">
-          {state !== "live" && state !== "upcoming" ? null : null}
           <AppText
             variant={hero ? "title" : "heading"}
             className="text-white"
@@ -112,13 +111,14 @@ export function EventCard({ event, hero = false }: EventCardProps) {
             <View className="flex-row items-center gap-1.5">
               <CalendarDays size={13} color="rgba(255,255,255,0.85)" />
               <AppText variant="captionMedium" className="text-white/85">
-                {eventDate(event.startsAt)}
+                {eventDate(event.startsAt, event.timezone)}
               </AppText>
             </View>
             <View className="flex-row items-center gap-1.5">
               <MapPin size={13} color="rgba(255,255,255,0.85)" />
               <AppText variant="captionMedium" className="text-white/85">
-                {event.location.approx.areaLabel} · {dist}
+                {event.location.approx.areaLabel}
+                {dist}
               </AppText>
             </View>
           </View>
@@ -151,4 +151,4 @@ export function EventCard({ event, hero = false }: EventCardProps) {
       </View>
     </AnimatedPressable>
   );
-}
+});
