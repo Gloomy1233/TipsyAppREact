@@ -31,7 +31,7 @@ npm i -g firebase-tools && firebase login
 firebase use <your-project-id>
 npm run functions:install && npm run functions:build
 npm run deploy:rules       # Firestore rules + indexes + Storage rules
-npm run deploy:functions   # Cloud Functions (Node 20)
+npm run deploy:functions   # Cloud Functions (Node 22)
 ```
 
 4. Restart Expo without `EXPO_PUBLIC_USE_DEMO`. The switch lives in `src/services/api/index.ts`; both backends implement the same `TipsyApi` contract (`src/services/api/types.ts`).

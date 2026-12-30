@@ -40,7 +40,7 @@ On the emulator: `adb reverse tcp:8081 tcp:8081`, then `adb shell am start -a an
 - `src/services/errors.ts`: the one place errors are reported. `src/services/firebase/converters.ts`: checks and types every document read
 - `src/services/api/`: the `TipsyApi` contract (`types.ts`), `demoApi`, `firebaseApi`, and `seed/`, the demo city. Which case is where: `docs/renewal/DEMO.md`
 - `src/store/`: zustand. `src/hooks/`: React Query and listeners. `src/theme/`: tokens. `src/types/models.ts`: domain models
-- `firebase/`: Firestore and Storage rules, indexes, Cloud Functions (Node 20), rules tests in `tests/`
+- `firebase/`: Firestore and Storage rules, indexes, Cloud Functions (Node 22), rules tests in `tests/`
 - `tests/`: `flows/` drives the real screens on the demo backend, `unit/` the logic
 
 ## Conventions (full list in `.cursor/rules/tipsy.mdc`)
