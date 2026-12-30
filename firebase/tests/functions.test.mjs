@@ -2,87 +2,13 @@
 // The triggers themselves are in functions/src/index.ts and only pass things on.
 import { beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
+import { load, start } from "./functions.fixtures.mjs";
 
-process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8188";
-const require = createRequire(new URL("../functions/package.json", import.meta.url));
-const { initializeApp } = require("firebase-admin/app");
-const { getFirestore, Timestamp } = require("firebase-admin/firestore");
-const logic = require("../functions/lib/logic.js");
-const { repair, givesAddressAway } = require("../functions/lib/repair.js");
-
-// Its own project, so it can run next to rules.test.mjs.
-initializeApp({ projectId: "demo-tipsy-functions" });
-const db = getFirestore();
-
-const hour = 3_600_000;
-const inHours = (h) => Timestamp.fromMillis(Date.now() + h * hour);
-const get = async (path) => (await db.doc(path).get()).data();
-
-let pushed;
-const push = async (notice) => void pushed.push(notice);
-const inbox = async (userId) =>
-  (await db.collection("notifications").where("userId", "==", userId).get()).docs.map((d) => d.data().type);
-
-const person = (uid) => ({ displayName: `${uid} Surname`, handle: uid, avatarUrl: null });
-const row = (eventId, uid, x = {}) => ({
-  eventId,
-  userId: uid,
-  role: "guest",
-  user: person(uid),
-  plusOnes: 0,
-  checkedInAt: null,
-  joinedAt: Timestamp.now(),
-  ...x,
-});
-const ask = (uid, x = {}) => ({
-  eventId: "e",
-  userId: uid,
-  hostId: "host",
-  user: person(uid),
-  status: "pending",
-  plusOnes: 0,
-  ...x,
-});
-const party = (x = {}) => ({
-  hostId: "host",
-  coHostIds: ["carol"],
-  title: "Rooftop",
-  coverUrl: null,
-  visibility: "public",
-  status: "upcoming",
-  capacity: 4,
-  counts: { approved: 1, pending: 1, interested: 0, media: 0 },
-  startsAt: inHours(3),
-  endsAt: inHours(8),
-  ...x,
-});
-
-beforeEach(async () => {
-  pushed = [];
-  await fetch("http://127.0.0.1:8188/emulator/v1/projects/demo-tipsy-functions/databases/(default)/documents", {
-    method: "DELETE",
-  });
-  const put = (path, data) => db.doc(path).set(data);
-  await Promise.all([
-    ...["host", "alice", "bob"].map((u) =>
-      put(`users/${u}`, { ...person(u), stats: { hosted: 0, attended: 0 }, settings: { pushEnabled: true } })),
-    put("events/e", party()),
-    put("eventMembers/e_host", row("e", "host", { role: "host" })),
-    put("chats/event_e", {
-      type: "event",
-      name: "Rooftop",
-      participantIds: ["host"],
-      participants: {},
-      unread: {},
-      lastMessage: null,
-      mutedBy: [],
-    }),
-    put("eventRequests/e_bob", ask("bob", { plusOnes: 1 })),
-  ]);
-});
-
-const refused = (reason) => (e) => e.reason === reason;
+// Its own project, so it can run next to the other files.
+const { db, Timestamp, inHours, get, inbox, pushed, push, person, row, ask, party, refused } =
+  start("demo-tipsy-functions");
+const logic = { ...load("core"), ...load("guests"), ...load("logic"), ...load("news") };
+const { repair, givesAddressAway } = load("repair");
 
 describe("answering a request", () => {
   test("approving lets the guest and their friend in, everywhere at once", async () => {
@@ -141,7 +67,7 @@ describe("answering a request", () => {
     for (let i = 0; i < 2; i++) await logic.requestChanged(db, push, "e_bob", undefined, after, "delivery1");
     assert.deepEqual(await inbox("host"), ["newRequest"]);
     assert.deepEqual(await inbox("carol"), ["newRequest"]);
-    assert.equal(pushed.length, 2);
+    assert.deepEqual(pushed.map((p) => p.userId).sort(), ["carol", "host"]);
     assert.equal((await get("events/e")).counts.pending, 1);
   });
   test("P1-4: asking again after taking it back counts and is announced again", async () => {
@@ -195,8 +121,10 @@ describe("the guest list", () => {
     for (let i = 0; i < 2; i++) await logic.hostedAgain(db, push, "e2", again);
     assert.deepEqual(await inbox("alice"), ["hostedAgain"]);
     assert.deepEqual(await inbox("host"), []);
-    assert.equal(pushed.length, 1);
-    assert.match(pushed[0].body, /Rooftop II.*see your album/);
+    // It can wait until they look: no ping.
+    assert.equal(pushed.length, 0);
+    const [news] = (await db.collection("notifications").get()).docs;
+    assert.match(news.data().body, /Rooftop II.*see your album/);
   });
   test("last time's album opens to the newest three parties of the same host", async () => {
     const again = (id, x = {}) =>
@@ -241,12 +169,31 @@ describe("chat", () => {
   });
   beforeEach(() => db.doc("chats/event_e").update({ participantIds: ["host", "alice", "bob"], mutedBy: ["bob"] }));
 
-  test("others get one more unread and a push, unless they muted it", async () => {
+  test("others get one more unread, and a party's chat never pings", async () => {
     await logic.messageCreated(db, push, "event_e", "m1", message());
     const chat = await get("chats/event_e");
     assert.deepEqual(chat.unread, { alice: 1, bob: 1 });
     assert.equal(chat.lastMessage.text, "Doors open");
-    assert.deepEqual(pushed.map((p) => p.userId), ["alice"]);
+    assert.deepEqual(pushed, []);
+  });
+  test("a direct message pings once until it is opened, without its words or a surname", async () => {
+    await db.doc("chats/dm_alice_host").set({
+      type: "dm", participantIds: ["alice", "host"], participants: {}, unread: {}, lastMessage: null, mutedBy: [],
+    });
+    const send = (id, x) =>
+      logic.messageCreated(db, push, "dm_alice_host", id, message({ sender: { displayName: "Maria Papadaki" }, ...x }));
+    await send("m1");
+    await send("m2");
+    assert.equal(pushed.length, 1);
+    assert.deepEqual([pushed[0].userId, pushed[0].kind], ["alice", "messages"]);
+    assert.equal(pushed[0].title, "Maria sent you a message");
+    assert.doesNotMatch(JSON.stringify(pushed), /Doors open|Papadaki/);
+    await db.doc("chats/dm_alice_host").update({ "unread.alice": 0 });
+    await send("m3", { createdAt: Timestamp.now() });
+    assert.equal(pushed.length, 2);
+    await db.doc("chats/dm_alice_host").update({ "unread.alice": 0, mutedBy: ["alice"] });
+    await send("m4", { createdAt: Timestamp.now() });
+    assert.equal(pushed.length, 2);
   });
   test("P2-20: messages don't fill the inbox", async () => {
     await logic.messageCreated(db, push, "event_e", "m1", message());
@@ -255,7 +202,6 @@ describe("chat", () => {
   test("P2-23: the same message delivered twice counts once", async () => {
     for (let i = 0; i < 2; i++) await logic.messageCreated(db, push, "event_e", "m1", message());
     assert.equal((await get("chats/event_e")).unread.alice, 1);
-    assert.equal(pushed.length, 1);
   });
   test("P1-15: a message read before the function ran isn't unread", async () => {
     const sent = message({ createdAt: Timestamp.fromMillis(Date.now() - 2000) });
@@ -277,7 +223,8 @@ describe("the clock", () => {
     await at("on", { startsAt: inHours(-0.1) });
     await at("done", { status: "live", startsAt: inHours(-8), endsAt: inHours(-1) });
     await at("ancient", { startsAt: inHours(-900), endsAt: inHours(-890) });
-    assert.deepEqual(await logic.tick(db, push), { started: 2, ended: 1, reminded: 0 });
+    const { started, ended, reminded } = await logic.tick(db, push);
+    assert.deepEqual([started, ended, reminded], [2, 1, 0]);
     const status = async (id) => (await get(`events/${id}`)).status;
     assert.deepEqual(await Promise.all(["on", "done", "ancient", "e"].map(status)), ["live", "ended", "ended", "upcoming"]);
   });
@@ -289,19 +236,17 @@ describe("the clock", () => {
     await change({ startsAt: inHours(-0.1) });
     assert.deepEqual(await inbox("host"), ["eventLive"]);
   });
-  test("one reminder within the hour, sent again if the first run stopped halfway", async () => {
-    await db.doc("events/e").update({ startsAt: inHours(0.5) });
+  test("one reminder within the hour, finished later if a run stopped halfway, and no ping", async () => {
+    const startsAt = inHours(0.5);
+    await db.doc("events/e").update({ startsAt });
     await db.doc("eventMembers/e_alice").set(row("e", "alice"));
-    const broken = async (n) => {
-      if (n.userId === "alice") throw new Error("no network");
-      pushed.push(n);
-    };
-    await assert.rejects(logic.tick(db, broken));
-    assert.equal((await get("events/e")).reminderSent, undefined);
+    // The run before reached the host, and then the lights went out.
+    await db.doc(`notifications/reminder_e_${startsAt.toMillis()}_host`).set({ userId: "host", type: "eventReminder" });
     assert.equal((await logic.tick(db, push)).reminded, 1);
     assert.equal((await logic.tick(db, push)).reminded, 0);
-    assert.deepEqual(await inbox("host"), ["eventReminder"]);
-    assert.deepEqual(await inbox("alice"), ["eventReminder"]);
+    for (const u of ["host", "alice"]) assert.deepEqual(await inbox(u), ["eventReminder"]);
+    // The phone reminds by itself, two hours before.
+    assert.deepEqual(pushed, []);
   });
   test("a start moved to later takes the party back out of live and reminds again", async () => {
     const before = party({ status: "live", startsAt: inHours(-0.1), reminderSent: true });
@@ -394,7 +339,9 @@ describe("repairing old data", () => {
     await add("open", { description: "Bring snacks" });
     await add("closed", { visibility: "private", description: "Code 2580", rules: ["Shoes off"] });
     await db.doc("events/junk").set({ title: "?" });
-    await db.doc("users/ann").set({ handle: "ann", stats: {} });
+    await db.doc("users/ann").set({
+      handle: "ann", displayName: "Άννα", stats: {}, fcmTokens: ["x"], lastLocation: { latitude: 1, longitude: 2 },
+    });
     await db.doc("users/bob").set({ handle: "taken", stats: {} });
     await db.doc("handles/taken").set({ userId: "zed" });
     await db.doc("chats/dm_ann_bob").set({ type: "dm", participantIds: ["ann", "bob"] });
@@ -410,6 +357,9 @@ describe("repairing old data", () => {
     assert.equal(report.handlesTaken.length, 1);
     assert.deepEqual(report.chats, ["dm_ann_zed"]);
     assert.deepEqual(report.broken.sort(), ["events/e", "events/junk"]);
+    assert.deepEqual(report.exposed, ["ann"]);
+    assert.ok(report.search.includes("ann"));
+    assert.deepEqual((await get("users/ann")).fcmTokens, ["x"]);
     assert.deepEqual(await get("events/closed"), before);
     assert.equal(await get("handles/ann"), undefined);
   });
@@ -425,8 +375,14 @@ describe("repairing old data", () => {
     assert.equal((await get("handles/ann")).userId, "ann");
     assert.equal((await get("handles/taken")).userId, "zed");
 
+    const ann = await get("users/ann");
+    assert.equal(ann.fcmTokens, undefined);
+    assert.equal(ann.lastLocation, undefined);
+    assert.deepEqual(ann.searchKeys, ["an", "ann", "αν", "ανν", "αννα"]);
+
     const again = await repair(db, true);
-    assert.deepEqual([again.points, again.details, again.handles], [[], [], []]);
+    const { points, details, handles, search, exposed } = again;
+    assert.deepEqual([points, details, handles, search, exposed], [[], [], [], [], []]);
     assert.deepEqual(await get("events/closed"), closed);
     assert.equal((await get("events/closed/private/details")).description, "Code 2580");
   });

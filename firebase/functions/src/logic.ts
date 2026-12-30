@@ -12,65 +12,29 @@ import {
   type Firestore,
   type Query,
 } from "firebase-admin/firestore";
-
-const HOUR = 3_600_000;
-
-export interface Notice {
-  /** The same key is only ever delivered once. */
-  key: string;
-  userId: string;
-  type: string;
-  title: string;
-  body: string;
-  imageUrl?: string | null;
-  data?: Record<string, string>;
-}
-
-/** Sends one push. Injected, so tests never talk to FCM. */
-export type Push = (notice: Omit<Notice, "key">) => Promise<void>;
-
-const millis = (value: unknown): number =>
-  value instanceof Timestamp ? value.toMillis() : 0;
-
-// -- notifications ------------------------------------------------------------
-
-/** Adds it to the person's inbox and pushes it. Does nothing the second time. */
-export async function notify(db: Firestore, push: Push, notice: Notice): Promise<void> {
-  const { key, ...rest } = notice;
-  try {
-    await db.doc(`notifications/${key.replace(/\//g, "_")}`).create({
-      ...rest,
-      imageUrl: rest.imageUrl ?? null,
-      data: rest.data ?? {},
-      read: false,
-      createdAt: FieldValue.serverTimestamp(),
-    });
-  } catch (e) {
-    if ((e as { code?: number }).code === 6) return; // already exists
-    throw e;
-  }
-  await push(rest);
-}
-
-const rowsOf = async (query: Query) => (await query.get()).docs.map((d) => d.data());
-
-const membersOf = (db: Firestore, eventId: string) =>
-  db.collection("eventMembers").where("eventId", "==", eventId);
-
-const tellMembers = async (
-  db: Firestore,
-  push: Push,
-  eventId: string,
-  notice: Omit<Notice, "userId">,
-  except?: string,
-) => {
-  const members = await rowsOf(membersOf(db, eventId));
-  await Promise.all(
-    members
-      .filter((m) => m.userId !== except)
-      .map((m) => notify(db, push, { ...notice, key: `${notice.key}_${m.userId}`, userId: m.userId })),
-  );
-};
+import { cleanUp, planCleanups } from "./cleanup";
+import {
+  clock,
+  dayAndArea,
+  firstName,
+  HOUR,
+  hostsOf,
+  JOB_NAMES,
+  keyOpensAt,
+  membersOf,
+  millis,
+  notify,
+  OVER,
+  partyTime,
+  tellMembers,
+  type Notice,
+  type Push,
+} from "./core";
+import { dropJob, syncJobs } from "./guests";
+import { countNight, deliverFarewells, refreshLiveNow, syncNote } from "./night";
+import { pingRequest, pingWaiting } from "./pings";
+import { tooManyRequests } from "./safety";
+import { searchKeys } from "./search";
 
 // -- counters -------------------------------------------------------------------
 
@@ -120,97 +84,12 @@ export const recountAttended = (db: Firestore, userId: string) =>
 
 // -- requests ---------------------------------------------------------------------
 
-export type Decision = "approved" | "rejected" | "blocked";
-
-/** Refusals the app explains to the host. `code` is the callable error code. */
-export class Refused extends Error {
-  constructor(
-    readonly code: "permission-denied" | "not-found" | "failed-precondition" | "invalid-argument",
-    readonly reason: string,
-    readonly left = 0,
-  ) {
-    super(reason);
-  }
-}
-
-/**
- * The host's answer to a request, or removing a guest ("blocked" after
- * "approved"). Reads and writes together, so two hosts, or two taps, can't
- * let in more people than fit.
- */
-export async function decide(
-  db: Firestore,
-  actorId: string,
-  requestId: string,
-  decision: Decision,
-): Promise<void> {
-  if (!["approved", "rejected", "blocked"].includes(decision) || !requestId || requestId.includes("/")) {
-    throw new Refused("invalid-argument", "bad-request");
-  }
-  await db.runTransaction(async (tx) => {
-    const requestRef = db.doc(`eventRequests/${requestId}`);
-    const request = (await tx.get(requestRef)).data();
-    if (!request) throw new Refused("not-found", "no-request");
-    const eventRef = db.doc(`events/${request.eventId}`);
-    const event = (await tx.get(eventRef)).data();
-    if (!event) throw new Refused("not-found", "no-event");
-    if (event.hostId !== actorId && !(event.coHostIds ?? []).includes(actorId)) {
-      throw new Refused("permission-denied", "not-host");
-    }
-    if (request.status === decision) return;
-    // A guest can still be taken off the list, and someone the host passed on can still be let in.
-    const changesMind =
-      (decision === "blocked" && request.status === "approved") ||
-      (decision === "approved" && request.status === "rejected");
-    if (request.status !== "pending" && !changesMind) {
-      throw new Refused("failed-precondition", "already-answered");
-    }
-    if (event.status === "cancelled" || event.status === "ended" || millis(event.endsAt) <= Date.now()) {
-      throw new Refused("failed-precondition", "over");
-    }
-
-    const { userId } = request;
-    const people = 1 + Number(request.plusOnes ?? 0);
-    const memberRef = db.doc(`eventMembers/${request.eventId}_${userId}`);
-    const chatRef = db.doc(`chats/event_${request.eventId}`);
-    const chat = await tx.get(chatRef);
-
-    if (decision === "approved") {
-      const left = event.capacity - event.counts.approved;
-      if (people > left) throw new Refused("failed-precondition", "full", Math.max(0, left));
-      const { displayName, handle, avatarUrl } = request.user;
-      // This row is what unlocks the address, the wall and live mode.
-      tx.set(memberRef, {
-        eventId: request.eventId,
-        userId,
-        role: "guest",
-        user: { displayName, handle, avatarUrl },
-        plusOnes: people - 1,
-        checkedInAt: null,
-        joinedAt: FieldValue.serverTimestamp(),
-      });
-      tx.update(eventRef, { "counts.approved": FieldValue.increment(people) });
-      if (chat.exists) {
-        tx.update(chatRef, {
-          participantIds: FieldValue.arrayUnion(userId),
-          [`participants.${userId}`]: { displayName, avatarUrl },
-        });
-      }
-    } else if (request.status === "approved") {
-      tx.delete(memberRef);
-      tx.update(eventRef, { "counts.approved": FieldValue.increment(-people) });
-      if (chat.exists) {
-        tx.update(chatRef, {
-          participantIds: FieldValue.arrayRemove(userId),
-          [`participants.${userId}`]: FieldValue.delete(),
-          [`unread.${userId}`]: FieldValue.delete(),
-          [`typing.${userId}`]: FieldValue.delete(),
-        });
-      }
-    }
-    tx.update(requestRef, { status: decision, answeredAt: FieldValue.serverTimestamp() });
+const silently = (db: Firestore, requestId: string) =>
+  db.doc(`eventRequests/${requestId}`).update({
+    status: "cancelled",
+    silent: true,
+    answeredAt: FieldValue.serverTimestamp(),
   });
-}
 
 /** A request was made, taken back, asked again or answered. */
 export async function requestChanged(
@@ -222,62 +101,133 @@ export async function requestChanged(
   deliveryId: string,
 ): Promise<void> {
   const row = after ?? before;
-  if (!row || typeof row.eventId !== "string" || before?.status === after?.status) return;
+  if (!row || typeof row.eventId !== "string") return;
+  if (before?.job && after && !after.job && after.jobGiven) {
+    await jobDropped(db, push, requestId, after, before.job, deliveryId);
+  }
+  if (before?.status === after?.status) {
+    if (!before?.jobGiven && after?.jobGiven) await jobGiven(db, push, after, deliveryId);
+    return;
+  }
   await recountPending(db, row.eventId);
-  if (!after || typeof after.user?.displayName !== "string") return;
+  // Closed by a block or a limit: nobody is told.
+  if (!after || after.silent || typeof after.user?.displayName !== "string") return;
   const event = (await db.doc(`events/${after.eventId}`).get()).data();
   if (!event) return;
 
-  const tell = (userId: string, type: string, title: string, body: string, imageUrl: string | null) =>
-    notify(db, push, {
-      key: `${deliveryId}_${userId}`,
-      userId,
-      type,
-      title,
-      body,
-      imageUrl,
-      data: type === "newRequest" ? { eventId: after.eventId, requestId } : { eventId: after.eventId },
-    });
-
-  if (after.status === "pending") {
-    const friends = after.plusOnes ? ` (+${after.plusOnes})` : "";
-    const hosts = [event.hostId, ...(event.coHostIds ?? [])];
-    await Promise.all(
-      hosts.map((id) =>
-        tell(
-          id,
-          "newRequest",
-          `${after.user.displayName} is knocking`,
-          `They want to come to ${event.title}${friends}.`,
-          after.user.avatarUrl ?? null,
-        ),
+  const about = { imageUrl: event.coverUrl, data: { eventId: after.eventId } };
+  const tellGuest = (type: string, title: string, body: string, ping?: Notice["ping"]) =>
+    notify(db, push, { ...about, key: `${deliveryId}_${after.userId}`, userId: after.userId, type, title, body, ping });
+  const tellHosts = (type: string, title: string, body: string, data: Record<string, string> = {}) =>
+    Promise.all(
+      hostsOf(event).map((userId) =>
+        notify(db, push, {
+          key: `${deliveryId}_${userId}`,
+          userId,
+          type,
+          title,
+          body,
+          imageUrl: after.user.avatarUrl ?? null,
+          data: { ...about.data, byId: after.userId, ...data },
+        }),
       ),
     );
-  } else if (after.status === "approved") {
-    await tell(
-      after.userId,
-      "requestApproved",
-      "You're in! 🎊",
-      `${event.title} is open to you. The address is on its page.`,
-      event.coverUrl,
+
+  if (after.status === "pending") {
+    if (await tooManyRequests(db, after.userId)) return void (await silently(db, requestId));
+    const friends = after.plusOnes ? ` (+${after.plusOnes})` : "";
+    const isNews = await tellHosts(
+      "newRequest",
+      `${after.user.displayName} is knocking`,
+      `They want to come to ${event.title}${friends}.`,
+      { requestId },
     );
+    if (isNews.some(Boolean)) await pingRequest(db, push, after.eventId, event);
+  } else if (after.status === "approved") {
+    if (after.byKey) {
+      // They let themselves in, so it is the host who doesn't know yet.
+      await tellHosts(
+        "guestNews",
+        `${firstName(after.user.displayName)} is on the list`,
+        `They took the key ${after.invitedBy?.displayName ?? "you"} sent for ${event.title}.`,
+      );
+      return;
+    }
+    const opensAt = keyOpensAt(event);
+    const address =
+      opensAt !== null && opensAt > Date.now()
+        ? `The address opens ${clock(opensAt, event)}, once you say you're still coming.`
+        : "The address is on its page.";
+    await tellGuest("requestApproved", "You're in! 🎊", `${event.title} is open to you. ${address}`, {
+      kind: "parties",
+      title: "You're in",
+      body: dayAndArea(event),
+    });
   } else if (after.status === "rejected") {
-    await tell(
-      after.userId,
+    await tellGuest(
       "requestRejected",
       "No spot this time",
       `The host couldn't fit you into ${event.title} this time.`,
-      event.coverUrl,
     );
   } else if (after.status === "blocked" && before?.status === "approved") {
-    await tell(
-      after.userId,
-      "requestRejected",
-      "You're off the guest list",
-      `The host removed you from ${event.title}.`,
-      event.coverUrl,
-    );
+    await tellGuest("requestRejected", "You're off the guest list", `The host removed you from ${event.title}.`);
+  } else if (after.status === "cancelled" && before?.status === "approved") {
+    if (after.takenBack) {
+      await tellGuest(
+        "requestRejected",
+        "Your spot is free again",
+        `The host of ${event.title} didn't hear from you and took it back. Still up for it? Just ask again.`,
+      );
+    } else if (after.left) {
+      const spots = 1 + Number(after.plusOnes ?? 0);
+      await tellHosts(
+        "guestNews",
+        `${firstName(after.user.displayName)} can't make it`,
+        `${spots === 1 ? "One spot is" : `${spots} spots are`} free again at ${event.title}.`,
+      );
+    }
   }
+}
+
+/** The host said yes to an offer. When it comes with the approval, "You're in" is enough. */
+async function jobGiven(db: Firestore, push: Push, request: DocumentData, deliveryId: string) {
+  const event = (await db.doc(`events/${request.eventId}`).get()).data();
+  if (!event) return;
+  await notify(db, push, {
+    key: `${deliveryId}_job`,
+    userId: request.userId,
+    type: "job",
+    title: "The job is yours",
+    body: `You have ${JOB_NAMES[request.job] ?? "a job"} at ${event.title}. The time is on its page.`,
+    imageUrl: event.coverUrl,
+    data: { eventId: request.eventId },
+  });
+}
+
+async function jobDropped(
+  db: Firestore,
+  push: Push,
+  requestId: string,
+  request: DocumentData,
+  kind: string,
+  deliveryId: string,
+) {
+  if (!(await dropJob(db, requestId, kind))) return;
+  const event = (await db.doc(`events/${request.eventId}`).get()).data();
+  if (!event) return;
+  await Promise.all(
+    hostsOf(event).map((userId) =>
+      notify(db, push, {
+        key: `${deliveryId}_job_${userId}`,
+        userId,
+        type: "job",
+        title: `${firstName(request.user?.displayName)} can't do the job`,
+        body: `Somebody else can take ${JOB_NAMES[kind] ?? "it"} at ${event.title}. They're still coming.`,
+        imageUrl: request.user?.avatarUrl ?? null,
+        data: { eventId: request.eventId },
+      }),
+    ),
+  );
 }
 
 // -- guest list ---------------------------------------------------------------------
@@ -318,6 +268,7 @@ export async function memberChanged(
   // Being there is what counts, not being approved.
   if (millis(before?.checkedInAt) !== millis(after?.checkedInAt)) {
     await recountAttended(db, row.userId);
+    await refreshLiveNow(db, row.eventId, after?.checkedInAt ? row.userId : undefined);
   }
 }
 
@@ -364,22 +315,19 @@ export async function messageCreated(
     tx.update(ref, updates);
     return data;
   });
-  if (!chat) return;
-
-  // A push only. The chat list already shows it, and a busy chat would bury
-  // "You're in" in the inbox.
+  // A party's chat is loud enough without pings. One per direct chat until it is opened.
+  if (chat?.type !== "dm") return;
   const muted = new Set<string>(chat.mutedBy ?? []);
-  const name = message.sender?.displayName ?? "New message";
   await Promise.all(
     (chat.participantIds as string[])
       .filter((id) => id !== message.senderId && !muted.has(id))
+      .filter((id) => !chat.unread?.[id] && millis(chat.readAt?.[id]) < millis(message.createdAt))
       .map((userId) =>
         push({
           userId,
-          type: "message",
-          title: chat.type === "dm" ? name : `${name} · ${chat.name}`,
-          body: preview,
-          imageUrl: message.sender?.avatarUrl ?? null,
+          kind: "messages",
+          title: `${firstName(message.sender?.displayName) || "Someone"} sent you a message`,
+          body: "Open Tipsy to read it.",
           data: { chatId },
         }),
       ),
@@ -424,6 +372,7 @@ export async function hostedAgain(
   if (event.previous.albumShared) await openAlbum(db, event.previous.id, eventId, event.hostId);
   // Whoever can't find it shouldn't hear about it either.
   if (event.visibility === "inviteOnly") return;
+  const hidden: string[] = (await db.doc(`users/${event.hostId}/private/hidden`).get()).data()?.ids ?? [];
   await tellMembers(
     db,
     push,
@@ -436,41 +385,9 @@ export async function hostedAgain(
       title: `${event.host.displayName.split(" ")[0]} is hosting again`,
       body: `You were at ${event.previous.title}, so you hear it first: ${event.title}.${event.previous.albumShared ? " Its guests can see your album too." : ""}`,
     },
-    event.hostId,
+    [event.hostId, ...hidden],
   );
 }
-
-/** Which switch in the app's settings a notice belongs to. Same list as src/utils/news.ts. */
-const KIND: Record<string, string> = {
-  newRequest: "hosting",
-  eventReminder: "going",
-  eventLive: "going",
-  eventUpdated: "going",
-  announcement: "going",
-  friendRequest: "friends",
-  friendAccepted: "friends",
-  newFollower: "friends",
-  mediaLike: "memories",
-  mediaComment: "memories",
-  nearbyEvent: "nearby",
-  hostedAgain: "nearby",
-};
-
-export const wanted = (type: string, quiet: unknown): boolean =>
-  !(Array.isArray(quiet) && KIND[type] && quiet.includes(KIND[type]));
-
-const OVER = ["ended", "cancelled"];
-
-/** When a party starts, on its own clock. */
-const partyTime = (e: DocumentData) =>
-  new Intl.DateTimeFormat("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: e.timezone ?? "Europe/Athens",
-  }).format(millis(e.startsAt));
 
 /** The exact address is a document of its own, so it has a trigger of its own. */
 export async function addressChanged(
@@ -495,8 +412,9 @@ export async function addressChanged(
       body: `${e.title} has moved. The new address is on its page.`,
       imageUrl: e.coverUrl,
       data: { eventId },
+      ping: { kind: "parties", title: "New address", body: dayAndArea(e) },
     },
-    e.hostId,
+    [e.hostId],
   );
 }
 
@@ -520,12 +438,19 @@ export async function eventChanged(
       type: "eventCancelled",
       title: "Party called off",
       body: `${after.title} isn't happening. The host called it off.`,
+      ping: { kind: "parties" as const, title: "Party called off", body: dayAndArea(after) },
     };
-    await tellMembers(db, push, eventId, notice, after.hostId);
+    await tellMembers(db, push, eventId, notice, [after.hostId]);
     await Promise.all(
       waiting.map((userId) => notify(db, push, { ...notice, key: `${notice.key}_${userId}`, userId })),
     );
     await recountHosted(db, after.hostId);
+    await planCleanups(db, eventId, after, now);
+  }
+
+  // "Close the night" ends it now. Everything else waits for the clock.
+  if (after.status === "live" && millis(before.endsAt) !== millis(after.endsAt) && millis(after.endsAt) <= now) {
+    await ref.update({ status: "ended" });
   }
 
   // Not for a party that started long ago: the job may be catching up.
@@ -543,6 +468,8 @@ export async function eventChanged(
     await closePending(db, eventId);
     // Emojis that floated by once. Nobody can see them again.
     await db.recursiveDelete(ref.collection("reactions"));
+    await countNight(db, eventId, after.hostId);
+    await planCleanups(db, eventId, after, now);
   }
 
   // The host moved the start: it isn't live yet, and the reminder is due again.
@@ -551,6 +478,8 @@ export async function eventChanged(
     if (after.status === "live") fix.status = "upcoming";
     if (after.reminderSent) fix.reminderSent = false;
     if (Object.keys(fix).length > 0) await ref.update(fix);
+    // A yes for Saturday isn't a yes for Sunday. If the key is open already, it stays open.
+    if ((keyOpensAt(after) ?? 0) > now) await db.recursiveDelete(ref.collection("keys"));
     if (!OVER.includes(after.status)) {
       await tellMembers(
         db,
@@ -562,10 +491,18 @@ export async function eventChanged(
           type: "eventUpdated",
           title: "New time",
           body: `${after.title} now starts ${partyTime(after)}.`,
+          ping: { kind: "parties", title: "New time", body: `Now ${partyTime(after)}.` },
         },
-        after.hostId,
+        [after.hostId],
       );
     }
+  }
+
+  const moved =
+    millis(before.startsAt) !== millis(after.startsAt) || millis(before.endsAt) !== millis(after.endsAt);
+  if (moved || became("cancelled")) await syncNote(db, eventId, after);
+  if (moved || JSON.stringify(before.jobs ?? {}) !== JSON.stringify(after.jobs ?? {})) {
+    if (!OVER.includes(after.status)) await syncJobs(db, eventId);
   }
 
   if (before.title !== after.title || before.coverUrl !== after.coverUrl) {
@@ -577,7 +514,7 @@ export async function eventChanged(
   if (before.visibility !== after.visibility) await refreshGuestPreview(db, eventId);
 }
 
-/** Starts and ends parties by the clock and sends reminders. Runs every 5 minutes. */
+/** Starts and ends parties by the clock, and sends and tidies what is due. Runs every 5 minutes. */
 export async function tick(db: Firestore, push: Push, now = Date.now()) {
   const events = db.collection("events");
   const at = Timestamp.fromMillis(now);
@@ -612,10 +549,25 @@ export async function tick(db: Firestore, push: Push, now = Date.now()) {
     await d.ref.update({ reminderSent: true });
     reminded++;
   }
-  return { started: starting.size, ended: ending.size, reminded };
+  return {
+    started: starting.size,
+    ended: ending.size,
+    reminded,
+    waiting: await pingWaiting(db, push, now),
+    notes: await deliverFarewells(db, push, now),
+    cleaned: await cleanUp(db, now),
+  };
 }
 
 // -- people --------------------------------------------------------------------------------
+
+/** What a person can be found by. Written here, so nobody can answer to someone else's name. */
+export async function refreshSearch(db: Firestore, userId: string, user: DocumentData): Promise<void> {
+  const keys = searchKeys(user.displayName, user.handle);
+  if (JSON.stringify(user.searchKeys) !== JSON.stringify(keys)) {
+    await db.doc(`users/${userId}`).update({ searchKeys: keys });
+  }
+}
 
 /** Name and photo are copied to where they are listed. Keep the copies current. */
 export async function userChanged(
@@ -626,6 +578,7 @@ export async function userChanged(
 ): Promise<void> {
   const same = (key: string) => before[key] === after[key];
   if (same("displayName") && same("avatarUrl") && same("handle")) return;
+  await refreshSearch(db, userId, after);
   const face = { displayName: after.displayName, avatarUrl: after.avatarUrl };
   const person = { ...face, handle: after.handle };
 

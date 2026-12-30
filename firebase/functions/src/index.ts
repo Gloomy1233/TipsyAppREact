@@ -1,13 +1,13 @@
 /**
- * Tipsy Cloud Functions: the triggers. What they do is in ./logic.
+ * Tipsy Cloud Functions: the triggers. What they do is in the files next to this one.
  *
  * Everything a client can't be trusted with happens here: letting guests in,
- * counters, notifications, chat previews, starting and ending parties, and
- * cleaning up files.
+ * counters, notifications, codes, chat previews, starting and ending parties,
+ * and cleaning up.
  */
 import { initializeApp } from "firebase-admin/app";
-import { FieldValue, getFirestore, Timestamp, type DocumentData } from "firebase-admin/firestore";
-import { getMessaging } from "firebase-admin/messaging";
+import { getAuth } from "firebase-admin/auth";
+import { getFirestore, Timestamp, type DocumentData } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import {
   onDocumentCreated,
@@ -15,77 +15,99 @@ import {
   onDocumentUpdated,
   onDocumentWritten,
 } from "firebase-functions/v2/firestore";
-import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { HttpsError, onCall, type CallableOptions } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
-import { logger } from "firebase-functions";
+import { logger, setGlobalOptions } from "firebase-functions/v2";
+import { blockedBetween, notify, Refused, type Push } from "./core";
+import * as guests from "./guests";
+import * as invites from "./invites";
 import {
   addressChanged,
-  decide,
   eventChanged,
   hostedAgain,
   filesOfMedia,
   filesOfStory,
   memberChanged,
   messageCreated,
-  notify,
   recountComments,
   recountHosted,
   recountMedia,
-  Refused,
   refreshGuestPreview,
+  refreshSearch,
   requestChanged,
   tick,
   userChanged,
-  wanted,
-  type Push,
 } from "./logic";
+import { doorAlerted, keyChanged, ringChanged, signalled } from "./night";
+import { expoPush } from "./pings";
+import { blockChanged, deleteAccount as removePerson, reportCreated, tooManyFriendRequests } from "./safety";
+
+// A bug or an attack can't run up the bill without end.
+setGlobalOptions({ maxInstances: 10 });
 
 initializeApp();
 const db = getFirestore();
 
-/** Tokens live in the owner-only `users/{id}/private/push`, never on the profile. */
-const push: Push = async ({ userId, type, title, body, data }) => {
-  const [user, device] = await db.getAll(
-    db.doc(`users/${userId}`),
-    db.doc(`users/${userId}/private/push`),
-  );
-  const settings = user.data()?.settings;
-  if (!settings?.pushEnabled || !wanted(type, settings.quiet)) return;
-  const tokens: string[] = device.data()?.tokens ?? [];
-  if (tokens.length === 0) return;
-
-  const res = await getMessaging().sendEachForMulticast({
-    tokens,
-    notification: { title, body },
-    data: data ?? {},
-    android: { priority: "high" },
-    apns: { payload: { aps: { sound: "default", badge: 1 } } },
-  });
-  const dead = tokens.filter((_, i) =>
-    [
-      "messaging/registration-token-not-registered",
-      "messaging/invalid-registration-token",
-    ].includes(res.responses[i].error?.code ?? ""),
-  );
-  if (dead.length > 0) await device.ref.update({ tokens: FieldValue.arrayRemove(...dead) });
-};
+/** On the emulator nobody's phone may ring. */
+const push: Push =
+  process.env.FUNCTIONS_EMULATOR === "true"
+    ? async ({ userId, title }) => logger.info(`ping for ${userId}: ${title}`)
+    : expoPush(db, (error) => logger.error("a ping failed", error));
 
 const deleteFiles = (paths: string[]) =>
   Promise.all(
     paths.map((path) => getStorage().bucket().file(path).delete({ ignoreNotFound: true })),
   );
 
-// -- requests and guests ------------------------------------------------------
+// -- what the app asks for ------------------------------------------------------
 
-export const decideRequest = onCall(async ({ auth, data }) => {
-  if (!auth) throw new HttpsError("unauthenticated", "sign-in");
-  try {
-    await decide(db, auth.uid, String(data?.requestId ?? ""), data?.decision);
-  } catch (e) {
-    if (e instanceof Refused) throw new HttpsError(e.code, e.reason, { reason: e.reason, left: e.left });
-    throw e;
-  }
-});
+type Data = Record<string, unknown>;
+
+/** A function the app calls. `Refused` becomes an error the app has words for. */
+const asked = <T>(work: (userId: string, data: Data) => Promise<T>, options: CallableOptions = {}) =>
+  onCall<Data>(options, async ({ auth, data }) => {
+    if (!auth) throw new HttpsError("unauthenticated", "sign-in");
+    try {
+      return await work(auth.uid, data ?? {});
+    } catch (e) {
+      if (e instanceof Refused) throw new HttpsError(e.code, e.reason, { reason: e.reason, left: e.left });
+      throw e;
+    }
+  });
+
+export const decideRequest = asked((me, { requestId, decision, withJob }) =>
+  guests.decide(db, me, requestId as string, decision as "approved", { withJob: withJob === true }),
+);
+export const giveJob = asked((me, { requestId, give }) => guests.giveJob(db, me, requestId as string, give === true));
+export const leaveParty = asked((me, { eventId }) => guests.leaveParty(db, me, eventId as string));
+
+export const createInvite = asked((me, data) => invites.createInvite(db, me, data));
+export const lookUpInvite = asked((me, { code }) => invites.lookUpInvite(db, me, code));
+export const takeKey = asked((me, { code }) => invites.takeKey(db, me, code));
+export const setPlusOne = asked((me, data) => invites.setPlusOne(db, me, data));
+
+/** Takes a while for someone who was at many parties. */
+export const deleteAccount = asked(
+  (me) =>
+    removePerson(
+      db,
+      {
+        deleteFolder: (prefix) => getStorage().bucket().deleteFiles({ prefix, force: true }),
+        deleteFiles: async (paths) => void (await deleteFiles(paths)),
+        deleteLogin: async (userId) => {
+          try {
+            await getAuth().deleteUser(userId);
+          } catch (e) {
+            if ((e as { code?: string }).code !== "auth/user-not-found") throw e;
+          }
+        },
+      },
+      me,
+    ),
+  { timeoutSeconds: 540, memory: "512MiB" },
+);
+
+// -- requests and guests ------------------------------------------------------
 
 export const onRequestWritten = onDocumentWritten("eventRequests/{requestId}", (event) =>
   requestChanged(
@@ -100,6 +122,25 @@ export const onRequestWritten = onDocumentWritten("eventRequests/{requestId}", (
 
 export const onMemberWritten = onDocumentWritten("eventMembers/{memberId}", (event) =>
   memberChanged(db, event.data?.before.data(), event.data?.after.data()),
+);
+
+export const onKeyWritten = onDocumentWritten("events/{eventId}/keys/{userId}", ({ data, params }) =>
+  keyChanged(db, push, params.eventId, params.userId, data?.before.data(), data?.after.data()),
+);
+
+// -- the night ----------------------------------------------------------------
+
+export const onRingWritten = onDocumentWritten("events/{eventId}/rings/{userId}", ({ data, params }) =>
+  ringChanged(db, push, params.eventId, params.userId, data?.before.data(), data?.after.data()),
+);
+
+export const onDoorAlert = onDocumentCreated("events/{eventId}/doorAlerts/{userId}", async ({ data, params }) => {
+  const alert = data?.data();
+  if (alert) await doorAlerted(db, push, params.eventId, params.userId, alert);
+});
+
+export const onSignalWritten = onDocumentWritten("neighbourNotes/{token}/signals/{slot}", ({ data, params }) =>
+  signalled(db, push, params.token, params.slot, data?.after.data()),
 );
 
 // -- chat ------------------------------------------------------------------------
@@ -186,6 +227,7 @@ export const onMediaLiked = onDocumentUpdated("media/{mediaId}", async (event) =
     (id) => !(before.likedBy as string[]).includes(id) && id !== after.ownerId,
   );
   for (const likerId of likers) {
+    if (await blockedBetween(db, likerId, after.ownerId)) continue;
     const liker = (await db.doc(`users/${likerId}`).get()).data();
     await notify(db, push, {
       // Once per person and photo, however often they tap.
@@ -195,7 +237,7 @@ export const onMediaLiked = onDocumentUpdated("media/{mediaId}", async (event) =
       title: `${liker?.displayName ?? "Someone"} liked your ${after.kind}`,
       body: after.caption ?? "Your photo is getting love.",
       imageUrl: after.thumbUrl,
-      data: { mediaId, eventId: after.eventId },
+      data: { mediaId, eventId: after.eventId, byId: likerId },
     });
   }
 });
@@ -220,6 +262,11 @@ export const purgeExpiredStories = onSchedule("every 60 minutes", async () => {
 
 // -- people -----------------------------------------------------------------------
 
+export const onUserCreated = onDocumentCreated("users/{userId}", async (event) => {
+  const user = event.data?.data();
+  if (user) await refreshSearch(db, event.params.userId, user);
+});
+
 export const onUserUpdated = onDocumentUpdated("users/{userId}", async (event) => {
   const before = event.data?.before.data();
   const after = event.data?.after.data();
@@ -232,6 +279,10 @@ const otherOf = (friendship: DocumentData) =>
 export const onFriendRequestCreated = onDocumentCreated("friends/{friendshipId}", async (event) => {
   const f = event.data?.data();
   if (!f || f.status !== "pending" || !otherOf(f)) return;
+  if (await tooManyFriendRequests(db, f.requestedBy)) {
+    await event.data?.ref.delete();
+    return;
+  }
   const from = f.users?.[f.requestedBy];
   await notify(db, push, {
     // Asking, cancelling and asking again tells them once.
@@ -259,4 +310,13 @@ export const onFriendAccepted = onDocumentUpdated("friends/{friendshipId}", asyn
     imageUrl: accepter?.avatarUrl ?? null,
     data: { userId: otherOf(after) },
   });
+});
+
+export const onBlockWritten = onDocumentWritten("blocks/{blockId}", ({ data }) =>
+  blockChanged(db, data?.before.data(), data?.after.data()),
+);
+
+export const onReportCreated = onDocumentCreated("reports/{reportId}", async (event) => {
+  const report = event.data?.data();
+  if (report) await reportCreated(db, event.params.reportId, report);
 });

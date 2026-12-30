@@ -29,6 +29,8 @@ console.log(`\n${projectId}: ${write ? "changed" : "would change (nothing was wr
 say("parties whose map point gave the address away", report.points);
 say("private parties that showed their plan to everyone", report.details);
 say("names that weren't reserved", report.handles);
+say("people who couldn't be found by name", report.search);
+say("profiles that showed a push token or a position", report.exposed);
 console.log("\nFor you to look at (never changed):");
 for (const line of [
   ...say("names used by two accounts", report.handlesTaken),

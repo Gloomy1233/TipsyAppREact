@@ -7,6 +7,7 @@
 import { randomInt } from "node:crypto";
 import { FieldValue, type DocumentData, type Firestore } from "firebase-admin/firestore";
 import { recountHosted, refreshGuestPreview } from "./logic";
+import { searchKeys } from "./search";
 
 interface Point {
   latitude: number;
@@ -49,6 +50,10 @@ export interface Report {
   details: string[];
   /** People whose name wasn't reserved. */
   handles: string[];
+  /** People who couldn't be found by name yet. */
+  search: string[];
+  /** Profiles that still hold a push token or a position, where everyone can read them. */
+  exposed: string[];
   /** Needs a person: two accounts with one name. */
   handlesTaken: string[];
   /** Needs a person: a direct chat that isn't between the two people its id names. */
@@ -58,7 +63,16 @@ export interface Report {
 }
 
 export async function repair(db: Firestore, write: boolean): Promise<Report> {
-  const report: Report = { points: [], details: [], handles: [], handlesTaken: [], chats: [], broken: [] };
+  const report: Report = {
+    points: [],
+    details: [],
+    handles: [],
+    search: [],
+    exposed: [],
+    handlesTaken: [],
+    chats: [],
+    broken: [],
+  };
 
   const events = await db.collection("events").get();
   for (const doc of events.docs) {
@@ -95,7 +109,7 @@ export async function repair(db: Firestore, write: boolean): Promise<Report> {
 
   const users = await db.collection("users").get();
   for (const doc of users.docs) {
-    const handle = doc.data().handle;
+    const { handle, displayName, ...user } = doc.data();
     if (typeof handle !== "string" || !handle || handle.includes("/")) {
       report.broken.push(doc.ref.path);
       continue;
@@ -108,7 +122,20 @@ export async function repair(db: Firestore, write: boolean): Promise<Report> {
     } else if (owner !== doc.id) {
       report.handlesTaken.push(`${handle}: ${owner} has it, ${doc.id} uses it too`);
     }
-    if (write) await recountHosted(db, doc.id);
+    const fix: DocumentData = {};
+    const keys = searchKeys(displayName, handle);
+    if (JSON.stringify(user.searchKeys) !== JSON.stringify(keys)) {
+      report.search.push(doc.id);
+      fix.searchKeys = keys;
+    }
+    if (user.fcmTokens != null || user.lastLocation != null) {
+      report.exposed.push(doc.id);
+      fix.fcmTokens = FieldValue.delete();
+      fix.lastLocation = FieldValue.delete();
+    }
+    if (!write) continue;
+    if (Object.keys(fix).length > 0) await doc.ref.update(fix);
+    await recountHosted(db, doc.id);
   }
 
   const direct = await db.collection("chats").where("type", "==", "dm").get();

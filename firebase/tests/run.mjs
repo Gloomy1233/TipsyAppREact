@@ -48,7 +48,7 @@ if (!existsSync(cli)) {
   process.exit(1);
 }
 
-// functions.test.mjs runs the compiled functions.
+// functions.test.mjs and features.test.mjs run the compiled functions.
 const functions = join(here, "..", "functions");
 const build = spawnSync(process.execPath, [join(functions, "node_modules/typescript/bin/tsc"), "-p", functions], {
   stdio: "inherit",
@@ -56,10 +56,11 @@ const build = spawnSync(process.execPath, [join(functions, "node_modules/typescr
 if (build.status) process.exit(build.status);
 
 // One part only: `npm run test:rules -- "the door"` (words from the names of tests), or `-- rules`
-// or `-- functions` for one of the two files.
+// `-- functions` or `-- features` for one of the files.
 const [only] = process.argv.slice(2);
-const files = ["rules", "functions"].filter((f) => only !== (f === "rules" ? "functions" : "rules"));
-const pattern = only && !["rules", "functions"].includes(only) ? ` --test-name-pattern="${only.replace(/"/g, "")}"` : "";
+const all = ["rules", "functions", "features"];
+const files = all.includes(only) ? [only] : all;
+const pattern = only && !all.includes(only) ? ` --test-name-pattern="${only.replace(/"/g, "")}"` : "";
 
 const { status } = spawnSync(
   process.execPath,
