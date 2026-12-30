@@ -6,7 +6,6 @@ import { categoryMeta } from "@/constants/events";
 import { useAction } from "@/hooks/useAction";
 import { useRequestToJoin } from "@/hooks/useEvents";
 import { getApi } from "@/services/api";
-import { AppError } from "@/services/errors";
 import { useMyProfile, useMyUserId } from "@/store/authStore";
 import type { TipsyEvent } from "@/types/models";
 import { placesLeft } from "@/utils/eventState";
@@ -33,6 +32,7 @@ export function JoinSheet({
   const [message, setMessage] = useState("");
   const [plusOnes, setPlusOnes] = useState(0);
   const [birthDate, setBirthDate] = useState<number | null>(null);
+  const [noBirthDate, setNoBirthDate] = useState(false);
   const [knocks, setKnocks] = useState(0);
   const asksBirthDate = !!event.minAge && me?.age === null;
   const left = placesLeft(event);
@@ -42,7 +42,7 @@ export function JoinSheet({
   const join = useAction(
     async () => {
       if (asksBirthDate && userId) {
-        if (birthDate === null) throw new AppError("Pick your birthday first.");
+        if (birthDate === null) return setNoBirthDate(true);
         await getApi().setBirthDate(userId, birthDate);
       }
       await requestToJoin.mutateAsync({ message: message.trim() || null, plusOnes });
@@ -122,7 +122,11 @@ export function JoinSheet({
               <View className="mb-6">
                 <BirthDateField
                   value={birthDate}
-                  onChange={setBirthDate}
+                  onChange={(date) => {
+                    setBirthDate(date);
+                    setNoBirthDate(false);
+                  }}
+                  error={noBirthDate ? "Pick your birthday first" : undefined}
                   hint={`This party is ${event.minAge}+. The host sees your age, not the date. You can't change it later.`}
                 />
               </View>

@@ -17,6 +17,7 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { duration, ease, spring } from "@/theme/motion";
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { useTheme } from "@/theme/ThemeProvider";
 import { cn } from "@/utils/cn";
 
@@ -47,6 +48,7 @@ export function Sheet({
 }: SheetProps) {
   const { height: screenH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
   const { palette } = useTheme();
   const [mounted, setMounted] = useState(visible);
   const reduced = useReducedMotion();
@@ -142,7 +144,8 @@ export function Sheet({
             {
               // What is above it stays in sight, and long content scrolls inside.
               maxHeight: screenH - insets.top - 24,
-              paddingBottom: Math.max(insets.bottom, 16) + 24,
+              // A keyboard lies over a modal, so the content makes room for it.
+              paddingBottom: (keyboard || Math.max(insets.bottom, 16)) + 24 + (keyboard ? 12 : 0),
               marginBottom: -24,
             },
             sheetStyle,

@@ -25,6 +25,7 @@ import {
   AvatarGroup,
   Badge,
   BirthDateField,
+  BottomBar,
   Button,
   Card,
   Chip,
@@ -40,9 +41,13 @@ import {
   ListRow,
   LoadError,
   Loader,
+  LongText,
+  PickField,
   RowSkeleton,
+  SectionHeading,
   SegmentedControl,
   Sheet,
+  StepBar,
   Stepper,
   TabBar,
   Trait,
@@ -178,6 +183,7 @@ function Buttons() {
 }
 
 function Fields() {
+  const [day, setDay] = useState(() => Date.now());
   const [text, setText] = useState("Dimitrakopoulou 88");
   const [picked, setPicked] = useState(["Techno"]);
   const [seg, setSeg] = useState("a");
@@ -211,7 +217,19 @@ function Fields() {
           <Chip label="Off" disabled onPress={none} />
         </Wrap>
       </Block>
+      <Block title="Steps, main action">
+        <StepBar step={1} of={4} name="When and where" />
+        <View className="-mx-5">
+          <BottomBar note="Say where the party is">
+            <Button title="Continue" size="lg" disabled className="flex-1" onPress={none} />
+          </BottomBar>
+        </View>
+      </Block>
       <Block title="Choosing">
+        <View className="flex-row gap-3">
+          <PickField label="Day" mode="date" value={day} onChange={setDay} className="flex-[3]" />
+          <PickField label="Doors open" mode="time" value={day} onChange={setDay} className="flex-[2]" />
+        </View>
         <SegmentedControl
           value={seg}
           onChange={setSeg}
@@ -256,6 +274,11 @@ function Rows() {
           <Badge label="Full" tone="neutral" icon="people" />
           <Badge label="Cancelled" tone="danger" icon="close" />
         </Wrap>
+      </Block>
+      <Block title="Heading, long text">
+        <SectionHeading title="Your nights" action="See all" onAction={none} />
+        <SectionHeading title="On now" icon="live" />
+        <LongText>{"One line about the night. ".repeat(20)}</LongText>
       </Block>
       <Block title="Fact and trait">
         <Fact icon="calendar" title="Saturday, 2 January" detail="Sat 2 Jan, 21:00 to 03:00" />
