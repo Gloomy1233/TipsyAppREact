@@ -109,6 +109,46 @@ Not checked: most P2s and about half of the P1s were only read. Not looked at: i
 - `Android Studio\jbr`, named in `RULES.md` for Gradle, is incomplete on this machine. `C:\Program Files\Android\Android Studio1\jbr` is complete.
 - Everything in `ISSUES.md`.
 
+## 05 Foundation
+- Branch: `renewal/05-foundation`. The app looks and behaves the same.
+- **Checks:** `npm run check` runs types, lint, tests, demo city and security rules at once, in about a minute. `.github/workflows/check.yml` runs it on every push. What it covers: `APP.md`, "Checks".
+- **Tests:** 37 in the app (flows through the real screens, and logic) and 41 on the security rules. Nine of those 41 describe known holes from `ISSUES.md` and will demand attention once step 06 closes them.
+- **Types:** the 14 old errors are gone, `any` is refused by lint, and every Firestore document is checked when read (`converters.ts`). Bad ones are skipped, so they no longer crash the app.
+- **Errors:** one place (`src/services/errors.ts`, device log only) and an error screen per route.
+- **Data access:** no screen called Firebase directly. Lint now keeps it so.
+- **Live code on local emulators:** `EXPO_PUBLIC_EMULATOR_HOST`. Off by default.
+- **Removed:** `react-native-maps`, `expo-device`, `expo-file-system`, `app.config.js` (only held the unused Google Maps key), `utils/maps.ts`, `theme/mapStyle.ts`, and unused helpers and types.
+- **Expo:** SDK 54 brought to its latest patches. **SDK 55 and later: not done**, blocked by Node (`NEEDS-YOU.md`).
+
+### Checked
+| Check | Result |
+|---|---|
+| `npm run check` | Passes, also in a fresh copy installed with `npm run setup` |
+| Does it fail when it should? | Yes. A type error, a function type error, an `any`, a wrong party state and an opened address rule were planted together: all six parts failed, each for its own reason. Then reverted |
+| `expo-doctor` | 18 of 18 |
+| Emulator, demo city | Onboarding, Home, requests inbox, asking for a spot, live mode, a chat message with reply. A planted crash showed the new error screen |
+| Emulator, live code on local emulators with functions | Sign-in, asking, approval with address and chat, correct chat time, publishing a party. A party, story and chat without required fields no longer crash Home or Chats |
+
+Not checked: the GitHub workflow has only run as the same commands on this PC, unless the push below says otherwise. iOS, uploads, dark mode, a release build and the live project.
+
+### Decisions
+- Upgrade stopped at 54. SDK 55 installed, type-checked and bundled, but its dev server crashes on Node 20.11 (`util.styleText`), so it was reverted.
+- Four unused packages stay, because planned work names them: `netinfo`, `expo-notifications`, `expo-secure-store`, `expo-video`.
+- Rules tests have their own package in `firebase/tests/`, so the app doesn't install the Firebase tools.
+- Known holes are tests that pass while the hole is open and fail when it closes, so step 06 can't forget to turn them into normal tests.
+- The Firestore emulator crashes on this PC with Java 17 and 21 and works with 11. The runner prefers 11.
+- `README.md` and `.env.example` said an empty `.env` gives the demo. It gives the live project, so both were corrected.
+- No demo cases were added: no feature changed.
+
+### Notes for the Expo upgrade
+- Go 55, then straight to 57 (`expo@57.0.9` or newer), then 58. 56 and early 57 leak memory with reanimated.
+- 55: remove `newArchEnabled` and `edgeToEdgeEnabled` from `app.json`; `@types/react` 19.2; Android push throws in Expo Go.
+- 56: `fetch` becomes Expo's own, so test uploads (`fetch(localUri)` in `firebaseApi.ts`); TypeScript 6; iOS 16.4 at least.
+- 58: Node 22.13. Raise `node-version` in the workflow too.
+
+### Left
+- Everything in `ISSUES.md`. Three entries have a **Step 05** line with what is done.
+
 ## Feature checklist for step 11
 Build in this order. Tick a feature only when its checks were run and its cases are in the demo city.
 

@@ -43,9 +43,13 @@ Also, in the console under Firestore Database, Indexes: if you see indexes that 
 
 ## From step 01
 1. **Approve CodeGraph.** Start a new session in this project and approve the `codegraph` MCP server if asked. It stays off until you do.
-2. **Update Node** from 20.11.0 to the current 22 LTS (https://nodejs.org). React Native 0.81 wants 20.19.4 or newer, and `expo-doctor` wants 22.13 or newer. Things run today with warnings, but step 05 needs this. Afterward, run `npm ci --legacy-peer-deps` again.
+2. **Update Node: now blocking.** See "From step 05".
 3. **Turn off unrelated plugins** (Unity, Spanner, and the two Kotlin ones). They come from your claude.ai account, and no way to switch them off for this project alone was confirmed. Turn them off in the Claude app's plugin settings if you don't need them elsewhere. Their descriptions cost tokens in every session.
 4. **Optional: sign in to the Expo and Firebase tools.** Both plugins include an MCP server that may ask for a login. The skills work without it. Signing in to Firebase gives Claude access to your live project, so leave it until a step needs it.
+
+## From step 05
+1. **Update Node** from 20.11.0 to 22 LTS, 22.13 or newer (https://nodejs.org, "LTS" installer, then open a new terminal and run `npm run setup`). The app stays on Expo SDK 54 until then: the dev server of SDK 55 needs Node 20.12 and crashes on 20.11, and SDK 58, the newest, needs 22.13. Nothing else waits for it, but each month makes the jump bigger, and Expo Go in the stores only runs recent versions.
+2. **Then ask Claude for the upgrade**, in a new session: "Upgrade Expo from SDK 54 to the newest, following the notes in `docs/renewal/PROGRESS.md`, step 05." The notes list what will break.
 
 ## From step 02
 1. **Get a map key.** Every map in the app shows "API KEY REQUIRED", in any version that is already installed too. Go to https://carto.com/basemaps, choose "Get your API key" (their page says no account or card is needed; free up to 1 million requests a month for commercial use), and add it to `.env` as `EXPO_PUBLIC_CARTO_API_KEY`. The app doesn't read it yet: a later step connects it. Skip this if you prefer another map provider, and say so when you start step 04.

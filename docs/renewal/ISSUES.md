@@ -11,6 +11,8 @@ Written in step 04 (2026-12-30). Four reviewers searched, four checkers tried to
 - **read**: two agents followed it through the code. Nobody ran it.
 - **unconfirmed**: depends on something named in the entry.
 
+**After step 05:** code moved, so line numbers in `src/` and `app/` are off by a few to a few dozen lines. Search for the function instead. Entries with a **Step 05** line are partly or fully done; the rest are untouched. Rules problems marked `hole(...)` in `firebase/tests/rules.test.mjs` have a test waiting: P0-2 to P0-6, P1-20, P1-26, P2-43, P2-46.
+
 Nothing was run against the live project. Whether its deployed rules, functions and indexes match this repo is unknown; the owner can check in the console.
 
 ## P0
@@ -42,6 +44,7 @@ Nothing was run against the live project. Whether its deployed rules, functions 
 - **Trigger:** with a modified client, create (a) a live public event without `entry`: Home crashes for everyone; (b) a story without `viewedBy`: Home crashes for everyone; (c) a DM with a victim, without `unread`: their tab bar crashes; (d) a request without `user`: the host's request screen crashes. (e) 80 valid parties that are "live" until 2100 fill the discovery limit, so no real party shows.
 - **Fix:** validate every created document in the rules: required and allowed keys, types, lengths, fixed starting counts and status, `isFeatured == false`, sensible times. Check documents when they are read in the service layer (`zod` is already installed) and drop bad ones. Add an ErrorBoundary at the root and per route. In `onRequestCreated`, ignore malformed requests before counting.
 - **Confirmed by:** run. (a) in the app: `TypeError: Cannot read property 'price' of undefined` in `EventCard`, on Home, in a development build. The rules accepted (a) to (d). The crashes of (b) to (d), and (e), were read.
+- **Step 05:** the app half is done. Documents are checked when read (`src/services/firebase/converters.ts`), bad ones are skipped and reported, and every screen has an error boundary. **Left:** the rules, `onRequestCreated`, and (e).
 
 ### P0-5 A stranger can sit in the private chat between two other people
 - **Where:** `firebase/firestore.rules:210`, `src/services/api/firebaseApi.ts:820`, `app/chat/[id].tsx:34`. Backend: live.
@@ -162,6 +165,7 @@ Nothing was run against the live project. Whether its deployed rules, functions 
 - **Trigger:** open Chats when any chat has a message; send a message.
 - **Fix:** one converter per model that also converts `lastMessage.at` and the values in `typing`. Read with `data({ serverTimestamps: 'estimate' })`. Then make typing refresh itself: it is sent once, and the reader drops it after 6 seconds.
 - **Confirmed by:** run (app) for the dates; typing was read.
+- **Step 05:** the times are converted (tested). **Left:** typing is still sent once and dropped after 6 seconds.
 
 **P1-15 A message you have read is counted as unread** (live)
 - **Where:** `src/hooks/useChats.ts:41`, `firebase/functions/src/index.ts:216`
@@ -259,6 +263,7 @@ Nothing was run against the live project. Whether its deployed rules, functions 
 - **Trigger:** with a modified client, create an event whose approximate latitude is a string such as `(document.body.innerHTML='x',37.9)`, and open it. On Explore, use `</script><script>` in the longitude; it runs for people whose distance is "Anywhere".
 - **Fix:** require numbers in range in the rules, convert with `Number()` in `OsmMap` and drop bad markers. Pass data as JSON with `<` escaped. Limit `originWhitelist` and block navigation.
 - **Confirmed by:** run (offline script, on the page the app builds). Not run inside the app.
+- **Step 05:** a party whose coordinates aren't numbers in range is dropped when read (tested). **Left:** the rules, and hardening `OsmMap` itself.
 
 **P1-28 Deleted photos and expired stories stay online** (live)
 - **Where:** `src/services/api/firebaseApi.ts:925`, `src/services/api/firebaseApi.ts:1019`, `firebase/functions/src/index.ts:365`

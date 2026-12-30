@@ -1,6 +1,6 @@
 # Tipsy: what the app is and where everything lives
 
-Written in step 02 (2026-12-29) from the code and from using the app in Expo Go on `Pixel_8_Pro_API_34` with the **demo** backend. The **live** (Firebase) backend was read, never run. Screenshots: `docs/renewal/before/`. The demo data was rebuilt in step 03, so counts and faces in the screenshots differ.
+Updated in step 05. Written in step 02 (2026-12-29) from the code and from using the app in Expo Go on `Pixel_8_Pro_API_34` with the **demo** backend. The **live** (Firebase) backend was read, never run. Screenshots: `docs/renewal/before/`. The demo data was rebuilt in step 03, so counts and faces in the screenshots differ.
 
 Marks: **[seen]** seen on the emulator. **[tested]** reproduced offline with the installed library. **[code]** read in the code only, so step 04 must confirm it.
 
@@ -114,7 +114,9 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 
 ## Structure
 
-- **Backend contract:** `src/services/api/types.ts` (`TipsyApi`), implemented by `demoApi.ts` and `firebaseApi.ts`. Firebase starts in `src/services/firebase/app.ts`, with keys in `src/services/firebase/config.ts`.
+- **Backend contract:** `src/services/api/types.ts` (`TipsyApi`), implemented by `demoApi.ts` and `firebaseApi.ts`. Firebase starts in `src/services/firebase/app.ts`, with keys in `src/services/firebase/config.ts`. Lint refuses Firebase imports outside `src/services/`.
+- **Reading documents:** `src/services/firebase/converters.ts` has one zod model per type in `models.ts`. `readDoc` and `readDocs` check a document, convert all times to epoch ms and fill in decorative fields. A document without its essentials is reported and skipped. Add new fields there too, or they are dropped.
+- **Errors:** `reportError(error, where)` in `src/services/errors.ts` is the only place. It writes to the device log and sends nothing anywhere. It gets uncaught errors, failed queries and mutations, refused listeners and malformed documents. `src/components/ErrorBoundary.tsx` shows a crashed screen as "Well, that killed the vibe" with Try again and Go back; every navigator uses it through `screenLayout`, and `AppErrorScreen` is the last resort in `app/_layout.tsx`.
 - **State:** zustand in `src/store/` (`authStore`, `locationStore`, `discoveryStore`). React Query for one-off reads. `src/hooks/useSubscription.ts` for listeners; it has no error value, so a refused read looks like endless loading.
 - **Hooks:** `useEvents.ts`, `useChats.ts`, `useSocial.ts` (profiles, friends, inbox, stories, media), `useMediaPicker.ts`, `useCountdown.ts`.
 - **Navigation:** Expo Router with typed routes, scheme `tipsy`. Screens don't check who may see them; only the rules and the demo's address redaction do.
@@ -124,7 +126,25 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 - **Fixed lists:** `src/constants/events.ts` (12 categories, 15 amenities, 12 genres, reactions, distances, dress codes).
 - **Helpers:** `src/utils/` (`geo.ts`, `geocoding.ts`, `datetime.ts`, `eventState.ts`, `format.ts`, `mediaUrl.ts`).
 - **Native modules in use:** WebView, location, image picker, date picker, haptics, clipboard, blur, gradient, reanimated, FlashList, expo-image. All run in Expo Go.
-- **Builds:** `app.json`, `app.config.js`, `eas.json` (development, preview, production). Id `app.tipsy.mobile`.
+- **Builds:** `app.json`, `eas.json` (development, preview, production). Id `app.tipsy.mobile`.
+
+## Checks
+
+`npm run check` runs all of these at once, in about a minute. GitHub runs it on every push (`.github/workflows/check.yml`).
+
+| Part | Where | Covers |
+|---|---|---|
+| Types | `tsconfig.json`, `firebase/functions/tsconfig.json` | App, tests and Cloud Functions |
+| Lint | `eslint.config.js` | Expo's rules, no `any`, no Firebase outside `src/services/`. Warnings fail |
+| Flows | `tests/flows/` | The real screens on the demo backend: sign-in, asking and approving, creating a party, the night, chat, crashes |
+| Units | `tests/unit/` | Party states, distances, dates, prices, document converters |
+| Demo city | `scripts/check-demo.cjs` | Every state exists |
+| Rules | `firebase/tests/rules.test.mjs` | Firestore and Storage rules on local emulators. Needs Java 11 or newer; the runner finds it |
+
+- In flow tests, `openApp(route, handle)` from `tests/app.tsx` opens the app as someone from `DEMO.md`. Time is faked: use `findBy…` to wait.
+- A known hole in the rules is written `hole("P0-1", …)`. The run fails once it is fixed, until you turn it into a normal test.
+- **Live code on local emulators:** start auth, firestore and storage from `firebase.json`, then the app with `EXPO_PUBLIC_EMULATOR_HOST=127.0.0.1` and without `EXPO_PUBLIC_USE_DEMO`. On an Android emulator also run `adb reverse` for 9099, 8080 and 9199. It uses the project id `demo-tipsy`, which can't reach the live one.
+- Not covered: `firebaseApi` itself, the Cloud Functions' behavior, iOS, and how anything looks.
 
 ## Outside services
 
@@ -136,7 +156,6 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 | Firebase Auth, Firestore, Storage, Functions | `src/services/firebase/`, `firebase/` | Email and password only. Functions need the paid Blaze plan |
 | FCM push | `notify()` in `firebase/functions/src/index.ts` | The sending half only; the app never registers a token |
 | Unsplash | Welcome photo, seed images | Hotlinked, so the first screen needs the network |
-| Google Maps | `app.config.js`, `src/utils/maps.ts` | Configured, not used |
 
 No analytics, crash reporting, payments, or Google or Apple sign-in.
 
@@ -156,8 +175,8 @@ No analytics, crash reporting, payments, or Google or Apple sign-in.
 
 **In the code, but no screen uses it**
 - Fields and types: drafts, co-hosts (no way to add one), maxAge, gallery, interested, muted chats, pinning an announcement (only shown if already pinned), report reasons, text on wall photos, following, video messages.
-- Files: `src/utils/maps.ts`, `src/theme/mapStyle.ts`, `isJoinable`, `useNow`, `storyTimeLeft`, the `draftEvent` storage key.
-- Packages never imported: `expo-video`, `expo-notifications`, `expo-secure-store`, `expo-device`, `expo-file-system`, `react-native-maps`, `@react-native-community/netinfo`.
+- The `draftEvent` storage key, kept for P1-11.
+- Packages installed but not imported, kept for planned work: `@react-native-community/netinfo` (P1-23), `expo-notifications` (feature 01), `expo-secure-store` (P2-48), `expo-video` (video playback).
 
 ## What the app will need
 
@@ -172,7 +191,7 @@ Ordered by how much it hurts a real user.
 7. **Host tools:** change date and place, guest list, waitlist, capacity that holds, entry check at the door, co-hosts, drafts, repeat an event.
 8. **Guest tools:** directions to the address, add to calendar, date filter (tonight, weekend), saved events, re-request after cancelling.
 9. **Interface:** readable light theme in live mode, error and offline states, visible disabled buttons, accessibility labels (there are none in the app), video playback.
-10. **Backend health:** server-side search and distance, smaller images, copied names kept fresh, storage cleanup, crash reporting, tests.
+10. **Backend health:** server-side search and distance, smaller images, copied names kept fresh, storage cleanup, crash reporting.
 
 ## First-time user notes [seen]
 
