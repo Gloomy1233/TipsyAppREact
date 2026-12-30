@@ -88,6 +88,22 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Shows a part of the app in one theme, whatever the user chose. For live mode, which is always night. */
+export function ForceTheme({ name, children }: { name: ThemeName; children: React.ReactNode }) {
+  const outer = useTheme();
+  const value = useMemo<ThemeContextValue>(
+    () => ({ ...outer, theme: name, palette: palettes[name], isDark: name === "dark" }),
+    [outer, name],
+  );
+  return (
+    <ThemeContext.Provider value={value}>
+      <View style={[{ flex: 1 }, themeVars[name]]} className="bg-app">
+        {children}
+      </View>
+    </ThemeContext.Provider>
+  );
+}
+
 export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
   if (!ctx) throw new Error("useTheme must be used inside ThemeProvider");
