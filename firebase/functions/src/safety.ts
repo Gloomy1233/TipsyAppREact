@@ -7,7 +7,7 @@ import {
   type Query,
 } from "firebase-admin/firestore";
 import { HOUR, isOver } from "./core";
-import { leaveParty } from "./guests";
+import { leaveParty, removeBlocked } from "./guests";
 
 // -- limits --------------------------------------------------------------------------
 
@@ -76,6 +76,9 @@ export async function blockChanged(
   const [low, high] = [byId, userId].sort();
   batch.delete(db.doc(`friends/${low}_${high}`));
   await batch.commit();
+  // The street with it. At a party of the other one, whoever blocks can leave by themselves.
+  const guest = await requests.where("userId", "==", userId).where("hostId", "==", byId).where("status", "==", "approved").get();
+  for (const d of guest.docs) await removeBlocked(db, d.id);
 }
 
 // -- leaving for good --------------------------------------------------------------------------

@@ -630,6 +630,29 @@ describe("blocking", () => {
     // The door stays shut, also by a change of mind.
     await assert.rejects(approve(), refused("already-answered"));
   });
+  test("a guest the host blocks comes off the list, loses the street, and isn't told", async () => {
+    await approve();
+    const full = await count();
+    const before = await get("eventRequests/e_bob");
+    await put({ "events/e/keys/bob": { answer: "coming" }, "blocks/host_bob": block("host", "bob") });
+    await db.recursiveDelete(db.collection("notifications"));
+    for (let i = 0; i < 2; i++) await safety.blockChanged(db, undefined, block("host", "bob"));
+    const after = await get("eventRequests/e_bob");
+    assert.equal(after.status, "blocked");
+    assert.equal(await count(), full - 1 - (before.plusOnes ?? 0));
+    assert.equal(await get("eventMembers/e_bob"), undefined);
+    assert.equal(await get("events/e/keys/bob"), undefined);
+    await logic.requestChanged(db, push, "e_bob", before, after, "d");
+    assert.deepEqual(await inbox("bob"), []);
+  });
+  test("a guest who blocks the host keeps their spot, and a party that is over stays as it was", async () => {
+    await approve();
+    await safety.blockChanged(db, undefined, block("bob", "host"));
+    assert.equal((await get("eventRequests/e_bob")).status, "approved");
+    await put({ "events/e": { status: "ended", endsAt: inHours(-1) } });
+    await safety.blockChanged(db, undefined, block("host", "bob"));
+    assert.equal((await get("eventRequests/e_bob")).status, "approved");
+  });
   test("unblocking shows them again, unless the other one blocked too", async () => {
     await put({ "blocks/bob_host": block("bob", "host") });
     await safety.blockChanged(db, block("host", "bob"), undefined);

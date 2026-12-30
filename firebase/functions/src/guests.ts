@@ -176,6 +176,25 @@ export async function decide(
   });
 }
 
+/** The host blocked this guest everywhere: off the list without a word. What is over stays as it was. */
+export async function removeBlocked(db: Firestore, requestId: string): Promise<void> {
+  await db.runTransaction(async (tx) => {
+    const requestRef = db.doc(`eventRequests/${requestId}`);
+    const request = (await tx.get(requestRef)).data();
+    if (request?.status !== "approved") return;
+    if (!(await tx.get(db.doc(`events/${request.eventId}`))).exists) return;
+    const party = await partyIn(tx, db, request.eventId);
+    if (isOver(party.event)) return;
+    removeGuest(tx, db, party, request);
+    tx.update(requestRef, {
+      ...noJob(request),
+      status: "blocked",
+      silent: true,
+      answeredAt: FieldValue.serverTimestamp(),
+    });
+  });
+}
+
 /** "I can't make it": the place is free again, and they may ask again. */
 export async function leaveParty(db: Firestore, userId: string, eventId: string): Promise<void> {
   await db.runTransaction(async (tx) => {

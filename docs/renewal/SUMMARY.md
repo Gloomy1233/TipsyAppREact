@@ -16,7 +16,7 @@ The renewal in one page. Before: 2026-12-29. After: 2026-12-31, branch `renewal/
 |---|---|---|
 | Type errors | 14 | 0 |
 | Lint | not set up | clean, and part of the check |
-| Tests | none | 267 for the app, 216 for rules and functions, run on every push |
+| Tests | none | 268 for the app, 218 for rules and functions, run on every push |
 | Confirmed P0 and P1 problems | 6 and 32 | all fixed in the code, **not live yet** |
 | Map | "API KEY REQUIRED" on every tile | works, no key |
 | Demo city | 7 parties | every state of every feature, checked by `npm run demo:check` |

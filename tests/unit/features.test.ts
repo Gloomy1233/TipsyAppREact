@@ -38,6 +38,18 @@ test("the address opens with a yes, not with the guest list", async () => {
   await expect(settle(api().confirmComing("e_key_later", "u_me", 0))).rejects.toThrow(/isn't open/);
 });
 
+test("a guest I block comes off my list, and unblocking doesn't put them back", async () => {
+  await as("alexp");
+  const guest = () => requestsTo("e_host_keys").find((r) => r.userId === "u_nikos")!;
+  const before = party("e_host_keys").counts.approved;
+  expect(guest().status).toBe("approved");
+  await settle(api().blockUser("u_me", "u_nikos"));
+  expect(party("e_host_keys").counts.approved).toBe(before - 1 - guest().plusOnes);
+  expect(party("e_host_keys").jobsTaken).not.toContain("door");
+  await settle(api().unblockUser("u_me", "u_nikos"));
+  expect(guest().status).toBe("blocked");
+});
+
 test("someone who can't come frees their places and can ask again", async () => {
   await as("alexp");
   const before = party("e_key_open").counts.approved;

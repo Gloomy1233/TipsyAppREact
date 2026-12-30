@@ -1581,10 +1581,18 @@ export const demoApi: TipsyApi = {
     db.friendships = db.friendships.filter(
       (f) => !(f.userIds.includes(userId) && f.userIds.includes(otherId)),
     );
-    // Neither is waiting for the other anymore. Whoever is already in stays in.
+    // Neither is waiting for the other anymore, and they come off my guest lists. What is over stays as it was.
     db.requests.forEach((r) => {
       const between =
         (r.hostId === userId && r.userId === otherId) || (r.hostId === otherId && r.userId === userId);
+      if (r.status === "approved" && r.hostId === userId && between) {
+        const party = eventOf(r.eventId);
+        if (!party || ["ended", "cancelled"].includes(deriveEventState(party))) return;
+        r.status = "blocked";
+        r.answeredAt = Date.now();
+        removeGuest(party, r);
+        return;
+      }
       if (!between || r.status !== "pending") return;
       r.status = r.hostId === userId ? "rejected" : "cancelled";
       r.answeredAt = Date.now();
@@ -1594,7 +1602,7 @@ export const demoApi: TipsyApi = {
     db.notifications = db.notifications.filter(
       (n) => !(n.userId === userId && n.data.userId === otherId),
     );
-    notify("blocks", "friendships", "requests", "events", "notifications");
+    notify("blocks", "friendships", "requests", "events", "notifications", "members", "chats", "door");
   },
 
   async unblockUser(userId, otherId) {

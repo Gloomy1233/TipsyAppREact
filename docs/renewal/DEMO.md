@@ -207,6 +207,7 @@ In `e_past_in`, except where noted.
 | Someone I blocked | `blocked`: Marios. `user/u_marios` shows "You blocked them" |
 | Someone who blocked me | `user/u_rea`: looks like nobody is there, and I am not told |
 | Block, unblock | The three dots on any profile, then Settings, "Blocked people" |
+| Block a guest of mine: they come off the list | Block Nikos at `user/u_nikos`, then look at `e_host_keys`: one spot and the door job are free again |
 | Nobody blocked | `blocked` as `newbie` |
 | All news switched off | `ghost.mode`: only answers and called-off parties arrive |
 | A muted chat | `c_event_e_cancelled_in`, or the three dots in any chat |

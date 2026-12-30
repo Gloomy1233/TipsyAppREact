@@ -995,7 +995,7 @@ export const en = {
     theyArentToldTo: "They aren't told. To be friends again, one of you has to ask.",
     stayFriends: "Stay friends",
     askBlock: (name: string) => `Block ${name}?`,
-    youWontSeeEach: "You won't see each other's profile, parties and stories, and can't write to each other. If you're at the same party, you still share its chat and photos. You can undo this in Settings.",
+    youWontSeeEach: "You won't see each other's profile, parties and stories, and can't write to each other. They come off the guest lists of your parties, and aren't told. At someone else's party you still share its chat and photos. You can unblock them in Settings, but that doesn't put them back on a list.",
     notNow: "Not now",
   },
   pings: {
