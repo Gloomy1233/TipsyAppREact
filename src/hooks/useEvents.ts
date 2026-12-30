@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getApi } from "@/services/api";
-import type { CreateEventInput, DiscoveryFilters } from "@/services/api";
+import type { CreateEventInput, DiscoveryFilters, JoinExtras } from "@/services/api";
 import type { EventMember, EventRequest, TipsyEvent } from "@/types/models";
 import { useLocationStore } from "@/store/locationStore";
 import { useMyUserId } from "@/store/authStore";
@@ -162,8 +162,8 @@ export function useCancelEvent(eventId: string) {
 export function useRequestToJoin(eventId: string) {
   const userId = useMyUserId();
   return useMutation({
-    mutationFn: ({ message, plusOnes }: { message: string | null; plusOnes: number }) =>
-      getApi().requestToJoin(eventId, userId!, message, plusOnes),
+    mutationFn: ({ message, plusOnes, ...extras }: { message: string | null; plusOnes: number } & JoinExtras) =>
+      getApi().requestToJoin(eventId, userId!, message, plusOnes, extras),
   });
 }
 

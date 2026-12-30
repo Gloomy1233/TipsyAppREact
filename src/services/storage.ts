@@ -35,6 +35,8 @@ export const StorageKeys = {
   pingOffers: "tipsy.pings.offers",
   /** "I'm coming", said without a signal and not sent yet. */
   waitingYes: "tipsy.key.waiting",
+  /** Which yes the door has opened for: request and time of the answer. */
+  yesSeen: "tipsy.yes.seen",
 } as const;
 
 type Key = (typeof StorageKeys)[keyof typeof StorageKeys] | string;
