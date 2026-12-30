@@ -1,24 +1,26 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
+import { ActivityIndicator, View } from "react-native";
 import { Redirect } from "expo-router";
 import { useAuthStore } from "@/store/authStore";
-import { storage, StorageKeys } from "@/services/storage";
+import { useTheme } from "@/theme/ThemeProvider";
 
+/** The crossroads: everyone who isn't where they may be ends up here. */
 export default function Index() {
+  const { palette } = useTheme();
   const userId = useAuthStore((s) => s.userId);
-  const [timedOut, setTimedOut] = useState(false);
+  const profileMissing = useAuthStore((s) => s.profileMissing);
+  const onboarded = useAuthStore((s) => s.onboarded);
 
-  // If auth never resolves (rare), fall through to welcome instead of hanging.
-  useEffect(() => {
-    const timer = setTimeout(() => setTimedOut(true), 4000);
-    return () => clearTimeout(timer);
-  }, []);
-
-  if (userId === undefined && !timedOut) return null;
-
+  // Not known yet, which isn't the same as signed out.
+  if (userId === undefined) {
+    return (
+      <View className="flex-1 items-center justify-center bg-app">
+        <ActivityIndicator color={palette.brand} />
+      </View>
+    );
+  }
   if (!userId) return <Redirect href="/(auth)/welcome" />;
-
-  const onboarded = storage.getString(StorageKeys.onboardingDone) === "1";
-  if (!onboarded) return <Redirect href="/(auth)/onboarding" />;
-
+  if (profileMissing) return <Redirect href="/(setup)/finish-profile" />;
+  if (!onboarded) return <Redirect href="/(setup)/onboarding" />;
   return <Redirect href="/(tabs)/home" />;
 }

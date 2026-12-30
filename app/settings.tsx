@@ -3,10 +3,8 @@ import { ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  Bell,
   Eye,
   LogOut,
-  MapPin,
   Moon,
   ShieldCheck,
   Smartphone,
@@ -15,11 +13,11 @@ import {
   UserRoundPen,
   Users,
 } from "lucide-react-native";
+import { useAction } from "@/hooks/useAction";
 import { useAuthStore, useMyProfile, useMyUserId } from "@/store/authStore";
 import {
   getApi,
   isDemoBackend,
-  isFirebaseConfigured,
   resetDemoDb,
 } from "@/services/api";
 import { useTheme, type ThemePreference } from "@/theme/ThemeProvider";
@@ -44,12 +42,20 @@ export default function Settings() {
   const queryClient = useQueryClient();
   const [confirmSignOut, setConfirmSignOut] = React.useState(false);
 
-  const updateSetting = (key: keyof NonNullable<typeof me>["settings"], value: boolean) => {
-    if (!userId || !me) return;
-    getApi().updateProfile(userId, {
-      settings: { ...me.settings, [key]: value },
-    });
-  };
+  const updateSetting = useAction(
+    async (key: keyof NonNullable<typeof me>["settings"], value: boolean) => {
+      if (!userId || !me) return;
+      await getApi().updateProfile(userId, { settings: { ...me.settings, [key]: value } });
+    },
+    { title: "Couldn't change that" },
+  );
+  const leave = useAction(
+    async () => {
+      // The app moves to the welcome screen by itself once nobody is signed in.
+      await signOut();
+    },
+    { title: "Couldn't sign you out" },
+  );
 
   return (
     <View className="flex-1 bg-app">
@@ -121,32 +127,16 @@ export default function Settings() {
               <ListRow
                 icon={<Eye size={17} color={palette.brand} />}
                 title="Discoverable profile"
-                subtitle="Appear in search and suggestions"
+                subtitle="Appear when people search"
                 switchValue={me.settings.discoverable}
-                onSwitchChange={(v) => updateSetting("discoverable", v)}
-              />
-              <View className="mx-4 h-px bg-line" />
-              <ListRow
-                icon={<MapPin size={17} color={palette.brand} />}
-                title="Show my distance"
-                subtitle="Others see rough distance, never location"
-                switchValue={me.settings.showDistance}
-                onSwitchChange={(v) => updateSetting("showDistance", v)}
+                onSwitchChange={(v) => updateSetting.run("discoverable", v)}
               />
               <View className="mx-4 h-px bg-line" />
               <ListRow
                 icon={<Users size={17} color={palette.brand} />}
                 title="Allow friend requests"
                 switchValue={me.settings.allowFriendRequests}
-                onSwitchChange={(v) => updateSetting("allowFriendRequests", v)}
-              />
-              <View className="mx-4 h-px bg-line" />
-              <ListRow
-                icon={<Bell size={17} color={palette.brand} />}
-                title="Push notifications"
-                subtitle="Requests, messages, events near you"
-                switchValue={me.settings.pushEnabled}
-                onSwitchChange={(v) => updateSetting("pushEnabled", v)}
+                onSwitchChange={(v) => updateSetting.run("allowFriendRequests", v)}
               />
             </Card>
           </View>
@@ -160,13 +150,11 @@ export default function Settings() {
           <Card>
             <ListRow
               icon={<ShieldCheck size={17} color={palette.brand} />}
-              title="Backend"
+              title={isDemoBackend() ? "Demo city" : "Live"}
               subtitle={
                 isDemoBackend()
-                  ? isFirebaseConfigured
-                    ? "Demo mode — sample city (Firebase configured)"
-                    : "Demo mode — bundled sample city"
-                  : "Firebase — live backend"
+                  ? "Everyone here is made up, and it stays on this phone"
+                  : "Real people, real parties"
               }
             />
           </Card>
@@ -174,6 +162,8 @@ export default function Settings() {
 
         {/* Danger */}
         <Card>
+          {isDemoBackend() && (
+            <>
           <ListRow
             icon={<Trash2 size={17} color={palette.danger} />}
             title="Reset demo data"
@@ -186,6 +176,8 @@ export default function Settings() {
             }}
           />
           <View className="mx-4 h-px bg-line" />
+            </>
+          )}
           <ListRow
             icon={<LogOut size={17} color={palette.danger} />}
             title="Sign out"
@@ -212,11 +204,8 @@ export default function Settings() {
             variant="danger"
             size="lg"
             fullWidth
-            onPress={async () => {
-              setConfirmSignOut(false);
-              await signOut();
-              router.replace("/(auth)/welcome");
-            }}
+            loading={leave.busy}
+            onPress={() => leave.run()}
           />
           <Button
             title="Stay"

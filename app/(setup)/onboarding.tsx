@@ -1,13 +1,12 @@
 import React, { useState } from "react";
 import { View } from "react-native";
-import { useRouter } from "expo-router";
 import Animated, { FadeInDown, FadeInRight } from "react-native-reanimated";
 import { MapPin, PartyPopper, Users } from "lucide-react-native";
 import { EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
 import { getApi } from "@/services/api";
-import { useMyUserId } from "@/store/authStore";
+import { useAction } from "@/hooks/useAction";
+import { useAuthStore } from "@/store/authStore";
 import { useLocationStore } from "@/store/locationStore";
-import { storage, StorageKeys } from "@/services/storage";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { UserRole } from "@/types/models";
 import {
@@ -22,14 +21,12 @@ import { cn } from "@/utils/cn";
 type Step = "role" | "interests" | "location";
 
 export default function Onboarding() {
-  const router = useRouter();
-  const userId = useMyUserId();
+  const { userId, finishOnboarding, signOut } = useAuthStore();
   const { palette } = useTheme();
   const requestLocation = useLocationStore((s) => s.request);
   const [step, setStep] = useState<Step>("role");
   const [role, setRole] = useState<UserRole>("both");
   const [selected, setSelected] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
 
   const toggleInterest = (label: string) =>
     setSelected((prev) =>
@@ -40,19 +37,15 @@ export default function Onboarding() {
           : prev,
     );
 
-  const finish = async (withLocation: boolean) => {
-    setBusy(true);
-    try {
+  const finish = useAction(
+    async (withLocation: boolean) => {
       if (withLocation) await requestLocation();
-      if (userId) {
-        await getApi().updateProfile(userId, { role, interests: selected });
-      }
-      storage.set(StorageKeys.onboardingDone, "1");
-      router.replace("/(tabs)/home");
-    } finally {
-      setBusy(false);
-    }
-  };
+      if (userId) await getApi().updateProfile(userId, { role, interests: selected });
+      finishOnboarding();
+    },
+    { title: "Couldn't save that" },
+  );
+  const leave = useAction(signOut);
 
   const roles: {
     value: UserRole;
@@ -225,15 +218,23 @@ export default function Onboarding() {
               title="Enable location"
               size="lg"
               fullWidth
-              loading={busy}
-              onPress={() => finish(true)}
+              loading={finish.busy}
+              onPress={() => finish.run(true)}
             />
             <Button
               title="Maybe later"
               variant="ghost"
               fullWidth
-              disabled={busy}
-              onPress={() => finish(false)}
+              disabled={finish.busy}
+              onPress={() => finish.run(false)}
+            />
+            <Button
+              title="Sign out"
+              variant="ghost"
+              size="sm"
+              disabled={finish.busy}
+              loading={leave.busy}
+              onPress={() => leave.run()}
             />
           </View>
         </Animated.View>

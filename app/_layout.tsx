@@ -7,12 +7,7 @@ import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import {
-  MutationCache,
-  QueryCache,
-  QueryClient,
-  QueryClientProvider,
-} from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import {
   Inter_400Regular,
@@ -27,11 +22,14 @@ import {
 } from "@expo-google-fonts/unbounded";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 import { ToastProvider } from "@/components/ui";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { AppErrorScreen, screenBoundary } from "@/components/ErrorBoundary";
 import { reportError, reportUncaughtErrors } from "@/services/errors";
+import { queryClient, watchAppAndConnection } from "@/services/queryClient";
 import { hydrateStorage } from "@/services/storage";
-import { loadDemoDb } from "@/services/api";
 import { useAuthStore } from "@/store/authStore";
+import { useDiscoveryStore } from "@/store/discoveryStore";
+import { useLocationStore } from "@/store/locationStore";
 
 /** Expo Router shows this when the root layout itself fails. */
 export { AppErrorScreen as ErrorBoundary };
@@ -39,24 +37,11 @@ export { AppErrorScreen as ErrorBoundary };
 reportUncaughtErrors();
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-const queryClient = new QueryClient({
-  queryCache: new QueryCache({
-    onError: (error, query) => reportError(error, `query ${query.queryKey.slice(0, 2).join("/")}`),
-  }),
-  mutationCache: new MutationCache({
-    onError: (error) => reportError(error, "mutation"),
-  }),
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      staleTime: 30_000,
-      gcTime: 5 * 60_000,
-    },
-  },
-});
-
 function ThemedShell() {
   const { palette, isDark } = useTheme();
+  const signedIn = useAuthStore((s) => !!s.userId);
+  const signedOut = useAuthStore((s) => s.userId === null);
+  const settledIn = useAuthStore((s) => s.onboarded && !s.profileMissing);
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(palette.app).catch(() => {});
@@ -73,26 +58,45 @@ function ThemedShell() {
           animation: "slide_from_right",
         }}
       >
-        <Stack.Screen name="index" />
-        <Stack.Screen name="(auth)" options={{ animation: "fade" }} />
-        <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
-        <Stack.Screen
-          name="event/new"
-          options={{ animation: "slide_from_bottom", gestureEnabled: false }}
-        />
-        <Stack.Screen
-          name="story/[ownerId]"
-          options={{ animation: "fade", presentation: "fullScreenModal" }}
-        />
-        <Stack.Screen
-          name="story/new"
-          options={{ animation: "slide_from_bottom" }}
-        />
-        <Stack.Screen
-          name="media/[id]"
-          options={{ animation: "fade_from_bottom" }}
-        />
+        {/* A screen whose guard turns false closes, together with its history,
+            and `index` decides where to go. New routes must be listed here:
+            one that isn't can be opened without an account. */}
+        <Stack.Screen name="index" options={{ animation: "fade" }} />
+        <Stack.Protected guard={signedOut}>
+          <Stack.Screen name="(auth)" options={{ animation: "fade" }} />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn && !settledIn}>
+          <Stack.Screen name="(setup)" options={{ animation: "fade" }} />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn && settledIn}>
+          <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+          <Stack.Screen
+            name="event/new"
+            options={{ animation: "slide_from_bottom", gestureEnabled: false }}
+          />
+          <Stack.Screen name="event/[id]/index" />
+          <Stack.Screen name="event/[id]/album" />
+          <Stack.Screen name="event/[id]/edit" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="event/[id]/live" />
+          <Stack.Screen name="event/[id]/requests" />
+          <Stack.Screen name="chat/[id]" />
+          <Stack.Screen name="user/[id]" />
+          <Stack.Screen
+            name="story/[ownerId]"
+            options={{ animation: "fade", presentation: "fullScreenModal" }}
+          />
+          <Stack.Screen name="story/new" options={{ animation: "slide_from_bottom" }} />
+          <Stack.Screen name="media/[id]" options={{ animation: "fade_from_bottom" }} />
+          <Stack.Screen name="dashboard" />
+          <Stack.Screen name="edit-profile" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="friends" />
+          <Stack.Screen name="notifications" />
+          <Stack.Screen name="requests" />
+          <Stack.Screen name="search" />
+          <Stack.Screen name="settings" />
+        </Stack.Protected>
       </Stack>
+      <OfflineBanner />
     </>
   );
 }
@@ -124,7 +128,9 @@ export default function RootLayout() {
         reportError(e, "loading saved data");
       }
       if (cancelled) return;
-      loadDemoDb();
+      // Stores can only read what was saved from here on.
+      useLocationStore.getState().load();
+      useDiscoveryStore.getState().load();
       useAuthStore.getState().start();
       setReady(true);
     })();
@@ -132,6 +138,8 @@ export default function RootLayout() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(watchAppAndConnection, []);
 
   const fontsReady = fontsLoaded || Boolean(fontError);
 
@@ -145,7 +153,7 @@ export default function RootLayout() {
   useEffect(() => {
     const timer = setTimeout(() => {
       SplashScreen.hideAsync().catch(() => {});
-      setReady((r) => r || true);
+      setReady(true);
     }, 12_000);
     return () => clearTimeout(timer);
   }, []);

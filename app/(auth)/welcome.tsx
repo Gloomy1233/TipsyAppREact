@@ -6,9 +6,10 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { PartyPopper } from "lucide-react-native";
-import { getApi, isFirebaseConfigured, setPreferDemoBackend } from "@/services/api";
+import { useAction } from "@/hooks/useAction";
+import { isFirebaseConfigured } from "@/services/api";
 import { useAuthStore } from "@/store/authStore";
-import { AppText, Button, useToast } from "@/components/ui";
+import { AppText, Button } from "@/components/ui";
 
 const HERO =
   "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?q=80&w=1400&auto=format&fit=crop";
@@ -16,27 +17,7 @@ const HERO =
 export default function Welcome() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const toast = useToast();
-  const [demoLoading, setDemoLoading] = React.useState(false);
-
-  const switchToLive = () => {
-    setPreferDemoBackend(false);
-    useAuthStore.getState().restart();
-  };
-
-  const enterDemo = async () => {
-    try {
-      setDemoLoading(true);
-      setPreferDemoBackend(true);
-      useAuthStore.getState().restart();
-      await getApi().signInAsDemo();
-      router.replace("/(auth)/onboarding");
-    } catch (e) {
-      toast.show("error", "Demo unavailable", (e as Error).message);
-    } finally {
-      setDemoLoading(false);
-    }
-  };
+  const demo = useAction(useAuthStore.getState().signInAsDemo, { title: "The demo won't open" });
 
   return (
     <View className="flex-1 bg-[#0A0A14]">
@@ -91,28 +72,22 @@ export default function Welcome() {
             title="Create account"
             size="lg"
             fullWidth
-            onPress={() => {
-              switchToLive();
-              router.push("/(auth)/register");
-            }}
+            onPress={() => router.push("/(auth)/register")}
           />
           <Button
             title="I already have an account"
             variant="glass"
             size="lg"
             fullWidth
-            onPress={() => {
-              switchToLive();
-              router.push("/(auth)/login");
-            }}
+            onPress={() => router.push("/(auth)/login")}
           />
           <Button
             title="Explore the demo city"
             variant="glass"
             size="lg"
             fullWidth
-            loading={demoLoading}
-            onPress={enterDemo}
+            loading={demo.busy}
+            onPress={() => demo.run()}
           />
           {isFirebaseConfigured && (
             <AppText variant="caption" className="text-center text-white/50">

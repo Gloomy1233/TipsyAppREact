@@ -1,30 +1,30 @@
 import React, { useEffect, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  View,
-} from "react-native";
-import { useRouter } from "expo-router";
+import { Alert, ScrollView, View } from "react-native";
+import { usePreventRemove } from "@react-navigation/native";
+import { useNavigation } from "expo-router";
 import { AtSign, Camera, Music2 } from "lucide-react-native";
 import { EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
 import { useMyProfile, useMyUserId } from "@/store/authStore";
 import { getApi } from "@/services/api";
+import { useAction } from "@/hooks/useAction";
 import { pickFromLibrary } from "@/hooks/useMediaPicker";
+import { goBack } from "@/utils/goBack";
 import { useTheme } from "@/theme/ThemeProvider";
 import {
   AnimatedPressable,
   AppText,
   Avatar,
+  BirthDateField,
   Button,
   Chip,
   Header,
   Input,
+  KeyboardSpace,
   useToast,
 } from "@/components/ui";
 
 export default function EditProfile() {
-  const router = useRouter();
+  const navigation = useNavigation();
   const me = useMyProfile();
   const userId = useMyUserId();
   const toast = useToast();
@@ -32,20 +32,19 @@ export default function EditProfile() {
 
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
-  const [age, setAge] = useState("");
+  const [birthDate, setBirthDate] = useState<number | null>(null);
   const [instagram, setInstagram] = useState("");
   const [tiktok, setTiktok] = useState("");
   const [spotify, setSpotify] = useState("");
   const [interests, setInterests] = useState<string[]>([]);
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     if (me && !hydrated) {
       setDisplayName(me.displayName);
       setBio(me.bio);
-      setAge(me.age ? String(me.age) : "");
       setInstagram(me.socialLinks.instagram ?? "");
       setTiktok(me.socialLinks.tiktok ?? "");
       setSpotify(me.socialLinks.spotify ?? "");
@@ -53,6 +52,64 @@ export default function EditProfile() {
       setHydrated(true);
     }
   }, [me, hydrated]);
+
+  const links = me?.socialLinks;
+  const changed =
+    hydrated &&
+    !!me &&
+    !saved &&
+    (displayName !== me.displayName ||
+      bio !== me.bio ||
+      instagram !== (links?.instagram ?? "") ||
+      tiktok !== (links?.tiktok ?? "") ||
+      spotify !== (links?.spotify ?? "") ||
+      interests.join() !== me.interests.join() ||
+      avatarUri !== null ||
+      birthDate !== null);
+
+  usePreventRemove(changed, ({ data }) =>
+    Alert.alert("Leave without saving?", "Your changes will be lost.", [
+      { text: "Keep editing", style: "cancel" },
+      { text: "Leave", style: "destructive", onPress: () => navigation.dispatch(data.action) },
+    ]),
+  );
+  // Once `saved` has switched the question off.
+  useEffect(() => {
+    if (saved) goBack();
+  }, [saved]);
+
+  const pickAvatar = useAction(
+    async () => {
+      const picked = await pickFromLibrary({ aspect: [1, 1] });
+      if (picked) setAvatarUri(picked.uri);
+    },
+    { title: "Couldn't open your gallery" },
+  );
+  const save = useAction(
+    async () => {
+      if (!userId || !me) return;
+      // Birthday first: it can be refused, and then nothing else has changed.
+      if (birthDate !== null) {
+        await getApi().setBirthDate(userId, birthDate);
+        setBirthDate(null);
+      }
+      await getApi().updateProfile(userId, {
+        displayName: displayName.trim(),
+        bio: bio.trim(),
+        ...(avatarUri && { avatarUrl: avatarUri }),
+        interests,
+        // An empty one is left out: Firestore refuses `undefined`.
+        socialLinks: Object.fromEntries(
+          Object.entries({ ...me.socialLinks, instagram, tiktok, spotify })
+            .map(([key, value]) => [key, value?.trim().replace(/^@/, "")])
+            .filter(([, value]) => value),
+        ),
+      });
+      toast.show("success", "Profile updated");
+      setSaved(true);
+    },
+    { title: "Couldn't save" },
+  );
 
   if (!me) return <View className="flex-1 bg-app" />;
 
@@ -65,36 +122,8 @@ export default function EditProfile() {
           : prev,
     );
 
-  const save = async () => {
-    if (!userId) return;
-    setSaving(true);
-    try {
-      await getApi().updateProfile(userId, {
-        displayName: displayName.trim(),
-        bio: bio.trim(),
-        age: age ? Number(age) : null,
-        avatarUrl: avatarUri ?? me.avatarUrl,
-        interests,
-        socialLinks: {
-          instagram: instagram.trim() || undefined,
-          tiktok: tiktok.trim() || undefined,
-          spotify: spotify.trim() || undefined,
-        },
-      });
-      toast.show("success", "Profile updated");
-      router.back();
-    } catch (e) {
-      toast.show("error", "Couldn't save", (e as Error).message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-app"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardSpace>
       <Header title="Edit profile" />
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -104,10 +133,7 @@ export default function EditProfile() {
         {/* Avatar */}
         <View className="items-center">
           <AnimatedPressable
-            onPress={async () => {
-              const picked = await pickFromLibrary({ aspect: [1, 1] });
-              if (picked) setAvatarUri(picked.uri);
-            }}
+            onPress={() => pickAvatar.run()}
             className="relative"
           >
             <Avatar
@@ -138,14 +164,13 @@ export default function EditProfile() {
           maxLength={160}
           hint={`${bio.length}/160`}
         />
-        <Input
-          label="Age"
-          placeholder="Optional — required for 18+/21+ parties"
-          keyboardType="number-pad"
-          value={age}
-          onChangeText={setAge}
-          maxLength={2}
-        />
+        {me.age === null ? (
+          <BirthDateField
+            value={birthDate}
+            onChange={setBirthDate}
+            hint="Needed for 18+ and 21+ parties. Others see your age, not the date. You can set it once."
+          />
+        ) : null}
 
         <View>
           <AppText variant="label" className="mb-2.5">
@@ -158,12 +183,14 @@ export default function EditProfile() {
               icon={<AtSign size={16} color={palette.accent} />}
               value={instagram}
               onChangeText={setInstagram}
+              maxLength={200}
             />
             <Input
               placeholder="TikTok username"
               autoCapitalize="none"
               value={tiktok}
               onChangeText={setTiktok}
+              maxLength={200}
             />
             <Input
               placeholder="Spotify profile"
@@ -171,6 +198,7 @@ export default function EditProfile() {
               icon={<Music2 size={16} color={palette.success} />}
               value={spotify}
               onChangeText={setSpotify}
+              maxLength={200}
             />
           </View>
         </View>
@@ -200,10 +228,11 @@ export default function EditProfile() {
           title="Save profile"
           size="lg"
           fullWidth
-          loading={saving}
-          onPress={save}
+          disabled={!displayName.trim() || !changed}
+          loading={save.busy}
+          onPress={() => save.run()}
         />
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardSpace>
   );
 }

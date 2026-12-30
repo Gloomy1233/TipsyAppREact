@@ -1,11 +1,11 @@
 import React from "react";
-import { KeyboardAvoidingView, Platform, View } from "react-native";
+import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Mail, LockKeyhole } from "lucide-react-native";
-import { getApi, setPreferDemoBackend } from "@/services/api";
+import { useAction } from "@/hooks/useAction";
 import { useAuthStore } from "@/store/authStore";
 import { useTheme } from "@/theme/ThemeProvider";
 import {
@@ -13,12 +13,12 @@ import {
   Button,
   Header,
   Input,
+  KeyboardSpace,
   Screen,
-  useToast,
 } from "@/components/ui";
 
 const schema = z.object({
-  email: z.string().email("Enter a valid email"),
+  email: z.string().trim().email("Enter a valid email"),
   password: z.string().min(6, "At least 6 characters"),
 });
 
@@ -26,33 +26,21 @@ type FormValues = z.infer<typeof schema>;
 
 export default function Login() {
   const router = useRouter();
-  const toast = useToast();
   const { palette } = useTheme();
   const {
     control,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = async (values: FormValues) => {
-    try {
-      setPreferDemoBackend(false);
-      useAuthStore.getState().restart();
-      await getApi().signIn(values.email.trim(), values.password);
-      router.replace("/");
-    } catch (e) {
-      toast.show("error", "Sign in failed", (e as Error).message);
-    }
-  };
+  // The navigator moves on by itself once someone is signed in.
+  const signIn = useAction(useAuthStore.getState().signIn, { title: "Couldn't sign you in" });
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-app"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardSpace>
       <Header title="" transparent={false} />
       <Screen safeTop={false} scroll>
         <AppText variant="title">Welcome back</AppText>
@@ -100,8 +88,8 @@ export default function Login() {
             title="Sign in"
             size="lg"
             fullWidth
-            loading={isSubmitting}
-            onPress={handleSubmit(onSubmit)}
+            loading={signIn.busy}
+            onPress={handleSubmit(({ email, password }) => signIn.run(email.trim(), password))}
             className="mt-2"
           />
           <Button
@@ -112,6 +100,6 @@ export default function Login() {
           />
         </View>
       </Screen>
-    </KeyboardAvoidingView>
+    </KeyboardSpace>
   );
 }
