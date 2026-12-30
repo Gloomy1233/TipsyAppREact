@@ -2,6 +2,7 @@ import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import calendar from "dayjs/plugin/calendar";
 import utc from "dayjs/plugin/utc";
+import { copy } from "@/copy";
 
 dayjs.extend(relativeTime);
 dayjs.extend(calendar);
@@ -53,7 +54,7 @@ const at = (ms: number, zone?: string) => {
 export const zoneNote = (ms: number, zone: string): string | null =>
   at(ms, zone).utcOffset() === dayjs(ms).utcOffset()
     ? null
-    : `${zone.split("/").pop()!.replace(/_/g, " ")} time`;
+    : copy.when.time(zone.split("/").pop()!.replace(/_/g, " "));
 
 export const fromNow = (ms: number) => dayjs(ms).fromNow();
 
@@ -69,6 +70,9 @@ export const eventDate = (ms: number, zone?: string) =>
     sameElse: "ddd D MMM, HH:mm",
   });
 
+/** Never "tomorrow": for text that is read days later. */
+export const fullDate = (ms: number, zone?: string) => at(ms, zone).format("ddd D MMM, HH:mm");
+
 /** "22:00–03:00". A night that ends in the morning is still one night, a weekend away says when it ends. */
 export const eventHours = (startMs: number, endMs: number, zone?: string) => {
   const from = at(startMs, zone).format("HH:mm");
@@ -81,15 +85,15 @@ export const eventHours = (startMs: number, endMs: number, zone?: string) => {
 export const dayLabel = (ms: number, zone?: string) => {
   const d = at(ms, zone);
   const now = at(Date.now(), zone);
-  if (d.isSame(now, "day")) return "Today";
-  if (d.isSame(now.add(1, "day"), "day")) return "Tomorrow";
+  if (d.isSame(now, "day")) return copy.when.today;
+  if (d.isSame(now.add(1, "day"), "day")) return copy.when.tomorrow;
   return d.format("dddd, D MMMM");
 };
 
 export const chatTimestamp = (ms: number) => {
   const d = dayjs(ms);
   if (d.isSame(dayjs(), "day")) return d.format("HH:mm");
-  if (d.isSame(dayjs().subtract(1, "day"), "day")) return "Yesterday";
+  if (d.isSame(dayjs().subtract(1, "day"), "day")) return copy.when.yesterday;
   if (d.isAfter(dayjs().subtract(7, "day"))) return d.format("ddd");
   return d.format("D/M/YY");
 };

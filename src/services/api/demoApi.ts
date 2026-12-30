@@ -19,6 +19,7 @@ import type {
 } from "@/types/models";
 import { ageOn } from "@/utils/age";
 import { byStart } from "@/utils/eventFilters";
+import { fullDate } from "@/utils/datetime";
 import { deriveEventState, placesLeft } from "@/utils/eventState";
 import { approximateLocation, circleStillFits, distanceKm } from "@/utils/geo";
 import { AppError } from "@/services/errors";
@@ -42,6 +43,7 @@ import {
   syncCounts,
   type DemoDb,
 } from "./seed";
+import { copy } from "@/copy";
 
 const LATENCY_MS = 140;
 const wait = (ms = LATENCY_MS) => new Promise((r) => setTimeout(r, ms));
@@ -127,7 +129,8 @@ type Topic =
   | "notifications"
   | "announcements"
   | "polls"
-  | "users";
+  | "users"
+  | "blocks";
 
 const listeners = new Map<Topic, Set<() => void>>();
 
@@ -177,7 +180,7 @@ const faceOf = (u: UserProfile) => ({ displayName: u.displayName, avatarUrl: u.a
 
 const getUser = (id: string): UserProfile => {
   const u = db.users.find((x) => x.id === id);
-  if (!u) throw new AppError("That person isn't here anymore.");
+  if (!u) throw new AppError(copy.errors.thatPersonIsntHere);
   return u;
 };
 
@@ -192,6 +195,10 @@ const pushNotification = (
   });
   notify("notifications");
 };
+
+/** Whoever of the two did it, neither can reach the other. */
+const blockedBetween = (a: string | null, b: string | null) =>
+  db.blocks.some((x) => (x.byId === a && x.userId === b) || (x.byId === b && x.userId === a));
 
 const eventOf = (id: string) => db.events.find((e) => e.id === id);
 
@@ -238,10 +245,26 @@ const seenBy = (event: TipsyEvent, viewerId: string | null): TipsyEvent => {
 };
 
 const mayOpen = (event: TipsyEvent, viewerId: string | null) =>
-  event.visibility !== "inviteOnly" || isInside(event, viewerId);
+  isInside(event, viewerId) ||
+  (event.visibility !== "inviteOnly" && !blockedBetween(event.hostId, viewerId));
 
 const NO_ACCESS = () =>
-  new AppError("You don't have access to this. It may have changed or been removed.", "forbidden");
+  new AppError(copy.errors.youDontHaveAccess, "forbidden");
+
+/** Tells everyone on the list but the host. */
+const tellGuests = (event: TipsyEvent, type: AppNotification["type"], title: string, body: string) =>
+  db.members
+    .filter((m) => m.eventId === event.id && m.userId !== event.hostId)
+    .forEach((m) =>
+      pushNotification({
+        userId: m.userId,
+        type,
+        title,
+        body,
+        imageUrl: event.coverUrl,
+        data: { eventId: event.id },
+      }),
+    );
 
 /** Requests that nobody can answer anymore are closed. Returns who was waiting. */
 const closePending = (eventId: string): string[] => {
@@ -268,10 +291,35 @@ const profileOf = (id: string, input: ProfileInput): UserProfile => ({
   socialLinks: {},
   isVerified: false,
   stats: { hosted: 0, attended: 0, followers: 0, following: 0, rating: 0, ratingCount: 0 },
-  settings: { discoverable: true, allowFriendRequests: true, pushEnabled: true },
+  settings: { discoverable: true, allowFriendRequests: true, pushEnabled: true, quiet: [] },
   createdAt: Date.now(),
   updatedAt: Date.now(),
 });
+
+/** Someone who blocked you looks as if they had left. */
+const personSeen = (userId: string): UserProfile | null => {
+  const u = db.users.find((x) => x.id === userId);
+  const hidden = db.blocks.some((b) => b.byId === userId && b.userId === currentUserId);
+  return u && !hidden ? { ...u } : null;
+};
+
+const callOff = (e: TipsyEvent) => {
+  e.status = "cancelled";
+  e.updatedAt = Date.now();
+  const title = "Party called off";
+  const body = `${e.title} isn't happening. The host called it off.`;
+  tellGuests(e, "eventCancelled", title, body);
+  closePending(e.id).forEach((userId) =>
+    pushNotification({
+      userId,
+      type: "eventCancelled",
+      title,
+      body,
+      imageUrl: e.coverUrl,
+      data: { eventId: e.id },
+    }),
+  );
+};
 
 // ---------------------------------------------------------------------------
 // API implementation
@@ -300,7 +348,7 @@ export const demoApi: TipsyApi = {
   async signUp(input: SignUpInput) {
     await wait(500);
     if (!(await demoApi.isHandleAvailable(input.handle))) {
-      throw new AppError("That handle is taken");
+      throw new AppError(copy.errors.thatHandleIsTaken);
     }
     const id = `u_${uid()}`;
     db.users.push(profileOf(id, input));
@@ -312,7 +360,7 @@ export const demoApi: TipsyApi = {
   async createProfile(userId, input) {
     await wait(300);
     if (!(await demoApi.isHandleAvailable(input.handle))) {
-      throw new AppError("That handle is taken");
+      throw new AppError(copy.errors.thatHandleIsTaken);
     }
     db.users = [...db.users.filter((u) => u.id !== userId), profileOf(userId, input)];
     notify("users");
@@ -329,6 +377,8 @@ export const demoApi: TipsyApi = {
 
   async signInAsDemo() {
     await wait(350);
+    // Alex may have deleted their account. The next visitor needs them again.
+    if (!db.users.some((u) => u.id === DEMO_USER_ID)) resetDemoDb();
     setSession(DEMO_USER_ID);
     return DEMO_USER_ID;
   },
@@ -336,14 +386,17 @@ export const demoApi: TipsyApi = {
   // -- users ------------------------------------------------------------------
   async getProfile(userId) {
     await wait();
-    return db.users.find((u) => u.id === userId) ?? null;
+    return personSeen(userId);
   },
 
   subscribeProfile(userId, cb) {
-    return on("users", () => {
-      const u = db.users.find((x) => x.id === userId);
-      cb(u ? { ...u } : null);
-    });
+    const send = () => cb(personSeen(userId));
+    const off1 = on("users", send);
+    const off2 = on("blocks", send);
+    return () => {
+      off1();
+      off2();
+    };
   },
 
   async updateProfile(userId, patch) {
@@ -371,6 +424,52 @@ export const demoApi: TipsyApi = {
     notify("users", "events", "chats", "friendships");
   },
 
+  async deleteAccount(userId) {
+    await wait(700);
+    db.events
+      .filter((e) => e.hostId === userId && !["ended", "cancelled"].includes(deriveEventState(e)))
+      .forEach(callOff);
+    db.events.forEach((e) => {
+      const request = db.requests.find((r) => r.id === `${e.id}_${userId}`);
+      if (request?.status === "pending") e.counts.pending = Math.max(0, e.counts.pending - 1);
+      const member = db.members.find((m) => m.id === `${e.id}_${userId}`);
+      if (member) e.counts.approved = Math.max(0, e.counts.approved - 1 - member.plusOnes);
+      e.counts.media -= db.media.filter((m) => m.eventId === e.id && m.ownerId === userId).length;
+      e.coHostIds = e.coHostIds.filter((id) => id !== userId);
+      if (e.hostId === userId) {
+        e.host = { displayName: "Someone who left", handle: "", avatarUrl: null, isVerified: false, rating: 0 };
+      }
+    });
+    const dms = new Set(
+      db.chats.filter((c) => c.type === "dm" && c.participantIds.includes(userId)).map((c) => c.id),
+    );
+    db.media = db.media.filter((m) => m.ownerId !== userId);
+    const photos = new Set(db.media.map((m) => m.id));
+    db.mediaComments = db.mediaComments.filter((c) => c.userId !== userId && photos.has(c.mediaId));
+    db.media.forEach((m) => {
+      if (m.likedBy.includes(userId)) {
+        m.likedBy = m.likedBy.filter((id) => id !== userId);
+        m.likeCount -= 1;
+      }
+    });
+    db.messages = db.messages.filter((m) => m.senderId !== userId && !dms.has(m.chatId));
+    db.chats = db.chats.filter((c) => !dms.has(c.id));
+    db.chats.forEach((c) => {
+      c.participantIds = c.participantIds.filter((id) => id !== userId);
+      delete c.participants[userId];
+      if (c.lastMessage?.senderId === userId) c.lastMessage = null;
+    });
+    db.requests = db.requests.filter((r) => r.userId !== userId);
+    db.members = db.members.filter((m) => m.userId !== userId);
+    db.stories = db.stories.filter((s) => s.ownerId !== userId);
+    db.friendships = db.friendships.filter((f) => !f.userIds.includes(userId));
+    db.notifications = db.notifications.filter((n) => n.userId !== userId && n.data.userId !== userId);
+    db.blocks = db.blocks.filter((b) => b.byId !== userId && b.userId !== userId);
+    db.users = db.users.filter((u) => u.id !== userId);
+    setSession(null);
+    notify(...(listeners.keys() as Iterable<Topic>));
+  },
+
   /** The demo only knows ages. The date is made up to fit. */
   async getBirthDate(userId) {
     const { age } = getUser(userId);
@@ -382,7 +481,7 @@ export const demoApi: TipsyApi = {
   async setBirthDate(userId, birthDate) {
     await wait();
     const u = getUser(userId);
-    if (u.age !== null) throw new AppError("Your birthday is already set.");
+    if (u.age !== null) throw new AppError(copy.errors.yourBirthdayIsAlready);
     u.age = ageOn(birthDate);
     notify("users");
   },
@@ -395,6 +494,7 @@ export const demoApi: TipsyApi = {
       .filter(
         (u) =>
           u.settings.discoverable &&
+          !blockedBetween(u.id, currentUserId) &&
           (u.displayName.toLowerCase().includes(q) || u.handle.toLowerCase().includes(q)),
       )
       .slice(0, 20);
@@ -418,6 +518,7 @@ export const demoApi: TipsyApi = {
           state !== "cancelled" &&
           e.status !== "draft" &&
           e.visibility !== "inviteOnly" &&
+          !blockedBetween(e.hostId, currentUserId) &&
           (!center || maxDistanceKm <= 0 || distanceKm(center, e.location.approx) <= maxDistanceKm)
         );
       })
@@ -555,7 +656,7 @@ export const demoApi: TipsyApi = {
   async updateEvent(eventId, patch) {
     await wait(300);
     const e = eventOf(eventId);
-    if (!e) throw new AppError("This party isn't available anymore.");
+    if (!e) throw new AppError(copy.errors.thisPartyIsntAvailable);
     const {
       exactLocation,
       address,
@@ -566,6 +667,7 @@ export const demoApi: TipsyApi = {
       status,
       ...rest
     } = patch;
+    const before = { startsAt: e.startsAt, address: e.location.address };
     Object.assign(e, rest, { updatedAt: Date.now() });
     if (status) e.status = status;
     if (exactLocation) {
@@ -583,6 +685,12 @@ export const demoApi: TipsyApi = {
     }
     const chat = db.chats.find((c) => c.eventId === eventId);
     if (chat) Object.assign(chat, { name: e.title, photoUrl: e.coverUrl });
+    if (e.startsAt !== before.startsAt) {
+      tellGuests(e, "eventUpdated", "New time", `${e.title} now starts ${fullDate(e.startsAt, e.timezone)}.`);
+    }
+    if (e.location.address !== before.address) {
+      tellGuests(e, "eventUpdated", "New address", `${e.title} has moved. The new address is on its page.`);
+    }
     notify("events", "chats");
   },
 
@@ -591,23 +699,9 @@ export const demoApi: TipsyApi = {
     const e = eventOf(eventId);
     if (!e) return;
     if (deriveEventState(e) === "ended") {
-      throw new AppError("This party is over, so there's nothing to cancel.");
+      throw new AppError(copy.errors.thisPartyIsOver);
     }
-    e.status = "cancelled";
-    e.updatedAt = Date.now();
-    const guests = db.members.filter((m) => m.eventId === eventId).map((m) => m.userId);
-    [...guests, ...closePending(eventId)]
-      .filter((userId) => userId !== e.hostId)
-      .forEach((userId) => {
-        pushNotification({
-          userId,
-          type: "eventCancelled",
-          title: "Event cancelled",
-          body: `${e.title} was cancelled by the host.`,
-          imageUrl: e.coverUrl,
-          data: { eventId },
-        });
-      });
+    callOff(e);
     notify("events", "requests");
   },
 
@@ -640,6 +734,7 @@ export const demoApi: TipsyApi = {
     const found = eventOf(eventId) ?? null;
     assertCanAsk(found, userId, user.age);
     const event = found!;
+    if (blockedBetween(event.hostId, userId)) throw NO_ACCESS();
     const id = `${eventId}_${userId}`;
     const existing = db.requests.find((r) => r.id === id);
     if (existing?.status === "pending") return;
@@ -669,8 +764,8 @@ export const demoApi: TipsyApi = {
     pushNotification({
       userId: event.hostId,
       type: "newRequest",
-      title: "New join request",
-      body: `${user.displayName} wants to join ${event.title}${plusOnes ? ` (+${plusOnes})` : ""}.`,
+      title: `${user.displayName} is knocking`,
+      body: `They want to come to ${event.title}${plusOnes ? ` (+${plusOnes})` : ""}.`,
       imageUrl: user.avatarUrl,
       data: { eventId, requestId: id },
     });
@@ -691,7 +786,7 @@ export const demoApi: TipsyApi = {
     await wait(300);
     const r = db.requests.find((x) => x.id === requestId);
     const event = r && eventOf(r.eventId);
-    if (!r || !event) throw new AppError("This request isn't there anymore.");
+    if (!r || !event) throw new AppError(copy.errors.thisRequestIsntThere);
     if (r.status === decision) return;
     const removed = r.status === "approved" && decision === "blocked";
     const secondThought = r.status === "rejected" && decision === "approved";
@@ -745,7 +840,7 @@ export const demoApi: TipsyApi = {
         userId: r.userId,
         type: "requestApproved",
         title: "You're in! 🎊",
-        body: `Your request for ${event.title} was approved. Address unlocked.`,
+        body: `${event.title} is open to you. The address is on its page.`,
         imageUrl: event.coverUrl,
         data: { eventId: r.eventId },
       });
@@ -753,7 +848,7 @@ export const demoApi: TipsyApi = {
       pushNotification({
         userId: r.userId,
         type: "requestRejected",
-        title: "Request declined",
+        title: "No spot this time",
         body: `The host couldn't fit you into ${event.title} this time.`,
         imageUrl: event.coverUrl,
         data: { eventId: r.eventId },
@@ -813,7 +908,7 @@ export const demoApi: TipsyApi = {
     const event = eventOf(eventId);
     if (!m || !event || m.checkedInAt) return;
     if (deriveEventState(event) !== "live") {
-      throw new AppError("Check-in opens when the party starts.");
+      throw new AppError(copy.errors.checkInOpensWhen);
     }
     m.checkedInAt = Date.now();
     if (m.role === "guest") getUser(userId).stats.attended += 1;
@@ -822,14 +917,22 @@ export const demoApi: TipsyApi = {
 
   // -- chats -----------------------------------------------------------------
   subscribeChats(userId, cb) {
-    return on("chats", () => {
+    const iBlocked = (c: Chat) =>
+      c.type === "dm" &&
+      db.blocks.some((b) => b.byId === userId && c.participantIds.includes(b.userId));
+    const send = () =>
       cb(
         db.chats
-          .filter((c) => c.participantIds.includes(userId))
+          .filter((c) => c.participantIds.includes(userId) && !iBlocked(c))
           .sort((a, b) => b.updatedAt - a.updatedAt)
           .map((c) => ({ ...c })),
       );
-    });
+    const off1 = on("chats", send);
+    const off2 = on("blocks", send);
+    return () => {
+      off1();
+      off2();
+    };
   },
 
   subscribeMessages(chatId, count, cb) {
@@ -847,7 +950,10 @@ export const demoApi: TipsyApi = {
   async sendMessage(senderId, input: SendMessageInput) {
     const sender = getUser(senderId);
     const chat = db.chats.find((c) => c.id === input.chatId);
-    if (!chat) throw new AppError("This chat isn't there anymore.");
+    if (!chat) throw new AppError(copy.errors.thisChatIsntThere);
+    if (chat.type === "dm" && blockedBetween(chat.participantIds[0], chat.participantIds[1])) {
+      throw new AppError(copy.errors.youCantWriteTo, "forbidden");
+    }
     const msg: Message = {
       id: uid(),
       chatId: input.chatId,
@@ -898,6 +1004,14 @@ export const demoApi: TipsyApi = {
     notify("chats");
   },
 
+  async setChatMuted(chatId, userId, muted) {
+    await wait();
+    const chat = db.chats.find((c) => c.id === chatId);
+    if (!chat) return;
+    chat.mutedBy = [...chat.mutedBy.filter((id) => id !== userId), ...(muted ? [userId] : [])];
+    notify("chats");
+  },
+
   async setTyping(chatId, userId, typing) {
     const chat = db.chats.find((c) => c.id === chatId);
     if (!chat) return;
@@ -914,6 +1028,7 @@ export const demoApi: TipsyApi = {
         c.participantIds.includes(userId) &&
         c.participantIds.includes(otherUserId),
     );
+    if (blockedBetween(userId, otherUserId)) throw NO_ACCESS();
     if (existing) return existing.id;
     const me = getUser(userId);
     const other = getUser(otherUserId);
@@ -983,7 +1098,7 @@ export const demoApi: TipsyApi = {
   async uploadMedia(ownerId, input: UploadMediaInput, options) {
     for (const done of [0.3, 0.6, 1]) {
       await wait(300); // simulate upload
-      if (options?.signal?.aborted) throw new AppError("Upload cancelled.", "cancelled");
+      if (options?.signal?.aborted) throw new AppError(copy.errors.uploadCancelled, "cancelled");
       options?.onProgress?.(done);
     }
     const owner = getUser(ownerId);
@@ -1033,13 +1148,13 @@ export const demoApi: TipsyApi = {
     } else {
       m.likedBy.push(userId);
       m.likeCount += 1;
-      if (m.ownerId !== userId) {
+      if (m.ownerId !== userId && !blockedBetween(m.ownerId, userId)) {
         const liker = getUser(userId);
         pushNotification({
           userId: m.ownerId,
           type: "mediaLike",
           title: `${liker.displayName} liked your ${m.kind}`,
-          body: m.caption ?? "Your event memory is getting love.",
+          body: m.caption ?? "Your photo is getting love.",
           imageUrl: m.thumbUrl,
           data: { mediaId: m.id, eventId: m.eventId },
         });
@@ -1069,7 +1184,7 @@ export const demoApi: TipsyApi = {
     const m = db.media.find((x) => x.id === mediaId);
     if (m) {
       m.commentCount += 1;
-      if (m.ownerId !== userId) {
+      if (m.ownerId !== userId && !blockedBetween(m.ownerId, userId)) {
         pushNotification({
           userId: m.ownerId,
           type: "mediaComment",
@@ -1085,15 +1200,19 @@ export const demoApi: TipsyApi = {
 
   // -- stories -----------------------------------------------------------------
   subscribeStories(userId, cb) {
-    void userId;
-    return on("stories", () => {
+    const send = () =>
       cb(
         db.stories
-          .filter((s) => s.expiresAt > Date.now())
+          .filter((s) => s.expiresAt > Date.now() && !blockedBetween(s.ownerId, userId))
           .sort((a, b) => b.createdAt - a.createdAt)
           .map((s) => ({ ...s, viewedBy: [...s.viewedBy] })),
       );
-    });
+    const off1 = on("stories", send);
+    const off2 = on("blocks", send);
+    return () => {
+      off1();
+      off2();
+    };
   },
 
   async postStory(ownerId, input) {
@@ -1133,7 +1252,7 @@ export const demoApi: TipsyApi = {
     const idx = db.stories.findIndex((x) => x.id === storyId);
     if (idx < 0) return;
     if (db.stories[idx].ownerId !== userId) {
-      throw new AppError("You can only remove your own stories.");
+      throw new AppError(copy.errors.youCanOnlyRemove);
     }
     db.stories.splice(idx, 1);
     notify("stories");
@@ -1156,10 +1275,11 @@ export const demoApi: TipsyApi = {
     const [low, high] = [fromId, toId].sort() as [string, string];
     const id = `${low}_${high}`;
     if (db.friendships.some((f) => f.id === id)) return;
+    if (blockedBetween(fromId, toId)) throw NO_ACCESS();
     const from = getUser(fromId);
     const to = getUser(toId);
     if (!to.settings.allowFriendRequests) {
-      throw new AppError(`${to.displayName} isn't taking friend requests right now.`);
+      throw new AppError(copy.errors.isntTakingFriendRequests(to.displayName));
     }
     db.friendships.push({
       id,
@@ -1184,8 +1304,8 @@ export const demoApi: TipsyApi = {
     pushNotification({
       userId: toId,
       type: "friendRequest",
-      title: "Friend request",
-      body: `${from.displayName} wants to be friends.`,
+      title: `${from.displayName} wants to be friends`,
+      body: "Say yes or no, here or in Friends.",
       imageUrl: from.avatarUrl,
       data: { userId: fromId },
     });
@@ -1206,8 +1326,8 @@ export const demoApi: TipsyApi = {
       pushNotification({
         userId: f.requestedBy,
         type: "friendAccepted",
-        title: "Friend request accepted",
-        body: `You and ${accepterUser.displayName} are now friends.`,
+        title: `${accepterUser.displayName} said yes`,
+        body: `You are friends now.`,
         imageUrl: accepterUser.avatarUrl,
         data: { userId: accepter },
       });
@@ -1221,6 +1341,47 @@ export const demoApi: TipsyApi = {
     await wait();
     db.friendships = db.friendships.filter((x) => x.id !== friendshipId);
     notify("friendships");
+  },
+
+  subscribeBlocked(userId, cb) {
+    return on("blocks", () => {
+      cb(
+        db.blocks
+          .filter((b) => b.byId === userId)
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .map((b) => ({ userId: b.userId, ...userSnap(getUser(b.userId)), blockedAt: b.createdAt })),
+      );
+    });
+  },
+
+  async blockUser(userId, otherId) {
+    await wait(300);
+    const id = `${userId}_${otherId}`;
+    if (db.blocks.some((b) => b.id === id)) return;
+    db.blocks.push({ id, byId: userId, userId: otherId, createdAt: Date.now() });
+    db.friendships = db.friendships.filter(
+      (f) => !(f.userIds.includes(userId) && f.userIds.includes(otherId)),
+    );
+    // Neither is waiting for the other anymore. Whoever is already in stays in.
+    db.requests.forEach((r) => {
+      const between =
+        (r.hostId === userId && r.userId === otherId) || (r.hostId === otherId && r.userId === userId);
+      if (!between || r.status !== "pending") return;
+      r.status = r.hostId === userId ? "rejected" : "cancelled";
+      r.answeredAt = Date.now();
+      const event = eventOf(r.eventId);
+      if (event) event.counts.pending = Math.max(0, event.counts.pending - 1);
+    });
+    db.notifications = db.notifications.filter(
+      (n) => !(n.userId === userId && n.data.userId === otherId),
+    );
+    notify("blocks", "friendships", "requests", "events", "notifications");
+  },
+
+  async unblockUser(userId, otherId) {
+    await wait(300);
+    db.blocks = db.blocks.filter((b) => b.id !== `${userId}_${otherId}`);
+    notify("blocks", "events");
   },
 
   // -- notifications ---------------------------------------------------------
@@ -1389,13 +1550,13 @@ function scheduleDemoReply(chatId: string, senderId: string) {
   const replyDelay = typingDelay + 1500 + Math.random() * 1200;
   setTimeout(() => {
     const chat = db.chats.find((c) => c.id === chatId);
-    if (!chat) return;
+    if (!chat || blockedBetween(chat.participantIds[0], chat.participantIds[1])) return;
     chat.typing[senderId] = Date.now();
     notify("chats");
   }, typingDelay);
   setTimeout(() => {
     const chat = db.chats.find((c) => c.id === chatId);
-    if (!chat) return;
+    if (!chat || blockedBetween(chat.participantIds[0], chat.participantIds[1])) return;
     const sender = db.users.find((u) => u.id === senderId);
     if (!sender) return;
     delete chat.typing[senderId];

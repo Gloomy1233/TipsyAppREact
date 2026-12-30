@@ -12,12 +12,12 @@ const SAVE_AFTER_MS = 500;
  */
 export function useEventDraft(from?: TipsyEvent) {
   const [key] = useState(() => (from ? `${StorageKeys.draftEvent}.${from.id}` : StorageKeys.draftEvent));
-  const [draft, setDraft] = useState<EventDraft>(() => ({
+  const [start] = useState<EventDraft>(() => ({
     ...(from ? draftFrom(from) : newDraft()),
     ...storage.getObject<Partial<EventDraft>>(key),
   }));
+  const { draft, set, ...place } = useDraftFields(start);
   const [touched, setTouched] = useState(() => !!storage.getString(key));
-  const lookup = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (!touched) return;
@@ -25,12 +25,9 @@ export function useEventDraft(from?: TipsyEvent) {
     return () => clearTimeout(timer);
   }, [draft, key, touched]);
 
-  useEffect(() => () => lookup.current?.abort(), []);
-
-  const set = useCallback((patch: Partial<EventDraft>) => {
-    setTouched(true);
-    setDraft((d) => ({ ...d, ...patch }));
-  }, []);
+  useEffect(() => {
+    if (draft !== start) setTouched(true);
+  }, [draft, start]);
 
   /** Leaves nothing behind. Also after publishing. */
   const discard = useCallback(() => {
@@ -41,6 +38,17 @@ export function useEventDraft(from?: TipsyEvent) {
   const keep = useCallback(() => {
     if (touched) storage.setObject(key, draft);
   }, [draft, key, touched]);
+
+  return { draft, touched, set, discard, keep, ...place };
+}
+
+/** The fields of a party being written or changed. Address and pin stay together. */
+export function useDraftFields(start: EventDraft) {
+  const [draft, setDraft] = useState(start);
+  const lookup = useRef<AbortController | null>(null);
+  useEffect(() => () => lookup.current?.abort(), []);
+
+  const set = useCallback((patch: Partial<EventDraft>) => setDraft((d) => ({ ...d, ...patch })), []);
 
   const typeAddress = useCallback(
     (address: string) => {
@@ -88,5 +96,5 @@ export function useEventDraft(from?: TipsyEvent) {
     [set],
   );
 
-  return { draft, touched, set, discard, keep, typeAddress, chooseAddress, placePin };
+  return { draft, set, typeAddress, chooseAddress, placePin };
 }

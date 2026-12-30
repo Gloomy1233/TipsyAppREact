@@ -20,6 +20,8 @@ interface AuthState {
   signInAsDemo: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Then signs out. */
+  deleteAccount: () => Promise<void>;
 }
 
 let profileUnsub: (() => void) | null = null;
@@ -64,6 +66,15 @@ export const useAuthStore = create<AuthState>((set, get) => {
     queryClient.clear();
     get().restart();
     if (signedOut && get().userId === undefined) set({ userId: null });
+  };
+
+  /** The next person on this phone starts clean. */
+  const leave = () => {
+    useLocationStore.getState().forget();
+    storage.deleteAll(StorageKeys.draftEvent);
+    enter(null);
+    // A visit to the demo city ends here: what comes next is a real account.
+    chooseBackend(false);
   };
 
   return {
@@ -121,11 +132,14 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
     signOut: async () => {
       await getApi().signOut();
-      useLocationStore.getState().forget();
-      storage.deleteAll(StorageKeys.draftEvent);
-      enter(null);
-      // A visit to the demo city ends here: what comes next is a real account.
-      chooseBackend(false);
+      leave();
+    },
+
+    deleteAccount: async () => {
+      const { userId } = get();
+      if (!userId) return;
+      await getApi().deleteAccount(userId);
+      leave();
     },
   };
 });

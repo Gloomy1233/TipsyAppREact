@@ -33,6 +33,7 @@ import type {
   UserProfile,
 } from "@/types/models";
 import { AMENITIES, EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
+import { NEWS_KINDS } from "@/utils/news";
 import { reportError } from "../errors";
 
 export type Model<T> = z.ZodType<T, z.ZodTypeDef, unknown>;
@@ -112,6 +113,10 @@ export const userModel: Model<UserProfile> = z.object({
       discoverable: flag(true),
       allowFriendRequests: flag(true),
       pushEnabled: flag(true),
+      quiet: z
+        .array(z.unknown())
+        .catch([])
+        .transform((list) => NEWS_KINDS.filter((kind) => list.includes(kind))),
     }),
   ),
   createdAt: time.catch(0),

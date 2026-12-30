@@ -5,6 +5,7 @@ import type {
 } from "@/types/models";
 import type { IconName } from "@/components/icons/glyphs";
 import type { PaintName } from "@/theme/palette";
+import { copy } from "@/copy";
 
 export interface CategoryMeta {
   id: EventCategory;
@@ -15,18 +16,18 @@ export interface CategoryMeta {
 }
 
 export const EVENT_CATEGORIES: CategoryMeta[] = [
-  { id: "house", label: "House Party", icon: "door", paint: "coral" },
-  { id: "rooftop", label: "Rooftop", icon: "rooftop", paint: "honey" },
-  { id: "pool", label: "Pool Party", icon: "pool", paint: "pool" },
-  { id: "beach", label: "Beach", icon: "beach", paint: "honey" },
-  { id: "bbq", label: "BBQ", icon: "bbq", paint: "coral" },
-  { id: "clubbing", label: "Clubbing", icon: "disco", paint: "lilac" },
-  { id: "cocktail", label: "Cocktail Night", icon: "cocktail", paint: "rose" },
-  { id: "games", label: "Game Night", icon: "games", paint: "pistachio" },
-  { id: "outdoor", label: "Open Air", icon: "outdoor", paint: "pistachio" },
-  { id: "boat", label: "Boat Party", icon: "boat", paint: "pool" },
-  { id: "festival", label: "Festival", icon: "festival", paint: "rose" },
-  { id: "afterparty", label: "Afterparty", icon: "afterparty", paint: "lilac" },
+  { id: "house", label: copy.kinds.houseParty, icon: "door", paint: "coral" },
+  { id: "rooftop", label: copy.kinds.rooftop, icon: "rooftop", paint: "honey" },
+  { id: "pool", label: copy.kinds.poolParty, icon: "pool", paint: "pool" },
+  { id: "beach", label: copy.kinds.beach, icon: "beach", paint: "honey" },
+  { id: "bbq", label: copy.kinds.bbq, icon: "bbq", paint: "coral" },
+  { id: "clubbing", label: copy.kinds.clubbing, icon: "disco", paint: "lilac" },
+  { id: "cocktail", label: copy.kinds.cocktailNight, icon: "cocktail", paint: "rose" },
+  { id: "games", label: copy.kinds.gameNight, icon: "games", paint: "pistachio" },
+  { id: "outdoor", label: copy.kinds.openAir, icon: "outdoor", paint: "pistachio" },
+  { id: "boat", label: copy.kinds.boatParty, icon: "boat", paint: "pool" },
+  { id: "festival", label: copy.kinds.festival, icon: "festival", paint: "rose" },
+  { id: "afterparty", label: copy.kinds.afterparty, icon: "afterparty", paint: "lilac" },
 ];
 
 export const categoryMeta = (id: EventCategory): CategoryMeta =>
@@ -39,21 +40,21 @@ export interface AmenityMeta {
 }
 
 export const AMENITIES: AmenityMeta[] = [
-  { id: "pool", label: "Pool", icon: "pool" },
-  { id: "dj", label: "Live DJ", icon: "dj" },
-  { id: "food", label: "Food", icon: "food" },
-  { id: "drinks", label: "Drinks", icon: "drinks" },
-  { id: "byob", label: "BYOB", icon: "bottle" },
-  { id: "games", label: "Games", icon: "dice" },
-  { id: "smoking", label: "Smoking Area", icon: "smoking" },
-  { id: "parking", label: "Parking", icon: "parking" },
-  { id: "dancefloor", label: "Dancefloor", icon: "disco" },
-  { id: "karaoke", label: "Karaoke", icon: "mic" },
-  { id: "photobooth", label: "Photo Booth", icon: "camera" },
-  { id: "hottub", label: "Hot Tub", icon: "hottub" },
-  { id: "garden", label: "Garden", icon: "garden" },
-  { id: "view", label: "Great View", icon: "view" },
-  { id: "soundsystem", label: "Sound System", icon: "speaker" },
+  { id: "pool", label: copy.kinds.pool, icon: "pool" },
+  { id: "dj", label: copy.kinds.liveDj, icon: "dj" },
+  { id: "food", label: copy.kinds.food, icon: "food" },
+  { id: "drinks", label: copy.kinds.drinks, icon: "drinks" },
+  { id: "byob", label: copy.kinds.byob, icon: "bottle" },
+  { id: "games", label: copy.kinds.games, icon: "dice" },
+  { id: "smoking", label: copy.kinds.smokingArea, icon: "smoking" },
+  { id: "parking", label: copy.kinds.parking, icon: "parking" },
+  { id: "dancefloor", label: copy.kinds.dancefloor, icon: "disco" },
+  { id: "karaoke", label: copy.kinds.karaoke, icon: "mic" },
+  { id: "photobooth", label: copy.kinds.photoBooth, icon: "camera" },
+  { id: "hottub", label: copy.kinds.hotTub, icon: "hottub" },
+  { id: "garden", label: copy.kinds.garden, icon: "garden" },
+  { id: "view", label: copy.kinds.greatView, icon: "view" },
+  { id: "soundsystem", label: copy.kinds.soundSystem, icon: "speaker" },
 ];
 
 export const amenityMeta = (id: Amenity): AmenityMeta =>
@@ -66,18 +67,18 @@ export interface MusicMeta {
 }
 
 export const MUSIC_GENRES: MusicMeta[] = [
-  { id: "house", label: "House", icon: "piano" },
-  { id: "techno", label: "Techno", icon: "beat" },
-  { id: "hiphop", label: "Hip-Hop", icon: "mic" },
+  { id: "house", label: copy.kinds.house, icon: "piano" },
+  { id: "techno", label: copy.kinds.techno, icon: "beat" },
+  { id: "hiphop", label: copy.kinds.hipHop, icon: "mic" },
   { id: "rnb", label: "R&B", icon: "heart" },
-  { id: "pop", label: "Pop", icon: "star" },
-  { id: "latin", label: "Latin", icon: "flower" },
-  { id: "afrobeats", label: "Afrobeats", icon: "drum" },
-  { id: "rock", label: "Rock", icon: "guitar" },
-  { id: "indie", label: "Indie", icon: "music" },
-  { id: "disco", label: "Disco", icon: "disco" },
-  { id: "greek", label: "Greek", icon: "greek" },
-  { id: "mixed", label: "Open Format", icon: "mixed" },
+  { id: "pop", label: copy.kinds.pop, icon: "star" },
+  { id: "latin", label: copy.kinds.latin, icon: "flower" },
+  { id: "afrobeats", label: copy.kinds.afrobeats, icon: "drum" },
+  { id: "rock", label: copy.kinds.rock, icon: "guitar" },
+  { id: "indie", label: copy.kinds.indie, icon: "music" },
+  { id: "disco", label: copy.kinds.disco, icon: "disco" },
+  { id: "greek", label: copy.kinds.greek, icon: "greek" },
+  { id: "mixed", label: copy.kinds.openFormat, icon: "mixed" },
 ];
 
 export const musicMeta = (id: MusicGenre): MusicMeta =>

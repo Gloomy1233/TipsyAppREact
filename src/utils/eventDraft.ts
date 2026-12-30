@@ -10,10 +10,17 @@ import type {
   TipsyEvent,
   UserProfile,
 } from "@/types/models";
+import { copy } from "@/copy";
 
 /** In the order a host thinks: what, when and where, who. The last one can be skipped. */
-export const STEPS = ["The party", "When and where", "Guests", "Extras"] as const;
+export const STEPS = ["party", "place", "guests", "extras"] as const;
 export type StepName = (typeof STEPS)[number];
+export const STEP_TITLES: Record<StepName, string> = {
+  party: copy.draft.theParty,
+  place: copy.draft.whenAndWhere,
+  guests: copy.draft.guests,
+  extras: copy.draft.extras,
+};
 
 /** The rules hold these too: firebase/firestore.rules. */
 export const LIMITS = {
@@ -89,26 +96,25 @@ export const newDraft = (now: number = Date.now()): EventDraft => ({
   visibility: "public",
   entryType: "free",
   price: "",
-  rulesText: "Respect the space\nNo photos without consent",
+  rulesText: copy.draft.houseRules,
   previous: null,
 });
 
 const DAY = 24 * 3600_000;
 
-/** A past party with everything it had, on the next such weekday at the same hour. */
-export function draftFrom(event: TipsyEvent, now: number = Date.now()): EventDraft {
-  const weeks = Math.max(0, Math.ceil((now + DAY - event.startsAt) / (7 * DAY)));
+/** A party as it is, to change it. */
+export function draftOf(event: TipsyEvent): EventDraft {
   const { exact, address, postalCode, city, approx, hiddenUntilApproved } = event.location;
   const cents = event.entry.price ?? 0;
   return {
-    ...newDraft(now),
+    ...newDraft(event.startsAt),
     title: event.title,
     description: event.description,
     category: event.category,
     coverUri: event.coverUrl,
     coverVideoUri: event.coverVideoUrl,
-    startsAt: dayjs(event.startsAt).add(weeks, "week").valueOf(),
-    durationH: Math.min(24, Math.max(1, Math.round((event.endsAt - event.startsAt) / 3600_000))),
+    startsAt: event.startsAt,
+    durationH: (event.endsAt - event.startsAt) / 3600_000,
     music: event.music,
     amenities: event.amenities,
     dressCode: event.dressCode,
@@ -127,6 +133,17 @@ export function draftFrom(event: TipsyEvent, now: number = Date.now()): EventDra
     entryType: event.entry.type === "paid" ? "paid" : "free",
     price: cents ? (cents / 100).toFixed(cents % 100 ? 2 : 0) : "",
     rulesText: event.rules.join("\n"),
+  };
+}
+
+/** A past party with everything it had, on the next such weekday at the same hour. */
+export function draftFrom(event: TipsyEvent, now: number = Date.now()): EventDraft {
+  const weeks = Math.max(0, Math.ceil((now + DAY - event.startsAt) / (7 * DAY)));
+  const draft = draftOf(event);
+  return {
+    ...draft,
+    startsAt: dayjs(event.startsAt).add(weeks, "week").valueOf(),
+    durationH: Math.min(24, Math.max(1, Math.round(draft.durationH))),
     // A party that was called off never happened, so nothing follows it.
     previous:
       event.status === "cancelled"
@@ -152,26 +169,26 @@ export const linesOf = (text: string): string[] =>
 /** What keeps the host from going on, in words. Null when the step is done. */
 export function stepProblem(d: EventDraft, step: StepName, now: number = Date.now()): string | null {
   switch (step) {
-    case "The party":
-      if (d.title.trim().length < 4) return "Give it a title of at least 4 letters";
-      if (d.description.trim().length < 20) return "Tell guests a bit more, at least 20 characters";
+    case "party":
+      if (d.title.trim().length < 4) return copy.draft.giveItATitle;
+      if (d.description.trim().length < 20) return copy.draft.tellGuestsABit;
       return null;
-    case "When and where":
-      if (d.startsAt <= now) return "That time has passed. Pick a later one";
-      if (!d.pin && !d.address.trim()) return "Say where the party is";
-      if (d.address.trim().length <= 5) return "Add the street address";
-      if (d.city.trim().length < 2) return "Add the city";
-      if (d.areaLabel.trim().length < 2) return "Add the area guests will see";
-      if (!d.pin) return "Put the pin on the map where the party is";
-      if (!d.pinChecked) return "Check that the pin is at this address";
+    case "place":
+      if (d.startsAt <= now) return copy.draft.thatTimeHasPassed;
+      if (!d.pin && !d.address.trim()) return copy.draft.sayWhereTheParty;
+      if (d.address.trim().length <= 5) return copy.draft.addTheStreetAddress;
+      if (d.city.trim().length < 2) return copy.draft.addTheCity;
+      if (d.areaLabel.trim().length < 2) return copy.draft.addTheAreaGuests;
+      if (!d.pin) return copy.draft.putThePinOn;
+      if (!d.pinChecked) return copy.draft.checkThatThePin;
       return null;
-    case "Guests":
+    case "guests":
       if (d.entryType === "paid" && parsePrice(d.price) === null)
-        return "Set a price above 0, like 10 or 10,50";
+        return copy.draft.setAPriceAbove;
       return null;
-    case "Extras":
+    case "extras":
       if (d.playlistUrl.trim() && !/^https?:\/\/\S+$/i.test(d.playlistUrl.trim()))
-        return "Paste the playlist's full link, starting with https://";
+        return copy.draft.pasteThePlaylistsFull;
       return null;
   }
 }
@@ -214,6 +231,20 @@ export function toEventInput(d: EventDraft): CreateEventInput {
     tags: [],
     previous: d.previous,
   };
+}
+
+/** What an edited party changes, and only that: the rest may have changed meanwhile. */
+export function changesOf(before: EventDraft, after: EventDraft): Partial<Omit<CreateEventInput, "previous">> {
+  // An old party can miss its pin. That shouldn't keep its host from fixing the title.
+  const input = (d: EventDraft) => toEventInput({ ...d, pin: d.pin ?? { latitude: 0, longitude: 0 } });
+  const was = input(before);
+  const fixed = ["timezone", "tags", "previous"];
+  return Object.fromEntries(
+    Object.entries(input(after)).filter(
+      ([key, value]) =>
+        !fixed.includes(key) && JSON.stringify(value) !== JSON.stringify(was[key as keyof CreateEventInput]),
+    ),
+  );
 }
 
 /** The party as others will see it, before it exists. */

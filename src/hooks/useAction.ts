@@ -1,9 +1,10 @@
 import { useCallback, useRef, useState } from "react";
 import { useToast } from "@/components/ui/Toast";
 import { AppError, messageOf, reportError } from "@/services/errors";
+import { copy } from "@/copy";
 
 /** Tells the user that something they did failed. */
-export function useFail(title = "Couldn't do that") {
+export function useFail(title = copy.action.couldntDoThat) {
   const toast = useToast();
   return useCallback(
     (error: unknown) => {
@@ -12,7 +13,7 @@ export function useFail(title = "Couldn't do that") {
       if (!code) reportError(error, title);
       const message = messageOf(error);
       // "Slow" isn't a failure: it still goes through.
-      if (code === "slow") toast.show("info", "Still sending", message);
+      if (code === "slow") toast.show("info", copy.action.stillSending, message);
       else toast.show("error", title, message);
       return message;
     },

@@ -174,7 +174,7 @@ export function addGuests(c: City) {
   fill(c, "e_lisbon", 12, 9);
   fill(c, "e_private_new", 5, 16);
   fill(c, "e_cancelled_in", 12, 6);
-  ["u_long", "u_eleni_gr", "u_sam"].forEach((id) => c.join("e_past_in", id));
+  ["u_long", "u_eleni_gr", "u_sam", "u_marios", "u_rea"].forEach((id) => c.join("e_past_in", id));
   fill(c, "e_past_in", 40, 0, c.party("e_past_in").startsAt + 30 * MIN);
   fill(c, "e_past_unanswered", 4, 50);
   fill(c, "e_past_missed", 17, 8, c.party("e_past_missed").startsAt + 10 * MIN);

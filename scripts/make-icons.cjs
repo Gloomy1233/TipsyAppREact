@@ -74,6 +74,7 @@ const ICONS = {
   // Doing things
   plus: ["plus", { move: "turn", by: 180 }],
   minus: ["minus", { move: "knock" }],
+  more: ["ellipsis", { move: "travel", by: [2, 0] }],
   close: ["x", { move: "turn", by: 90 }],
   check: ["check", { move: "draw" }],
   read: ["check-check", { move: "draw" }],

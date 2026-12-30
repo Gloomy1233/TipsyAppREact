@@ -4,6 +4,7 @@ import { getApi } from "@/services/api";
 import { AppError, messageOf, reportError } from "@/services/errors";
 import { useMyUserId } from "@/store/authStore";
 import type { PickedMedia } from "./useMediaPicker";
+import { copy } from "@/copy";
 
 export interface Upload {
   id: number;
@@ -48,7 +49,7 @@ export function useUploads(eventId: string | undefined, onDone?: () => void) {
         { signal: control.signal, onProgress: (progress) => patch(id, { progress }) },
       );
       remove(id);
-      toast.show("success", "Added to the wall 📸");
+      toast.show("success", copy.uploads.addedToTheWall);
       onDone?.();
     } catch (e) {
       if (e instanceof AppError && e.code === "cancelled") return;

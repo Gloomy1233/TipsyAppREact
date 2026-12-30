@@ -44,6 +44,15 @@ export interface DemoDb {
   notifications: AppNotification[];
   announcements: EventAnnouncement[];
   polls: EventPoll[];
+  blocks: Block[];
+}
+
+/** `userId` can't reach `byId` anymore, and the other way round. */
+export interface Block {
+  id: string; // `${byId}_${userId}`
+  byId: string;
+  userId: string;
+  createdAt: number;
 }
 
 export const photo = (id: string, w = 1200) =>
@@ -132,6 +141,7 @@ export class City {
     notifications: [],
     announcements: [],
     polls: [],
+    blocks: [],
   };
 
   private people = new Map<string, UserProfile>();
@@ -212,6 +222,7 @@ export class City {
         discoverable: true,
         allowFriendRequests: true,
         pushEnabled: true,
+        quiet: [],
       },
       createdAt: this.now - 200 * DAY,
       updatedAt: this.now - DAY,
@@ -369,6 +380,10 @@ export class City {
     const c = this.db.chats.find((x) => x.id === chatId);
     if (!c) throw new Error(`Demo city: no chat ${chatId}`);
     return c;
+  }
+
+  block(byId: string, userId: string, ago: number) {
+    this.db.blocks.push({ id: `${byId}_${userId}`, byId, userId, createdAt: this.now - ago });
   }
 
   addDm(id: string, a: string, b: string, extra: Partial<Chat> = {}) {

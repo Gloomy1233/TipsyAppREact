@@ -11,6 +11,7 @@ import { AppError } from "../errors";
 import { isOnline } from "../connection";
 import { offlineError, toAppError } from "../firebase/errors";
 import type { TipsyApi } from "./types";
+import { copy } from "@/copy";
 
 const SLOW_MS = 20_000;
 
@@ -32,7 +33,7 @@ async function inTime<T>(work: Promise<T>): Promise<T> {
     timer = setTimeout(
       () =>
         reject(
-          new AppError("The signal is weak. This goes through as soon as it can, no need to repeat it.", "slow"),
+          new AppError(copy.errors.theSignalIsWeak, "slow"),
         ),
       SLOW_MS,
     );

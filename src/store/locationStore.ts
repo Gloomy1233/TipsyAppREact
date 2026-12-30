@@ -4,6 +4,7 @@ import { reportError } from "@/services/errors";
 import { storage, StorageKeys } from "@/services/storage";
 import type { GeoPointLite } from "@/types/models";
 import { roundPoint } from "@/utils/geo";
+import { copy } from "@/copy";
 
 /** Central Athens: where the city opens while we don't know where you are. */
 const FALLBACK: GeoPointLite = { latitude: 37.9755, longitude: 23.7348 };
@@ -30,6 +31,8 @@ interface LocationState {
   request: () => Promise<boolean>;
   choose: (place: ChosenPlace) => void;
   forget: () => void;
+  /** Forgets, and doesn't look again until someone asks for it. */
+  stop: () => void;
 }
 
 const LAST_KNOWN_MAX_AGE = 30 * 60_000;
@@ -81,10 +84,13 @@ export const useLocationStore = create<LocationState>((set, get) => {
     },
     refresh: async () => {
       // Someone planning a night in another city stays there.
-      if (get().place) return;
+      if (get().place || storage.getString(StorageKeys.locationOff)) return;
       await attempt(() => Location.getForegroundPermissionsAsync());
     },
-    request: () => attempt(() => Location.requestForegroundPermissionsAsync()),
+    request: () => {
+      storage.delete(StorageKeys.locationOff);
+      return attempt(() => Location.requestForegroundPermissionsAsync());
+    },
     choose: (place) => {
       set({ coords: place, precise: false, place });
       storage.setObject(StorageKeys.chosenPlace, place);
@@ -92,11 +98,16 @@ export const useLocationStore = create<LocationState>((set, get) => {
     forget: () => {
       storage.delete(StorageKeys.locationCache);
       storage.delete(StorageKeys.chosenPlace);
+      storage.delete(StorageKeys.locationOff);
       set({ coords: FALLBACK, precise: false, place: null });
+    },
+    stop: () => {
+      get().forget();
+      storage.set(StorageKeys.locationOff, "1");
     },
   };
 });
 
 /** Where the lists are looking, in a word or two. */
 export const usePlaceName = () =>
-  useLocationStore((s) => (s.precise ? "Near you" : (s.place?.name ?? "Athens")));
+  useLocationStore((s) => (s.precise ? copy.locationStore.nearYou : (s.place?.name ?? copy.locationStore.athens)));

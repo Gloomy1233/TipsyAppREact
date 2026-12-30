@@ -5,14 +5,16 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { getApi } from "@/services/api";
+import { useMyProfile, useMyUserId } from "@/store/authStore";
+import { wanted } from "@/utils/news";
 import type {
   AppNotification,
+  BlockedPerson,
   Friendship,
   MediaItem,
   Story,
   UserProfile,
 } from "@/types/models";
-import { useMyUserId } from "@/store/authStore";
 import { useSubscription } from "./useSubscription";
 
 /** Stable, so hooks that depend on the list don't rerun until it loads. */
@@ -114,6 +116,28 @@ export function useRemoveFriend() {
   });
 }
 
+// -- blocking ------------------------------------------------------------------
+
+export function useBlocked() {
+  const userId = useMyUserId();
+  const { data, ...rest } = useSubscription<BlockedPerson[]>(
+    userId ? (cb, onError) => getApi().subscribeBlocked(userId, cb, onError) : null,
+    [userId],
+  );
+  return { blocked: data ?? NONE, ...rest };
+}
+
+/** Parties and searches that are already loaded change with it. */
+export function useBlock() {
+  const userId = useMyUserId();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, block }: { id: string; block: boolean }) =>
+      block ? getApi().blockUser(userId!, id) : getApi().unblockUser(userId!, id),
+    onSuccess: () => qc.invalidateQueries(),
+  });
+}
+
 // -- notifications ----------------------------------------------------------------
 
 export function useNotifications() {
@@ -122,12 +146,18 @@ export function useNotifications() {
     userId ? (cb, onError) => getApi().subscribeNotifications(userId, cb, onError) : null,
     [userId],
   );
-  const notifications = data ?? NONE;
+  const quiet = useMyProfile()?.settings.quiet;
+  const notifications = useMemo(
+    () => (data ?? NONE).filter((n) => wanted(n, quiet ?? NONE)),
+    [data, quiet],
+  );
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.read).length,
     [notifications],
   );
-  return { notifications, unreadCount, loading, error, retry };
+  /** Counts what someone switched off too: their own lists still have to change. */
+  const knocks = useMemo(() => (data ?? NONE).filter((n) => n.type === "newRequest").length, [data]);
+  return { notifications, unreadCount, knocks, loading, error, retry };
 }
 
 // -- stories -------------------------------------------------------------------

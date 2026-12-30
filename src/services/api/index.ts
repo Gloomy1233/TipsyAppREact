@@ -14,6 +14,12 @@ export function isDemoBackend(): boolean {
   return storage.getString(StorageKeys.preferDemoBackend) === "1";
 }
 
+/**
+ * Blocking people and deleting an account need Cloud Functions that the live
+ * project doesn't have yet, so the app only offers them where they work.
+ */
+export const backendHas = (_what: "blocking" | "accountDeletion"): boolean => isDemoBackend();
+
 /** Persist demo vs Firebase when both are available. */
 export function setPreferDemoBackend(prefer: boolean): void {
   if (prefer) {

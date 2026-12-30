@@ -98,6 +98,7 @@ import {
   userModel,
   type Model,
 } from "../firebase/converters";
+import { copy } from "@/copy";
 
 // ---------------------------------------------------------------------------
 // Reading. Every document goes through its model in ../firebase/converters.
@@ -263,6 +264,8 @@ const MAX_SCAN = 500;
 
 // ---------------------------------------------------------------------------
 
+const notHereYet = () => new AppError(copy.errors.thisIsntPossibleYet);
+
 export const firebaseApi: TipsyApi = {
   // -- auth -------------------------------------------------------------------
   onAuthChanged(cb) {
@@ -276,7 +279,7 @@ export const firebaseApi: TipsyApi = {
 
   async signUp(input: SignUpInput) {
     if (!(await firebaseApi.isHandleAvailable(input.handle))) {
-      throw new AppError("That handle is taken");
+      throw new AppError(copy.errors.thatHandleIsTaken);
     }
     const { user } = await createUserWithEmailAndPassword(
       getFirebaseAuth(),
@@ -296,7 +299,7 @@ export const firebaseApi: TipsyApi = {
     const db = getDb();
     const handle = input.handle.toLowerCase();
     if (!(await firebaseApi.isHandleAvailable(handle))) {
-      throw new AppError("That handle is taken");
+      throw new AppError(copy.errors.thatHandleIsTaken);
     }
     const batch = writeBatch(db);
     batch.set(doc(db, "handles", handle), { userId, createdAt: serverTimestamp() });
@@ -312,7 +315,7 @@ export const firebaseApi: TipsyApi = {
       socialLinks: {},
       isVerified: false,
       stats: { hosted: 0, attended: 0, followers: 0, following: 0, rating: 0, ratingCount: 0 },
-      settings: { discoverable: true, allowFriendRequests: true, pushEnabled: true },
+      settings: { discoverable: true, allowFriendRequests: true, pushEnabled: true, quiet: [] },
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -338,7 +341,7 @@ export const firebaseApi: TipsyApi = {
   },
 
   async signInAsDemo() {
-    throw new AppError("The demo isn't available here. Create an account instead.");
+    throw new AppError(copy.errors.theDemoIsntAvailable);
   },
 
   // -- users -------------------------------------------------------------------
@@ -548,7 +551,7 @@ export const firebaseApi: TipsyApi = {
 
   async updateEvent(eventId, patch) {
     const event = await firebaseApi.getEvent(eventId);
-    if (!event) throw new AppError("This party isn't available anymore.");
+    if (!event) throw new AppError(copy.errors.thisPartyIsntAvailable);
     const {
       exactLocation,
       address,
@@ -820,6 +823,12 @@ export const firebaseApi: TipsyApi = {
     });
   },
 
+  async setChatMuted(chatId, userId, muted) {
+    await updateDoc(doc(getDb(), "chats", chatId), {
+      mutedBy: muted ? arrayUnion(userId) : arrayRemove(userId),
+    });
+  },
+
   async setTyping(chatId, userId, typing) {
     await updateDoc(doc(getDb(), "chats", chatId), {
       [`typing.${userId}`]: typing ? serverTimestamp() : deleteField(),
@@ -827,7 +836,7 @@ export const firebaseApi: TipsyApi = {
   },
 
   async ensureDmChat(userId, otherUserId) {
-    if (userId === otherUserId) throw new AppError("You can't message yourself");
+    if (userId === otherUserId) throw new AppError(copy.errors.youCantMessageYourself);
     const db = getDb();
     const [low, high] = [userId, otherUserId].sort();
     const chatId = `dm_${low}_${high}`;
@@ -836,7 +845,7 @@ export const firebaseApi: TipsyApi = {
       // Once, a stranger could take this place. Never open such a chat as theirs.
       const ids: unknown = existing.data().participantIds;
       if (Array.isArray(ids) && ids.includes(userId) && ids.includes(otherUserId)) return chatId;
-      throw new AppError("This chat isn't available right now.");
+      throw new AppError(copy.errors.thisChatIsntAvailable);
     }
     const [me, other] = await Promise.all([
       requireMe(userId),
@@ -1052,7 +1061,7 @@ export const firebaseApi: TipsyApi = {
       requireUser(toId, "That person isn't here anymore."),
     ]);
     if (!to.settings.allowFriendRequests) {
-      throw new AppError(`${to.displayName} isn't taking friend requests right now.`);
+      throw new AppError(copy.errors.isntTakingFriendRequests(to.displayName));
     }
     await setDoc(doc(db, "friends", `${low}_${high}`), {
       userIds: [low, high],
@@ -1080,6 +1089,22 @@ export const firebaseApi: TipsyApi = {
 
   async removeFriend(friendshipId) {
     await deleteDoc(doc(getDb(), "friends", friendshipId));
+  },
+
+  // Blocking has to reach rules and counters, and a deleted account leaves
+  // copies all over: both wait for Cloud Functions. See `backendHas`.
+  subscribeBlocked(_userId, cb) {
+    cb([]);
+    return () => undefined;
+  },
+  async blockUser() {
+    throw notHereYet();
+  },
+  async unblockUser() {
+    throw notHereYet();
+  },
+  async deleteAccount() {
+    throw notHereYet();
   },
 
   // -- notifications -------------------------------------------------------------

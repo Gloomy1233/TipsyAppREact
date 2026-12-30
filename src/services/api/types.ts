@@ -1,6 +1,7 @@
 import type { When } from "@/utils/when";
 import type {
   AppNotification,
+  BlockedPerson,
   Chat,
   EventAnnouncement,
   EventCategory,
@@ -144,6 +145,11 @@ export interface TipsyApi {
       >
     >,
   ): Promise<void>;
+  /**
+   * Removes the account and what the person made, and calls off the parties they
+   * host. Can't be undone. Offered only where `backendHas("accountDeletion")`.
+   */
+  deleteAccount(userId: string): Promise<void>;
   /** Your own only. */
   getBirthDate(userId: string): Promise<number | null>;
   /** Can be set once. */
@@ -230,6 +236,8 @@ export interface TipsyApi {
   /** The message shows at once. The promise settles when the server has it, so offline it waits. */
   sendMessage(senderId: string, input: SendMessageInput): Promise<void>;
   markChatRead(chatId: string, userId: string): Promise<void>;
+  /** A muted chat sends no notifications and isn't counted on the Chats tab. */
+  setChatMuted(chatId: string, userId: string, muted: boolean): Promise<void>;
   setTyping(chatId: string, userId: string, typing: boolean): Promise<void>;
   ensureDmChat(userId: string, otherUserId: string): Promise<string>;
   getChat(chatId: string): Promise<Chat | null>;
@@ -289,6 +297,15 @@ export interface TipsyApi {
     accept: boolean,
   ): Promise<void>;
   removeFriend(friendshipId: string): Promise<void>;
+  /** People you blocked, newest first. Offered only where `backendHas("blocking")`. */
+  subscribeBlocked(
+    userId: string,
+    cb: (people: BlockedPerson[]) => void,
+    onError?: OnError,
+  ): Unsubscribe;
+  /** Ends a friendship, and closes requests between the two. */
+  blockUser(userId: string, otherId: string): Promise<void>;
+  unblockUser(userId: string, otherId: string): Promise<void>;
 
   // -- notifications ----------------------------------------------------------
   subscribeNotifications(
@@ -341,7 +358,7 @@ export interface TipsyApi {
   // -- safety -------------------------------------------------------------------
   submitReport(
     reporterId: string,
-    targetType: "user" | "event" | "media" | "message",
+    targetType: "user" | "event" | "media" | "message" | "story",
     targetId: string,
     reason: ReportReason,
     details: string | null,

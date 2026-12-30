@@ -1,3 +1,4 @@
+import { copy } from "@/copy";
 /**
  * The one place where errors are reported. Everything stays on the phone: it
  * goes to the device log and nowhere else. To add a crash service later,
@@ -20,7 +21,7 @@ export class AppError extends Error {
 
 /** What to show for any error. Never a code or a stack. */
 export const messageOf = (error: unknown): string =>
-  error instanceof AppError ? error.message : "That didn't work. Give it another try.";
+  error instanceof AppError ? error.message : copy.errors.thatDidntWorkGive;
 
 /** @param where what the app was doing, e.g. "listener events/abc" */
 export function reportError(error: unknown, where: string): void {

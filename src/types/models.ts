@@ -62,6 +62,8 @@ export interface UserProfile {
     discoverable: boolean;
     allowFriendRequests: boolean;
     pushEnabled: boolean;
+    /** News this person has switched off. */
+    quiet: NewsKind[];
   };
   createdAt: number;
   updatedAt: number;
@@ -418,6 +420,9 @@ export type NotificationType =
   | "announcement"
   | "hostedAgain";
 
+/** News that can be switched off. Answers to your own requests always arrive. */
+export type NewsKind = "hosting" | "going" | "friends" | "memories" | "nearby";
+
 export interface AppNotification {
   id: string;
   userId: string;
@@ -474,6 +479,15 @@ export interface LiveReaction {
 // ---------------------------------------------------------------------------
 // Reports & safety
 // ---------------------------------------------------------------------------
+
+/** Someone this person has blocked, as they looked then. */
+export interface BlockedPerson {
+  userId: string;
+  displayName: string;
+  handle: string;
+  avatarUrl: string | null;
+  blockedAt: number;
+}
 
 export type ReportReason =
   | "spam"

@@ -104,13 +104,12 @@ export function useMyRequests() {
 export function useRefreshOnAnswer() {
   const qc = useQueryClient();
   const { requests } = useMyRequests();
-  const { notifications } = useNotifications();
+  const { knocks } = useNotifications();
   const mine = requests
     .filter((r) => r.status === "approved")
     .map((r) => r.eventId)
     .sort()
     .join();
-  const knocks = notifications.filter((n) => n.type === "newRequest").length;
   useEffect(() => {
     qc.invalidateQueries({ queryKey: ["events", "attending"] });
   }, [qc, mine]);

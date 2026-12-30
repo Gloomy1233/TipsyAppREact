@@ -92,6 +92,11 @@ function checkCity(now, label) {
     ref("media", c.mediaId, c.id);
     past(c.createdAt, c.id);
   }
+  for (const b of db.blocks) {
+    ref("users", b.byId, b.id);
+    ref("users", b.userId, b.id);
+    past(b.createdAt, b.id);
+  }
   for (const s of db.stories) if (s.eventId) ref("events", s.eventId, s.id);
   for (const p of db.polls) {
     Object.keys(p.votedBy).forEach((id) => ref("members", `${p.eventId}_${id}`, p.id));
@@ -171,6 +176,9 @@ function checkCity(now, label) {
   cover("a party I was at, hosted again without me", follows.some((e) => !iAmAt(e.id) && iAmAt(e.previous.id)));
   cover("a party hosted again with its album kept closed", follows.some((e) => !e.previous.albumShared));
   cover("my own party hosted again, and one I can host again", follows.some((e) => e.hostId === ME) && hosted.some((e) => state(e) === "ended" && wall(e.id).length));
+  cover("someone I blocked and someone who blocked me, both at a party of mine", ["byId", "userId"].every((side) => db.blocks.some((b) => b[side] === ME && db.members.some((m) => m.userId === (side === "byId" ? b.userId : b.byId) && ids.members.has(`${m.eventId}_${ME}`)))));
+  cover("a chat I muted", db.chats.some((c) => c.mutedBy.includes(ME)));
+  cover("someone with all news switched off", db.users.some((u) => u.settings.quiet.length === 5));
   const newbie = JSON.stringify({ ...db, users: [] });
   cover("an account whose sign-up was cut off", HALFWAY_USER_ID && !ids.users.has(HALFWAY_USER_ID));
   cover("an account with nothing in it", ids.users.has("u_newbie") && !newbie.includes("u_newbie"));

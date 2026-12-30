@@ -6,6 +6,7 @@ import { hidePlace } from "@/utils/videoPlace";
 import type { UploadOptions } from "../api/types";
 import { AppError } from "../errors";
 import { getFbStorage } from "./app";
+import { copy } from "@/copy";
 
 export const PHOTO_PX = 1600;
 export const AVATAR_PX = 512;
@@ -36,33 +37,33 @@ export async function preparePhoto(uri: string, maxPx: number): Promise<string> 
  * index of the file, so a long video doesn't have to fit in memory.
  */
 export function prepareVideo(uri: string): File {
-  const copy = new File(Paths.cache, `upload_${Date.now()}.mp4`);
-  new File(uri).copy(copy);
-  const handle = copy.open();
+  const local = new File(Paths.cache, `upload_${Date.now()}.mp4`);
+  new File(uri).copy(local);
+  const handle = local.open();
   try {
     const patches = hidePlace((offset, length) => {
       handle.offset = offset;
       return handle.readBytes(length);
-    }, copy.size);
-    if (!patches) throw new AppError("That video can't be used here. Pick an MP4 or MOV from your phone.");
+    }, local.size);
+    if (!patches) throw new AppError(copy.errors.thatVideoCantBe);
     for (const { offset, bytes } of patches) {
       handle.offset = offset;
       handle.writeBytes(bytes);
     }
   } catch (e) {
     handle.close();
-    copy.delete();
+    local.delete();
     throw e;
   }
   handle.close();
-  return copy;
+  return local;
 }
 
 /** Reads a file on the phone. `fetch` can't do this for every kind of address on Android. */
 function readFile(uri: string): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const unreadable = () =>
-      reject(new AppError("Couldn't open that file. Pick another one."));
+      reject(new AppError(copy.errors.couldntOpenThatFile));
     const xhr = new XMLHttpRequest();
     xhr.onload = () => {
       const blob = xhr.response as Blob | null;
@@ -100,7 +101,7 @@ async function send(
 ): Promise<string> {
   const blob = await readFile(uri);
   if (blob.size > VIDEO_MAX_MB * MB) {
-    throw new AppError(`That video is over ${VIDEO_MAX_MB} MB. Trim it and try again.`);
+    throw new AppError(copy.errors.thatVideoIsOver(VIDEO_MAX_MB));
   }
   const storage = getFbStorage();
   // The default is ten minutes of silence.

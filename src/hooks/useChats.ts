@@ -5,9 +5,13 @@ import type { Chat, Message } from "@/types/models";
 import { reportError } from "@/services/errors";
 import { useMyUserId } from "@/store/authStore";
 import { useSubscription } from "./useSubscription";
+import { copy } from "@/copy";
 
 /** Stable, so hooks that depend on the list don't rerun until it loads. */
 const NONE: never[] = [];
+
+export const isMuted = (chat: Chat, userId: string | null | undefined) =>
+  !!userId && chat.mutedBy.includes(userId);
 
 export function useChats() {
   const userId = useMyUserId();
@@ -19,12 +23,22 @@ export function useChats() {
   const totalUnread = useMemo(
     () =>
       userId
-        ? chats.reduce((sum, c) => sum + (c.unread[userId] ?? 0), 0)
+        ? chats.reduce((sum, c) => sum + (isMuted(c, userId) ? 0 : (c.unread[userId] ?? 0)), 0)
         : 0,
     [chats, userId],
   );
   return { chats, loading, error, retry, totalUnread };
 }
+
+/** The other person in a direct chat. */
+export const partnerOf = (chat: Chat, userId: string | null | undefined) => {
+  if (chat.type !== "dm") return null;
+  const id = chat.participantIds.find((pid) => pid !== userId);
+  return id ? { ...(chat.participants[id] ?? { displayName: copy.chats.someoneWhoLeft, avatarUrl: null }), id } : null;
+};
+
+export const titleOf = (chat: Chat, userId: string | null | undefined): string =>
+  partnerOf(chat, userId)?.displayName ?? chat.name ?? copy.common.partyChat;
 
 export function useChat(chatId: string | undefined) {
   const { chats, ...rest } = useChats();
@@ -156,6 +170,6 @@ export function useTypingUsers(chat: Chat | null): string[] {
     if (!chat || !userId) return NONE;
     return Object.entries(chat.typing)
       .filter(([id, at]) => id !== userId && at > now - TYPING_LASTS_MS)
-      .map(([id]) => chat.participants[id]?.displayName ?? "Someone");
+      .map(([id]) => chat.participants[id]?.displayName ?? copy.chats.someone);
   }, [chat, userId, now]);
 }

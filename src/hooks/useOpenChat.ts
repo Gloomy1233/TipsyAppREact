@@ -3,6 +3,7 @@ import { getApi, isDemoBackend } from "@/services/api";
 import { AppError } from "@/services/errors";
 import { useMyUserId } from "@/store/authStore";
 import { useAction } from "./useAction";
+import { copy } from "@/copy";
 
 /** Opens my chat with someone, making it when there is none yet. */
 export function useOpenDm() {
@@ -13,7 +14,7 @@ export function useOpenDm() {
       if (!userId) return;
       router.push(`/chat/${await getApi().ensureDmChat(userId, otherId)}`);
     },
-    { title: "Couldn't open the chat" },
+    { title: copy.openChat.couldntOpenTheChat },
   );
 }
 
@@ -23,9 +24,9 @@ export function useOpenEventChat() {
   return useAction(
     async (eventId: string) => {
       const chat = await getApi().getChat(`${isDemoBackend() ? "c_" : ""}event_${eventId}`);
-      if (!chat) throw new AppError("The chat opens once you're on the list.");
+      if (!chat) throw new AppError(copy.openChat.theChatOpensOnce);
       router.push(`/chat/${chat.id}`);
     },
-    { title: "Couldn't open the chat" },
+    { title: copy.openChat.couldntOpenTheChat },
   );
 }

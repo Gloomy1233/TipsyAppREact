@@ -207,7 +207,7 @@ export function addPeople(c: City) {
     bio: "Not looking to be found.",
     avatarUrl: face(41),
     age: 28,
-    settings: { discoverable: false, allowFriendRequests: false, pushEnabled: false },
+    settings: { discoverable: false, allowFriendRequests: false, pushEnabled: false, quiet: ["hosting", "going", "friends", "memories", "nearby"] },
   });
   /** Adult, but too young for the 21+ parties. */
   c.addUser("u_iris", "iris19", "Iris Kalou", {
@@ -216,6 +216,18 @@ export function addPeople(c: City) {
     age: 19,
     stats: { hosted: 0, attended: 1, followers: 12, following: 30, rating: 0, ratingCount: 0 },
     createdAt: c.now - 9 * DAY + HOUR,
+  });
+  /** Alex has blocked them. */
+  c.addUser("u_marios", "marios.k", "Marios Kappas", {
+    bio: "I will tell you about my podcast.",
+    avatarUrl: face(60),
+    age: 34,
+  });
+  /** They have blocked Alex, so for Alex they aren't there. */
+  c.addUser("u_rea", "rea.m", "Rea Mitsou", {
+    bio: "Here for the dancefloor, not the small talk.",
+    avatarUrl: face(44),
+    age: 29,
   });
   /** Emoji in the name and a poor rating. */
   c.addUser("u_luna", "djluna", "DJ Luna 🌙", {

@@ -1,5 +1,6 @@
 import * as ImagePicker from "expo-image-picker";
 import { AppError } from "@/services/errors";
+import { copy } from "@/copy";
 
 export interface PickedMedia {
   uri: string;
@@ -45,10 +46,10 @@ export async function pickClip(): Promise<string | null> {
   if (!asset) return null;
   const seconds = Math.floor((asset.duration ?? 0) / 1000);
   if (seconds > CLIP.seconds) {
-    throw new AppError(`That one is ${seconds} seconds long. Pick a video up to ${CLIP.seconds} seconds.`);
+    throw new AppError(copy.mediaPicker.thatOneIsSeconds(seconds, CLIP.seconds));
   }
   if ((asset.fileSize ?? 0) > CLIP.mb * 1024 * 1024) {
-    throw new AppError(`That video is over ${CLIP.mb} MB. Pick a shorter one, or film it in 1080p.`);
+    throw new AppError(copy.mediaPicker.thatVideoIsOver(CLIP.mb));
   }
   return asset.uri;
 }
@@ -61,8 +62,8 @@ export async function captureWithCamera(options?: {
   if (!granted) {
     throw new AppError(
       canAskAgain
-        ? "Tipsy needs the camera for this. You can also pick a photo from your gallery."
-        : "The camera is switched off for Tipsy. Allow it in your phone's settings, or pick a photo from your gallery.",
+        ? copy.mediaPicker.tipsyNeedsTheCamera
+        : copy.mediaPicker.theCameraIsSwitched,
     );
   }
   return toPicked(

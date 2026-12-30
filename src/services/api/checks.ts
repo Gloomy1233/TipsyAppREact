@@ -2,24 +2,23 @@
 import type { TipsyEvent } from "@/types/models";
 import { deriveEventState } from "@/utils/eventState";
 import { AppError } from "../errors";
-
-export const TITLE_MAX = 60;
+import { copy } from "@/copy";
 
 export function assertCanAsk(event: TipsyEvent | null, userId: string, age: number | null): void {
-  if (!event) throw new AppError("This party isn't available anymore.");
-  if (event.hostId === userId) throw new AppError("It's your own party. You're in.");
+  if (!event) throw new AppError(copy.refused.thisPartyIsntAvailable);
+  if (event.hostId === userId) throw new AppError(copy.refused.itsYourOwnParty);
   const state = deriveEventState(event);
-  if (state === "ended") throw new AppError("This party is over.");
-  if (state === "cancelled") throw new AppError("This party was cancelled.");
+  if (state === "ended") throw new AppError(copy.refused.thisPartyIsOver);
+  if (state === "cancelled") throw new AppError(copy.refused.thisPartyWasCancelled);
   if (event.minAge == null) return;
-  if (age == null) throw new AppError("The host needs to know your age. Add your birthday first.", "age");
-  if (age < event.minAge) throw new AppError(`This party is for ${event.minAge} and over.`, "age");
+  if (age == null) throw new AppError(copy.refused.theHostNeedsTo, "age");
+  if (age < event.minAge) throw new AppError(copy.refused.thisPartyIsFor(event.minAge), "age");
 }
 
 export const fullMessage = (left: number): string =>
   left === 0
-    ? "The party is full. Make more room first, then let them in."
-    : `Only ${left} ${left === 1 ? "place" : "places"} left, and they need more.`;
+    ? copy.refused.thePartyIsFull
+    : copy.refused.onlyLeftAndThey(left);
 
-export const ALREADY_ANSWERED = "Someone already answered this one.";
-export const PARTY_OVER = "The party is over, so there's nothing left to answer.";
+export const ALREADY_ANSWERED = copy.refused.someoneAlreadyAnsweredThis;
+export const PARTY_OVER = copy.refused.thePartyIsOver;

@@ -2,15 +2,16 @@
 import dayjs from "dayjs";
 import type { TipsyEvent } from "@/types/models";
 import { deriveEventState } from "./eventState";
+import { copy } from "@/copy";
 
 const NIGHT_ENDS = 6;
 
 export type When = "tonight" | "tomorrow" | "weekend";
 
 export const WHEN_LABEL: Record<When, string> = {
-  tonight: "Tonight",
-  tomorrow: "Tomorrow",
-  weekend: "Weekend",
+  tonight: copy.when.tonight,
+  tomorrow: copy.when.tomorrow,
+  weekend: copy.when.weekend,
 };
 
 /** The morning on which the night of `now` is over. */
@@ -53,11 +54,11 @@ export interface NightGroup {
 export function byNight(events: TipsyEvent[], now: number = Date.now()): NightGroup[] {
   const morning = morningAfter(now);
   const groups: NightGroup[] = [
-    { key: "live", title: "On now", events: [] },
-    { key: "tonight", title: "Tonight", events: [] },
-    { key: "tomorrow", title: "Tomorrow", events: [] },
-    { key: "week", title: "In the next days", events: [] },
-    { key: "later", title: "Further ahead", events: [] },
+    { key: "live", title: copy.common.onNow, events: [] },
+    { key: "tonight", title: copy.when.tonight, events: [] },
+    { key: "tomorrow", title: copy.when.tomorrow, events: [] },
+    { key: "week", title: copy.when.inTheNextDays, events: [] },
+    { key: "later", title: copy.when.furtherAhead, events: [] },
   ];
   const ends = [morning, morning.add(1, "day"), morning.add(6, "day")].map((d) => d.valueOf());
   for (const event of events) {

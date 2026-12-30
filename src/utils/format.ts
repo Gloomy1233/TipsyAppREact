@@ -1,3 +1,4 @@
+import { copy } from "@/copy";
 export const compactNumber = (n: number): string => {
   if (n < 1000) return `${n}`;
   if (n < 1_000_000) {
@@ -12,7 +13,7 @@ export const formatPrice = (
   price: number | null,
   currency = "EUR",
 ): string => {
-  if (price == null || price === 0) return "Free";
+  if (price == null || price === 0) return copy.format.free;
   const symbol = currency === "EUR" ? "€" : currency === "USD" ? "$" : currency;
   return `${symbol}${(price / 100).toFixed(price % 100 === 0 ? 0 : 2)}`;
 };
@@ -27,9 +28,6 @@ export const initials = (name: string): string =>
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("");
-
-export const pluralize = (n: number, singular: string, plural?: string) =>
-  `${n} ${n === 1 ? singular : (plural ?? `${singular}s`)}`;
 
 export const handleFromName = (name: string) =>
   name

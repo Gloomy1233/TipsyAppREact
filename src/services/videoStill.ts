@@ -1,6 +1,7 @@
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { createVideoPlayer, type VideoPlayer } from "expo-video";
 import { AppError } from "./errors";
+import { copy } from "@/copy";
 
 const PATIENCE_MS = 10_000;
 
@@ -11,7 +12,7 @@ const loaded = (player: VideoPlayer) =>
       clearTimeout(timer);
       sub.remove();
       if (status === "readyToPlay") resolve();
-      else reject(new AppError("That video doesn't play. Pick another one."));
+      else reject(new AppError(copy.errors.thatVideoDoesntPlay));
       return true;
     };
     const timer = setTimeout(() => settle("error"), PATIENCE_MS);
