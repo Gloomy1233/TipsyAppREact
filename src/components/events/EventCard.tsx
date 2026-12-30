@@ -19,8 +19,6 @@ import { PartyPhoto } from "./PartyPhoto";
 
 export interface EventCardProps {
   event: TipsyEvent;
-  /** The narrower, taller one, for the featured row. */
-  hero?: boolean;
 }
 
 /** How far the photo reaches down behind the words. */
@@ -32,7 +30,7 @@ const SIDE = 20;
  * the bottom, where the name stands: so the name can be read on any photo.
  * Under it, who asks you in and how full it is.
  */
-export const EventCard = memo(function EventCard({ event, hero = false }: EventCardProps) {
+export const EventCard = memo(function EventCard({ event }: EventCardProps) {
   const router = useRouter();
   const { palette } = useTheme();
   const glow = useGlow();
@@ -45,9 +43,9 @@ export const EventCard = memo(function EventCard({ event, hero = false }: EventC
     ? `${areaLabel}, ${formatDistance(distanceKm(coords, event.location.approx))}`
     : areaLabel;
 
-  const width = hero ? Math.min(screen.width * 0.78, 330) : Math.min(screen.width - 2 * SIDE, 560);
-  // Photos are three by two. The tall one shows a little less of the sides.
-  const height = Math.round(width / (hero ? 1.12 : 1.5)) + (hero ? 0 : 20);
+  const width = Math.min(screen.width - 2 * SIDE, 560);
+  // Photos are three by two.
+  const height = Math.round(width / 1.5) + 20;
   const live = state === "live";
 
   const line = (icon: IconName, words: string, strong = false) => (
@@ -80,7 +78,7 @@ export const EventCard = memo(function EventCard({ event, hero = false }: EventC
           coverUrl={event.coverUrl}
           width={width}
           height={height}
-          sign={hero ? 84 : 92}
+          sign={92}
         />
         <View className="absolute inset-x-3 top-3 flex-row flex-wrap items-start gap-1.5">
           <Badge label={cat.label} icon={cat.icon} paint={cat.paint} />
@@ -107,7 +105,7 @@ export const EventCard = memo(function EventCard({ event, hero = false }: EventC
         <View className={cn("flex-1 px-4 pb-3.5", paintClass[cat.paint].stage)}>
           <View style={{ marginTop: -26 }} className="gap-2">
             <AppText
-              variant={hero ? "heading" : "title"}
+              variant="title"
               className="text-on-stage"
               glow={palette.glow ? cat.paint : null}
               numberOfLines={2}

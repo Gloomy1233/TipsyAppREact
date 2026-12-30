@@ -8,13 +8,19 @@ import { roundPoint } from "@/utils/geo";
 /** Central Athens: where the city opens while we don't know where you are. */
 const FALLBACK: GeoPointLite = { latitude: 37.9755, longitude: 23.7348 };
 
+/** A city or an area someone picked instead of sharing where they are. */
+export interface ChosenPlace extends GeoPointLite {
+  name: string;
+}
+
 interface LocationState {
   coords: GeoPointLite;
   /**
    * Whether `coords` is where this person is, now or last time. When false it
-   * is central Athens: say so, and show no distances.
+   * is a place they picked, or central Athens: say so, and show no distances.
    */
   precise: boolean;
+  place: ChosenPlace | null;
   permission: "unknown" | "granted" | "denied";
   /** Reads what was saved. Call once storage has loaded. */
   load: () => void;
@@ -22,17 +28,20 @@ interface LocationState {
   refresh: () => Promise<void>;
   /** Asks for permission. Only after the user taps something about distance. */
   request: () => Promise<boolean>;
+  choose: (place: ChosenPlace) => void;
   forget: () => void;
 }
 
 const LAST_KNOWN_MAX_AGE = 30 * 60_000;
 
-export const useLocationStore = create<LocationState>((set) => {
+export const useLocationStore = create<LocationState>((set, get) => {
   const found = ({ coords }: Location.LocationObject) => {
     set({
       coords: { latitude: coords.latitude, longitude: coords.longitude },
       precise: true,
+      place: null,
     });
+    storage.delete(StorageKeys.chosenPlace);
     // Storage isn't encrypted, so it only gets the neighbourhood.
     storage.setObject(StorageKeys.locationCache, roundPoint(coords));
   };
@@ -62,18 +71,32 @@ export const useLocationStore = create<LocationState>((set) => {
   return {
     coords: FALLBACK,
     precise: false,
+    place: null,
     permission: "unknown",
     load: () => {
+      const place = storage.getObject<ChosenPlace>(StorageKeys.chosenPlace);
+      if (place) return set({ coords: place, precise: false, place });
       const saved = storage.getObject<GeoPointLite>(StorageKeys.locationCache);
       if (saved) set({ coords: saved, precise: true });
     },
     refresh: async () => {
+      // Someone planning a night in another city stays there.
+      if (get().place) return;
       await attempt(() => Location.getForegroundPermissionsAsync());
     },
     request: () => attempt(() => Location.requestForegroundPermissionsAsync()),
+    choose: (place) => {
+      set({ coords: place, precise: false, place });
+      storage.setObject(StorageKeys.chosenPlace, place);
+    },
     forget: () => {
       storage.delete(StorageKeys.locationCache);
-      set({ coords: FALLBACK, precise: false });
+      storage.delete(StorageKeys.chosenPlace);
+      set({ coords: FALLBACK, precise: false, place: null });
     },
   };
 });
+
+/** Where the lists are looking, in a word or two. */
+export const usePlaceName = () =>
+  useLocationStore((s) => (s.precise ? "Near you" : (s.place?.name ?? "Athens")));

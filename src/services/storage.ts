@@ -18,6 +18,8 @@ export const StorageKeys = {
   /** Who was signed in to the live backend last. */
   lastUser: "tipsy.auth.last",
   locationCache: "tipsy.location.cache",
+  /** The city or area someone named instead of sharing where they are. */
+  chosenPlace: "tipsy.location.place",
   discoveryFilters: "tipsy.discovery.filters",
   mockDb: "tipsy.mock.db",
   /** A party hosted again adds the id of the earlier one. */

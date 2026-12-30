@@ -81,7 +81,7 @@ test("someone with an account signs in and lands on Home", async () => {
   fireEvent.changeText(screen.getByPlaceholderText("••••••••"), "secret-1");
   fireEvent.press(screen.getByText("Sign in"));
 
-  await screen.findByText("Happening soon", {}, { timeout: 5000 });
+  await screen.findByText("Your nights", {}, { timeout: 5000 });
   expect(currentPath()).toBe("/home");
 });
 

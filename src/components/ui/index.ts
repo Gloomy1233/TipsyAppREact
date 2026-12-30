@@ -21,6 +21,7 @@ export * from "./LookPicker";
 export * from "./PhotoViewer";
 export * from "./Problem";
 export * from "./Screen";
+export * from "./SectionHeading";
 export * from "./SegmentedControl";
 export * from "./Sheet";
 export * from "./Skeleton";

@@ -1,89 +1,66 @@
 import React, { useEffect, useMemo } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { useRouter } from "expo-router";
-import { Icon } from "@/components/icons/Icon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useMyProfile } from "@/store/authStore";
-import { useLocationStore } from "@/store/locationStore";
-import { useDiscoveryEvents, useFeaturedEvents, useMyRequests } from "@/hooks/useEvents";
-import { useNotifications } from "@/hooks/useSocial";
-import { deriveEventState } from "@/utils/eventState";
-import { pluralize } from "@/utils/format";
-import type { TipsyEvent } from "@/types/models";
 import { EventCard } from "@/components/events/EventCard";
-import { LocationNotice } from "@/components/events/LocationNotice";
+import { MyNights } from "@/components/events/MyNights";
+import { LocationNotice, PlaceButton } from "@/components/places/LocationNotice";
 import { StoryRail } from "@/components/social/StoryRail";
 import {
-  AnimatedPressable,
   AppText,
+  Button,
   EmptyState,
   EventCardSkeleton,
   IconButton,
   LoadError,
+  SectionHeading,
 } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
+import { useDiscoveryEvents } from "@/hooks/useEvents";
+import { useMyNights } from "@/hooks/useMyNights";
+import { useNow } from "@/hooks/useNow";
+import { useNotifications } from "@/hooks/useSocial";
+import { isDemoBackend } from "@/services/api";
+import { useAuthStore, useMyProfile } from "@/store/authStore";
+import { useLocationStore } from "@/store/locationStore";
+import type { TipsyEvent } from "@/types/models";
+import { byNight } from "@/utils/when";
 
 /** "Nearby" for someone who hasn't chosen a distance. */
 const NEARBY_KM = 100;
 
 type Row =
-  | { type: "heading"; key: string; title: string; live?: boolean }
-  | { type: "event"; key: string; event: TipsyEvent }
-  | { type: "featured"; key: string; events: TipsyEvent[] };
+  | { type: "heading"; key: string; title: string; live: boolean }
+  | { type: "event"; key: string; event: TipsyEvent };
 
-const eventRow = (event: TipsyEvent): Row => ({ type: "event", key: event.id, event });
+const greetingAt = (hour: number) =>
+  hour < 6 ? "Still up" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Ready for tonight";
 
-function HomeRow({ row }: { row: Row }) {
-  const router = useRouter();
-  if (row.type === "event") {
-    return (
-      <View className="px-5 pb-4">
-        <EventCard event={row.event} />
-      </View>
-    );
-  }
-  if (row.type === "heading") {
-    return (
-      <View className="flex-row items-center gap-2 px-5 pb-3 pt-3">
-        {row.live && <Icon name="live" size={24} playOnMount />}
-        <AppText variant="heading">{row.title}</AppText>
-      </View>
-    );
-  }
+/** The way out of the demo city, once you've seen it. */
+function DemoEnd() {
+  const leave = useAction(useAuthStore.getState().signOut);
   return (
-    <View className="pb-4 pt-3">
-      <View className="mb-3 flex-row items-center justify-between px-5">
-        <AppText variant="heading">Featured</AppText>
-        <AnimatedPressable hitSlop={14} onPress={() => router.push("/(tabs)/explore")}>
-          <AppText variant="captionMedium" className="text-brand">
-            See all
-          </AppText>
-        </AnimatedPressable>
-      </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        decelerationRate="fast"
-        snapToAlignment="start"
-        contentContainerClassName="gap-4 px-5"
-      >
-        {row.events.map((e) => (
-          <EventCard key={e.id} event={e} hero />
-        ))}
-      </ScrollView>
+    <View className="mx-5 mt-2 gap-3 rounded-lg bg-brand-soft p-5">
+      <AppText variant="heading">That&apos;s the demo city</AppText>
+      <AppText variant="caption" className="text-ink">
+        The people and parties here are made up. With an account of your own you find the real ones.
+      </AppText>
+      <Button title="Leave the demo" variant="secondary" loading={leave.busy} onPress={() => leave.run()} />
     </View>
   );
 }
 
+/** What's on: first my own nights, then everyone else's, by the night they're on. */
 export default function Home() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const me = useMyProfile();
+  const now = useNow();
   const refreshLocation = useLocationStore((s) => s.refresh);
   const { unreadCount } = useNotifications();
-  const { requests } = useMyRequests();
+  const mine = useMyNights();
 
-  const featured = useFeaturedEvents();
   const nearby = useDiscoveryEvents({ maxDistanceKm: NEARBY_KM });
   // Nothing around: show what there is, and say it's further away.
   const quiet = nearby.isSuccess && !nearby.isPlaceholderData && nearby.events.length === 0;
@@ -95,72 +72,34 @@ export default function Home() {
   }, [refreshLocation]);
 
   const rows = useMemo<Row[]>(() => {
-    const isLive = (e: TipsyEvent) => deriveEventState(e) === "live";
-    const live = shown.events.filter(isLive);
-    const upcoming = shown.events.filter((e) => !isLive(e));
-    const special = (featured.data ?? []).filter((e) => !isLive(e));
-    return [
-      ...(live.length
-        ? [{ type: "heading", key: "live", title: "Live now", live: true } as const, ...live.map(eventRow)]
-        : []),
-      ...(special.length ? [{ type: "featured", key: "featured", events: special } as const] : []),
-      ...(upcoming.length
-        ? [
-            {
-              type: "heading",
-              key: "soon",
-              title: quiet ? "Further away" : "Happening soon",
-            } as const,
-            ...upcoming.map(eventRow),
-          ]
-        : []),
-    ];
-  }, [shown.events, featured.data, quiet]);
-
-  const pendingCount = requests.filter((r) => r.status === "pending").length;
-
-  const firstName = me?.displayName.split(" ")[0] ?? "you";
-  const hour = new Date().getHours();
-  const greeting =
-    hour < 6 ? "Still up" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Ready for tonight";
+    // Mine have their door above.
+    const known = new Set(mine.nights.map((n) => n.event.id));
+    return byNight(shown.events.filter((e) => !known.has(e.id)), now).flatMap(({ key, title, events }) => [
+      { type: "heading" as const, key, title, live: key === "live" },
+      ...events.map((event) => ({ type: "event" as const, key: event.id, event })),
+    ]);
+  }, [shown.events, mine.nights, now]);
 
   const header = (
-    <View className="pb-3">
-      {/* Header */}
-      <View className="flex-row items-center gap-3 px-5 pb-4">
-        <View className="flex-1">
-          <AppText variant="caption">{greeting},</AppText>
-          <AppText variant="title">{firstName}</AppText>
+    <View className="gap-6 pb-5">
+      <View className="flex-row items-center gap-2.5 px-5">
+        <View className="flex-1 gap-0.5">
+          <AppText variant="title" numberOfLines={2}>
+            {greetingAt(new Date(now).getHours())}, {me?.displayName.split(" ")[0] ?? "you"}
+          </AppText>
+          <PlaceButton />
         </View>
-        <IconButton icon="search" label="Search" onPress={() => router.push("/search")} />
-        <IconButton
-          icon="bell"
-          label="Notifications"
-          count={unreadCount}
-          onPress={() => router.push("/notifications")}
-        />
+        <IconButton icon="search" label="Search people and parties" onPress={() => router.push("/search")} />
+        <IconButton icon="bell" label="Notifications" count={unreadCount} onPress={() => router.push("/notifications")} />
       </View>
-
-      {/* Stories */}
+      <MyNights {...mine} />
       <StoryRail />
-
-      {/* Pending requests strip */}
-      {pendingCount > 0 && (
-        <AnimatedPressable
-          onPress={() => router.push("/requests")}
-          className="mx-5 mt-4 flex-row items-center gap-3 min-h-[48px] rounded-md bg-warning-soft px-4 py-2"
-        >
-          <Icon name="knock" size={22} />
-          <AppText variant="captionMedium" className="flex-1 text-ink">
-            {pluralize(pendingCount, "request")} waiting for a host
-          </AppText>
-          <AppText variant="captionMedium" className="text-warning">
-            View
-          </AppText>
-        </AnimatedPressable>
-      )}
-
-      <LocationNotice className="mt-4 px-5" />
+      <LocationNotice className="px-5" />
+      {quiet && rows.length > 0 ? (
+        <AppText variant="caption" className="px-5">
+          Nothing close by yet. These are further away.
+        </AppText>
+      ) : null}
     </View>
   );
 
@@ -170,32 +109,43 @@ export default function Home() {
         data={rows}
         keyExtractor={(row) => row.key}
         getItemType={(row) => row.type}
-        renderItem={({ item }) => <HomeRow row={item} />}
+        renderItem={({ item }) =>
+          item.type === "heading" ? (
+            <SectionHeading title={item.title} icon={item.live ? "live" : undefined} className="px-5 pb-3 pt-2" />
+          ) : (
+            <View className="px-5 pb-4">
+              <EventCard event={item.event} />
+            </View>
+          )
+        }
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: 120 }}
+        contentContainerStyle={{ paddingTop: insets.top + 10, paddingBottom: 120 }}
         refreshing={shown.isRefetching}
         onRefresh={() => {
-          featured.refetch();
-          nearby.refetch();
+          shown.refetch();
+          mine.retry();
         }}
         ListHeaderComponent={header}
         ListFooterComponent={
-          shown.events.length > 0 ? null : shown.error ? (
-            <LoadError error={shown.error} onRetry={shown.refetch} />
-          ) : shown.isLoading || !shown.isSuccess ? (
-            <View className="gap-4 px-5">
-              <EventCardSkeleton />
-              <EventCardSkeleton />
-            </View>
-          ) : (
-            <EmptyState
-              icon="home"
-              title="Quiet night, for now"
-              message="No parties coming up yet. Someone has to start one."
-              actionTitle="Host something"
-              onAction={() => router.push("/event/new")}
-            />
-          )
+          <>
+            {rows.length > 0 ? null : shown.error ? (
+              <LoadError error={shown.error} onRetry={shown.refetch} />
+            ) : shown.isLoading || !shown.isSuccess ? (
+              <View className="gap-4 px-5">
+                <EventCardSkeleton />
+                <EventCardSkeleton />
+              </View>
+            ) : (
+              <EmptyState
+                icon="home"
+                title="Quiet night, for now"
+                message="No parties coming up yet. Someone has to start one."
+                actionTitle="Host something"
+                onAction={() => router.push("/event/new")}
+              />
+            )}
+            {isDemoBackend() && shown.isSuccess ? <DemoEnd /> : null}
+          </>
         }
       />
     </View>

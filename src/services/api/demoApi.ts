@@ -423,11 +423,6 @@ export const demoApi: TipsyApi = {
       .map((e) => seenBy(e, currentUserId));
   },
 
-  async listFeaturedEvents() {
-    const events = await demoApi.listDiscoveryEvents(null, 0);
-    return events.filter((e) => e.isFeatured);
-  },
-
   async getEvent(eventId) {
     await wait();
     const e = eventOf(eventId);

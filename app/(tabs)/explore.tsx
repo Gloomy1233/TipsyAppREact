@@ -8,7 +8,7 @@ import { useDiscoveryStore } from "@/store/discoveryStore";
 import { useLocationStore } from "@/store/locationStore";
 import type { TipsyEvent } from "@/types/models";
 import { EventCard } from "@/components/events/EventCard";
-import { LocationNotice } from "@/components/events/LocationNotice";
+import { LocationNotice } from "@/components/places/LocationNotice";
 import { PartyMap } from "@/components/events/PartyMap";
 import {
   AppText,

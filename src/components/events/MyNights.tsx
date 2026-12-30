@@ -1,0 +1,111 @@
+import React from "react";
+import { ScrollView, View } from "react-native";
+import { useRouter, type Href } from "expo-router";
+import { Door, type DoorState } from "@/components/door/Door";
+import { Icon } from "@/components/icons/Icon";
+import { AnimatedPressable, AppText, Button, CountBadge, SectionHeading, Skeleton } from "@/components/ui";
+import { categoryMeta } from "@/constants/events";
+import type { MyNight, useMyNights } from "@/hooks/useMyNights";
+import { eventDate } from "@/utils/datetime";
+import { deriveEventState } from "@/utils/eventState";
+
+const WIDTH = 112;
+/** More than this is a list, and there is one. */
+const MOST = 10;
+
+/** How my door stands, what to say about it, and where it leads. */
+function standing({ event, as }: MyNight): { door: DoorState; words: string; to: Href; loud: boolean } {
+  const live = deriveEventState(event) === "live";
+  const { pending } = event.counts;
+  const when = eventDate(event.startsAt, event.timezone);
+  const page: Href = `/event/${event.id}`;
+  if (as === "waiting") return { door: "ajar", words: "You knocked", to: page, loud: false };
+  if (as === "host" && pending > 0)
+    return { door: live ? "open" : "closed", words: `${pending} knocking`, to: `/event/${event.id}/requests`, loud: true };
+  if (live) return { door: "open", words: "On now", to: `/event/${event.id}/live`, loud: true };
+  return { door: as === "guest" ? "open" : "closed", words: when, to: page, loud: false };
+}
+
+function NightDoor({ night }: { night: MyNight }) {
+  const router = useRouter();
+  const { event, as } = night;
+  const { icon, paint } = categoryMeta(event.category);
+  const { door, words, to, loud } = standing(night);
+  const role = { host: "Yours", guest: "You're in", waiting: "Waiting for the host" }[as];
+  return (
+    <AnimatedPressable
+      accessibilityLabel={`${event.title}. ${role}. ${words}`}
+      haptic="light"
+      pressScale={0.95}
+      onPress={() => router.push(to)}
+      style={{ width: WIDTH }}
+      className="gap-1"
+    >
+      <View style={{ width: 72 }}>
+        <Door
+          size={64}
+          paint={paint}
+          state={door}
+          knock={as === "host" ? event.counts.pending : undefined}
+          sign={<Icon name={icon} size={26} onPaint />}
+        />
+        {as === "host" ? (
+          <CountBadge count={event.counts.pending} className="absolute -right-0.5 -top-1.5 border-2 border-app" />
+        ) : null}
+      </View>
+      <AppText variant="captionMedium" className="text-ink" numberOfLines={2}>
+        {event.title}
+      </AppText>
+      <AppText variant="micro" className={loud ? "font-sans-semibold text-action" : "text-ink-dim"} numberOfLines={2}>
+        {words}
+      </AppText>
+    </AnimatedPressable>
+  );
+}
+
+/**
+ * My own parties, as the doors they are: ajar where I knocked, open where I'm
+ * in, and at my own the number of people outside. This is where a yes shows.
+ */
+export function MyNights({ nights, hasAsked, loading, error, retry }: ReturnType<typeof useMyNights>) {
+  const router = useRouter();
+  if (nights.length === 0 && !loading && !error && !hasAsked) return null;
+  return (
+    <View className="gap-3">
+      <SectionHeading
+        title="Your nights"
+        className="px-5"
+        action={nights.length > MOST ? "See all" : hasAsked ? "Requests" : undefined}
+        onAction={() => router.push(nights.length > MOST ? "/(tabs)/profile" : "/requests")}
+      />
+      {nights.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3 px-5 pt-1.5">
+          {nights.slice(0, MOST).map((n) => (
+            <NightDoor key={n.event.id} night={n} />
+          ))}
+        </ScrollView>
+      ) : loading ? (
+        <View accessible accessibilityLabel="Loading your nights" className="flex-row gap-3 px-5 pt-1.5">
+          {[0, 1, 2].map((i) => (
+            <View key={i} style={{ width: WIDTH }} className="gap-2">
+              <Skeleton style={{ width: 64, height: 96, borderTopLeftRadius: 32, borderTopRightRadius: 32 }} />
+              <Skeleton className="mt-3 h-4 w-24 rounded-sm" />
+              <Skeleton className="h-3 w-16 rounded-sm" />
+            </View>
+          ))}
+        </View>
+      ) : error ? (
+        <View className="flex-row items-center gap-3 px-5">
+          <AppText variant="caption" className="flex-1">
+            Your own parties didn&apos;t load.
+          </AppText>
+          <Button title="Try again" size="sm" variant="secondary" onPress={retry} />
+        </View>
+      ) : (
+        <AppText variant="caption" className="px-5">
+          Nothing planned. Knock on a door below.
+        </AppText>
+      )}
+    </View>
+  );
+}

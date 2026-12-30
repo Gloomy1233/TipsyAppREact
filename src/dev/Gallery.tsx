@@ -477,11 +477,6 @@ function Parties() {
           <PartyMap events={all} center={live.location.approx} />
         </View>
       </Block>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3 px-5">
-        <EventCard event={any} hero />
-        <EventCard event={live} hero />
-        <EventCard event={plain} hero />
-      </ScrollView>
       <Block title="Event card">
         {[live, soon, long, full, plain].map((e) => (
           <EventCard key={e.id} event={e} />

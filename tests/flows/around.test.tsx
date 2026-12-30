@@ -1,7 +1,8 @@
 import { act, fireEvent, screen } from "expo-router/testing-library";
 import { getApi } from "@/services/api";
 import { AppError } from "@/services/errors";
-import { freshPhone, openApp } from "../app";
+import * as geocoding from "@/utils/geocoding";
+import { currentPath, freshPhone, openApp } from "../app";
 
 beforeEach(freshPhone);
 afterEach(() => jest.restoreAllMocks());
@@ -19,13 +20,46 @@ test("a list that can't load says so, and never pretends to be empty", async () 
   expect(screen.queryByText(/^Quiet night/)).toBeNull();
   list.mockRestore();
   fireEvent.press(screen.getByText("Try again"));
-  expect(await screen.findByText("Happening soon", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("On now", {}, slow)).toBeOnTheScreen();
 });
 
 test("without a location the app says it shows Athens, and no made-up distances", async () => {
   await openApp("/home", "alexp");
   expect(await screen.findByText(/^Showing Athens/)).toBeOnTheScreen();
   expect(screen.queryByText(/\d(m|km)$/)).toBeNull();
+});
+
+test("a city can be chosen instead of sharing a location, and stays", async () => {
+  jest
+    .spyOn(geocoding, "searchAddresses")
+    .mockResolvedValue([
+      {
+        id: "1",
+        label: "Thessaloniki, Central Macedonia, Greece",
+        address: "Thessaloniki",
+        city: "Thessaloniki",
+        postalCode: "",
+        areaLabel: "Thessaloniki",
+        latitude: 40.64,
+        longitude: 22.94,
+      },
+    ]);
+  await openApp("/home", "newbie");
+  fireEvent.press(await screen.findByText("Set place"));
+  const box = await screen.findByLabelText("Or name a city or area");
+  fireEvent.changeText(box, "Thessaloniki");
+  fireEvent.press(screen.getByLabelText("Search this place"));
+  fireEvent.press(await screen.findByText("Central Macedonia, Greece", {}, slow));
+  expect(await screen.findByLabelText("Parties: Thessaloniki. Change the place", {}, slow)).toBeOnTheScreen();
+  expect(screen.queryByText(/^Showing Athens/)).toBeNull();
+});
+
+test("my own parties stand at the top of Home, with who knocks", async () => {
+  await openApp("/home", "alexp");
+  expect(await screen.findByText("Your nights", {}, slow)).toBeOnTheScreen();
+  fireEvent.press((await screen.findAllByLabelText(/Yours\. \d+ knocking$/, {}, slow))[0]!);
+  await act(() => jest.advanceTimersByTimeAsync(1000));
+  expect(currentPath()).toMatch(/^\/event\/.+\/requests$/);
 });
 
 test("search finds parties by any word, and people who want to be found", async () => {

@@ -7,6 +7,7 @@ import { useLocationStore } from "@/store/locationStore";
 import { useMyUserId } from "@/store/authStore";
 import { filterEvents } from "@/utils/eventFilters";
 import { roundPoint } from "@/utils/geo";
+import { useNotifications } from "./useSocial";
 import { useSubscription } from "./useSubscription";
 
 /** Stable, so hooks that depend on the list don't rerun until it loads. */
@@ -30,14 +31,6 @@ export function useDiscoveryEvents(filters: DiscoveryFilters, enabled = true) {
   const { data } = query;
   const events = useMemo(() => (data ? filterEvents(data, filters) : NONE), [data, filters]);
   return { ...query, events };
-}
-
-export function useFeaturedEvents() {
-  return useQuery({
-    queryKey: ["events", "featured"],
-    queryFn: () => getApi().listFeaturedEvents(),
-    staleTime: 120_000,
-  });
 }
 
 /** Live event document (realtime). Starts again when I'm let in or removed. */
@@ -107,18 +100,23 @@ export function useMyRequests() {
   return { requests: data ?? NONE, ...rest };
 }
 
-/** Keeps "Attending" right when a host answers. Used once, by the tabs. */
+/** Keeps my own lists right when a host answers me, or someone knocks at my door. Used once, by the tabs. */
 export function useRefreshOnAnswer() {
   const qc = useQueryClient();
   const { requests } = useMyRequests();
+  const { notifications } = useNotifications();
   const mine = requests
     .filter((r) => r.status === "approved")
     .map((r) => r.eventId)
     .sort()
     .join();
+  const knocks = notifications.filter((n) => n.type === "newRequest").length;
   useEffect(() => {
     qc.invalidateQueries({ queryKey: ["events", "attending"] });
   }, [qc, mine]);
+  useEffect(() => {
+    qc.invalidateQueries({ queryKey: ["events", "hosted"] });
+  }, [qc, knocks]);
 }
 
 /** My request for one event (derived from the realtime list). */

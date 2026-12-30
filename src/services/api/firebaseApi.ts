@@ -443,23 +443,6 @@ export const firebaseApi: TipsyApi = {
       .sort(byStart);
   },
 
-  async listFeaturedEvents() {
-    const events = await readList(
-      query(
-        collection(getDb(), "events"),
-        where("isFeatured", "==", true),
-        where("status", "in", ["upcoming", "live"]),
-        // Must match firestore.rules list constraints on visibility.
-        where("visibility", "in", ["public", "private"]),
-        where("endsAt", ">", Timestamp.now()),
-        orderBy("endsAt", "asc"),
-        limit(10),
-      ),
-      eventModel,
-    );
-    return events.sort(byStart);
-  },
-
   async getEvent(eventId) {
     const event = readDoc(eventModel, await getDoc(doc(getDb(), "events", eventId)));
     return event && withPrivate(event);

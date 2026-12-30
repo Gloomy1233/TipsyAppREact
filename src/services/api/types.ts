@@ -161,7 +161,6 @@ export interface TipsyApi {
     center: GeoPointLite | null,
     maxDistanceKm: number,
   ): Promise<TipsyEvent[]>;
-  listFeaturedEvents(): Promise<TipsyEvent[]>;
   getEvent(eventId: string): Promise<TipsyEvent | null>;
   subscribeEvent(
     eventId: string,
