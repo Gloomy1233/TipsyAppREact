@@ -17,6 +17,8 @@
     "test:rules": "node firebase/tests/run.mjs",
     "doctor": "npx expo-doctor",
     "demo:check": "node scripts/check-demo.cjs",
+    "emulators": "node firebase/emulators.mjs",
+    "emulators:check": "node firebase/emulators.mjs --check",
     "functions:install": "npm --prefix firebase/functions install",
     "functions:build": "npm --prefix firebase/functions run build",
     "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes,storage",
