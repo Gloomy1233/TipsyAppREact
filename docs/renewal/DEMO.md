@@ -8,6 +8,9 @@ Every state of the app, ready to open. It runs on the phone alone and never touc
 **Start over:** Settings, "Reset demo data". The city also rebuilds itself about 10 hours after it was made, so "live" stays live. Then only what you created in the app is kept.
 **Check it:** `npm run demo:check` (references, counters, and that every case below exists).
 
+## The design gallery
+`gallery`, or Settings, "Design gallery". Every component with its pressed, off, loading, error, empty and longest cases. Straight to a page and a theme: `gallery?page=doors&theme=dark`. Pages: `color`, `type`, `buttons`, `fields`, `rows`, `states`, `icons`, `doors`, `parties`. Largest text: `adb shell settings put system font_scale 2.0`, and `delete` it afterwards.
+
 ## Parties where Alex is a guest
 | Case | Id |
 |---|---|

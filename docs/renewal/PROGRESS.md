@@ -183,6 +183,46 @@ Not checked: the live project, iOS, a release build, dark mode, taking a photo w
 - **Step 07 to 09:** P2-58, P2-60, the rest of P2-57; white status bar icons on a photo opened from live mode.
 - **Step 10:** P2-28 (friends filter), P2-32, P2-38, P2-40, P2-47, P2-48 (session token), search by name.
 
+## 07 Design system
+- Branch: `renewal/07-design-system`. The look is "The Door"; why, and every rule: `DESIGN.md`. Images: `after/`.
+- **Tokens:** `src/theme/palette.ts` is the only file with color values, for day and night. `motion.ts` has the durations and curves. New fonts: Sofia Sans Extra Condensed and Commissioner.
+- **Kit:** every component of the step, and new: `Dialog`, `IconButton`, `Loader`, `TabBar`, `Fact`, `FieldNote`, `Door`, `PartyDoor`, `PartyMap`, `JoinSheet`, `EventStateBadge`. 95 icons in one style with six movements.
+- **Screens:** the event page is the rebuilt proof screen. All others moved to the new tokens and parts, so nothing looks half done, but keep their old layout: that is 08 and 09.
+- **Gallery:** `gallery`, development only.
+- **Fixed on the way:** "System" theme now follows the phone while the app runs; P2-57, P2-58, P2-60 in `ISSUES.md`.
+
+### Checked
+| Check | Result |
+|---|---|
+| Every part of `npm run check` | Passes: types, lint, 77 app tests, demo city, 98 rules and functions tests |
+| Contrast, measured by `tests/unit/contrast.test.ts` | Over 70 pairs per theme, all text 4.5 or more |
+| Values outside the tokens, before and after | Colors 89 to 0, odd corners 5 to 0, gradients 17 to 2 (shade on photos), capitals 5 to 0 |
+| Emulator, day and night | Gallery and the screens. By day only: sign-in, sign-up, onboarding. By night only: edit profile, search, one photo. Not opened: finishing a cut-off sign-up, new story |
+| Largest text (200%) | Gallery in both themes; home, explore, chats, event page and requests by day |
+| Small screen (360 by 640 dp) | Home, event page, map, new event, gallery |
+| Animations off in the phone | Doors jump to their place, the event page opens normally |
+| Touch targets | Measured on six screens; the ones under 48 dp were widened |
+| Door movement on the emulator's graphics card | A frame every 17 ms (half of them), 90% within 20 to 32 ms, in Expo Go's slower development mode |
+| Release bundle (`expo export`) | None of the gallery's texts are in it, the welcome text is |
+
+Not checked: a real phone (haptics, brightness, battery), iOS, TalkBack read aloud, a release build's speed. `expo-doctor` still warns that `@react-navigation/native` is newer than Expo expects, as in step 06.
+
+### Decisions
+- Lucide is a development dependency: a script copies the lines we use, so patches and movements are ours and the app carries 95 icons instead of all.
+- `expo-blur` was removed, nothing uses it.
+- Contrast won over exact paint: pastel text on a day wall can't be read, so each paint has a dark "mark" by day.
+- The story ring is a dark coral by day for the same reason.
+- Withdrawing a request asks first. It was one tap.
+- Interests without a fitting icon show none, instead of a star.
+- Demo: likes and comments in the inbox carry their photo, as live does. `SEED_VERSION` 4.
+- Tests run with reduced motion, so they don't wait for doors.
+
+### Left
+- **08 and 09:** layouts of all other screens.
+- **Step 13:** the app icon and splash image are still the old purple T; only the colors around them changed.
+- White status bar icons on a photo opened from live mode.
+- Titles of notifications come from the server with an emoji.
+
 ## Feature checklist for step 11
 Build in this order. Tick a feature only when its checks were run and its cases are in the demo city.
 

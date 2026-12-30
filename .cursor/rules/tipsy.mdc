@@ -22,7 +22,7 @@ alwaysApply: true
 
 - Use components from `src/components/ui` (AppText, Button, Card, Sheet, Chip, Input, …) instead of raw RN primitives for anything user-facing. Extend the kit rather than one-off styling.
 - Style with NativeWind classes and the semantic tokens (`bg-app`, `bg-surface`, `text-ink`, `text-ink-dim`, `border-line`, `bg-brand`, …). Never hardcode hex colors in screens — add tokens to `src/theme/palette.ts` + `tailwind.config.js` if missing. Imperative colors (icons, gradients, maps) come from `useTheme().palette`.
-- Typography only via `AppText` variants (display font = Unbounded, body = Inter).
+- Typography only via `AppText` variants (display font = Sofia Sans Extra Condensed, body = Commissioner). The look is described in `docs/renewal/DESIGN.md`; follow it.
 - Interactive elements build on `AnimatedPressable` (scale + haptics). Lists >10 items use FlashList. Images use `expo-image` with `recyclingKey`.
 - Every list screen needs loading (Skeleton), empty (EmptyState) and error states.
 

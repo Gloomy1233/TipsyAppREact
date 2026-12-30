@@ -94,7 +94,7 @@ tests/                    # flows through the real screens, and unit tests
 | Social | Friend requests, profiles with socials/interests, host ratings, verified badges |
 | Chat | DMs + event group chats, typing indicators, read receipts, reactions, replies, image messages |
 | Notifications | In-app inbox + FCM push with deep links, mark-all-read |
-| Theming | Light/dark/system with a full token system, Unbounded+Inter type ramp |
+| Theming | Light/dark/system with a full token system, Sofia Sans + Commissioner type ramp |
 
 ## Scripts
 

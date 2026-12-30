@@ -125,12 +125,14 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 - **Hooks:** `useEvents.ts`, `useChats.ts`, `useSocial.ts` (profiles, friends, inbox, stories, media), `useAction.ts` (**every button that calls the backend**: one at a time, says when it fails), `useUploads.ts` (photos in the background, retry), `useEventDraft.ts`, `useOpenChat.ts`, `useMediaPicker.ts`, `useNow.ts`, `useCountdown.ts`, `useOnline.ts`, `useKeyboardHeight.ts`.
 - **Between screens and backend:** `guard.ts` refuses writes without a signal instead of letting them hang, `checks.ts` holds what both backends refuse (full, too young, over), `queryClient.ts` connects React Query to the network and the app's state.
 - **Navigation:** Expo Router with typed routes, scheme `tipsy`. `goBack()` (`src/utils/goBack.ts`) instead of `router.back()`: a screen opened from a link has nothing behind it.
-- **Styling:** NativeWind classes on CSS variables. Colors in `src/theme/palette.ts` (light and dark), names in `tailwind.config.js`, switching in `src/theme/ThemeProvider.tsx`. Fonts: Unbounded for titles, Inter for text.
-- **Shared components** (`src/components/ui/`): AnimatedPressable (base of every tap), AppText, Avatar, Badge, Button, Card, Chip, DistanceSlider, EmptyState, Header and IconButton, Input, ListRow, Screen, SegmentedControl, Sheet, Skeleton, Stepper, Toast, BirthDateField, Problem (error with retry), KeyboardSpace (**frame of every screen with a text field**). `isStatus` keeps a disabled button readable when it says how things are.
-- **Feature components:** `events/` (EventCard, EventRow, AddressSearchField, LocationPrivacyCard, PollCard, LiveReactionOverlay), `chat/`, `media/MediaGrid.tsx`, `social/` (StoryRail, UserRow), `maps/OsmMap.tsx` with its page in `maps/mapPage.ts`.
+- **Styling:** NativeWind classes on CSS variables. **Read `DESIGN.md` before drawing anything.** Colors in `src/theme/palette.ts` (day and night), names in `tailwind.config.js`, movement in `src/theme/motion.ts`, switching in `src/theme/ThemeProvider.tsx`. Fonts: Sofia Sans Extra Condensed for titles, Commissioner for text.
+- **Doors and icons:** `src/components/door/` (`Door` with its four states, `PartyDoor` with the cover photo in it). `<Icon name>` in `src/components/icons/`; `glyphs.ts` is written by `scripts/make-icons.cjs` (`npm run icons`), the only place that uses Lucide.
+- **Gallery:** route `gallery` (`src/dev/Gallery.tsx`), every component by day and night. Development only: `__DEV__` keeps it and its route out of a release bundle.
+- **Shared components** (`src/components/ui/`): AnimatedPressable (base of every tap), AppText, Avatar and AvatarGroup, Badge, Button, Card, Chip, Dialog (one question), DistanceSlider, EmptyState, Fact and Trait (plain facts), FieldNote, Header, IconButton, Input, ListRow, Loader, Screen, SegmentedControl, Sheet, Skeleton, Stepper, TabBar, Toast, BirthDateField, Problem (error with retry), KeyboardSpace (**frame of every screen with a text field**). `isStatus` keeps a disabled button readable when it says how things are.
+- **Feature components:** `events/` (EventCard, EventRow, EventStateBadge, PartyMap, JoinSheet, AddressSearchField, LocationPrivacyCard, PollCard, LiveReactionOverlay), `chat/`, `media/MediaGrid.tsx`, `social/` (StoryRail, UserRow, ProfileParts), `maps/OsmMap.tsx` with its page in `maps/mapPage.ts`.
 - **Fixed lists:** `src/constants/events.ts` (12 categories, 15 amenities, 12 genres, reactions, distances, dress codes).
 - **Helpers:** `src/utils/` (`geo.ts`, `geocoding.ts`, `datetime.ts` (a party's times are on the party's clock; don't use dayjs' timezone plugin, it is wrong on Android), `eventDraft.ts`, `eventFilters.ts`, `age.ts`, `eventState.ts`, `format.ts`, `mediaUrl.ts`).
-- **Native modules in use:** WebView, location, image picker, date picker, haptics, clipboard, blur, gradient, reanimated, FlashList, expo-image. All run in Expo Go.
+- **Native modules in use:** WebView, location, image picker, date picker, haptics, clipboard, gradient, SVG, reanimated, FlashList, expo-image. All run in Expo Go.
 - **Builds:** `app.json`, `eas.json` (development, preview, production). Id `app.tipsy.mobile`.
 
 ## Checks
@@ -142,7 +144,7 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 | Types | `tsconfig.json`, `firebase/functions/tsconfig.json` | App, tests and Cloud Functions |
 | Lint | `eslint.config.js` | Expo's rules, no `any`, no Firebase outside `src/services/`. Warnings fail |
 | Flows | `tests/flows/` | The real screens on the demo backend: sign-in, asking and approving, creating a party, the night, chat, looking around, crashes |
-| Units | `tests/unit/` | Party states, limits, distances, dates, prices, errors, document converters |
+| Units | `tests/unit/` | Party states, limits, distances, dates, prices, errors, document converters, color contrast in both themes |
 | Demo city | `scripts/check-demo.cjs` | Every state exists |
 | Rules | `firebase/tests/rules.test.mjs` | Firestore and Storage rules on local emulators, allowed and refused. Needs Java 11 or newer; the runner finds it |
 | Server | `firebase/tests/functions.test.mjs` | What the functions and the repair do. Runs with the rules |
