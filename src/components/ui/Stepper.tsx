@@ -38,10 +38,7 @@ export function Stepper({
         onPress={dec}
         haptic="light"
         disabled={value <= min}
-        className={cn(
-          "h-9 w-9 items-center justify-center rounded-full bg-surface border border-line",
-          value <= min && "opacity-40",
-        )}
+        className="h-9 w-9 items-center justify-center rounded-full bg-surface border border-line"
       >
         <Minus size={16} color={palette.ink} />
       </AnimatedPressable>
@@ -52,10 +49,7 @@ export function Stepper({
         onPress={inc}
         haptic="light"
         disabled={value >= max}
-        className={cn(
-          "h-9 w-9 items-center justify-center rounded-full bg-surface border border-line",
-          value >= max && "opacity-40",
-        )}
+        className="h-9 w-9 items-center justify-center rounded-full bg-surface border border-line"
       >
         <Plus size={16} color={palette.ink} />
       </AnimatedPressable>

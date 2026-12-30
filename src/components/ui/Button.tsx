@@ -87,7 +87,6 @@ export function Button({
     sizeClass[size],
     "items-center justify-center overflow-hidden",
     fullWidth && "w-full self-stretch",
-    isDisabled && "opacity-50",
     className,
   );
 

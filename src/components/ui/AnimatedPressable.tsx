@@ -20,6 +20,8 @@ export interface AnimatedPressableProps extends PressableProps {
   pressScale?: number;
   /** Optional opacity dip while pressed. */
   pressOpacity?: number;
+  /** Says how things are ("You're in"), so it stays readable while disabled. */
+  isStatus?: boolean;
   haptic?: boolean | "light" | "medium" | "success";
   className?: string;
   style?: StyleProp<ViewStyle>;
@@ -33,6 +35,7 @@ export interface AnimatedPressableProps extends PressableProps {
 export function AnimatedPressable({
   pressScale = 0.97,
   pressOpacity = 1,
+  isStatus = false,
   haptic = false,
   onPressIn,
   onPressOut,
@@ -42,7 +45,9 @@ export function AnimatedPressable({
   ...rest
 }: AnimatedPressableProps) {
   const pressed = useSharedValue(0);
+  const dimmed = !!rest.disabled && !isStatus;
 
+  // Here and not in a class: this opacity would win from it.
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [
       {
@@ -52,7 +57,7 @@ export function AnimatedPressable({
         }),
       },
     ],
-    opacity: withTiming(pressed.value ? pressOpacity : 1, { duration: 90 }),
+    opacity: withTiming(dimmed ? 0.45 : pressed.value ? pressOpacity : 1, { duration: 90 }),
   }));
 
   const handlePress = useCallback<NonNullable<PressableProps["onPress"]>>(

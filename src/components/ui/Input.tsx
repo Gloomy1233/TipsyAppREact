@@ -55,7 +55,10 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
         {icon ? <View className={multiline ? "mt-0.5" : ""}>{icon}</View> : null}
         <TextInput
           ref={ref}
-          className="flex-1 font-sans text-[15px] text-ink p-0"
+          accessibilityLabel={label}
+          {...rest}
+          // Full height: Android opens the keyboard only for a tap on the text itself.
+          className={cn("flex-1 font-sans text-[15px] text-ink p-0", !multiline && "h-full")}
           placeholderTextColor={palette.inkFaint}
           onFocus={(e) => {
             setFocused(true);
@@ -71,10 +74,14 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
             multiline && { height: multilineHeight, textAlignVertical: "top" },
             rest.style,
           ]}
-          {...rest}
         />
         {password ? (
-          <AnimatedPressable onPress={() => setHidden((v) => !v)} hitSlop={8}>
+          <AnimatedPressable
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? "Show password" : "Hide password"}
+            onPress={() => setHidden((v) => !v)}
+            hitSlop={8}
+          >
             {hidden ? (
               <EyeOff size={18} color={palette.inkFaint} />
             ) : (

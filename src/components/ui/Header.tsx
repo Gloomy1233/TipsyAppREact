@@ -1,9 +1,9 @@
 import React from "react";
 import { View } from "react-native";
-import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronLeft } from "lucide-react-native";
 import { useTheme } from "@/theme/ThemeProvider";
+import { goBack } from "@/utils/goBack";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
 import { AnimatedPressable } from "./AnimatedPressable";
@@ -24,14 +24,21 @@ export function IconButton({
   onPress,
   className,
   glass = false,
+  disabled,
+  accessibilityLabel,
 }: {
   children: React.ReactNode;
   onPress?: () => void;
   className?: string;
   glass?: boolean;
+  disabled?: boolean;
+  accessibilityLabel?: string;
 }) {
   return (
     <AnimatedPressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      disabled={disabled}
       onPress={onPress}
       pressScale={0.9}
       haptic="light"
@@ -58,7 +65,6 @@ export function Header({
   transparent = false,
   className,
 }: HeaderProps) {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { palette } = useTheme();
 
@@ -74,7 +80,7 @@ export function Header({
       {showBack && (
         <IconButton
           glass={transparent}
-          onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/")))}
+          onPress={onBack ?? goBack}
         >
           <ChevronLeft
             size={22}

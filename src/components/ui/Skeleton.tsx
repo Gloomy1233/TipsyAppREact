@@ -9,7 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { cn } from "@/utils/cn";
 
-export function Skeleton({ className }: { className?: string }) {
+export function Skeleton({ className, height }: { className?: string; height?: number }) {
   const opacity = useSharedValue(0.4);
   useEffect(() => {
     opacity.value = withRepeat(
@@ -24,7 +24,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <Animated.View
       className={cn("rounded-md bg-sunken", className)}
-      style={style}
+      style={[height ? { height } : null, style]}
     />
   );
 }

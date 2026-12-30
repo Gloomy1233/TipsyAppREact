@@ -6,7 +6,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -107,26 +107,30 @@ export function Sheet({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <View className="flex-1 justify-end">
+      {/* A Modal is its own window: without a root of its own, Android sees no gestures. */}
+      <GestureHandlerRootView style={{ flex: 1, justifyContent: "flex-end" }}>
         <Animated.View
           className="absolute inset-0"
           style={[{ backgroundColor: palette.scrim }, backdropStyle]}
         >
           <Pressable className="flex-1" onPress={locked ? undefined : onClose} />
         </Animated.View>
-        <GestureDetector gesture={pan}>
-          <Animated.View
-            className={cn(
-              "rounded-t-2xl border-t border-x border-line bg-elevated px-5 pt-2",
-              className,
-            )}
-            style={[{ paddingBottom: Math.max(insets.bottom, 16) }, sheetStyle]}
-          >
-            <View className="mb-3 h-1.5 w-12 self-center rounded-full bg-line-strong" />
-            {children}
-          </Animated.View>
-        </GestureDetector>
-      </View>
+        <Animated.View
+          className={cn(
+            "rounded-t-2xl border-t border-x border-line bg-elevated px-5",
+            className,
+          )}
+          style={[{ paddingBottom: Math.max(insets.bottom, 16) }, sheetStyle]}
+        >
+          {/* Only the handle drags, so lists inside still scroll. */}
+          <GestureDetector gesture={pan}>
+            <View className="items-center pb-3 pt-2">
+              <View className="h-1.5 w-12 rounded-full bg-line-strong" />
+            </View>
+          </GestureDetector>
+          {children}
+        </Animated.View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

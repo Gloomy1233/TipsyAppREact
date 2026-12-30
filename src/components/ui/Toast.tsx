@@ -2,6 +2,7 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -58,6 +59,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  // The same object every time: a toast mustn't redraw every screen that can show one.
+  const value = useMemo(() => ({ show }), [show]);
+
   const iconFor = (kind: ToastKind) => {
     switch (kind) {
       case "success":
@@ -70,7 +74,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <ToastContext.Provider value={{ show }}>
+    <ToastContext.Provider value={value}>
       {children}
       <View
         pointerEvents="none"
@@ -98,7 +102,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 {t.title}
               </AppText>
               {t.message ? (
-                <AppText variant="caption" numberOfLines={2}>
+                <AppText variant="caption" numberOfLines={4}>
                   {t.message}
                 </AppText>
               ) : null}
