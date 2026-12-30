@@ -53,7 +53,7 @@ State is for the demo backend unless it says live. "Data" names hooks from `src/
 | `/requests` | `app/requests.tsx` | "Doors you knocked on": waiting, in, closed. Take back | `useMyRequests`, `getEvent` | Works |
 | `/search` | `app/search.tsx` | People and events | `useUserSearch`, `useDiscoveryEvents` | Works; on live, people match by handle only |
 | `/look` | `app/look.tsx` | Pastel or neon, day or night, at the first start | `ThemeProvider` | Works |
-| `/settings` | `app/settings.tsx` | Look, who can find me, what I hear about, where I am, blocked people, demo reset, sign out, delete account | `updateProfile`, `ThemeProvider`, `locationStore`, `authStore` | Works; deleting only where the backend has it. The push switch comes with push |
+| `/settings` | `app/settings.tsx` | Look, who can find me, what I hear about, what pings my phone, where I am, blocked people, demo reset, sign out, delete account | `updateProfile`, `ThemeProvider`, `locationStore`, `authStore` | Works; deleting only where the backend has it. The push switch comes with push |
 | `/blocked` | `app/blocked.tsx` | People I blocked | `useBlocked`, `useBlock` | |
 
 Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard per group: list every new route there**), `app/(auth)/_layout.tsx`, `app/(setup)/_layout.tsx`, `app/(tabs)/_layout.tsx` (custom tab bar, center + opens `/event/new`).
@@ -68,7 +68,7 @@ Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard
 **2. Guest joins a party (the core)**
 1. Home or Explore: `listDiscoveryEvents(coords, filters)`. The server chooses by distance and time, the rest is `src/utils/eventFilters.ts`, shared by both backends.
 2. `/event/[id]`: details, `src/components/events/LocationPrivacyCard.tsx`, a circle on the map, "Request to join". `LocationPrivacyCard` moves to the top once asked.
-3. The sheet calls `requestToJoin`, which writes `eventRequests/{eventId}_{userId}` as `pending`. On live, `onRequestWritten` counts it and notifies the host. An age limit needs a birthday on the profile.
+3. The sheet calls `requestToJoin`, which writes `eventRequests/{eventId}_{userId}` as `pending`. On live, `onRequestWritten` counts it and notifies the host. An age limit needs a birthday on the profile. The first time, the sheet then asks "Want to know when Maria answers?". Until the answer, the party says whether the host has seen the request (`seenAt`, written after a card was on the host's screen for a second).
 4. The host approves in `/event/[id]/requests`. On live this is the callable `decideRequest`: one transaction that knows the places left, and also undoes an approval (Remove) or a no ("Let in after all").
 5. The guest's realtime listeners update: "You're in", exact address with Directions and Copy, chat button.
 
@@ -85,6 +85,12 @@ Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard
 **5. Chat**
 1. Event chats open on approval. A DM opens from a profile, the friends list or a request (`ensureDmChat`, id `dm_{low}_{high}`).
 2. `src/components/chat/ChatComposer.tsx` sends, `src/components/chat/MessageBubble.tsx` renders, long press gives reactions and reply. In the demo, DMs answer by themselves.
+
+**6. Pings**
+1. `src/services/notifications.ts` is the only file that touches `expo-notifications`, and only its inner modules: importing the package itself logs an error in Expo Go on Android.
+2. `src/store/pingStore.ts` knows whether this phone may ping and registers its token (`addPushToken`). It asks once as a guest (`JoinSheet`), once as a host (`HostPingOffer`, after publishing), and in Settings. Android can't tell "never asked" from "refused once", so a refusal is stored on the phone.
+3. `usePings()`, once in `app/_layout.tsx`: sets and removes the 2-hour reminders (`start:<eventId>`, chosen by `plannedReminders`), opens the screen of a tapped ping (`routeOf`, from ids only), and keeps quiet about the screen that is already open.
+4. Signing out removes the token first. Without a signal it is refused, or the next person on the phone would get the pings.
 
 ## Data
 
@@ -126,16 +132,16 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 - **Backend contract:** `src/services/api/types.ts` (`TipsyApi`), implemented by `demoApi.ts` and `firebaseApi.ts`. Firebase starts in `src/services/firebase/app.ts`, with keys in `src/services/firebase/config.ts`. Lint refuses Firebase imports outside `src/services/`.
 - **Reading documents:** `src/services/firebase/converters.ts` has one zod model per type in `models.ts`. `readDoc` and `readDocs` check a document, convert all times to epoch ms and fill in decorative fields. A document without its essentials is reported and skipped. Add new fields there too, or they are dropped.
 - **Errors:** `reportError(error, where)` in `src/services/errors.ts` is the only place. It writes to the device log and sends nothing anywhere. It gets uncaught errors, failed queries and mutations, refused listeners and malformed documents. `src/components/ErrorBoundary.tsx` shows a crashed screen as "Well, that killed the vibe" with Try again and Go back; every navigator uses it through `screenLayout`, and `AppErrorScreen` is the last resort in `app/_layout.tsx`.
-- **State:** zustand in `src/store/` (`authStore`, `locationStore`, `discoveryStore`). React Query for one-off reads. `src/hooks/useSubscription.ts` for listeners; it gives `error` and `retry`. On live a first "nothing" counts only from the server (`src/services/firebase/firstAnswer.ts`); without a signal it keeps loading and `OfflineBanner` says why.
-- **Hooks:** `useEvents.ts`, `useChats.ts`, `useSocial.ts` (profiles, friends, inbox, stories, media), `useAction.ts` (**every button that calls the backend**: one at a time, says when it fails), `useUploads.ts` (photos in the background, retry), `useEventDraft.ts`, `useOpenChat.ts`, `useMediaPicker.ts`, `useNow.ts`, `useCountdown.ts`, `useOnline.ts`, `useKeyboardHeight.ts`, `useMyNights.ts`, `usePull.ts` (pull to refresh).
+- **State:** zustand in `src/store/` (`authStore`, `locationStore`, `discoveryStore`, `pingStore`). React Query for one-off reads. `src/hooks/useSubscription.ts` for listeners; it gives `error` and `retry`. On live a first "nothing" counts only from the server (`src/services/firebase/firstAnswer.ts`); without a signal it keeps loading and `OfflineBanner` says why.
+- **Hooks:** `useEvents.ts`, `useChats.ts`, `useSocial.ts` (profiles, friends, inbox, stories, media), `useAction.ts` (**every button that calls the backend**: one at a time, says when it fails), `useUploads.ts` (photos in the background, retry), `useEventDraft.ts`, `useOpenChat.ts`, `useMediaPicker.ts`, `useNow.ts`, `useCountdown.ts`, `useOnline.ts`, `useKeyboardHeight.ts`, `useMyNights.ts`, `usePings.ts` (settings, offers, `useMarkSeen`), `usePull.ts` (pull to refresh).
 - **Between screens and backend:** `guard.ts` refuses writes without a signal instead of letting them hang, `checks.ts` holds what both backends refuse (full, too young, over), `queryClient.ts` connects React Query to the network and the app's state.
 - **Navigation:** Expo Router with typed routes, scheme `tipsy`. `goBack()` (`src/utils/goBack.ts`) instead of `router.back()`: a screen opened from a link has nothing behind it.
 - **Styling:** NativeWind classes on CSS variables. **Read `DESIGN.md` before drawing anything.** Colors in `src/theme/palette.ts` (pastel and neon, each day and night), names in `tailwind.config.js`, movement in `src/theme/motion.ts`, switching in `src/theme/ThemeProvider.tsx`. Fonts: Sofia Sans Extra Condensed for titles, Commissioner for text.
 - **Doors and icons:** `src/components/door/` (`Door` with its four states, `PartyDoor` with a photo in it, only on the welcome screen). `<Icon name>` in `src/components/icons/`; `glyphs.ts` is written by `scripts/make-icons.cjs` (`npm run icons`), the only place that uses Lucide.
-- **Words:** everything people read is in `src/copy/en.ts`, by screen or component; `common` is for what several share. `copy.party.guestList`, or a function where a name or number goes in. The lint refuses text written into a screen. Not in there: demo content, the dress codes (stored with a party) and the texts of notifications, which the Cloud Functions write and `demoApi.ts` repeats.
+- **Words:** everything people read is in `src/copy/en.ts`, by screen or component; `common` is for what several share. `copy.party.guestList`, or a function where a name or number goes in. The lint refuses text written into a screen. Not in there: demo content, the dress codes (stored with a party) and the texts of notifications, which the Cloud Functions write and `demoApi.ts` and `demoPings.ts` repeat.
 - **Gallery:** route `gallery` (`src/dev/Gallery.tsx`), every component by day and night. Development only: `__DEV__` keeps it and its route out of a release bundle.
 - **Shared components** (`src/components/ui/`): AnimatedPressable (base of every tap), AppText, Avatar and AvatarGroup, Badge, Button, Card, Chip, Dialog (one question), Menu (the three dots), RowGroup (rows in one box), DistanceSlider, EmptyState, Fact and Trait (plain facts), FieldNote, Header, IconButton, Input, ListRow, Loader, Screen, SegmentedControl, Sheet, Skeleton, Stepper, TabBar, Toast, BirthDateField, PickField (opens a picker), LongText (cut, with "Read more"), StepBar, BottomBar, SectionHeading, Problem (error with retry), KeyboardSpace (**frame of every screen with a text field**). `isStatus` keeps a disabled button readable when it says how things are.
-- **Feature components:** `events/` (EventCard, EventRow, EventStateBadge, PartyMap, JoinSheet, AddressSearchField, FiltersSheet, MyNights, LocationPrivacyCard), `live/` (TonightFeed, WhoIsHere, PollCard, HostSheets, LiveReactions), `chat/` (MessageBubble, MessageMenu, ChatComposer, ChatFace), `media/MediaGrid.tsx`, `social/` (StoryRail, UserRow, ProfileParts, ReportSheet), `create/` (the hosting steps), `places/` (PlaceSheet, LocationNotice), `auth/ResetSheet.tsx`, `maps/OsmMap.tsx` with its page in `maps/mapPage.ts`, which draws and clusters everything.
+- **Feature components:** `events/` (EventCard, EventRow, EventStateBadge, PartyMap, JoinSheet, AddressSearchField, FiltersSheet, MyNights, LocationPrivacyCard), `live/` (TonightFeed, WhoIsHere, PollCard, HostSheets, LiveReactions), `chat/` (MessageBubble, MessageMenu, ChatComposer, ChatFace), `media/MediaGrid.tsx`, `social/` (StoryRail, UserRow, ProfileParts, ReportSheet), `create/` (the hosting steps), `places/` (PlaceSheet, LocationNotice), `pings/` (SeenLine, HostPingOffer, PingRows, TestPing), `auth/ResetSheet.tsx`, `maps/OsmMap.tsx` with its page in `maps/mapPage.ts`, which draws and clusters everything.
 - **Fixed lists:** `src/constants/events.ts` (12 categories, 15 amenities, 12 genres, reactions, distances, dress codes).
 - **Helpers:** `src/utils/` (`geo.ts`, `geocoding.ts`, `datetime.ts` (a party's times are on the party's clock; don't use dayjs' timezone plugin, it is wrong on Android), `eventDraft.ts`, `eventFilters.ts`, `when.ts` (tonight, tomorrow, weekend), `directions.ts`, `age.ts`, `eventState.ts`, `format.ts`, `mediaUrl.ts`).
 - **Native modules in use:** WebView, location, image picker, date picker, haptics, clipboard, gradient, SVG, reanimated, FlashList, expo-image. All run in Expo Go.
@@ -170,7 +176,7 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 | MapLibre GL | Same file, loaded from a public server | With integrity hashes, so a changed file is refused. Needs the network |
 | Nominatim (addresses) | `src/utils/geocoding.ts` | At most 1 request a second for the whole app, and search-as-you-type is forbidden. So the app searches on a button |
 | Firebase Auth, Firestore, Storage, Functions | `src/services/firebase/`, `firebase/` | Email and password only. Functions need the paid Blaze plan |
-| FCM push | `notify()` in `firebase/functions/src/index.ts` | The sending half only; the app never registers a token |
+| Expo push | `firebase/functions/src/pings.ts` sends, `src/services/notifications.ts` registers | Free. Not in Expo Go on Android: there only reminders set on the phone work. Needs a development build and Firebase credentials (`NEEDS-YOU.md`) |
 | Unsplash | Welcome photo, seed images | Hotlinked, so the first screen needs the network |
 
 No analytics, crash reporting, payments, or Google or Apple sign-in.
@@ -179,7 +185,7 @@ No analytics, crash reporting, payments, or Google or Apple sign-in.
 
 **The interface offers it, but it does nothing**
 - Invite-only: no longer offered when hosting, until invites exist. Old drafts and parties keep it.
-- "Discoverable" and "Allow friend requests" work since step 06. The push switch is gone until push exists.
+- "Discoverable" and "Allow friend requests" work since step 06. Push has its own three switches since feature 01.
 - (Fixed in step 09: social links, photos in a chat, muted chats, report reasons, changing date, place, price and access of a party.)
 - Followers and rating stay at zero on live: no rating or following exists.
 - (Fixed in step 06: private details, public addresses, age limits, the friends filter was removed.)
@@ -189,7 +195,7 @@ No analytics, crash reporting, payments, or Google or Apple sign-in.
 
 **In the code, but no screen uses it**
 - Fields and types: drafts, co-hosts (no way to add one), maxAge, gallery, interested, pinning an announcement (only shown if already pinned), text on wall photos, following, video messages.
-- Packages installed but not imported, kept for planned work: `expo-notifications` (feature 01), `expo-secure-store` (P2-48).
+- Installed but not imported, kept for planned work: `expo-secure-store` (P2-48).
 
 ## What the app will need
 
@@ -197,7 +203,7 @@ Ordered by how much it hurts a real user.
 
 1. **Trust and safety:** someone to read the reports, email check.
 2. (Done in step 06: the map and address search.)
-3. **Push notifications.** The server sends them (step 10), the app asks for them in feature 01. Approval is the key moment, and today a guest learns of it only by opening the app.
+3. (Done in feature 01: pings. They need a real build to arrive from the server.)
 4. **Invites and sharing.** The server has codes (step 10), the screens are feature 05.
 5. **Account basics:** email check, terms and privacy policy, Google and Apple sign-in.
 6. (Done in step 06: profile saving, photos, comments, long chats, event status.)

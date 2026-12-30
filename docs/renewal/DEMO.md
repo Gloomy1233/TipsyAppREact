@@ -41,6 +41,7 @@ Every state of the app, ready to open. It runs on the phone alone and never touc
 | Case | Id |
 |---|---|
 | **No requests, no guests** | `e_host_empty` |
+| **One request**, by Kim | `e_host_one` |
 | **46 requests waiting**, 14 in, 4 passed, 3 blocked, 1 withdrawn | `e_host_busy` |
 | 2 waiting, with a co-host, follows `e_house_past` | `e_house_next` |
 | Full with 5 still waiting | `e_host_full` |
@@ -54,8 +55,23 @@ Every state of the app, ready to open. It runs on the phone alone and never touc
 
 Routes: `event/<id>`, `event/<id>/requests`, `event/<id>/live`, `event/<id>/album`, `event/<id>/edit`, `event/new?from=<id>` (hosting it again).
 
+## Pings
+In Expo Go everything here works, because the demo sets its pings on the phone. Pings that come from the server need a real build.
+
+| Case | Where |
+|---|---|
+| The host has seen my request, and hasn't | `e_pool_sat`, `e_full_pending`. Both also in `requests` |
+| **Ask, and hear about it** | Ask to join any new party. "Tell me", allow, press Home: "You're in" arrives after 8 seconds. Stay instead, and watch the line change after 4. Without pings the answer takes 20 seconds, so there is time to read the offer |
+| Nobody answers by itself | `e_open_air`. Ask as Alex, sign in as `maria.k`, open its requests for a second, come back as Alex: "Maria has seen it". Signing out also leaves any other request to you |
+| Asked as a host | Publish a party that isn't invite only |
+| **Any ping, 5 seconds from now** | Settings, "Send me a test ping". One waiting (`e_host_one`) and 46 waiting (`e_host_busy`) are two kinds |
+| A message | Write to somebody in a chat, turn pings on, press Home |
+| Starts in 95 minutes: no reminder, it is too late for one | `e_soon_in` |
+| The phone refuses | Tap "Tell me", then don't allow. Settings, "Your phone blocks our pings", asks once more |
+| Never asked again | `adb shell pm clear host.exp.exponent` starts over |
+
 ## The key, the door and the end of the night
-The data of the eight new features (step 10). **Their screens come with step 11**, feature by feature; until then these are ordinary parties. Alex is a guest where it doesn't say "host".
+The data of the other new features (step 10). **Their screens come with step 11**, feature by feature; until then these are ordinary parties. Alex is a guest where it doesn't say "host".
 
 | Case | Id |
 |---|---|

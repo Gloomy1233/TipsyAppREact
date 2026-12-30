@@ -54,3 +54,20 @@ Pending request the host has seen (`e_pool_sat`) and one not seen. "Send me a te
 4. Request to `e_open_air`, then sign in as its host and open requests: the guest's line changes from "hasn't seen" to "has seen".
 5. Unit test: an event that turns `cancelled`, or gets a new date, removes or replaces the reminder `start:<eventId>`.
 6. Rules: another user can't read `private/push`, and a host can't change `message` while setting `seenAt`.
+
+## Built, and what changed
+The brief holds, except for this:
+
+- **The special moment** is the line itself. In the demo the host looks after 4 seconds and answers after 8 (after 20 while pings are off, so there is time to read the offer), so "Maria hasn't seen this yet" turns into "Maria has seen it" (an eye opens, the phone ticks once) and then the door opens.
+- **"We'll ping you" is said only when it's true.** Otherwise the sheet says the answer will be in What's new.
+- **A host can be faster than the sheet.** Then it says "Danae has answered" instead of offering to tell you.
+- **The offer comes once** as a guest and once as a host. A refusal is stored on the phone, because Android doesn't tell "never asked" from "refused once". Only a tap in Settings asks again, as long as the phone allows it, and after that it opens the phone's settings.
+- **Settings has a row above the three switches:** turn on, or how to undo a block. In Expo Go it says that only reminders reach this phone.
+- **Signing out without a signal is refused** while this phone gets pings. Otherwise the next person on it would get them.
+- **`e_open_air` never answers by itself** in the demo, so check 4 can be done by hand. Signing out leaves every waiting request to you.
+- **The party's host line replaces "Waiting for Maria to answer".** Two lines said nearly the same.
+- **A party's day and area** are in every ping about it, never its title: a title is something a person wrote.
+- `registerToken` became `readToken`, and the token goes through `TipsyApi.addPushToken`. `scheduleLocal` takes ids instead of a route, so a ping can't open anything else.
+- The server's one-hour reminder stays as news in the inbox. It doesn't ping.
+
+**Known limits.** A reminder is set and changed only while the app is open: if a party moves while it is closed, the server's ping tells the guest, and the old reminder stays until the app is opened.

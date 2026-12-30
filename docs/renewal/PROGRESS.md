@@ -377,10 +377,42 @@ Not checked: the live project (never touched), the new indexes (the emulators do
 - **You:** the deploy, in the order in `NEEDS-YOU.md`, before anybody gets this app version.
 - **Step 11:** the screens, the page behind the lift note, and asking for permission to send pings.
 
+## 11 Feature 01: Pings
+- Branch: `renewal/11-pings`. What changed from the brief is at the end of `features/01-pings.md`.
+- **New:** the offer after asking for a spot and after publishing, "has seen it" under a waiting request, three switches in Settings, reminders 2 hours before, a tap on a ping opens its place. In the demo, hosts look and answer by themselves, and Settings sends any ping in 5 seconds.
+- The server half is from step 10. No rule or function changed. `SEED_VERSION` is 9.
+
+### Checked
+On `Medium_Phone_API_34` with Expo Go and the demo city, twice from a wiped app.
+
+| Check of the brief | Result |
+|---|---|
+| 1. No prompt before the first request | Passes. Only "Tell me" opens it |
+| 2. "Tell me", Home, ping, tap | Passes. "You're in", weekday and area only. The tap lands on the open door |
+| 3. Refused | Passes. Nothing is promised, and it isn't offered again. Settings asks once more on a tap, then pings work |
+| 4. `e_open_air` as Alex, then as Maria | Passes. "Maria hasn't seen this yet" became "Maria has seen it" |
+| 5. Called off or moved | Passes, unit test |
+| 6. Rules for `private/push` and `seenAt` | Passes, rules tests from step 10 |
+| Also by hand | A message ping and its tap, the host's offer, signing out (0 reminders left), a force stop, dark mode, the largest text |
+| `npm run check` | Passes, all six parts |
+
+Found on the emulator and fixed, after the tests had passed: a force stop deleted the reminders for good. A ping was hidden when the app was put away on that party's screen. A host faster than the sheet left "We'll ping you" standing. In Expo Go a refusal had no way back.
+
+**Not checked:** a ping from the real server, which needs a build. **A tap on a ping while the app is closed:** Expo Go starts on Home, because it doesn't pass the tap on; our side is tested with a fake phone only. iOS.
+
+### Decisions
+- Reminders are set again after every start: the phone's own list can't be trusted.
+- Signing out without a signal is refused while this phone gets pings.
+- `npm run emulators:check` was not run, because `firebase*.ts`, rules and functions are unchanged.
+- Expo Go was installed on `Medium_Phone_API_34`, which didn't have it. The usual emulator was too slow after 8 hours and isn't ours to restart.
+
+### Left
+- After the first real build: the two unchecked points above (`NEEDS-YOU.md`), and a white notification icon (step 13).
+
 ## Feature checklist for step 11
 Build in this order. Tick a feature only when its checks were run and its cases are in the demo city.
 
-- [ ] 01 Pings (`features/01-pings.md`)
+- [x] 01 Pings (`features/01-pings.md`)
 - [ ] 02 Key Hour (`features/02-key-hour.md`)
 - [ ] 03 The Knock (`features/03-the-knock.md`)
 - [ ] 04 At the Door (`features/04-at-the-door.md`)

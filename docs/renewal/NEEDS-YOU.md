@@ -118,6 +118,7 @@ Nothing here blocks the next steps. Each feature works without it, with the free
    - a development build: `npx eas-cli login`, then `npx eas-cli build --profile development --platform android` (free Expo account; the project id is already in `app.json`);
    - Firebase credentials for Android: in the Firebase console add an Android app with the id `app.tipsy.mobile`, download `google-services.json`, and create a service account key under Project settings, Service accounts. Run `npx eas-cli credentials`, choose Android, then the push key, and upload it there. Never commit the key;
    - for iPhone, a paid Apple developer account. Skip it if you only test on Android.
+   - **Then try two things** that Expo Go can't show: ask for a spot on one phone and approve on another ("You're in" should arrive), and close Tipsy completely before tapping the ping (it should open that party, not Home).
    - **Free way:** reminders set on the phone itself, the inbox, and one phone upstairs with live mode open.
 3. **Blaze plan on Firebase:** now needed for approvals on live. See "Urgent", point 2.
 4. **Publish one web page** (feature 08, later also invite links). It uses Firebase Hosting, which has a free plan. The page and the exact command come with step 11; don't run it before. **Free way:** the preview inside the app, and codes that people type.
