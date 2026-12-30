@@ -1,0 +1,67 @@
+// Starts local Firestore and Storage emulators, runs rules.test.mjs against them, stops them.
+// Never touches a real project: "demo-" ids can't reach one.
+import { spawnSync } from "node:child_process";
+import { existsSync, readdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { delimiter, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const exe = process.platform === "win32" ? "java.exe" : "java";
+
+/** Real folder and major version of a java. Oracle's one on PATH is only a launcher: stopping it
+ *  would leave the emulator running. */
+const inspect = (java) => {
+  const { stderr } = spawnSync(java, ["-XshowSettings:properties", "-version"], { encoding: "utf8" });
+  return {
+    bin: join(/java\.home = (.+)/.exec(stderr ?? "")?.[1]?.trim() ?? "", "bin"),
+    major: Number(/version "(\d+)/.exec(stderr ?? "")?.[1] ?? 0),
+  };
+};
+
+/** Folder with a Java 11 or newer. An old one often comes first on PATH, so look further. */
+function findJava() {
+  const jdks = join(homedir(), ".jdks");
+  const homes = [
+    process.env.JAVA_HOME,
+    ...(existsSync(jdks) ? readdirSync(jdks).map((d) => join(jdks, d)) : []),
+  ].filter(Boolean);
+  const bins = [...(process.env.PATH ?? "").split(delimiter), ...homes.map((h) => join(h, "bin"))];
+  const found = bins
+    .filter((bin) => bin && existsSync(join(bin, exe)))
+    .map((bin) => inspect(join(bin, exe)))
+    .filter((j) => j.major >= 11);
+  // The emulators crashed with Java 21 on Windows, so anything older goes first.
+  return (found.find((j) => j.major < 21) ?? found[0])?.bin;
+}
+
+const java = findJava();
+if (!java) {
+  console.error("The rules tests need Java 11 or newer (17 is best). Install one or set JAVA_HOME.");
+  process.exit(1);
+}
+
+const cli = join(here, "node_modules", "firebase-tools", "lib", "bin", "firebase.js");
+if (!existsSync(cli)) {
+  console.error("Run this first: npm --prefix firebase/tests ci");
+  process.exit(1);
+}
+
+const { status } = spawnSync(
+  process.execPath,
+  [
+    cli,
+    "emulators:exec",
+    "--project=demo-tipsy",
+    `--config=${join(here, "..", "emulators.test.json")}`,
+    "--only=firestore,storage",
+    "node --test --test-reporter=spec tests/rules.test.mjs",
+  ],
+  {
+    // The emulators write their log files here.
+    cwd: join(here, ".."),
+    stdio: "inherit",
+    env: { ...process.env, PATH: java + delimiter + process.env.PATH },
+  },
+);
+process.exit(status ?? 1);
