@@ -41,12 +41,12 @@ test("a host brings a past party back, and last time's guests hear about it", as
 test("the album of last time is for looking, not for joining in", async () => {
   await openApp("/event/e_again_in", "alexp");
   fireEvent.press(await screen.findByLabelText("Album of Moonlight Swim"));
-  expect(await screen.findByText(/the host opened it to your list/)).toBeOnTheScreen();
-  expect(screen.queryByText("Add")).toBeNull();
+  expect(await screen.findByText(/^From last time\. The host opened it/)).toBeOnTheScreen();
+  expect(screen.queryByText("Add a photo or video")).toBeNull();
   screen.unmount();
   await openApp("/media/md_swim_0?eventId=e_past_missed", "alexp");
   expect(await screen.findByText("Likes and comments are for people who were there.")).toBeOnTheScreen();
-  expect(screen.queryByPlaceholderText("Add a comment…")).toBeNull();
+  expect(screen.queryByLabelText("Your comment")).toBeNull();
 });
 
 test("nobody else gets into it, or hosts somebody else's party again", async () => {

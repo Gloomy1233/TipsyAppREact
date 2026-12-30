@@ -13,20 +13,30 @@ test("on the night a guest reads announcements and votes once", async () => {
 
   expect(screen.getByText("34 votes. Tap to vote")).toBeOnTheScreen();
   fireEvent.press(screen.getByText("Greek hour 🇬🇷"));
-  expect(await screen.findByText("35 votes")).toBeOnTheScreen();
+  expect(await screen.findByText("35 votes. Tap another to change yours")).toBeOnTheScreen();
   // Changing your mind moves the vote, it doesn't add one.
   fireEvent.press(screen.getByText("Switch to house 🏠"));
-  expect(await screen.findByText("35 votes")).toBeOnTheScreen();
+  expect(await screen.findByText("35 votes. Tap another to change yours")).toBeOnTheScreen();
+});
+
+test("a poll that is closed shows how it ended and takes no more votes", async () => {
+  await openApp("/event/e_rooftop_live/live", "alexp");
+  const vote = jest.spyOn(getApi(), "votePoll");
+  expect(await screen.findByText(/This one is closed$/)).toBeOnTheScreen();
+  const answers = screen.getAllByRole("radio", { disabled: true });
+  expect(answers.length).toBeGreaterThan(1);
+  answers.forEach((answer) => fireEvent.press(answer));
+  expect(vote).not.toHaveBeenCalled();
 });
 
 test("the host posts an announcement and guests are told", async () => {
   await openApp("/event/e_rooftop_live/live", "maria.k");
-  fireEvent.press(screen.getByText("Announce"));
+  fireEvent.press(screen.getByText("Tell everyone"));
   fireEvent.changeText(
     await screen.findByPlaceholderText(/^The rooftop bar/),
     "Pizza is here, second floor",
   );
-  fireEvent.press(screen.getByText("Send announcement"));
+  fireEvent.press(screen.getByText("Send to everyone"));
   expect(await screen.findByText("Pizza is here, second floor", {}, slow)).toBeOnTheScreen();
   screen.unmount();
 
@@ -37,7 +47,7 @@ test("the host posts an announcement and guests are told", async () => {
 test("checking in shows you as here", async () => {
   await openApp("/event/e_host_live/live", "alexp");
   fireEvent.press(screen.getByText("Check in"));
-  expect(await screen.findByText("Checked in 🥂", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("You're in 🥂", {}, slow)).toBeOnTheScreen();
   expect(screen.queryByText("Check in")).toBeNull();
 });
 
@@ -57,7 +67,7 @@ test("a photo that doesn't arrive can be sent again", async () => {
   });
   await openApp("/event/e_rooftop_live/live", "alexp");
   const upload = jest.spyOn(getApi(), "uploadMedia").mockRejectedValueOnce(new Error("boom"));
-  fireEvent.press(await screen.findByText("Add to wall"));
+  fireEvent.press(await screen.findByText("Gallery"));
   expect(await screen.findByText("That didn't work. Give it another try.", {}, slow)).toBeOnTheScreen();
   fireEvent.press(screen.getByLabelText("Try this upload again"));
   expect(await screen.findByText("Added to the wall 📸", {}, slow)).toBeOnTheScreen();

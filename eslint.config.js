@@ -1,6 +1,14 @@
 const { defineConfig } = require("eslint/config");
 const expo = require("eslint-config-expo/flat");
 
+// Where text ends up on the screen, or is read out.
+const SPOKEN =
+  "/^(title|label|subtitle|placeholder|message|hint|note|accessibilityLabel|accessibilityHint|confirmTitle|closeTitle|actionTitle)$/";
+const inCopy = (selector) => ({
+  selector,
+  message: "Words belong in src/copy/en.ts, so the app can be translated.",
+});
+
 module.exports = defineConfig([
   {
     ignores: [
@@ -38,6 +46,21 @@ module.exports = defineConfig([
             },
           ],
         },
+      ],
+    },
+  },
+  {
+    files: ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx}"],
+    ignores: ["src/copy/**", "src/dev/**", "app/gallery.tsx", "src/services/api/seed/**", "src/services/api/demoApi.ts", "src/services/firebase/converters.ts", "src/components/ui/AppText.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        inCopy("JSXText[value=/[a-zA-Z]{2}/]"),
+        inCopy(`JSXAttribute[name.name=${SPOKEN}] > Literal[value=/[a-zA-Z]{2}/]`),
+        inCopy(`JSXAttribute[name.name=${SPOKEN}] > JSXExpressionContainer > ConditionalExpression > Literal[value=/[a-zA-Z]{2}/]`),
+        inCopy(`JSXAttribute[name.name=${SPOKEN}] > JSXExpressionContainer > TemplateLiteral > TemplateElement[value.raw=/[a-zA-Z]{2}/]`),
+        inCopy(`Property[key.name=${SPOKEN}] > Literal[value=/^[A-Z][a-z]|[a-z] [a-z]/]`),
+        inCopy("NewExpression[callee.name='AppError'] > Literal:first-child[value=/ /]"),
       ],
     },
   },

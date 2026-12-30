@@ -64,36 +64,37 @@ test("my own parties stand at the top of Home, with who knocks", async () => {
 
 test("search finds parties by any word, and people who want to be found", async () => {
   await openApp("/search", "alexp");
-  const box = await screen.findByPlaceholderText("People, parties, areas…");
+  const box = await screen.findByLabelText("Search people and parties");
   fireEvent.changeText(box, "ghost");
-  expect(await screen.findByText("No one found", {}, slow)).toBeOnTheScreen();
-  fireEvent.press(screen.getByText("Events"));
+  expect(await screen.findByText("Nothing for “ghost”", {}, slow)).toBeOnTheScreen();
+  fireEvent.press(screen.getByText("Parties"));
   fireEvent.changeText(box, "pangrati karaoke");
   expect(await screen.findByText("Karaoke Without Shame", {}, slow)).toBeOnTheScreen();
 });
 
 test("removing a friend asks first", async () => {
-  await openApp("/friends", "alexp");
-  fireEvent.press((await screen.findAllByText("Remove"))[0]!);
-  expect(await screen.findByText("Stay friends")).toBeOnTheScreen();
-  fireEvent.press(screen.getByText("Remove friend"));
-  expect(await screen.findByText("Friend removed", {}, slow)).toBeOnTheScreen();
+  await openApp("/user/u_maria", "alexp");
+  fireEvent.press(await screen.findByLabelText("More about Maria"));
+  fireEvent.press(await screen.findByText("End friendship"));
+  expect(await screen.findByText("Stay friends", {}, slow)).toBeOnTheScreen();
+  fireEvent.press(screen.getAllByText("End friendship").at(-1)!);
+  expect(await screen.findByText("Be friends", {}, slow)).toBeOnTheScreen();
 });
 
 test("a profile saves without empty links, and a new birthday counts once", async () => {
   const save = jest.spyOn(getApi(), "updateProfile");
   await openApp("/edit-profile", "newbie");
-  fireEvent.changeText(await screen.findByPlaceholderText("Instagram username"), "@nia");
+  fireEvent.changeText(await screen.findByLabelText("Instagram"), "@nia");
   fireEvent.press(screen.getByLabelText("Birthday"));
   fireEvent(screen.getByTestId("date-picker"), "change", { type: "set" }, new Date(2000, 5, 1));
   fireEvent.press(screen.getByText("Save profile"));
-  expect(await screen.findByText("Profile updated", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("Looking good", {}, slow)).toBeOnTheScreen();
   expect(save.mock.calls[0]![1].socialLinks).toEqual({ instagram: "nia" });
 });
 
 test("settings only promise what they do", async () => {
   await openApp("/settings", "alexp");
-  expect(await screen.findByText("Discoverable profile")).toBeOnTheScreen();
+  expect(await screen.findByText("Show me in search")).toBeOnTheScreen();
   expect(screen.queryByText("Show my distance")).toBeNull();
   expect(screen.queryByText("Push notifications")).toBeNull();
 });

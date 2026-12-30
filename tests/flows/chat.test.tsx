@@ -12,9 +12,9 @@ test("a message is sent, answered, and waiting for the other person", async () =
   expect(box).toHaveDisplayValue("");
 
   // In the demo city, people write back.
-  expect(await screen.findByText("Petros Georgiou is typing…", {}, { timeout: 5000 })).toBeOnTheScreen();
+  expect(await screen.findByText("Petros is typing…", {}, { timeout: 5000 })).toBeOnTheScreen();
   await act(() => jest.advanceTimersByTimeAsync(5000));
-  expect(screen.queryByText("Petros Georgiou is typing…")).toBeNull();
+  expect(screen.queryByText("Petros is typing…")).toBeNull();
   screen.unmount();
 
   await openApp("/chats", "alexp");

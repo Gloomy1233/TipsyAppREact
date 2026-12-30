@@ -69,7 +69,7 @@ test("a host publishes a party in four steps, and strangers don't see the addres
 
   await openApp(party, "maria.k");
   expect(await screen.findByText("Tuesday Vinyl Club")).toBeOnTheScreen();
-  expect(screen.getByText("Request to join")).toBeOnTheScreen();
+  expect(screen.getByText("Ask for a spot")).toBeOnTheScreen();
   expect(screen.queryByText("Veikou 5")).toBeNull();
 });
 
@@ -146,4 +146,20 @@ test("strangers can't open the host's screens", async () => {
   screen.unmount();
   await openApp("/event/e_house_next/edit", "zoe.m");
   expect(await screen.findByText("Host only")).toBeOnTheScreen();
+});
+
+test("moving a party tells the guests, and only what changed", async () => {
+  await openApp("/event/e_house_next/edit", "alexp");
+  fireEvent.press(await screen.findByText("When and where"));
+  fireEvent.press(await screen.findByLabelText(/^Day/));
+  fireEvent(screen.getByTestId("date-picker"), "change", { type: "set" }, new Date(Date.now() + 6 * 86_400_000));
+  expect(await screen.findByText(/about the new time\.$/)).toBeOnTheScreen();
+  fireEvent.press(screen.getByText("Save changes"));
+  expect(await screen.findByText("Your guests hear about the new time.", {}, slow)).toBeOnTheScreen();
+  screen.unmount();
+
+  // Zoe is on the list.
+  await openApp("/notifications", "zoe.m");
+  expect(await screen.findByText("New time")).toBeOnTheScreen();
+  expect(screen.queryByText("New address")).toBeNull();
 });
