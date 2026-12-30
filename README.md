@@ -6,21 +6,24 @@ Hosts throw parties; guests discover them nearby, request a spot, unlock the hid
 
 ---
 
-## Quick start (zero config)
+## Quick start
 
 ```bash
-npm install --legacy-peer-deps
-npm start          # then press a (Android) / i (iOS) or scan with Expo Go
+npm ci --legacy-peer-deps
+cp .env.example .env   # turns the demo backend on
+npm start              # then press a (Android) / i (iOS) or scan with Expo Go
 ```
 
-No Firebase needed: with an empty `.env` the app boots a **bundled demo backend** — a fully seeded sample city (Athens) with users, live and upcoming events, chats, stories, notifications and auto-replying DMs. Tap **"Explore the demo city"** on the welcome screen.
+> Without `EXPO_PUBLIC_USE_DEMO=1` the app uses the **live** Firebase project written in `src/services/firebase/config.ts`.
+
+No Firebase needed: with `EXPO_PUBLIC_USE_DEMO=1` the app boots a **bundled demo backend** — a fully seeded sample city (Athens) with users, live and upcoming events, chats, stories, notifications and auto-replying DMs. Tap **"Explore the demo city"** on the welcome screen.
 
 > Local state persists between reloads. Reset it in **Settings → Reset demo data**.
 
 ## Connecting Firebase (production mode)
 
 1. Create a Firebase project, enable **Auth (Email/Password)**, **Firestore**, **Storage**.
-2. Copy `.env.example` → `.env` and fill in the `EXPO_PUBLIC_FIREBASE_*` values.
+2. Put your web app config in `src/services/firebase/config.ts`.
 3. Deploy the backend:
 
 ```bash
@@ -31,7 +34,7 @@ npm run deploy:rules       # Firestore rules + indexes + Storage rules
 npm run deploy:functions   # Cloud Functions (Node 20)
 ```
 
-4. Restart Expo — the app detects the config and switches to the Firebase backend automatically. The switch lives in `src/services/api/index.ts`; both backends implement the same `TipsyApi` contract (`src/services/api/types.ts`).
+4. Restart Expo without `EXPO_PUBLIC_USE_DEMO`. The switch lives in `src/services/api/index.ts`; both backends implement the same `TipsyApi` contract (`src/services/api/types.ts`).
 
 ## Architecture
 
@@ -52,7 +55,8 @@ src/
   hooks/                  # useEvents, useChats, useSocial, useSubscription, …
   services/
     api/                  # TipsyApi contract + demoApi + firebaseApi + seed
-    firebase/             # SDK bootstrap (lazy) + env config
+    firebase/             # SDK bootstrap (lazy), config, checked document reading
+    errors.ts             # the one place errors are reported
     storage.ts            # sync local storage facade (AsyncStorage-backed)
   store/                  # zustand: auth, location, discovery filters
   theme/                  # palette tokens, ThemeProvider, NativeWind setup
@@ -64,6 +68,9 @@ firebase/
   firestore.indexes.json  # composite indexes for every query the app makes
   storage.rules           # upload constraints (type, size, ownership)
   functions/              # Cloud Functions v2 (TypeScript)
+  tests/                  # security rules tests on local emulators
+
+tests/                    # flows through the real screens, and unit tests
 ```
 
 ### Key design decisions
@@ -94,7 +101,9 @@ firebase/
 | Command | What it does |
 |---|---|
 | `npm start` | Expo dev server |
-| `npm run typecheck` | TypeScript over the app |
+| `npm run setup` | Install the app, Cloud Functions and rules tests |
+| `npm run check` | Types, lint, tests, demo city and security rules, all at once. Also runs on every push |
+| `npm run typecheck` / `lint` / `test` / `test:rules` | One part of it. The rules tests need Java 11+ |
 | `npm run functions:build` | Compile Cloud Functions |
 | `npm run deploy:rules` | Deploy Firestore/Storage rules + indexes |
 | `npm run deploy:functions` | Deploy Cloud Functions |

@@ -8,15 +8,17 @@ A social app for private and public parties. Hosts create events; guests find th
 
 | Command | Notes |
 |---|---|
-| `npm ci --legacy-peer-deps` | Install. Needs the flag |
+| `npm run setup` | Install everything: app, Cloud Functions, rules tests. The app alone: `npm ci --legacy-peer-deps` |
+| `npm run check` | **Run before every commit.** Types, lint, tests, demo city and security rules at once, about a minute. GitHub runs it on every push |
+| `npx jest tests/flows/join` | One test file. `npm test` runs all |
+| `npm run test:rules` | Firestore and Storage rules on local emulators. Needs Java 11 or newer |
 | `npx expo start --offline` | Dev server. Runs in Expo Go for SDK 54; no development build needed. Without `--offline` it needs an Expo login to sign the manifest, and fails in non-interactive shells |
-| `npm run typecheck` | App only, excludes `firebase/functions` |
+| `npm run typecheck`, `npm run lint` | The app and its tests |
 | `npm run demo:check` | Checks the demo city: references, counters, and that every state exists |
 | `npx expo-doctor` | Dependency and config health |
-| `npm --prefix firebase/functions ci` then `npm run functions:build` | Compile Cloud Functions |
+| `npm run functions:build` | Compile Cloud Functions |
 
-- Known failures of these commands are in `docs/renewal/PROGRESS.md`, step 01.
-- There are no tests, and ESLint is not set up. `npm run lint` installs ESLint and edits `package.json`, so don't run it until step 05 adds a config.
+- What the tests cover and how to write one: `docs/renewal/APP.md`, "Checks".
 - Never run `npm run deploy:*`: it changes the live Firebase project.
 
 ## Backend: demo or live
@@ -27,15 +29,19 @@ A social app for private and public parties. Hosts create events; guests find th
 $env:EXPO_PUBLIC_USE_DEMO = "1"; npx expo start --offline
 ```
 
+To run the live code against local Firebase emulators, set `EXPO_PUBLIC_EMULATOR_HOST` (`docs/renewal/APP.md`, "Checks").
+
 On the emulator: `adb reverse tcp:8081 tcp:8081`, then `adb shell am start -a android.intent.action.VIEW -d exp://127.0.0.1:8081 host.exp.exponent`. The first bundle takes 1 to 2 minutes.
 
 ## Layout
 
 - `app/`: Expo Router routes. `(auth)`, `(tabs)`, `event/`, `chat/`, `story/`, `media/`, `user/`
 - `src/components/ui/`: design system. Feature components are in `src/components/<feature>/`
+- `src/services/errors.ts`: the one place errors are reported. `src/services/firebase/converters.ts`: checks and types every document read
 - `src/services/api/`: the `TipsyApi` contract (`types.ts`), `demoApi`, `firebaseApi`, and `seed/`, the demo city. Which case is where: `docs/renewal/DEMO.md`
 - `src/store/`: zustand. `src/hooks/`: React Query and listeners. `src/theme/`: tokens. `src/types/models.ts`: domain models
-- `firebase/`: Firestore and Storage rules, indexes, Cloud Functions (Node 20)
+- `firebase/`: Firestore and Storage rules, indexes, Cloud Functions (Node 20), rules tests in `tests/`
+- `tests/`: `flows/` drives the real screens on the demo backend, `unit/` the logic
 
 ## Conventions (full list in `.cursor/rules/tipsy.mdc`)
 
@@ -43,7 +49,8 @@ On the emulator: `adb reverse tcp:8081 tcp:8081`, then `adb shell am start -a an
 - The exact event address goes only in `events/{id}/private/location`, never in the public event document.
 - Counters (`counts.*`, `unread.*`, `stats.*`) are written only by Cloud Functions, and the rules must block clients.
 - New queries need an index and new collections need rules.
-- Convert Firestore timestamps to epoch ms inside the service layer.
+- Read Firestore documents only through `converters.ts`, which also turns timestamps into epoch ms. A new field goes in the model there too.
+- Never swallow an error: handle it, or pass it to `reportError(error, where)`.
 - Zustand is for session and device state. Server data uses React Query or `useSubscription`.
 - Use `src/components/ui`, `AppText` variants and semantic tokens (`bg-app`, `text-ink`, ...). No hex colors in screens.
 - Lists over 10 items use FlashList, images use `expo-image`. Every list has loading, empty and error states.
