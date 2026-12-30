@@ -123,13 +123,13 @@ Not checked: most P2s and about half of the P1s were only read. Not looked at: i
 ### Checked
 | Check | Result |
 |---|---|
-| `npm run check` | Passes, also in a fresh copy installed with `npm run setup` |
+| `npm run check` | Passes, also in a fresh copy installed with `npm run setup`, and on GitHub (first run: 2 minutes) |
 | Does it fail when it should? | Yes. A type error, a function type error, an `any`, a wrong party state and an opened address rule were planted together: all six parts failed, each for its own reason. Then reverted |
 | `expo-doctor` | 18 of 18 |
 | Emulator, demo city | Onboarding, Home, requests inbox, asking for a spot, live mode, a chat message with reply. A planted crash showed the new error screen |
 | Emulator, live code on local emulators with functions | Sign-in, asking, approval with address and chat, correct chat time, publishing a party. A party, story and chat without required fields no longer crash Home or Chats |
 
-Not checked: the GitHub workflow has only run as the same commands on this PC, unless the push below says otherwise. iOS, uploads, dark mode, a release build and the live project.
+Not checked: iOS, uploads, dark mode, a release build and the live project.
 
 ### Decisions
 - Upgrade stopped at 54. SDK 55 installed, type-checked and bundled, but its dev server crashes on Node 20.11 (`util.styleText`), so it was reverted.
