@@ -19,8 +19,10 @@ import {
 import type { IconName } from "@/components/icons/Icon";
 import { useAction } from "@/hooks/useAction";
 import { useHostedEvents } from "@/hooks/useEvents";
+import { useOnline } from "@/hooks/useOnline";
 import { useBlocked } from "@/hooks/useSocial";
 import { getApi, isDemoBackend, resetDemoDb } from "@/services/api";
+import { cutDemoOff } from "@/services/connection";
 import { useAuthStore, useMyProfile, useMyUserId } from "@/store/authStore";
 import { useLocationStore, usePlaceName } from "@/store/locationStore";
 import { useTheme, type ThemePreference } from "@/theme/ThemeProvider";
@@ -140,6 +142,7 @@ export default function Settings() {
   const queryClient = useQueryClient();
   const [question, setQuestion] = useState<Question | null>(null);
   const demo = isDemoBackend();
+  const online = useOnline();
 
   // The app moves to the welcome screen by itself once nobody is signed in.
   const leave = useAction(signOut, { title: copy.settings.couldntSignYouOut });
@@ -198,6 +201,13 @@ export default function Settings() {
               onPress={() => setQuestion("reset")}
             />
             <TestPing />
+            <ListRow
+              icon="alert"
+              title={copy.settings.noSignal}
+              subtitle={copy.settings.asIfYouWereOffline}
+              switchValue={!online}
+              onSwitchChange={cutDemoOff}
+            />
           </RowGroup>
         ) : null}
 

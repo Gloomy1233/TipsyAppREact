@@ -4,6 +4,7 @@ import { allowLocalMedia } from "@/utils/mediaUrl";
 import type { TipsyApi } from "./types";
 import { demoApi, demoTestPings, loadDemoDb, openDemoDb, resetDemoDb } from "./demoApi";
 import { sendTestPing, type TestPing } from "./demoPings";
+import { withoutSignal } from "./demoSignal";
 
 export * from "./types";
 export type { FeatureApi } from "./featureTypes";
@@ -36,7 +37,7 @@ export function getApi(): TipsyApi {
   allowLocalMedia(isDemoBackend());
   if (isDemoBackend()) {
     openDemoDb();
-    cached = demoApi;
+    cached = withoutSignal(demoApi);
   } else {
     // Loaded on demand, so the demo never starts Firebase.
     // eslint-disable-next-line @typescript-eslint/no-require-imports

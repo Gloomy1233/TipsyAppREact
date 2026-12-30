@@ -18,6 +18,14 @@ NetInfo.addEventListener((state) => {
 
 export const isOnline = () => online;
 
+/** The demo lives on this phone, so airplane mode shows nothing there. This does. Gone after a restart. */
+let cutOff = false;
+export const isDemoCutOff = () => cutOff;
+export function cutDemoOff(off: boolean): void {
+  cutOff = off;
+  listeners.forEach((fn) => fn(online));
+}
+
 export function onConnectionChange(fn: (online: boolean) => void): () => void {
   listeners.add(fn);
   return () => {
