@@ -1,6 +1,6 @@
 # Tipsy: what the app is and where everything lives
 
-Updated in step 05. Written in step 02 (2026-12-29) from the code and from using the app in Expo Go on `Pixel_8_Pro_API_34` with the **demo** backend. The **live** (Firebase) backend was read, never run. Screenshots: `docs/renewal/before/`. The demo data was rebuilt in step 03, so counts and faces in the screenshots differ.
+Updated in step 06. Written in step 02 (2026-12-29). The **live** code runs against local emulators since step 05; the live project itself was never touched. Screenshots in `docs/renewal/before/` show the app before the fixes.
 
 Marks: **[seen]** seen on the emulator. **[tested]** reproduced offline with the installed library. **[code]** read in the code only, so step 04 must confirm it.
 
@@ -26,54 +26,55 @@ State is for the demo backend unless it says live. "Data" names hooks from `src/
 
 | Route | File | Purpose | Data | State |
 |---|---|---|---|---|
-| `/` | `app/index.tsx` | Redirects to welcome, onboarding or home | `authStore`, `onboardingDone` key | Works |
+| `/` | `app/index.tsx` | Crossroads: welcome, finish sign-up, onboarding or home | `authStore` | Works |
 | `/welcome` | `app/(auth)/welcome.tsx` | First screen, 3 buttons | `signInAsDemo` | Works |
 | `/login` | `app/(auth)/login.tsx` | Email and password | `signIn` | Partial: no password reset |
-| `/register` | `app/(auth)/register.tsx` | Name, handle, email, password | `isHandleAvailable`, `signUp` | Partial: no age, terms or email check |
-| `/onboarding` | `app/(auth)/onboarding.tsx` | Role, up to 8 interests, location | `updateProfile`, `locationStore` | Partial: role and interests change nothing later |
-| `/home` | `app/(tabs)/home.tsx` | Stories, pending strip, live, featured, soon | `useFeaturedEvents`, `useDiscoveryEvents`, `useMyRequests`, `useNotifications` | Works; Featured is empty on live |
-| `/explore` | `app/(tabs)/explore.tsx` | List or map, search, chips, filter sheet | `useDiscoveryEvents`, `discoveryStore` | List works, **map broken** |
-| `/chats` | `app/(tabs)/chats.tsx` | Chat list, 3 tabs | `useChats` | Works; live timestamps broken |
+| `/register` | `app/(auth)/register.tsx` | Name, handle, birthday, email, password | `isHandleAvailable`, `signUp` | Partial: no terms or email check |
+| `/onboarding` | `app/(setup)/onboarding.tsx` | Role, up to 8 interests, location | `updateProfile`, `locationStore` | Partial: role and interests change nothing later |
+| `/finish-profile` | `app/(setup)/finish-profile.tsx` | Sign-up that was cut off halfway | `createProfile` | Works |
+| `/home` | `app/(tabs)/home.tsx` | Stories, pending strip, live, featured, soon, further away | `useFeaturedEvents`, `useDiscoveryEvents`, `useMyRequests`, `useNotifications` | Works; Featured is hidden while empty |
+| `/explore` | `app/(tabs)/explore.tsx` | List or map, search, chips, filter sheet | `useDiscoveryEvents`, `discoveryStore` | Works |
+| `/chats` | `app/(tabs)/chats.tsx` | Chat list, 3 tabs | `useChats` | Works |
 | `/profile` | `app/(tabs)/profile.tsx` | Me: stats, hosting, attending | `useMyProfile`, `useHostedEvents`, `useAttendingEvents`, `useFriendships` | Works |
-| `/event/new` | `app/event/new.tsx` | 4-step wizard: Basics, Vibe, Where, Rules | `useCreateEvent`, `src/utils/geocoding.ts` | Works, map broken, no draft |
-| `/event/[id]` | `app/event/[id]/index.tsx` | Details and one main action by state | `useEvent`, `useEventMembers`, `useMyRequestFor`, `useRequestToJoin` | Partial: map, chat button, playlist |
+| `/event/new` | `app/event/new.tsx` | 4-step wizard: Basics, Vibe, Where, Rules | `useEventDraft`, `src/utils/eventDraft.ts` | Works, keeps a draft |
+| `/event/[id]` | `app/event/[id]/index.tsx` | Details and one main action by state | `useEvent`, `useEventMembers`, `useMyRequestFor`, `useRequestToJoin` | Partial: playlist isn't tappable |
 | `/event/[id]/edit` | `app/event/[id]/edit.tsx` | Title, text, capacity, dress code, rules, cancel | `useUpdateEvent`, `useCancelEvent` | Partial: no date, place, cover, price, access |
-| `/event/[id]/requests` | `app/event/[id]/requests.tsx` | Host approves, passes, blocks, messages | `useEventRequests`, `useRespondToRequest` | Works; decisions can't be undone |
-| `/event/[id]/live` | `app/event/[id]/live.tsx` | Feed, wall, people, reactions, camera | `useEventMedia`, `subscribeAnnouncements`, `subscribePolls`, `checkIn` | Works in dark, **unreadable in light** |
+| `/event/[id]/requests` | `app/event/[id]/requests.tsx` | Host approves, passes, blocks, removes, messages | `useEventRequests`, `useRespondToRequest` | Works |
+| `/event/[id]/live` | `app/event/[id]/live.tsx` | Feed, wall, people, reactions, camera. Always dark (`ForceTheme`) | `useEventMedia`, `subscribeAnnouncements`, `subscribePolls`, `checkIn` | Works |
 | `/event/[id]/album` | `app/event/[id]/album.tsx` | All event media, upload | `useEventMedia`, `uploadMedia` | Works; videos don't play |
-| `/chat/[id]` | `app/chat/[id].tsx` | Messages, replies, reactions, photos | `useChat`, `useMessages`, `useSendMessage` | Partial: keyboard covers the input |
-| `/media/[id]?eventId=` | `app/media/[id].tsx` | One photo, likes, comments, delete | `useEventMedia`, `useMediaComments` | Works; needs `eventId`; no video |
+| `/chat/[id]` | `app/chat/[id].tsx` | Messages, replies, reactions, photos | `useChat`, `useMessages`, `useSendMessage` | Works |
+| `/media/[id]` | `app/media/[id].tsx` | One photo, likes, comments, delete | `useEventMedia`, `useMediaComments` | Works; no video |
 | `/story/[ownerId]` | `app/story/[ownerId].tsx` | Full-screen stories, 5 s each | `useStories`, `markStoryViewed` | Works for photos, video is a still |
 | `/story/new` | `app/story/new.tsx` | Pick media, tag an event, post | `postStory` | Works; opens the picker by itself |
 | `/user/[id]` | `app/user/[id].tsx` | Someone's profile, add friend, message, report | `useProfile`, `useFriendshipWith` | Partial: followers and rating never change |
 | `/dashboard` | `app/dashboard.tsx` | Host numbers, live and upcoming events, tips | `useHostedEvents` | Works; only reachable from a gauge icon on Profile |
-| `/edit-profile` | `app/edit-profile.tsx` | Photo, name, bio, age, socials, interests | `updateProfile` | **Broken**: photo, and saving on live |
-| `/friends` | `app/friends.tsx` | Friends and requests | `useFriendships` | Works; Remove has no confirmation |
-| `/notifications` | `app/notifications.tsx` | In-app inbox with deep links | `useNotifications` | Works; no error state |
+| `/edit-profile` | `app/edit-profile.tsx` | Photo, name, bio, birthday (once), socials, interests | `updateProfile` | Works |
+| `/friends` | `app/friends.tsx` | Friends and requests | `useFriendships` | Works |
+| `/notifications` | `app/notifications.tsx` | In-app inbox with deep links | `useNotifications` | Works |
 | `/requests` | `app/requests.tsx` | My join requests | `useMyRequests`, `getEvent` | Works |
 | `/search` | `app/search.tsx` | People and events | `useUserSearch`, `useDiscoveryEvents` | Works; on live, people match by handle only |
-| `/settings` | `app/settings.tsx` | Theme, privacy switches, demo reset, sign out | `updateProfile`, `ThemeProvider` | Partial: the four privacy and push switches do nothing useful |
+| `/settings` | `app/settings.tsx` | Theme, two privacy switches, demo reset, sign out | `updateProfile`, `ThemeProvider` | Works; the push switch comes back with push |
 
-Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack), `app/(auth)/_layout.tsx`, `app/(tabs)/_layout.tsx` (custom tab bar, center + opens `/event/new`).
+Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard per group: list every new route there**), `app/(auth)/_layout.tsx`, `app/(setup)/_layout.tsx`, `app/(tabs)/_layout.tsx` (custom tab bar, center + opens `/event/new`).
 
 ## Flows
 
 **1. Launch and sign-in**
 1. `app/_layout.tsx` loads fonts and local storage, seeds the demo data, starts `authStore`. After 12 s it shows the app anyway.
 2. `getApi()` in `src/services/api/index.ts` picks the backend: demo if `EXPO_PUBLIC_USE_DEMO=1`, if Firebase isn't configured (it always is, the values are hardcoded), or if the user chose the demo city.
-3. `app/index.tsx` redirects. Onboarding is remembered per device, not per user.
+3. `app/index.tsx` redirects. Onboarding is remembered per person. When an account or a guard changes, everything behind it closes.
 
 **2. Guest joins a party (the core)**
-1. Home or Explore: `listDiscoveryEvents(coords, filters)`. Most filtering is done on the phone.
+1. Home or Explore: `listDiscoveryEvents(coords, filters)`. The server chooses by distance and time, the rest is `src/utils/eventFilters.ts`, shared by both backends.
 2. `/event/[id]`: details, `src/components/events/LocationPrivacyCard.tsx`, a circle on the map, "Request to join".
-3. The sheet calls `requestToJoin`, which writes `eventRequests/{eventId}_{userId}` as `pending`. On live, `onRequestCreated` counts it and notifies the host.
-4. The host approves in `/event/[id]/requests`. On live, `onRequestDecided` adds `eventMembers`, chat membership, counters and a notification.
+3. The sheet calls `requestToJoin`, which writes `eventRequests/{eventId}_{userId}` as `pending`. On live, `onRequestWritten` counts it and notifies the host. An age limit needs a birthday on the profile.
+4. The host approves in `/event/[id]/requests`. On live this is the callable `decideRequest`: one transaction that knows the places left, and also undoes an approval (Remove).
 5. The guest's realtime listeners update: "You're in", exact address with Copy, chat button.
 
 **3. Host creates a party**
-1. The + button opens the wizard. Each step has its own `stepValid` check. At least one music genre is required.
+1. The + button opens the wizard. `stepProblem` says what is missing. At least one music genre is required.
 2. Where: address search or dragging the pin fills in the fields through Nominatim.
-3. `createEvent` writes, in one transaction, the public event (approximate location only), `private/location`, the host's member row and the group chat.
+3. `createEvent` writes, in one batch, the public event (random approximate location only), `private/location`, for a private party `private/details`, the host's member row and the group chat.
 
 **4. The night**
 1. An event is live when the time says so: `deriveEventState` in `src/utils/eventState.ts`. The stored status is meant to be changed by the `eventStateTick` function.
@@ -90,26 +91,29 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 
 | Collection | Main fields | Read | Client write | Used by |
 |---|---|---|---|---|
-| `users/{uid}` | handle, displayName, bio, avatar and cover, role, age, interests, socialLinks, isVerified, stats, settings, lastLocation, fcmTokens | Any signed-in user, all fields | Own, except handle, isVerified, stats | Profile, user, search |
+| `users/{uid}` | handle, displayName, bio, avatar and cover, role, age, interests, socialLinks, isVerified, stats, settings | One at a time: any signed-in user. Lists: only the discoverable, 30 at most | Own, except handle, isVerified, stats | Profile, user, search |
+| `users/{uid}/private/account` | birthDate | Own | Own, once | Age limits |
 | `handles/{handle}` | userId | Everyone | Create own | Register |
 | `events/{id}` | host snapshot, title, description, category, coverUrl, startsAt, endsAt, capacity, counts, minAge, rules, amenities, music, dressCode, entry, visibility, status, location.approx, city, coHostIds, isFeatured | Signed in if public or private; otherwise host or member | Host, except counts and hostId | Home, explore, event |
 | `events/{id}/private/location` | exact, address, postalCode | Host, member | Host | Event details |
+| `events/{id}/private/details` | description, rules, playlistUrl, dressCode of a **private** party | Host, member | Host | Event details |
 | `events/{id}/announcements` | text, pinned | Host, member | Host | Live |
-| `events/{id}/polls` | question, options with votes, votedBy | Host, member | Members may rewrite the whole poll | Live |
+| `events/{id}/polls` | question, options with votes, votedBy | Host, member | Only your own vote | Live |
 | `events/{id}/reactions` | emoji, userId | Host, member | Members create | Live |
-| `eventRequests/{event_user}` | user snapshot, message, plusOnes, status | Guest, host | Guest creates or cancels, host decides | Requests |
-| `eventMembers/{event_user}` | role, user snapshot, checkedInAt | Any signed-in user | Host's own row, own check-in | Event, live, profile |
+| `eventRequests/{event_user}` | user snapshot, message, plusOnes, status | Guest, host | Guest creates or cancels. Deciding: only `decideRequest` | Requests |
+| `eventMembers/{event_user}` | role, user snapshot, checkedInAt | Own rows; those of a party you are in. Outsiders get `guestPreview` on the event | Host's own row, own check-in while live | Event, live, profile |
 | `chats/{id}` | type, participants, lastMessage, unread, typing, mutedBy | Participants | typing, unread, mutedBy, updatedAt | Chats |
 | `chats/{id}/messages` | text, mediaUrl, replyTo, reactions, readBy | Participants | Create own, reactions, readBy | Chat |
-| `media/{id}` and `/comments` | url, kind, caption, likedBy, counts | Members; comments by any signed-in user | Members create, like; owner edits caption | Wall, album, viewer |
-| `stories/{id}` | url, kind, eventId, expiresAt, viewedBy | **Any signed-in user** | Own; anyone may change viewedBy | Story rail, viewer |
+| `media/{id}` and `/comments` | url, kind, caption, likedBy, counts | Members, comments too | Members create, like; owner edits caption | Wall, album, viewer |
+| `stories/{id}` | url, kind, eventId, expiresAt, viewedBy | **Any signed-in user** | Own; others only add themselves to viewedBy | Story rail, viewer |
 | `friends/{low_high}` | userIds, requestedBy, status, users | Both people | Request, accept, remove | Friends |
 | `notifications/{id}` | type, title, body, data, read | Own | `read` only | Inbox |
 | `reports/{id}` | targetType, targetId, reason | Nobody | Create | Flag buttons |
 
-- **Storage** (`firebase/storage.rules`): `users/`, `eventCovers/`, `media/`, `stories/`, `chatMedia/`. Any signed-in user can read every file. Limits are 8 to 100 MB. Nothing is resized.
-- **Functions:** `onRequestCreated`, `onRequestDecided`, `onMessageCreated`, `onEventUpdated`, `eventStateTick` (every 5 min), `purgeExpiredStories` (hourly), `onMediaCreated`, `onMediaLiked`, `onFriendRequestCreated`, `onFriendAccepted`, `onAnnouncementCreated`.
-- **Copied fields:** events, requests, members, chats and media carry copies of names and photos. Nothing updates them on live.
+- **Storage** (`firebase/storage.rules`): `users/`, `eventCovers/`, `media/`, `stories/`, `chatMedia/`. Only the people a photo is for can read it, nobody can list or replace. `src/services/firebase/upload.ts` makes every photo again at 1600 px at most (avatars 512, thumbnails 400), which also drops its location.
+- **Functions:** triggers in `index.ts`, what they do in `logic.ts` (tested). `decideRequest`, `onRequestWritten`, `onMemberWritten`, `onMessageCreated`, `onEventCreated`, `onEventUpdated`, `eventStateTick` (every 5 min), `onAnnouncementCreated`, `onMediaCreated`, `onMediaDeleted`, `onMediaLiked`, `onCommentWritten`, `onStoryDeleted`, `purgeExpiredStories` (hourly), `onUserUpdated`, `onFriendRequestCreated`, `onFriendAccepted`. A trigger can run twice, so counters are counted again and notifications have fixed ids.
+- **Old data:** `firebase/repair.mjs` (`functions/src/repair.ts`), run by hand once. See `NEEDS-YOU.md`.
+- **Copied fields:** events, requests, members, chats and friends carry copies of names and photos. `onUserUpdated` and `onEventUpdated` keep them current.
 - **On the device** (`src/services/storage.ts`, AsyncStorage): theme, onboarding done, demo session, last location, filters, demo data, backend choice.
 
 ## Structure
@@ -117,14 +121,15 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 - **Backend contract:** `src/services/api/types.ts` (`TipsyApi`), implemented by `demoApi.ts` and `firebaseApi.ts`. Firebase starts in `src/services/firebase/app.ts`, with keys in `src/services/firebase/config.ts`. Lint refuses Firebase imports outside `src/services/`.
 - **Reading documents:** `src/services/firebase/converters.ts` has one zod model per type in `models.ts`. `readDoc` and `readDocs` check a document, convert all times to epoch ms and fill in decorative fields. A document without its essentials is reported and skipped. Add new fields there too, or they are dropped.
 - **Errors:** `reportError(error, where)` in `src/services/errors.ts` is the only place. It writes to the device log and sends nothing anywhere. It gets uncaught errors, failed queries and mutations, refused listeners and malformed documents. `src/components/ErrorBoundary.tsx` shows a crashed screen as "Well, that killed the vibe" with Try again and Go back; every navigator uses it through `screenLayout`, and `AppErrorScreen` is the last resort in `app/_layout.tsx`.
-- **State:** zustand in `src/store/` (`authStore`, `locationStore`, `discoveryStore`). React Query for one-off reads. `src/hooks/useSubscription.ts` for listeners; it has no error value, so a refused read looks like endless loading.
-- **Hooks:** `useEvents.ts`, `useChats.ts`, `useSocial.ts` (profiles, friends, inbox, stories, media), `useMediaPicker.ts`, `useCountdown.ts`.
-- **Navigation:** Expo Router with typed routes, scheme `tipsy`. Screens don't check who may see them; only the rules and the demo's address redaction do.
+- **State:** zustand in `src/store/` (`authStore`, `locationStore`, `discoveryStore`). React Query for one-off reads. `src/hooks/useSubscription.ts` for listeners; it gives `error` and `retry`. On live a first "nothing" counts only from the server (`src/services/firebase/firstAnswer.ts`); without a signal it keeps loading and `OfflineBanner` says why.
+- **Hooks:** `useEvents.ts`, `useChats.ts`, `useSocial.ts` (profiles, friends, inbox, stories, media), `useAction.ts` (**every button that calls the backend**: one at a time, says when it fails), `useUploads.ts` (photos in the background, retry), `useEventDraft.ts`, `useOpenChat.ts`, `useMediaPicker.ts`, `useNow.ts`, `useCountdown.ts`, `useOnline.ts`, `useKeyboardHeight.ts`.
+- **Between screens and backend:** `guard.ts` refuses writes without a signal instead of letting them hang, `checks.ts` holds what both backends refuse (full, too young, over), `queryClient.ts` connects React Query to the network and the app's state.
+- **Navigation:** Expo Router with typed routes, scheme `tipsy`. `goBack()` (`src/utils/goBack.ts`) instead of `router.back()`: a screen opened from a link has nothing behind it.
 - **Styling:** NativeWind classes on CSS variables. Colors in `src/theme/palette.ts` (light and dark), names in `tailwind.config.js`, switching in `src/theme/ThemeProvider.tsx`. Fonts: Unbounded for titles, Inter for text.
-- **Shared components** (`src/components/ui/`): AnimatedPressable (base of every tap), AppText, Avatar, Badge, Button, Card, Chip, DistanceSlider, EmptyState, Header and IconButton, Input, ListRow, Screen, SegmentedControl, Sheet, Skeleton, Stepper, Toast.
-- **Feature components:** `events/` (EventCard, EventRow, AddressSearchField, LocationPrivacyCard, PollCard, LiveReactionOverlay), `chat/`, `media/MediaGrid.tsx`, `social/` (StoryRail, UserRow), `maps/OsmMap.tsx`.
+- **Shared components** (`src/components/ui/`): AnimatedPressable (base of every tap), AppText, Avatar, Badge, Button, Card, Chip, DistanceSlider, EmptyState, Header and IconButton, Input, ListRow, Screen, SegmentedControl, Sheet, Skeleton, Stepper, Toast, BirthDateField, Problem (error with retry), KeyboardSpace (**frame of every screen with a text field**). `isStatus` keeps a disabled button readable when it says how things are.
+- **Feature components:** `events/` (EventCard, EventRow, AddressSearchField, LocationPrivacyCard, PollCard, LiveReactionOverlay), `chat/`, `media/MediaGrid.tsx`, `social/` (StoryRail, UserRow), `maps/OsmMap.tsx` with its page in `maps/mapPage.ts`.
 - **Fixed lists:** `src/constants/events.ts` (12 categories, 15 amenities, 12 genres, reactions, distances, dress codes).
-- **Helpers:** `src/utils/` (`geo.ts`, `geocoding.ts`, `datetime.ts`, `eventState.ts`, `format.ts`, `mediaUrl.ts`).
+- **Helpers:** `src/utils/` (`geo.ts`, `geocoding.ts`, `datetime.ts` (a party's times are on the party's clock; don't use dayjs' timezone plugin, it is wrong on Android), `eventDraft.ts`, `eventFilters.ts`, `age.ts`, `eventState.ts`, `format.ts`, `mediaUrl.ts`).
 - **Native modules in use:** WebView, location, image picker, date picker, haptics, clipboard, blur, gradient, reanimated, FlashList, expo-image. All run in Expo Go.
 - **Builds:** `app.json`, `eas.json` (development, preview, production). Id `app.tipsy.mobile`.
 
@@ -136,23 +141,24 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 |---|---|---|
 | Types | `tsconfig.json`, `firebase/functions/tsconfig.json` | App, tests and Cloud Functions |
 | Lint | `eslint.config.js` | Expo's rules, no `any`, no Firebase outside `src/services/`. Warnings fail |
-| Flows | `tests/flows/` | The real screens on the demo backend: sign-in, asking and approving, creating a party, the night, chat, crashes |
-| Units | `tests/unit/` | Party states, distances, dates, prices, document converters |
+| Flows | `tests/flows/` | The real screens on the demo backend: sign-in, asking and approving, creating a party, the night, chat, looking around, crashes |
+| Units | `tests/unit/` | Party states, limits, distances, dates, prices, errors, document converters |
 | Demo city | `scripts/check-demo.cjs` | Every state exists |
-| Rules | `firebase/tests/rules.test.mjs` | Firestore and Storage rules on local emulators. Needs Java 11 or newer; the runner finds it |
+| Rules | `firebase/tests/rules.test.mjs` | Firestore and Storage rules on local emulators, allowed and refused. Needs Java 11 or newer; the runner finds it |
+| Server | `firebase/tests/functions.test.mjs` | What the functions and the repair do. Runs with the rules |
 
 - In flow tests, `openApp(route, handle)` from `tests/app.tsx` opens the app as someone from `DEMO.md`. Time is faked: use `findBy…` to wait.
 - A known hole in the rules is written `hole("P0-1", …)`. The run fails once it is fixed, until you turn it into a normal test.
-- **Live code on local emulators:** start auth, firestore and storage from `firebase.json`, then the app with `EXPO_PUBLIC_EMULATOR_HOST=127.0.0.1` and without `EXPO_PUBLIC_USE_DEMO`. On an Android emulator also run `adb reverse` for 9099, 8080 and 9199. It uses the project id `demo-tipsy`, which can't reach the live one.
-- Not covered: `firebaseApi` itself, the Cloud Functions' behavior, iOS, and how anything looks.
+- **Live code on local emulators:** start auth, firestore, storage and functions from `firebase.json` (settings for this PC: end of `ISSUES.md`), then the app with `EXPO_PUBLIC_EMULATOR_HOST=127.0.0.1` and without `EXPO_PUBLIC_USE_DEMO`. On an Android emulator also run `adb reverse` for 9099, 8080, 9199 and 5001. It uses the project id `demo-tipsy`, which can't reach the live one.
+- Not covered: `firebaseApi` itself, the triggers in `index.ts`, iOS, and how anything looks. The emulators don't enforce indexes.
 
 ## Outside services
 
 | Service | Where | Limits and terms (checked 2026-12-29) |
 |---|---|---|
-| CARTO dark tiles | `src/components/maps/OsmMap.tsx` | **An API key is now required.** Keyless use ended 30 November 2026. Free to 1M requests a month for commercial use, 5M for non-commercial. Attribution must stay visible |
-| Leaflet 1.9.4 | Same file, loaded from unpkg.com | No version check, needs the network, one WebView per map |
-| Nominatim (addresses) | `src/utils/geocoding.ts` | At most 1 request a second for the whole app, and **search-as-you-type is forbidden**. `AddressSearchField` does exactly that (450 ms delay) |
+| OpenFreeMap tiles and dark style | `src/components/maps/mapPage.ts` | Free, no key, no promised uptime. The credit must stay visible; `OsmMap` draws it as text |
+| Leaflet, MapLibre | Same file, loaded from a public server | With integrity hashes, so a changed file is refused. Needs the network |
+| Nominatim (addresses) | `src/utils/geocoding.ts` | At most 1 request a second for the whole app, and search-as-you-type is forbidden. So the app searches on a button |
 | Firebase Auth, Firestore, Storage, Functions | `src/services/firebase/`, `firebase/` | Email and password only. Functions need the paid Blaze plan |
 | FCM push | `notify()` in `firebase/functions/src/index.ts` | The sending half only; the app never registers a token |
 | Unsplash | Welcome photo, seed images | Hotlinked, so the first screen needs the network |
@@ -163,37 +169,36 @@ No analytics, crash reporting, payments, or Google or Apple sign-in.
 
 **The interface offers it, but it does nothing**
 - Invite-only events: "you send the invites", but there is no invite or share anywhere. After publishing, the toast says "Guests nearby can now find it" **[seen]**.
-- Switches for Discoverable, Show my distance, Allow friend requests: saved, never read. Push notifications: read by the functions, but no push can arrive.
+- "Discoverable" and "Allow friend requests" work since step 06. The push switch is gone until push exists.
 - Playlist chip, social chips on profiles, photos inside a chat: not tappable.
-- "Rate & follow your favorite guests" (dashboard tip): no rating or following exists. Followers and rating stay at zero on live.
-- "Private: details stay minimal until approved" and "Public address: everyone can see the exact address": neither happens on live **[code]**.
-- "Friends attending" filter: works in the demo, ignored by `firebaseApi`.
+- Followers and rating stay at zero on live: no rating or following exists.
+- (Fixed in step 06: private details, public addresses, age limits, the friends filter was removed.)
 - Paid entry: a price label only. The form says so.
 - Report: one tap, no reason, no confirmation. A host can report their own event. Nobody reviews reports.
 - "Tune your feed" (interests) and the host/guest role: never used.
-- Age limit: shown, never enforced. An account with no age requested a 21+ party **[seen]**.
 
 **In the code, but no screen uses it**
 - Fields and types: drafts, co-hosts (no way to add one), maxAge, gallery, interested, muted chats, pinning an announcement (only shown if already pinned), report reasons, text on wall photos, following, video messages.
-- The `draftEvent` storage key, kept for P1-11.
-- Packages installed but not imported, kept for planned work: `@react-native-community/netinfo` (P1-23), `expo-notifications` (feature 01), `expo-secure-store` (P2-48), `expo-video` (video playback).
+- Packages installed but not imported, kept for planned work: `expo-notifications` (feature 01), `expo-secure-store` (P2-48), `expo-video` (video playback).
 
 ## What the app will need
 
 Ordered by how much it hurts a real user.
 
-1. **Trust and safety:** a hidden address that can't be worked out, enforced age limits, blocking a person (today only per event), real reports and someone to read them, a way to remove an approved guest.
-2. **A working map**, and address search that follows the provider's terms.
+1. **Trust and safety:** blocking a person (today only per event), real reports and someone to read them, email check.
+2. (Done in step 06: the map and address search.)
 3. **Push notifications.** Approval is the key moment, and today a guest learns of it only by opening the app.
 4. **Invites and sharing.** An invite-only party can't have guests, and there is no link to send a friend.
 5. **Account basics:** password reset, email check, account deletion (both stores require it), terms and privacy policy, Google and Apple sign-in.
-6. **Working on the live backend:** profile saving, photos, comments, long chats, event status. Several fail there while the demo looks fine.
+6. (Done in step 06: profile saving, photos, comments, long chats, event status.)
 7. **Host tools:** change date and place, guest list, waitlist, capacity that holds, entry check at the door, co-hosts, drafts, repeat an event.
 8. **Guest tools:** directions to the address, add to calendar, date filter (tonight, weekend), saved events, re-request after cancelling.
 9. **Interface:** readable light theme in live mode, error and offline states, visible disabled buttons, accessibility labels (there are none in the app), video playback.
 10. **Backend health:** server-side search and distance, smaller images, copied names kept fresh, storage cleanup, crash reporting.
 
 ## First-time user notes [seen]
+
+Before step 06. The map, location, live mode and keyboard notes are fixed.
 
 - Every map (Explore, event, create) shows "API KEY REQUIRED" tiles. `before/explore-map.jpg`
 - "Maybe later" on location is followed at once by the system location prompt, because Home asks again each time it opens.

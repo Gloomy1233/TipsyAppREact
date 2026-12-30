@@ -2,44 +2,90 @@
 
 Steps add items here with exact instructions.
 
-## Urgent: the live app exposes people now (step 04)
-These follow from the rules and code in this repo. They were shown on local emulators; the live project was not touched, so check first that its rules are the same (Firebase console, Firestore Database and Storage, "Rules"). Details: P0 in `ISSUES.md`.
+## Urgent: put the fixes live (step 06)
+Until you do this, the live project most likely still has the holes P0-1 to P0-6 from `ISSUES.md`: hidden addresses can be calculated, private photos opened and replaced, chats entered by strangers. The fixes are written and tested on local emulators only. The live project was never touched.
 
-- **The hidden address of every party can be calculated** by anyone with an account (P0-1).
-- **Private photos, also from direct messages, can be opened, replaced and deleted** by anyone with an account (P0-2, P0-3).
-- **One bad entry can crash the app for everyone** (P0-4).
-- **A stranger can receive messages meant for someone else** (P0-5).
-- **Anyone can see which parties a person goes to**, and when they arrived (P0-6).
+**You said on 2026-12-30 that only testers use the app.** Until all of this is done, don't publish a party at a real home address. If other people start using it first, close the app: see "Closing the app" below.
 
-Step 06 writes and tests the fixes, but only you can put them live. **You said on 2026-12-30 that only testers use the app, so option 2 applies.** Switch to option 1 before anyone else gets it.
-1. **If real people use the app: close it for now.** In the Firebase console, open Firestore Database, Rules. Save a copy of the current text, replace it with this, and press Publish:
-   ```
-   rules_version = '2';
-   service cloud.firestore {
-     match /databases/{database}/documents {
-       match /{document=**} {
-         allow read, write: if false;
-       }
-     }
-   }
-   ```
-   Then open Storage, Rules, and do the same with this:
-   ```
-   rules_version = '2';
-   service firebase.storage {
-     match /b/{bucket}/o {
-       match /{allPaths=**} {
-         allow read, write: if false;
-       }
-     }
-   }
-   ```
-   The app stops working for everyone until you put the old texts back. Photo links that were already shared keep working. Both texts were tested on the local emulators.
-2. **If only you and testers use it:** don't publish a party at a real home address, and go on with step 05.
+Do these in order, in PowerShell, in the project folder, on the branch `renewal/06-fixes`. Plan half an hour in which testers don't use the app.
 
-After the fix, existing parties still need their public map point rewritten once, because the old one gives the address away. Step 06 prepares that too.
+1. **Look first.** In the Firebase console (project `tipsyreact`), open Firestore Database, Rules, and Storage, Rules. Save a copy of both texts, so you can go back. Under Firestore Database, Indexes, note any index that is not in `firebase/firestore.indexes.json`.
+2. **Blaze plan.** Cloud Functions need it. It has a free allowance but asks for a card. Set a budget alert. Without functions the new app can't approve guests on live, so don't go on without it.
+3. **Install the Firebase tool and sign in.** This is the version used for the tests:
+   ```powershell
+   npm i -g firebase-tools@13.35.1
+   ```
+   ```powershell
+   firebase login
+   ```
+4. **Functions:**
+   ```powershell
+   npm run deploy:functions
+   ```
+   It asks whether to delete `onRequestCreated` and `onRequestDecided`. Answer yes: `onRequestWritten` and `decideRequest` replace them, and leaving them would count and notify twice. The functions now ask for Node 22, because Google switched Node 20 off on 2026-10-31.
+5. **Rules and indexes:**
+   ```powershell
+   npm run deploy:rules
+   ```
+   - If it asks to let Storage rules read Firestore, answer yes. Without that nobody can open photos from parties and chats.
+   - If it asks to delete indexes that are not in the file, answer no.
+   - Then wait until every index in the console says "Enabled". Until then Home and Explore show an error.
+6. **Give every tester the new app version**, and have them remove the old one. What the old one does after step 5 is in the table below.
+7. **Repair the old data, once, when no old version is in use.** An old version can still publish parties whose address can be calculated, and the rules can't see the difference.
+   - In the console, Project settings, Service accounts, press "Generate new private key". Save the file **outside** the project folder. It opens everything in the project: never send or commit it.
+   - Put your own path in the first command. The third only reports and changes nothing:
+   ```powershell
+   $env:GOOGLE_APPLICATION_CREDENTIALS = "C:\path\to\the-key.json"
+   ```
+   ```powershell
+   npm run functions:build
+   ```
+   ```powershell
+   node firebase/repair.mjs tipsyreact
+   ```
+   - If the numbers look plausible, let it write:
+   ```powershell
+   node firebase/repair.mjs tipsyreact --write
+   ```
+   - It lists names used twice, direct chats with the wrong people in them and unreadable documents, but never changes those. Look at each one yourself.
+   - Afterwards delete the key file, and the key itself under "Manage service account permissions".
+8. **Try it on live with two accounts:** ask for a spot, approve it, see the address, send a photo in the chat.
 
-Also, in the console under Firestore Database, Indexes: if you see indexes that are not in `firebase/firestore.indexes.json`, tell step 06. It decides whether P1-1 and P1-2 happen on live.
+**Old app versions after step 5.** From comparing the old code with the new rules; no old version was run against them.
+
+| Still works | Breaks |
+|---|---|
+| Signing in, lists, chat, photos, asking to join a party without an age limit, publishing a party (with the old, unsafe map point) | Signing up, approving and passing on guests, voting in polls, searching people, asking to join with an age limit, seeing the guest list before you are in |
+
+**Going back:** paste the saved rules into the console and press Publish. That reopens the holes.
+
+**Closing the app.** In Firestore Database, Rules, publish this. The app stops working for everyone until you put other rules there; photo links that were already shared keep working:
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+```
+Then the same in Storage, Rules:
+```
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
+```
+
+## Also from step 06
+1. **Nobody checks birthdays.** The app asks once and says so. If you host 18+ parties for strangers, ask a lawyer whether that is enough.
+2. **Maps** now come from OpenFreeMap: free and without a key, but without a promised uptime. The CARTO key is no longer needed.
+3. **Old photo files** of deleted posts stay in Storage. If that matters, look through `media/` and `stories/` in the console. New deletions remove the file.
 
 ## From step 01
 1. **Approve CodeGraph.** Start a new session in this project and approve the `codegraph` MCP server if asked. It stays off until you do.
@@ -51,9 +97,6 @@ Also, in the console under Firestore Database, Indexes: if you see indexes that 
 1. **Update Node** from 20.11.0 to 22 LTS, 22.13 or newer (https://nodejs.org, "LTS" installer, then open a new terminal and run `npm run setup`). The app stays on Expo SDK 54 until then: the dev server of SDK 55 needs Node 20.12 and crashes on 20.11, and SDK 58, the newest, needs 22.13. Nothing else waits for it, but each month makes the jump bigger, and Expo Go in the stores only runs recent versions.
 2. **Then ask Claude for the upgrade**, in a new session: "Upgrade Expo from SDK 54 to the newest, following the notes in `docs/renewal/PROGRESS.md`, step 05." The notes list what will break.
 
-## From step 02
-1. **Get a map key.** Every map in the app shows "API KEY REQUIRED", in any version that is already installed too. Go to https://carto.com/basemaps, choose "Get your API key" (their page says no account or card is needed; free up to 1 million requests a month for commercial use), and add it to `.env` as `EXPO_PUBLIC_CARTO_API_KEY`. The app doesn't read it yet: a later step connects it. Skip this if you prefer another map provider, and say so when you start step 04.
-
 ## From step 03
 Nothing here blocks the next steps. Each feature works without it, with the free way named below. Prices and plans were read on 2026-12-29.
 
@@ -63,5 +106,5 @@ Nothing here blocks the next steps. Each feature works without it, with the free
    - Firebase credentials for Android: in the Firebase console add an Android app with the id `app.tipsy.mobile`, download `google-services.json`, and create a service account key under Project settings, Service accounts. Run `npx eas-cli credentials`, choose Android, then the push key, and upload it there. Never commit the key;
    - for iPhone, a paid Apple developer account. Skip it if you only test on Android.
    - **Free way:** reminders set on the phone itself, the inbox, and one phone upstairs with live mode open.
-3. **Blaze plan on Firebase** for Cloud Functions (approvals on the live project, codes, clean-up). It has a free allowance, but needs a card. Set a budget alert when you turn it on. **Free way:** the demo backend and the local emulators do everything.
+3. **Blaze plan on Firebase:** now needed for approvals on live. See "Urgent", point 2.
 4. **Publish one web page** (feature 08, later also invite links). It uses Firebase Hosting, which has a free plan. The page and the exact command come with step 11; don't run it before. **Free way:** the preview inside the app, and codes that people type.

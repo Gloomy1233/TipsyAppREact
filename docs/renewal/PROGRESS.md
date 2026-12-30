@@ -149,6 +149,40 @@ Not checked: iOS, uploads, dark mode, a release build and the live project.
 ### Left
 - Everything in `ISSUES.md`. Three entries have a **Step 05** line with what is done.
 
+## 06 Fixes
+- Branch: `renewal/06-fixes`. All P0 and P1 are fixed in the code, and 52 of 61 P2. Each entry in `ISSUES.md` has a **Step 06** mark with its commit or the reason it waits. **Nothing is live** until the owner deploys (`NEEDS-YOU.md`).
+- **Rules:** rewritten from "no access". Every write is checked for keys, types and sizes; photos open only for the people they are for.
+- **Functions:** hosts answer through `decideRequest`, which knows the places left. Counters are counted again instead of added to, so a trigger that runs twice does no harm. Node 22, because Google switched 20 off.
+- **App:** random map points, keyless maps, age limits, private plans, a wizard that keeps drafts, photos without their location, sending that survives bad signal, finishing a sign-up that was cut off, room for the keyboard, live mode readable in the light theme.
+- **New:** `firebase/repair.mjs` for data written before the new rules. Dry run by default, never run live.
+
+### Checked
+| Check | Result |
+|---|---|
+| `npm run check` | Passes |
+| Rules and functions tests | 98 pass, covering what is allowed and what must be refused |
+| App tests | 74 pass (real screens on the demo backend, and logic) |
+| Emulator, demo city | Onboarding, Home, Explore list and map, event page, live mode, wizard, requests, chat, stories, settings, sign-out |
+| Emulator, live code on local Firebase emulators | Sign-up with birthday, asking, a stranger's approval refused, the host's approval, address and chat, group message, photo upload, check-in, comment, deleting a photo with its file, publishing a private party, approving as host, starting without a connection |
+| The repair | On test data, and once on the local emulator: dry run, write, dry run finds nothing |
+
+Not checked: the live project, iOS, a release build, dark mode, taking a photo with the camera, whether the new indexes are enough (the emulators don't enforce them), and an old app version against the new rules.
+
+### Decisions
+- The step file says no subagents, so the rules were written here and not by the Firebase rules agent.
+- A birthday is set once and kept private; others see only the age.
+- Guests can read the address until 48 hours after the end.
+- Private parties hide description, rules, playlist and dress code from outsiders.
+- Outsiders see a small guest preview without check-in times instead of the guest list.
+- OpenFreeMap instead of CARTO: no key. Address search on a button, because Nominatim forbids search-as-you-type.
+- Two switches were removed because nothing stood behind them: push (back with push in step 10) and "Friends attending".
+- A party's times are shown on the party's clock, with our own conversion: the dayjs timezone plugin is wrong on Android.
+- Added `@react-navigation/native` (Expo Router already uses it), to ask before leaving unsaved edits. `expo-crypto` gives the random map points, `expo-image-manipulator` makes photos smaller and removes their location.
+
+### Left
+- **Step 07 to 09:** P2-58, P2-60, the rest of P2-57; white status bar icons on a photo opened from live mode.
+- **Step 10:** P2-28 (friends filter), P2-32, P2-38, P2-40, P2-47, P2-48 (session token), search by name.
+
 ## Feature checklist for step 11
 Build in this order. Tick a feature only when its checks were run and its cases are in the demo city.
 
