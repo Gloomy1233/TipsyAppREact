@@ -314,6 +314,26 @@ describe("the clock", () => {
 });
 
 describe("changes that have to reach copies", () => {
+  test("guests hear about a new start and a new address, once each, and the host doesn't", async () => {
+    await db.doc("eventMembers/e_alice").set(row("e", "alice"));
+    const before = party({ startsAt: inHours(20) });
+    const after = { ...before, startsAt: inHours(22) };
+    await db.doc("events/e").set(after);
+    await logic.eventChanged(db, push, "e", before, after);
+    await logic.eventChanged(db, push, "e", before, after);
+    const move = () => logic.addressChanged(db, push, "e", { address: "A 1" }, { address: "B 2" }, "change1");
+    await move();
+    await move();
+    await logic.addressChanged(db, push, "e", { address: "B 2" }, { address: "B 2" }, "change2");
+    assert.deepEqual(await inbox("alice"), ["eventUpdated", "eventUpdated"]);
+    assert.deepEqual(await inbox("host"), []);
+  });
+  test("news someone switched off isn't pushed, an answer always is", () => {
+    assert.equal(logic.wanted("mediaLike", ["memories"]), false);
+    assert.equal(logic.wanted("mediaLike", ["friends"]), true);
+    assert.equal(logic.wanted("mediaLike", undefined), true);
+    assert.equal(logic.wanted("requestApproved", ["hosting", "going", "friends", "memories", "nearby"]), true);
+  });
   test("P2-12: cancelling tells guests and people still waiting, and closes their requests", async () => {
     await db.doc("eventMembers/e_alice").set(row("e", "alice"));
     const change = () => logic.eventChanged(db, push, "e", party(), party({ status: "cancelled" }));

@@ -859,6 +859,9 @@ describe("people", () => {
   });
   test("P2-44: someone who takes no friend requests gets none", async () => {
     await updateDoc(at("carol", "users/carol"), { "settings.allowFriendRequests": false });
+    await assertSucceeds(updateDoc(at("carol", "users/carol"), { "settings.quiet": ["memories", "nearby"] }));
+    await assertFails(updateDoc(at("carol", "users/carol"), { "settings.quiet": ["answers"] }));
+    await assertFails(updateDoc(at("carol", "users/carol"), { "settings.quiet": "memories" }));
     await assertFails(setDoc(at("mallory", "friends/carol_mallory"), friendship("mallory", "carol")));
   });
   test("P2-45: only the person asked accepts, and changes nothing else", async () => {
@@ -886,6 +889,8 @@ describe("people", () => {
       createdAt: now(),
     };
     await assertSucceeds(addDoc(collection(db("alice"), "reports"), report));
+    await assertSucceeds(addDoc(collection(db("alice"), "reports"), { ...report, targetType: "story" }));
+    await assertFails(addDoc(collection(db("alice"), "reports"), { ...report, targetType: "weather" }));
     await assertFails(addDoc(collection(db("alice"), "reports"), { ...report, reporterId: "bob" }));
     await assertFails(addDoc(collection(db("alice"), "reports"), { ...report, targetId: { a: 1 } }));
     await assertFails(getDocs(collection(db("alice"), "reports")));

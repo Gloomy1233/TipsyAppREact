@@ -19,6 +19,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions";
 import {
+  addressChanged,
   decide,
   eventChanged,
   hostedAgain,
@@ -35,6 +36,7 @@ import {
   requestChanged,
   tick,
   userChanged,
+  wanted,
   type Push,
 } from "./logic";
 
@@ -42,12 +44,13 @@ initializeApp();
 const db = getFirestore();
 
 /** Tokens live in the owner-only `users/{id}/private/push`, never on the profile. */
-const push: Push = async ({ userId, title, body, data }) => {
+const push: Push = async ({ userId, type, title, body, data }) => {
   const [user, device] = await db.getAll(
     db.doc(`users/${userId}`),
     db.doc(`users/${userId}/private/push`),
   );
-  if (!user.data()?.settings?.pushEnabled) return;
+  const settings = user.data()?.settings;
+  if (!settings?.pushEnabled || !wanted(type, settings.quiet)) return;
   const tokens: string[] = device.data()?.tokens ?? [];
   if (tokens.length === 0) return;
 
@@ -122,6 +125,12 @@ export const onEventUpdated = onDocumentUpdated("events/{eventId}", async (event
   if (before && after) await eventChanged(db, push, event.params.eventId, before, after);
 });
 
+export const onAddressUpdated = onDocumentUpdated("events/{eventId}/private/location", async (event) => {
+  const before = event.data?.before.data();
+  const after = event.data?.after.data();
+  if (before && after) await addressChanged(db, push, event.params.eventId, before, after, event.id);
+});
+
 export const eventStateTick = onSchedule("every 5 minutes", async () => {
   logger.info("state tick", await tick(db, push));
 });
@@ -184,7 +193,7 @@ export const onMediaLiked = onDocumentUpdated("media/{mediaId}", async (event) =
       userId: after.ownerId,
       type: "mediaLike",
       title: `${liker?.displayName ?? "Someone"} liked your ${after.kind}`,
-      body: after.caption ?? "Your event memory is getting love.",
+      body: after.caption ?? "Your photo is getting love.",
       imageUrl: after.thumbUrl,
       data: { mediaId, eventId: after.eventId },
     });
@@ -229,8 +238,8 @@ export const onFriendRequestCreated = onDocumentCreated("friends/{friendshipId}"
     key: `friend_${f.requestedBy}_${otherOf(f)}`,
     userId: otherOf(f),
     type: "friendRequest",
-    title: "Friend request",
-    body: `${from?.displayName ?? "Someone"} wants to be friends.`,
+    title: `${from?.displayName ?? "Someone"} wants to be friends`,
+    body: "Say yes or no, here or in Friends.",
     imageUrl: from?.avatarUrl ?? null,
     data: { userId: f.requestedBy },
   });
@@ -245,8 +254,8 @@ export const onFriendAccepted = onDocumentUpdated("friends/{friendshipId}", asyn
     key: `${event.id}_accepted`,
     userId: after.requestedBy,
     type: "friendAccepted",
-    title: "Friend request accepted",
-    body: `You and ${accepter?.displayName ?? "your new friend"} are now friends.`,
+    title: `${accepter?.displayName ?? "Your new friend"} said yes`,
+    body: "You are friends now.",
     imageUrl: accepter?.avatarUrl ?? null,
     data: { userId: otherOf(after) },
   });

@@ -151,7 +151,10 @@ service cloud.firestore {
           && text(u.socialLinks.get('spotify', ''), 0, 200)
           && text(u.socialLinks.get('website', ''), 0, 200)
           && u.settings.keys().hasOnly(
-               ['discoverable', 'showDistance', 'allowFriendRequests', 'pushEnabled'])
+               ['discoverable', 'showDistance', 'allowFriendRequests', 'pushEnabled', 'quiet'])
+          && u.settings.get('quiet', []) is list
+          && ['hosting', 'going', 'friends', 'memories', 'nearby'].hasAll(u.settings.get('quiet', []))
+          && u.settings.get('quiet', []).size() <= 5
           && u.settings.discoverable is bool
           && u.settings.allowFriendRequests is bool
           && u.settings.pushEnabled is bool;
@@ -744,7 +747,7 @@ service cloud.firestore {
         && next().keys().hasOnly(['reporterId', 'targetType', 'targetId', 'reason',
              'details', 'status', 'createdAt'])
         && next().reporterId == me()
-        && next().targetType in ['user', 'event', 'media', 'message']
+        && next().targetType in ['user', 'event', 'media', 'message', 'story']
         && text(next().targetId, 1, 200)
         && text(next().reason, 1, 40)
         && textOrNull(next().details, 2000)

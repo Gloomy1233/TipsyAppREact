@@ -247,8 +247,8 @@ export async function requestChanged(
         tell(
           id,
           "newRequest",
-          "New join request",
-          `${after.user.displayName} wants to join ${event.title}${friends}.`,
+          `${after.user.displayName} is knocking`,
+          `They want to come to ${event.title}${friends}.`,
           after.user.avatarUrl ?? null,
         ),
       ),
@@ -258,14 +258,14 @@ export async function requestChanged(
       after.userId,
       "requestApproved",
       "You're in! 🎊",
-      `Your request for ${event.title} was approved. Address unlocked.`,
+      `${event.title} is open to you. The address is on its page.`,
       event.coverUrl,
     );
   } else if (after.status === "rejected") {
     await tell(
       after.userId,
       "requestRejected",
-      "Request declined",
+      "No spot this time",
       `The host couldn't fit you into ${event.title} this time.`,
       event.coverUrl,
     );
@@ -440,6 +440,66 @@ export async function hostedAgain(
   );
 }
 
+/** Which switch in the app's settings a notice belongs to. Same list as src/utils/news.ts. */
+const KIND: Record<string, string> = {
+  newRequest: "hosting",
+  eventReminder: "going",
+  eventLive: "going",
+  eventUpdated: "going",
+  announcement: "going",
+  friendRequest: "friends",
+  friendAccepted: "friends",
+  newFollower: "friends",
+  mediaLike: "memories",
+  mediaComment: "memories",
+  nearbyEvent: "nearby",
+  hostedAgain: "nearby",
+};
+
+export const wanted = (type: string, quiet: unknown): boolean =>
+  !(Array.isArray(quiet) && KIND[type] && quiet.includes(KIND[type]));
+
+const OVER = ["ended", "cancelled"];
+
+/** When a party starts, on its own clock. */
+const partyTime = (e: DocumentData) =>
+  new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: e.timezone ?? "Europe/Athens",
+  }).format(millis(e.startsAt));
+
+/** The exact address is a document of its own, so it has a trigger of its own. */
+export async function addressChanged(
+  db: Firestore,
+  push: Push,
+  eventId: string,
+  before: DocumentData,
+  after: DocumentData,
+  changeId: string,
+): Promise<void> {
+  if (before.address === after.address) return;
+  const e = (await db.doc(`events/${eventId}`).get()).data();
+  if (!e || OVER.includes(e.status)) return;
+  await tellMembers(
+    db,
+    push,
+    eventId,
+    {
+      key: `address_${eventId}_${changeId}`,
+      type: "eventUpdated",
+      title: "New address",
+      body: `${e.title} has moved. The new address is on its page.`,
+      imageUrl: e.coverUrl,
+      data: { eventId },
+    },
+    e.hostId,
+  );
+}
+
 export async function eventChanged(
   db: Firestore,
   push: Push,
@@ -458,8 +518,8 @@ export async function eventChanged(
       ...about,
       key: `cancelled_${eventId}`,
       type: "eventCancelled",
-      title: "Event cancelled",
-      body: `${after.title} was cancelled by the host.`,
+      title: "Party called off",
+      body: `${after.title} isn't happening. The host called it off.`,
     };
     await tellMembers(db, push, eventId, notice, after.hostId);
     await Promise.all(
@@ -491,6 +551,21 @@ export async function eventChanged(
     if (after.status === "live") fix.status = "upcoming";
     if (after.reminderSent) fix.reminderSent = false;
     if (Object.keys(fix).length > 0) await ref.update(fix);
+    if (!OVER.includes(after.status)) {
+      await tellMembers(
+        db,
+        push,
+        eventId,
+        {
+          ...about,
+          key: `time_${eventId}_${millis(after.startsAt)}`,
+          type: "eventUpdated",
+          title: "New time",
+          body: `${after.title} now starts ${partyTime(after)}.`,
+        },
+        after.hostId,
+      );
+    }
   }
 
   if (before.title !== after.title || before.coverUrl !== after.coverUrl) {
