@@ -246,6 +246,27 @@ export function addKeys(c: City) {
   invite("PASTED", "e_past_unanswered", "u_ryan_c");
   invite("INSIDE", "e_soon_in", "u_petros");
 
+  // Everything a friend can be, on one list of mine.
+  c.addParty("e_people", "u_maria", {
+    title: "Balcony Aperitivo",
+    category: "cocktail",
+    startsAt: c.at(3, 21),
+    endsAt: c.at(4, 2),
+    capacity: 20,
+    exact: { latitude: 37.9672, longitude: 23.7281 },
+    address: "Dimitrakopoulou 88, Koukaki",
+    areaLabel: "Koukaki",
+  });
+  c.ask("e_people", ME, "approved", {
+    ago: DAY,
+    plusOnes: 2,
+    extra: { guests: [friend(0, "Eleni"), friend(1, "Petros", "keySent", "PETRQS"), friend(2, "Δανάη", "keyUsed", "DANAE7"), friend(3, "Nikos", "cant")] },
+  });
+  invite("PETRQS", "e_people", ME, { kind: "plusOne", guestId: "g1", label: "Petros" });
+  invite("DANAE7", "e_people", ME, { kind: "plusOne", guestId: "g2", label: "Δανάη", usedBy: ["u_danae_l"] });
+  c.ask("e_people", "u_danae_l", "approved", { ago: 20 * HOUR, extra: { byKey: true, invitedBy: { userId: ME, displayName: "Alex" } } });
+  invite("K7F2QM", "e_people", "u_maria", { maxUses: 10 });
+
   // -- a host counting heads ------------------------------------------------------------------
   const host = "e_host_keys";
   c.addParty(host, ME, {

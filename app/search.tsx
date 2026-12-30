@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { View } from "react-native";
+import { useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 import { EventRow } from "@/components/events/EventRow";
 import { UserRow } from "@/components/social/UserRow";
@@ -9,6 +10,7 @@ import {
   Header,
   IconButton,
   Input,
+  ListRow,
   LoadError,
   RowSkeleton,
   SectionHeading,
@@ -18,6 +20,8 @@ import { useDiscoveryEvents } from "@/hooks/useEvents";
 import { useOpenDm } from "@/hooks/useOpenChat";
 import { useFriendships, useUserSearch } from "@/hooks/useSocial";
 import { useMyUserId } from "@/store/authStore";
+import { cleanCode } from "@/services/api/checks";
+import { looksLikeCode, prettyCode } from "@/utils/invite";
 import type { TipsyEvent } from "@/types/models";
 import { copy } from "@/copy";
 
@@ -60,6 +64,7 @@ function PersonRow({ person }: { person: Person }) {
 /** People and parties by name. Before anything is typed: the friends you already have. */
 export default function Search() {
   const myId = useMyUserId();
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<"people" | "parties">("people");
   const text = query.trim();
@@ -130,6 +135,15 @@ export default function Search() {
             { value: "parties", label: copy.search.parties },
           ]}
         />
+        {looksLikeCode(text) ? (
+          <ListRow
+            icon="key"
+            title={copy.namedKeys.isACode(prettyCode(cleanCode(text)))}
+            chevron
+            className="px-0"
+            onPress={() => router.push(`/invite/${cleanCode(text)}`)}
+          />
+        ) : null}
       </View>
       <FlashList
         data={rows}

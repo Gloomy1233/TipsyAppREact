@@ -140,7 +140,10 @@ export default function MyRequests() {
 
   return (
     <View className="flex-1 bg-app">
-      <Header title={copy.knocked.doorsYouKnockedOn} />
+      <Header
+        title={copy.knocked.doorsYouKnockedOn}
+        right={<Button title={copy.namedKeys.gotACode} icon="key" variant="secondary" size="sm" onPress={() => router.push("/invite")} />}
+      />
       <FlashList
         data={rows}
         maintainVisibleContentPosition={{ disabled: true }}

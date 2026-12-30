@@ -115,9 +115,10 @@ export function MyNights({ nights, hasAsked, loading, error, retry }: ReturnType
           <Button title={copy.common.tryAgain} size="sm" variant="secondary" onPress={retry} />
         </View>
       ) : (
-        <AppText variant="caption" className="px-5">
-          {copy.myNights.nothingPlannedKnockOn}
-        </AppText>
+        <View className="gap-3 px-5">
+          <AppText variant="caption">{copy.myNights.nothingPlannedKnockOn}</AppText>
+          <Button title={copy.namedKeys.gotACode} icon="key" variant="secondary" size="sm" className="self-start" onPress={() => router.push("/invite")} />
+        </View>
       )}
     </View>
   );

@@ -173,7 +173,17 @@ function RequestCard({
               <AppText variant="captionMedium" className="mt-0.5 text-ink">
                 {brings < request.plusOnes
                   ? copy.keyHour.bringsFewer(brings, request.plusOnes)
-                  : copy.door.brings(request.plusOnes)}
+                  : request.guests.length > 0
+                    ? copy.namedKeys.withNames(request.guests.filter((g) => g.status !== "keyUsed" && g.status !== "cant").map((g) => g.name))
+                    : copy.door.brings(request.plusOnes)}
+              </AppText>
+            ) : null}
+            {request.invitedBy ? (
+              <AppText variant="caption">{copy.namedKeys.cameWith(request.invitedBy.displayName)}</AppText>
+            ) : null}
+            {event?.minAge && request.plusOnes > 0 && request.guestsOldEnough !== null ? (
+              <AppText variant="caption" className={request.guestsOldEnough ? undefined : "text-warning"}>
+                {request.guestsOldEnough ? copy.namedKeys.saysOldEnough(event.minAge) : copy.namedKeys.notOldEnough(event.minAge)}
               </AppText>
             ) : null}
             {silent && askedAt ? (

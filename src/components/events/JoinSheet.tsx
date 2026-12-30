@@ -17,7 +17,8 @@ import { knockKnock } from "@/utils/haptics";
 import { squeeze } from "@/utils/knock";
 import { opensWhen } from "@/utils/night";
 import { cn } from "@/utils/cn";
-import { AppText, BirthDateField, Button, Input, Sheet, Stepper } from "@/components/ui";
+import { FRIEND_NAME_MAX } from "@/utils/invite";
+import { AppText, BirthDateField, Button, Input, ListRow, Sheet, Stepper } from "@/components/ui";
 import { copy } from "@/copy";
 
 /** Sending knocks, but nobody waits four seconds for it. */
@@ -45,6 +46,10 @@ export function JoinSheet({
   const requestToJoin = useRequestToJoin(event.id);
   const [message, setMessage] = useState("");
   const [plusOnes, setPlusOnes] = useState(0);
+  const [names, setNames] = useState<string[]>([]);
+  const [oldEnough, setOldEnough] = useState(false);
+  const [namesMissing, setNamesMissing] = useState(false);
+  const friends = Array.from({ length: plusOnes }, (_, i) => names[i] ?? "");
   const [birthDate, setBirthDate] = useState<number | null>(null);
   const [noBirthDate, setNoBirthDate] = useState(false);
   const [sent, setSent] = useState(false);
@@ -75,7 +80,14 @@ export function JoinSheet({
         if (birthDate === null) return setNoBirthDate(true);
         await getApi().setBirthDate(userId, birthDate);
       }
-      await requestToJoin.mutateAsync({ message: message.trim() || null, plusOnes, knock });
+      if (friends.some((n) => !n.trim())) return setNamesMissing(true);
+      await requestToJoin.mutateAsync({
+        message: message.trim() || null,
+        plusOnes,
+        knock,
+        guests: friends.map((n) => n.trim()),
+        guestsOldEnough: event.minAge && plusOnes > 0 ? oldEnough : null,
+      });
       knocking.finish();
       if (knock) knocking.play(squeeze(knock, SENT_WITHIN));
       else knockKnock();
@@ -93,6 +105,8 @@ export function JoinSheet({
     knocking.clear();
     setMessage("");
     setPlusOnes(0);
+    setNames([]);
+    setOldEnough(false);
   };
 
   // Sent, and the phone put away. Whoever comes back, by a ping or not, comes for the party.
@@ -215,6 +229,28 @@ export function JoinSheet({
                 max={Math.min(5, left - 1)}
               />
             </View>
+            {plusOnes > 0 ? (
+              <View className="mb-6 gap-3">
+                {friends.map((name, i) => (
+                  <Input
+                    key={i}
+                    label={copy.namedKeys.friendsName(i + 1, plusOnes)}
+                    value={name}
+                    onChangeText={(text) => {
+                      setNames(friends.map((n, at) => (at === i ? text : n)));
+                      setNamesMissing(false);
+                    }}
+                    maxLength={FRIEND_NAME_MAX}
+                    autoCapitalize="words"
+                    error={namesMissing && !name.trim() ? copy.namedKeys.aFirstNameIsEnough : undefined}
+                    hint={i === plusOnes - 1 ? copy.namedKeys.theHostSeesIt(host) : undefined}
+                  />
+                ))}
+                {event.minAge ? (
+                  <ListRow title={copy.namedKeys.everyoneIsOver(event.minAge)} switchValue={oldEnough} onSwitchChange={setOldEnough} className="px-0" />
+                ) : null}
+              </View>
+            ) : null}
             {asksBirthDate && (
               <View className="mb-6">
                 <BirthDateField

@@ -40,6 +40,7 @@ import { EventStateBadge } from "@/components/events/EventStateBadge";
 import { LastTime } from "@/components/events/LastTime";
 import { JoinSheet } from "@/components/events/JoinSheet";
 import { LocationPrivacyCard } from "@/components/events/LocationPrivacyCard";
+import { YourPeople } from "@/components/invite/YourPeople";
 import { HostPingOffer } from "@/components/pings/HostPingOffer";
 import { SeenLine } from "@/components/pings/SeenLine";
 import { ReportSheet } from "@/components/social/ReportSheet";
@@ -345,6 +346,17 @@ export default function EventDetails() {
           onPress={() => router.push(`/event/${event.id}/door`)}
         />
       ) : null}
+      {isHost && !over ? (
+        <ListRow
+          icon="key"
+          title={copy.namedKeys.invite}
+          subtitle={copy.namedKeys.withACode}
+          chevron
+          className="px-0"
+          onPress={() => router.push(`/event/${event.id}/invites`)}
+        />
+      ) : null}
+      {membership && !isHost && !over && myRequest?.status === "approved" ? <YourPeople event={event} request={myRequest} /> : null}
       <View className="h-48 overflow-hidden rounded-lg bg-sunken">
         <OsmMap
           still

@@ -42,6 +42,8 @@ State is for the demo backend unless it says live. "Data" names hooks from `src/
 | `/event/[id]/live` | `app/event/[id]/live.tsx` | Tonight, wall, people, reactions, camera. Always dark (`ForceTheme`) | `useEventMembers`, `useEventMedia`, `subscribeAnnouncements`, `subscribePolls`, `checkIn` | Works |
 | `/event/[id]/album` | `app/event/[id]/album.tsx` | All event media, upload. With `?via=<later party>` its guests may look | `useEventMedia`, `uploadMedia` | Works |
 | `/event/[id]/door` | `app/event/[id]/door.tsx` | Guest: which bell, and who comes down. Host and door people: a screen that stays on and lights up | `useMyRing`, `useRings`, `useEntryInfo` | Works |
+| `/event/[id]/invites` | `app/event/[id]/invites.tsx` | Host: codes, and what became of them | `subscribeInvites`, `createInvite`, `closeInvite` | Works |
+| `/invite`, `/invite/[code]` | `src/components/invite/InviteScreen.tsx` | "Got a code?": whose party it opens, and "Take my key" | `lookUpInvite`, `takeKey` | Works, also signed out |
 | `/chat/[id]` | `app/chat/[id].tsx` | Messages, replies, reactions, photos | `useChat`, `useMessages`, `useSendMessage` | Works |
 | `/media/[id]` | `app/media/[id].tsx` | One photo, whole; likes, comments, report, remove (own, or on my wall) | `useEventMedia`, `useMediaComments`, `useClip` | Works; look only for guests of a later party |
 | `/story/[ownerId]` | `app/story/[ownerId].tsx` | Full-screen stories, 5 s each, a video its own length. Waits for a screen reader | `useStories`, `markStoryViewed`, `useClip` | Works |
@@ -113,6 +115,12 @@ Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard
 2. The guest: `Doorstep` under the address. "I'm downstairs" opens `/event/[id]/door?ring=1`, which rings once. `useEntryInfo` keeps the bell on the phone until the address locks.
 3. The door: `RingCards` in live mode and on the door screen. `useRings` also says "I'm watching" every two minutes while it is on the screen.
 4. Up to 3 guests get the door on `/event/[id]/requests`, tab "In".
+
+### Named Keys
+1. The host: `/event/[id]/invites` makes, shares and closes codes. An invite-only party opens it right after publishing.
+2. The guest who asks: `JoinSheet` has a first name for each friend, and a switch where there is an age limit. Once in, `YourPeople` on the party's page sends one of them a key or says they can't come.
+3. Whoever has a code: `InviteScreen`, typed at `/invite` or linked as `/invite/[code]`. **These two routes have no guard**: without an account the code is kept (`waitingCode`) and `useWaitingCode` opens it after signing up.
+4. `src/utils/invite.ts` writes the shared text. It must never hold the street: there is a test.
 
 ## Data
 

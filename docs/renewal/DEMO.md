@@ -119,6 +119,16 @@ Key Hour (02) and The Knock (03) work: `event/<id>` as guest, `event/<id>/reques
 | `event/e_host_live/live` | As host: two waiting, one you took, one Nikos took who was somebody else |
 | `event/e_key_yes/door` | Alex was chosen for the door |
 
+## Named Keys
+| Open | To see |
+|---|---|
+| `event/e_people` | Alex brings four people, one in each state |
+| `invite`, type `K7F2QM` | As somebody else (`sofia.laz@tipsy.demo`): works, ten times |
+| `SPLASH`, `DEMKEY` | Work for Alex |
+| `USEDUP`, `CLOSED`, `PASTED`, `PACKED`, `INSIDE`, any other | Used, closed, over, full, already in, unknown |
+| `event/e_host_keys/requests` | Named friends: none, one, five, Greek, the longest, not old enough |
+| `event/e_host_keys/invites` | Codes in every state. `event/e_host_empty/invites` has none |
+
 ## Finding and asking
 - **Night and kind:** the chips in Explore. A night with nothing gives the empty state on the list and on the map.
 - **No location:** refuse it when the place sheet asks. The city stays Athens, any other can be named.

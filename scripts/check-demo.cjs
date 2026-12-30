@@ -229,6 +229,7 @@ function checkCity(now, label) {
   cover("a job of mine, one I offered to do, one two people want, one nobody has", mine.some((r) => r.jobGiven) && mine.some((r) => r.job && !r.jobGiven && r.status === "approved") && toMe.filter((r) => r.status === "approved" && r.job && !r.jobGiven).length > 1 && hosted.some((e) => freeJobs(e).length && e.jobsTaken.length));
   const codes = db.invites.filter((i) => i.kind === "host");
   cover("codes that work, are used up, closed, over, for a full party", codes.some((i) => !i.closed && i.usedBy.length < i.maxUses && i.maxUses === 10) && codes.some((i) => i.usedBy.length === i.maxUses) && codes.some((i) => i.closed) && codes.some((i) => state(party(i.eventId)) === "ended") && codes.some((i) => state(party(i.eventId)) === "full"));
+  cover("friends of mine in every state on one list", mine.some((r) => ["with", "keySent", "keyUsed", "cant"].every((s) => r.guests.some((g) => g.status === s))));
   const atMyDoor = db.rings.filter((r) => party(r.eventId).hostId === ME);
   has(atMyDoor.map((r) => r.status), ["waiting", "taken", "in"], "ring");
   cover("a ring I took, one somebody else took, five rings, a stranger", atMyDoor.some((r) => r.status === "taken" && r.takenBy === ME) && atMyDoor.some((r) => r.status === "taken" && r.takenBy !== ME) && atMyDoor.some((r) => r.count === 5) && db.doorAlerts.length);

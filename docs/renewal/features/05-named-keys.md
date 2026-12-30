@@ -56,3 +56,7 @@ Requests with 0, 1 and 5 named friends, one age switch off, one old "+4", one ve
 4. "Can't come" lowers the guest count by one. "Send a key" and using it leaves the count unchanged.
 5. The shared text has no address (unit test).
 6. Rules: reading an invite with only its code refused, listing refused, changing `usedBy` from a phone refused. Function test: two people take a one-person code at once, and one gets it.
+
+## As built
+- Invites have their own screen instead of a part of the party's page, which is long enough.
+- Every friend needs a first name now. Old requests with only a number still show "Brings 4 friends".

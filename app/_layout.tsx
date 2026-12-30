@@ -20,6 +20,7 @@ import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 import { ToastProvider } from "@/components/ui";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { useWaitingYes } from "@/hooks/useKeys";
+import { useWaitingCode } from "@/hooks/useWaitingCode";
 import { usePings } from "@/hooks/usePings";
 import { AppErrorScreen, screenBoundary } from "@/components/ErrorBoundary";
 import { reportError, reportUncaughtErrors } from "@/services/errors";
@@ -39,6 +40,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 function Pings() {
   usePings();
   useWaitingYes();
+  useWaitingCode();
   return null;
 }
 
@@ -71,6 +73,9 @@ function ThemedShell() {
             and `index` decides where to go. New routes must be listed here:
             one that isn't can be opened without an account. */}
         <Stack.Screen name="index" options={{ animation: "fade" }} />
+        {/* On purpose: a code can reach someone without an account. They sign up from there. */}
+        <Stack.Screen name="invite/index" />
+        <Stack.Screen name="invite/[code]" />
         <Stack.Protected guard={!lookChosen}>
           <Stack.Screen name="look" options={{ animation: "fade" }} />
         </Stack.Protected>
@@ -90,6 +95,7 @@ function ThemedShell() {
           <Stack.Screen name="event/[id]/album" />
           <Stack.Screen name="event/[id]/door" />
           <Stack.Screen name="event/[id]/edit" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="event/[id]/invites" />
           <Stack.Screen name="event/[id]/live" />
           <Stack.Screen name="event/[id]/requests" />
           <Stack.Screen name="blocked" />

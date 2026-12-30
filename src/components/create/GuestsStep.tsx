@@ -12,7 +12,6 @@ const WHO: Record<EventVisibility, string> = {
   public: copy.guestsStep.anyoneNearbyCanFind,
   private:
     copy.guestsStep.peopleFindTheTitle,
-  // Only for a party that was made like this before. Nobody can be invited yet.
   inviteOnly: copy.guestsStep.hiddenFromEveryoneBut,
 };
 
@@ -50,11 +49,9 @@ export function GuestsStep({ draft, set, least = 2 }: StepProps & { least?: numb
           value={draft.visibility}
           onChange={(visibility) => set({ visibility })}
           options={[
-            { value: "public", label: copy.common.public, icon: "show" },
-            { value: "private", label: copy.common.private, icon: "lock" },
-            ...(draft.visibility === "inviteOnly"
-              ? [{ value: "inviteOnly" as const, label: copy.guestsStep.inviteOnly, icon: "mail" as const }]
-              : []),
+            { value: "public", label: copy.common.public },
+            { value: "private", label: copy.common.private },
+            { value: "inviteOnly", label: copy.guestsStep.inviteOnly },
           ]}
         />
       </Question>

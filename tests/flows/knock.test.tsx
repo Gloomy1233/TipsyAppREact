@@ -60,7 +60,7 @@ test("a knock plays back as it was, goes along, and the host feels the same", as
   const asked = jest.spyOn(getApi(), "requestToJoin");
   fireEvent.press(screen.getByText("Send request"));
   fireEvent.press(await screen.findByText("I'll check myself", {}, slow));
-  expect(asked.mock.calls[0]![4]).toEqual({ knock: [350, 150, 600] });
+  expect(asked.mock.calls[0]![4]).toMatchObject({ knock: [350, 150, 600] });
   expect(await screen.findByLabelText("Your knock, 4 knocks", {}, slow)).toBeOnTheScreen();
   screen.unmount();
 
@@ -115,7 +115,7 @@ test("asking without a knock looks the same to the host", async () => {
   await openSheet();
   fireEvent.press(screen.getByText("Send request"));
   await screen.findByText("I'll check myself", {}, slow);
-  expect(asked.mock.calls[0]![4]).toEqual({ knock: null });
+  expect(asked.mock.calls[0]![4]).toMatchObject({ knock: null });
   screen.unmount();
   await openApp(`${PARTY}/requests`, "rania");
   expect(await screen.findByText("Alex Papadopoulos")).toBeOnTheScreen();

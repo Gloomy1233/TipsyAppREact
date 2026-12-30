@@ -490,6 +490,14 @@ The emulator is ours (port 5570, software graphics). It crashed twice by itself 
 - **Not checked:** the emulator, a real phone, a screen reader, iOS, and the checks of the brief that need them.
 - **Left out or changed:** the demo button "Send me a knock". The rings waiting at `e_host_live` show the stack.
 
+## 11 Feature 05: Named Keys
+- Branch: `renewal/11-named-keys`, one commit. The user asked for features 04 to 08 in one go, with few tests.
+- **New:** codes to invite one person or ten, a first name for each friend, a key for a friend who comes alone, and the page behind a code. Invite-only can be chosen again. `SEED_VERSION` is 13.
+- The server half is from step 10.
+- **Checked:** types, lint, demo city, 7 tests (a code in lower case, four that fail with their own words, key and "can't come" against the count, no street in the shared text).
+- **Not checked:** the emulator, a real phone, a screen reader, iOS, and the checks of the brief that need them.
+- **Left out or changed:** the brief's demo codes `SHUTXX`, `AGE23X`, `BANNED`, `PARTED`: `CLOSED` and `PASTED` do the same, a too young and a blocked guest have no code of their own yet.
+
 ## Feature checklist for step 11
 Build in this order. Tick a feature only when its checks were run and its cases are in the demo city.
 
@@ -497,7 +505,7 @@ Build in this order. Tick a feature only when its checks were run and its cases 
 - [x] 02 Key Hour (`features/02-key-hour.md`)
 - [x] 03 The Knock (`features/03-the-knock.md`)
 - [x] 04 At the Door (`features/04-at-the-door.md`). Built and tested in code, not yet tried on the emulator
-- [ ] 05 Named Keys (`features/05-named-keys.md`)
+- [x] 05 Named Keys (`features/05-named-keys.md`). Built and tested in code, not yet tried on the emulator
 - [ ] 06 Give Me a Job (`features/06-give-me-a-job.md`)
 - [ ] 07 Three Songs Left (`features/07-three-songs-left.md`)
 - [ ] 08 Lift Note (`features/08-lift-note.md`)
