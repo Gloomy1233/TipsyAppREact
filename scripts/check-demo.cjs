@@ -255,6 +255,9 @@ function checkCity(now, label) {
   cover("a request of mine the host has seen, and one nobody looked at", ["seen", "not"].every((want) => mine.some((r) => r.status === "pending" && (want === "seen") === !!r.seenAt && !["ended", "cancelled"].includes(state(party(r.eventId))))));
   cover("a party of mine with one request, and one with a flood", hosted.some((e) => pending(e).length === 1) && hosted.some((e) => pending(e).length === 46));
   cover("a party I'm in that starts within two hours, and one later", ["soon", "later"].every((want) => db.events.some((e) => iAmAt(e.id) && e.hostId !== ME && e.startsAt > now && (want === "soon") === (e.startsAt - now <= 2 * 3_600_000))));
+  cover("a party tomorrow night, on any day and at any hour", db.events.some((e) => e.id === "e_tomorrow" && e.startsAt - now > 6 * 3600_000 && e.startsAt - now < 45 * 3600_000));
+  cover("a code from someone who blocked me", codes.some((i) => db.blocks.some((b) => b.byId === i.fromId && b.userId === ME)));
+  cover("twelve thank-yous at one party", hosted.some((e) => db.farewellNotes.filter((n) => n.eventId === e.id).length === 12));
   cover("someone without pings", db.pings.some((p) => !p.parties && !p.requests && !p.messages));
   const newbie = JSON.stringify({ ...db, users: [] });
   cover("an account whose sign-up was cut off", HALFWAY_USER_ID && !ids.users.has(HALFWAY_USER_ID));

@@ -135,7 +135,7 @@ export function addGuests(c: City) {
   ["u_zoe", ...CROWD_IDS.slice(20, 24)].forEach((id, i) =>
     c.ask("e_host_full", id, "pending", { message: pick(MESSAGES, i + 7), plusOnes: i % 2, ago: (i + 2) * HOUR }),
   );
-  ["u_sofia", "u_nikos", ...CROWD_IDS.slice(30, 34)].forEach((id, i) =>
+  ["u_sofia", "u_nikos", ...CROWD_IDS.slice(30, 38)].forEach((id, i) =>
     c.ask("e_host_live", id, "approved", { ago: DAY + i * HOUR, checkedInAt: i < 2 ? c.now - 10 * MIN : null }),
   );
   c.ask("e_host_live", "u_jay", "pending", { message: "I'm downstairs, is it too late?", ago: 3 * MIN });

@@ -102,6 +102,30 @@ export function addParties(c: City) {
   });
 
   // -- the next days ------------------------------------------------------------
+  // Always there, whatever day it is: "Tomorrow" on Explore is never empty.
+  c.addParty("e_tomorrow", "u_nikos", {
+    title: "Leftovers and Loud Records",
+    description: "Bring whatever is in your fridge. We turn it into dinner and then into a dance floor.",
+    category: "house",
+    coverUrl: photo("1543007630-9710e4a00a20"),
+    startsAt: c.tomorrow(20.5),
+    endsAt: c.tomorrow(20.5) + 5 * HOUR,
+    capacity: 18,
+    exact: { latitude: 37.9779, longitude: 23.7189 },
+    address: "Sarri 21, Psyrri",
+    areaLabel: "Psyrri",
+  });
+  // Rea blocked Alex: only her code can still show that she's there.
+  c.addParty("e_blocked_host", "u_rea", {
+    title: "Rea's Quiet Birthday",
+    category: "house",
+    startsAt: c.at(5, 20),
+    endsAt: c.at(6, 1),
+    capacity: 12,
+    exact: { latitude: 37.9682, longitude: 23.7411 },
+    address: "Archimidous 9, Pangrati",
+    areaLabel: "Pangrati",
+  });
   c.addParty("e_yes_new", "u_rania", {
     title: "Fifth Floor, No Lift",
     description: "Small flat, big windows, soup at midnight for everyone who made it up the stairs.",
@@ -621,6 +645,19 @@ export function addParties(c: City) {
     address: "Dimitrakopoulou 88, Koukaki",
     areaLabel: "Koukaki",
     minAge: null,
+  });
+  c.addParty("e_host_notes", ME, {
+    title: "Twelve Goodbyes",
+    description: "Nobody wanted to be the first to leave.",
+    category: "house",
+    coverUrl: photo("1470229722913-7c0e2dbbafd3"),
+    startsAt: c.at(-5, 21),
+    endsAt: c.at(-4, 4),
+    status: "ended",
+    capacity: 40,
+    exact: { latitude: 37.9702, longitude: 23.7295 },
+    address: "Veikou 41, 3rd floor, Koukaki",
+    areaLabel: "Koukaki",
   });
   c.addParty("e_host_past_empty", ME, {
     title: "Tuesday Techno Yoga",

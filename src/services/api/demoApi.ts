@@ -31,6 +31,7 @@ import { markYesSeen } from "@/services/yesSeen";
 import { storage, StorageKeys } from "@/services/storage";
 import { assertCanAsk } from "./checks";
 import { createDemoFeatures, refuse } from "./demoFeatures";
+import { createDemoTricks } from "./demoTricks";
 import { demoPing, messageFrom, takeBackPing, testPings } from "./demoPings";
 import type {
   CreateEventInput,
@@ -506,6 +507,8 @@ function hostWillAnswer(request: EventRequest) {
 
 /** Every ping that could arrive for whoever is signed in, for trying them out. */
 export const demoTestPings = () => testPings(db, currentUserId);
+
+export const demoTricks = createDemoTricks({ db: () => db, notify });
 
 const features = createDemoFeatures({
   db: () => db,

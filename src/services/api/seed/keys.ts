@@ -14,6 +14,16 @@ const friend = (i: number, name: string, status: PlusOneStatus = "with", code: s
   code,
 });
 
+/** What Maria says when Settings starts the ending of `e_rooftop_live`. */
+export const ROOFTOP_ENDING = {
+  options: [
+    { id: "s0", label: "Golden Brown" },
+    { id: "s1", label: "Dancing in the Moonlight" },
+    { id: "s2", label: "Silence, and the sea" },
+  ],
+  line: "The night bus leaves from the square at 02:15.",
+};
+
 export function addKeys(c: City) {
   const { now, db } = c;
 
@@ -245,6 +255,7 @@ export function addKeys(c: City) {
   invite("CLOSED", "e_open_air", "u_maria", { closed: true });
   invite("PASTED", "e_past_unanswered", "u_ryan_c");
   invite("INSIDE", "e_soon_in", "u_petros");
+  invite("BANNED", "e_blocked_host", "u_rea"); // she blocked me
 
   // Everything a friend can be, on one list of mine.
   c.addParty("e_people", "u_maria", {
@@ -610,6 +621,22 @@ export function addKeys(c: City) {
       answeredAt: answered ? morning + 2 * HOUR : null,
     }),
   );
+
+  // Twelve at once, with the longest and a Greek one.
+  const { endsAt: lateEnd } = c.party("e_host_notes");
+  const twelve = ["Best soup of my life.", "🕺", "Σε ευχαριστώ, ήταν υπέροχα!", "I left my scarf and I regret nothing.", "You introduced me to Iris, and we talked on the stairs until the first metro. Thank you for the door, the soup and her.", "Same time next year?", "Thank you!", "Your neighbour can dance.", "I came alone and left with four numbers.", "That last song.", "Merci, merci, merci", "Sorry about the glass. I'll bring two."];
+  CROWD_IDS.slice(10, 22).forEach((userId, i) => {
+    c.join("e_host_notes", userId, { checkedInAt: lateEnd - 5 * HOUR });
+    db.farewellNotes.push({
+      id: `e_host_notes_${userId}`,
+      eventId: "e_host_notes",
+      userId,
+      user: c.snap(userId),
+      note: twelve[i]!,
+      at: morningAfter(lateEnd, "Europe/Athens"),
+      answeredAt: null,
+    });
+  });
 
   // -- on a locked phone ------------------------------------------------------------------------------------
   db.pings.push({ id: "u_ghost", tokens: [], parties: false, requests: false, messages: false });

@@ -219,6 +219,11 @@ export class City {
     return d.getTime();
   }
 
+  /** On the coming night: a night ends at six, so at 1 a.m. that is still today's date. */
+  tomorrow(hour: number): number {
+    return this.at(new Date(this.now).getHours() < 6 ? 0 : 1, hour);
+  }
+
   /** The next given weekday (0 = Sunday), always at least one day away. */
   next(weekday: number, hour: number): number {
     const today = new Date(this.now).getDay();

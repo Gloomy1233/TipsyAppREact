@@ -2,13 +2,14 @@ import { isFirebaseConfigured } from "../firebase/config";
 import { storage, StorageKeys } from "../storage";
 import { allowLocalMedia } from "@/utils/mediaUrl";
 import type { TipsyApi } from "./types";
-import { demoApi, demoTestPings, loadDemoDb, openDemoDb, resetDemoDb } from "./demoApi";
+import { DEMO_USER_ID } from "./seed";
+import { demoApi, demoTestPings, demoTricks, loadDemoDb, openDemoDb, resetDemoDb } from "./demoApi";
 import { sendTestPing, type TestPing } from "./demoPings";
 import { withoutSignal } from "./demoSignal";
 
 export * from "./types";
 export type { FeatureApi } from "./featureTypes";
-export { demoTestPings, loadDemoDb, resetDemoDb, sendTestPing, isFirebaseConfigured };
+export { DEMO_USER_ID, demoTestPings, demoTricks, loadDemoDb, resetDemoDb, sendTestPing, isFirebaseConfigured };
 export type { TestPing };
 
 let cached: TipsyApi | null = null;

@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { PingRows } from "@/components/pings/PingRows";
 import { TestPing } from "@/components/pings/TestPing";
+import { DemoTricks } from "@/components/settings/DemoTricks";
 import { PlaceSheet } from "@/components/places/PlaceSheet";
 import {
   AppText,
@@ -21,7 +22,7 @@ import { useAction } from "@/hooks/useAction";
 import { useHostedEvents } from "@/hooks/useEvents";
 import { useOnline } from "@/hooks/useOnline";
 import { useBlocked } from "@/hooks/useSocial";
-import { getApi, isDemoBackend, resetDemoDb } from "@/services/api";
+import { DEMO_USER_ID, getApi, isDemoBackend, resetDemoDb } from "@/services/api";
 import { cutDemoOff } from "@/services/connection";
 import { useAuthStore, useMyProfile, useMyUserId } from "@/store/authStore";
 import { useLocationStore, usePlaceName } from "@/store/locationStore";
@@ -201,6 +202,7 @@ export default function Settings() {
               onPress={() => setQuestion("reset")}
             />
             <TestPing />
+            {me?.id === DEMO_USER_ID ? <DemoTricks /> : null}
             <ListRow
               icon="alert"
               title={copy.settings.noSignal}
