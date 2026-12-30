@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AppState, ScrollView, View } from "react-native";
-import { Door } from "@/components/door/Door";
+import { KnockDoor } from "@/components/door/KnockDoor";
+import { KnockDots } from "@/components/door/KnockDots";
 import { Icon } from "@/components/icons/Icon";
 import { categoryMeta } from "@/constants/events";
 import { useAction } from "@/hooks/useAction";
 import { useRequestToJoin } from "@/hooks/useEvents";
+import { useKnocking } from "@/hooks/useKnock";
 import { usePingOffer, useWillPing } from "@/hooks/usePings";
 import { getApi } from "@/services/api";
 import { useMyProfile, useMyUserId } from "@/store/authStore";
@@ -12,13 +14,19 @@ import type { TipsyEvent } from "@/types/models";
 import { placesLeft } from "@/utils/eventState";
 import { formatPrice } from "@/utils/format";
 import { knockKnock } from "@/utils/haptics";
+import { squeeze } from "@/utils/knock";
 import { opensWhen } from "@/utils/night";
+import { cn } from "@/utils/cn";
 import { AppText, BirthDateField, Button, Input, Sheet, Stepper } from "@/components/ui";
 import { copy } from "@/copy";
 
+/** Sending knocks, but nobody waits four seconds for it. */
+const SENT_WITHIN = 1500;
+
 /**
- * Asking for a spot. You stand in front of the party's door: sending knocks on
- * it, twice, in the hand and on the screen, and it opens a crack.
+ * Asking for a spot. You stand in front of the party's door and may knock on it
+ * your own way. Sending knocks like that, or twice, in the hand and on the
+ * screen, and it opens a crack.
  */
 export function JoinSheet({
   event,
@@ -39,11 +47,12 @@ export function JoinSheet({
   const [plusOnes, setPlusOnes] = useState(0);
   const [birthDate, setBirthDate] = useState<number | null>(null);
   const [noBirthDate, setNoBirthDate] = useState(false);
-  const [knocks, setKnocks] = useState(0);
+  const [sent, setSent] = useState(false);
   const asksBirthDate = !!event.minAge && me?.age === null;
   const left = placesLeft(event);
   const { icon, paint } = categoryMeta(event.category);
-  const knocked = knocks > 0;
+  const knocking = useKnocking();
+  const { knock } = knocking;
   const host = event.host.displayName.split(" ")[0]!;
   const offer = usePingOffer("guest");
   const willPing = useWillPing("parties");
@@ -54,7 +63,7 @@ export function JoinSheet({
     : event.keyHour
       ? copy.keyHour.onceYoureIn(opensWhen(event))
       : copy.joinSheet.theExactAddressUnlocks;
-  if (knocked) {
+  if (sent) {
     title = answered ? copy.joinSheet.hasAnswered(host) : copy.common.youKnocked;
     if (answered) line = copy.joinSheet.whileYouWereReading;
     else line = (willPing ? copy.joinSheet.wellPingYou : copy.joinSheet.lookInWhatsNew)(host);
@@ -66,24 +75,28 @@ export function JoinSheet({
         if (birthDate === null) return setNoBirthDate(true);
         await getApi().setBirthDate(userId, birthDate);
       }
-      await requestToJoin.mutateAsync({ message: message.trim() || null, plusOnes });
-      knockKnock();
-      setKnocks((n) => n + 1);
+      await requestToJoin.mutateAsync({ message: message.trim() || null, plusOnes, knock });
+      knocking.finish();
+      if (knock) knocking.play(squeeze(knock, SENT_WITHIN));
+      else knockKnock();
+      setSent(true);
     },
     { title: copy.joinSheet.couldntSendYourRequest },
   );
 
   const close = () => {
     onClose();
-    if (!knocked) return;
+    knocking.finish();
+    if (!sent) return;
     // For the next time, if they take this one back.
-    setKnocks(0);
+    setSent(false);
+    knocking.clear();
     setMessage("");
     setPlusOnes(0);
   };
 
   // Sent, and the phone put away. Whoever comes back, by a ping or not, comes for the party.
-  const done = visible && knocked && !offer.open;
+  const done = visible && sent && !offer.open;
   const closeNow = useRef(close);
   closeNow.current = close;
   useEffect(() => {
@@ -102,21 +115,56 @@ export function JoinSheet({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View className="mb-5 flex-row items-end gap-4">
-          <Door
-            size={60}
-            paint={paint}
-            state={knocked ? "ajar" : "closed"}
-            knock={knocks}
-            sign={<Icon name={icon} size={24} onPaint />}
-          />
-          <View className="flex-1 gap-1 pb-3" accessibilityLiveRegion="polite">
+        {sent ? null : (
+          <View className="mb-4 gap-1">
             <AppText variant="heading">{title}</AppText>
             <AppText variant="caption">{line}</AppText>
           </View>
+        )}
+        {/* An open door stands a little higher than its frame. */}
+        <View className={cn("mb-5 flex-row items-center gap-5", sent && "pt-3")}>
+          <KnockDoor
+            knocking={knocking}
+            sent={sent}
+            size={104}
+            paint={paint}
+            state={sent ? "ajar" : "closed"}
+            knock={sent && !knock}
+            plate={event.title}
+            sign={<Icon name={icon} size={36} onPaint />}
+          />
+          <View className="flex-1 gap-1 pb-6" accessibilityLiveRegion="polite">
+            {sent ? (
+              <>
+                <AppText variant="heading">{title}</AppText>
+                <AppText variant="caption">{line}</AppText>
+              </>
+            ) : knock ? (
+              <>
+                {knocking.done ? <AppText variant="subheading">{copy.knock.thatsYours}</AppText> : null}
+                <KnockDots knock={knock} at={knocking.at} width={180} />
+                <AppText variant="caption">{knocking.done ? copy.knock.goesAlong(host) : copy.knock.stopWhen}</AppText>
+                {knocking.done ? (
+                  <Button
+                    title={copy.knock.clearIt}
+                    accessibilityLabel={copy.knock.clearYours}
+                    variant="secondary"
+                    size="sm"
+                    className="mt-2 self-start"
+                    onPress={knocking.clear}
+                  />
+                ) : null}
+              </>
+            ) : (
+              <>
+                <AppText variant="subheading">{copy.knock.ifYouLike}</AppText>
+                <AppText variant="caption">{copy.knock.feelsItAs(host)}</AppText>
+              </>
+            )}
+          </View>
         </View>
 
-        {knocked && offer.open && !answered ? (
+        {sent && offer.open && !answered ? (
           <View className="gap-2.5">
             <View className="mb-2 flex-row items-start gap-3">
               <Icon name="bell" size={28} playOnMount />
@@ -138,7 +186,7 @@ export function JoinSheet({
               }}
             />
           </View>
-        ) : knocked ? (
+        ) : sent ? (
           <Button title={copy.joinSheet.backToTheParty} variant="secondary" size="lg" fullWidth onPress={close} />
         ) : (
           <>

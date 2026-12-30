@@ -1,0 +1,177 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, BackHandler, Pressable, useWindowDimensions, View } from "react-native";
+import Animated, {
+  ReduceMotion,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { Door } from "@/components/door/Door";
+import { KnockDots } from "@/components/door/KnockDots";
+import { Icon } from "@/components/icons/Icon";
+import { AppText } from "@/components/ui";
+import { categoryMeta } from "@/constants/events";
+import { copy } from "@/copy";
+import { SILENT, useBeat } from "@/hooks/useKnock";
+import { useScreenReader } from "@/hooks/useScreenReader";
+import { duration, ease } from "@/theme/motion";
+import { paintClass } from "@/theme/palette";
+import type { TipsyEvent } from "@/types/models";
+import { cleanKnock, playKnock, squeeze } from "@/utils/knock";
+
+/** All of it stays under three seconds, so a slow knock is told faster. */
+const MINE_WITHIN = 1200;
+const BREATH = 420;
+const YES_GAP = 170;
+/** The open door stays long enough to read two words. */
+const STAY = 900;
+
+/**
+ * The host said yes. Your own knock, a breath, two knocks from inside, and the
+ * door opens. A tap goes straight on.
+ */
+export function YesDoor({
+  event,
+  knock,
+  awake = true,
+  waited = false,
+  onDone,
+}: {
+  event: TipsyEvent;
+  knock: unknown;
+  /** Somebody looks. Until then the door stands closed. */
+  awake?: boolean;
+  /** It came while they looked, so it fades in. Otherwise it is there first, or the page gives it away. */
+  waited?: boolean;
+  onDone: () => void;
+}) {
+  const { width, height } = useWindowDimensions();
+  const reduced = useReducedMotion();
+  const spoken = useScreenReader();
+  const { icon, paint } = categoryMeta(event.category);
+  const host = event.host.displayName.split(" ")[0]!;
+  const [mine] = useState(() => {
+    const clean = cleanKnock(knock);
+    return clean && squeeze(clean, MINE_WITHIN);
+  });
+  const own = mine ? mine.length + 1 : 0;
+  const { at, push, hit } = useBeat();
+  const [open, setOpen] = useState(false);
+
+  const there = useSharedValue(waited ? 0 : 1);
+  const lit = useSharedValue(0);
+  const near = useSharedValue(0);
+  const leaving = useRef(false);
+  const finished = useRef(onDone);
+  finished.current = onDone;
+  // Fading is what is left for those who don't want movement, so it stays.
+  const fade = (to: number, ms: number) =>
+    withTiming(to, { duration: ms, easing: ease.out, reduceMotion: ReduceMotion.Never });
+
+  const leave = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
+    there.set(fade(0, duration.room));
+    if (!reduced) near.set(withTiming(1, { duration: duration.room, easing: ease.inOut }));
+    setTimeout(() => finished.current(), duration.room);
+  }, [there, near, reduced]);
+
+  useEffect(() => there.set(fade(1, duration.quick)), [there]);
+
+  useEffect(() => {
+    if (!awake || open) return;
+    AccessibilityInfo.announceForAccessibility(copy.knock.letYouIn(host));
+    let stop: (() => void) | undefined;
+    let gone = false;
+    const start = setTimeout(() => {
+      stop = playKnock(
+        mine ? [...mine, BREATH, YES_GAP] : [YES_GAP],
+        (i) => {
+          hit(i >= own);
+          at.set(i);
+        },
+        () => !gone && setOpen(true),
+      );
+    }, duration.room);
+    return () => {
+      gone = true;
+      at.set(SILENT);
+      clearTimeout(start);
+      stop?.();
+    };
+    // Put away halfway, it begins again. Nothing else starts it twice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [awake, open]);
+
+  useEffect(() => {
+    if (!open || !awake) return;
+    lit.set(fade(1, duration.door));
+    // Nothing runs away from a screen reader.
+    if (spoken) return;
+    const timer = setTimeout(leave, duration.door + STAY);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, awake, spoken, leave]);
+
+  useEffect(() => {
+    if (!awake) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      leave();
+      return true;
+    });
+    return () => sub.remove();
+  }, [awake, leave]);
+
+  const wall = useAnimatedStyle(() => ({ opacity: there.get() }));
+  // Walking in: the door comes closer as it goes.
+  const closer = useAnimatedStyle(() => ({ transform: [{ scale: 1 + near.get() * 0.25 }] }));
+  const words = useAnimatedStyle(() => ({ opacity: lit.get() }));
+  const size = Math.min(width * 0.56, height * 0.3);
+  const door = {
+    size,
+    paint,
+    plate: event.title,
+    sign: <Icon name={icon} size={size * 0.34} onPaint />,
+  };
+
+  return (
+    <Animated.View className="absolute inset-0 bg-app" style={wall} accessibilityViewIsModal>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={copy.knock.letYouIn(host)}
+        accessibilityHint={copy.knock.goesToTheParty}
+        className={`flex-1 items-center justify-center gap-8 px-6 ${paintClass[paint].wash}`}
+        onPress={leave}
+      >
+        <Animated.View style={closer}>
+          <Door
+            {...door}
+            state={open && !reduced ? "open" : "closed"}
+            push={push}
+          />
+          {reduced ? (
+            <Animated.View className="absolute inset-0" style={words}>
+              <Door {...door} state="open" />
+            </Animated.View>
+          ) : null}
+        </Animated.View>
+        <View className="items-center justify-center">
+          <Animated.View className="items-center gap-1" style={words}>
+            <AppText variant="hero" className="text-center">
+              {copy.common.youreIn}
+            </AppText>
+            <AppText variant="bodyMedium" className="text-center">
+              {copy.knock.letYouIn(host)}
+            </AppText>
+          </Animated.View>
+          {mine && !open ? (
+            <View className="absolute">
+              <KnockDots knock={mine} at={at} size={12} width={220} />
+            </View>
+          ) : null}
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+}

@@ -3,6 +3,7 @@ import { View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { Door, type DoorState } from "@/components/door/Door";
+import { KnockDots } from "@/components/door/KnockDots";
 import { Icon } from "@/components/icons/Icon";
 import type { TipsyEvent } from "@/types/models";
 import { categoryMeta } from "@/constants/events";
@@ -32,6 +33,8 @@ export function LocationPrivacyCard({
   isInside,
   pending = false,
   guest = null,
+  knock = null,
+  quiet = false,
   onWhosComing,
   onRetry,
 }: {
@@ -40,6 +43,10 @@ export function LocationPrivacyCard({
   isInside: boolean;
   /** Asked, and waiting for the host. */
   pending?: boolean;
+  /** How I knocked. Shown while I wait. */
+  knock?: number[] | null;
+  /** Something larger tells the same news. */
+  quiet?: boolean;
   /** On the guest list: how my key stands. */
   guest?: GuestKeyState | null;
   /** For the host of a party with a key hour: to the answers. */
@@ -89,10 +96,10 @@ export function LocationPrivacyCard({
   // The door opened while you were standing in front of it.
   const before = useRef(door);
   useEffect(() => {
-    if (before.current !== door && door === "open")
+    if (before.current !== door && door === "open" && !quiet)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     before.current = door;
-  }, [door]);
+  }, [door, quiet]);
 
   const { icon, paint } = categoryMeta(event.category);
 
@@ -110,6 +117,7 @@ export function LocationPrivacyCard({
         </Door>
         <View className="flex-1 gap-1 self-center pb-5" accessibilityLiveRegion="polite">
           <AppText variant="heading">{title}</AppText>
+          {pending && knock ? <KnockDots knock={knock} label={copy.knock.yours(knock.length + 1)} /> : null}
           {unlocked ? (
             <AppText variant="subheading" selectable>
               {address}

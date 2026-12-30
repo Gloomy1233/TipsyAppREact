@@ -8,9 +8,13 @@ import {
   useEventRequests,
   useRespondToRequest,
 } from "@/hooks/useEvents";
+import { KnockButton } from "@/components/door/KnockButton";
+import { Nudge } from "@/components/door/Nudge";
 import { HeadCount } from "@/components/events/HeadCount";
+import { categoryMeta } from "@/constants/events";
 import { useAction } from "@/hooks/useAction";
 import { useEventKeys } from "@/hooks/useKeys";
+import { useKnockPlayer } from "@/hooks/useKnock";
 import { useNow } from "@/hooks/useNow";
 import { getApi } from "@/services/api";
 import { useOpenDm } from "@/hooks/useOpenChat";
@@ -104,6 +108,7 @@ function RequestCard({
     async (decision: "approved" | "rejected" | "blocked" | "released") => {
       await respond.mutateAsync({ requestId: request.id, decision });
       setConfirming(false);
+      // The toast's own two short knocks are the answer going out: the guest feels two as well.
       if (decision === "approved") toast.show("success", copy.door.isIn(request.user.displayName));
       else if (decision === "released") toast.show("info", copy.keyHour.spotIsFree(people));
       else if (request.status === "approved")
@@ -125,6 +130,7 @@ function RequestCard({
   const brings = head?.answer === "coming" ? head.key!.plusOnes : request.plusOnes;
   const message = () => openDm.run(request.userId);
   const waiting = request.status === "pending";
+  const player = useKnockPlayer();
   const canLetIn = (waiting || request.status === "rejected") && !over;
 
   return (
@@ -135,11 +141,13 @@ function RequestCard({
           className="flex-1 flex-row items-center gap-3"
           onPress={() => router.push(`/user/${request.userId}`)}
         >
-          <Avatar
-            uri={request.user.avatarUrl}
-            name={request.user.displayName}
-            size="lg"
-          />
+          <Nudge push={player.push}>
+            <Avatar
+              uri={request.user.avatarUrl}
+              name={request.user.displayName}
+              size="lg"
+            />
+          </Nudge>
           <View className="flex-1">
             <AppText variant="subheading">{request.user.displayName}</AppText>
             <AppText variant="caption">
@@ -185,6 +193,15 @@ function RequestCard({
         ) : null}
       </View>
 
+      {canLetIn && request.knock ? (
+        <KnockButton
+          knock={request.knock}
+          name={request.user.displayName.split(" ")[0]!}
+          paint={event ? categoryMeta(event.category).paint : undefined}
+          player={player}
+        />
+      ) : null}
+
       {request.message ? (
         <View className="rounded-md bg-sunken px-3.5 py-2.5">
           <AppText variant="body">
@@ -206,7 +223,6 @@ function RequestCard({
             variant={waiting ? "success" : "secondary"}
             icon="doorOpen"
             className="flex-[2] px-2"
-            haptic="success"
             loading={answer.busy}
             disabled={!fits}
             onPress={() => act("approved")}

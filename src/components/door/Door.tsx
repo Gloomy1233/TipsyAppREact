@@ -8,7 +8,9 @@ import Animated, {
   useSharedValue,
   withSequence,
   withTiming,
+  type SharedValue,
 } from "react-native-reanimated";
+import { AppText } from "@/components/ui/AppText";
 import type { PaintName } from "@/theme/palette";
 import { useGlow, useTheme } from "@/theme/ThemeProvider";
 import { duration, ease } from "@/theme/motion";
@@ -35,8 +37,12 @@ export interface DoorProps {
   sign?: React.ReactNode;
   /** What stands in the light behind it, in the part the leaf leaves free. A mirror ball if left out. */
   children?: React.ReactNode;
+  /** The bell plate: whose door it is. Only on large doors, and never read out. */
+  plate?: string;
   /** Knocks twice whenever this changes. */
   knock?: unknown;
+  /** Knocks in somebody's own rhythm: `push` of `useBeat`. */
+  push?: SharedValue<number>;
   /** Says how things are. Left out where words beside it already do. */
   label?: string;
   style?: StyleProp<ViewStyle>;
@@ -102,7 +108,9 @@ export function Door({
   height = size * 1.5,
   sign,
   children,
+  plate,
   knock,
+  push,
   label,
   style,
 }: DoorProps) {
@@ -133,14 +141,17 @@ export function Door({
   const frame = Math.max(2, Math.round(size / 24));
   const leafWidth = size - frame * 2;
 
-  const leaf = useAnimatedStyle(() => ({
-    transform: [
-      { perspective: size * 5 },
-      { translateX: shake.get() * -1.5 },
-      { rotateY: `${gap.get() * OPEN_DEGREES}deg` },
-      { scale: 1 - shake.get() * 0.02 },
-    ],
-  }));
+  const leaf = useAnimatedStyle(() => {
+    const pushed = shake.get() + (push?.get() ?? 0);
+    return {
+      transform: [
+        { perspective: size * 5 },
+        { translateX: pushed * -1.5 },
+        { rotateY: `${gap.get() * OPEN_DEGREES}deg` },
+        { scale: 1 - pushed * 0.02 },
+      ],
+    };
+  });
   // The leaf turns its face from the light as it opens, and its edge into it.
   const shade = useAnimatedStyle(() => ({ opacity: gap.get() * 0.2 }));
   const edge = useAnimatedStyle(() => ({ opacity: interpolate(gap.get(), [0, 0.3], [0, 1], "clamp") }));
@@ -228,6 +239,28 @@ export function Door({
             ]}
           />
         )}
+        {plate ? (
+          <View
+            style={{
+              position: "absolute",
+              top: height * 0.66,
+              maxWidth: leafWidth * 0.82,
+              paddingHorizontal: size * 0.05,
+              paddingVertical: size * 0.02,
+              borderRadius: size * 0.04,
+              backgroundColor: palette.onPhoto,
+            }}
+          >
+            <AppText
+              className="text-center font-display text-on-paint"
+              allowFontScaling={false}
+              numberOfLines={2}
+              style={{ fontSize: size * 0.12, lineHeight: size * 0.135 }}
+            >
+              {plate}
+            </AppText>
+          </View>
+        ) : null}
         {/* The knob */}
         <View
           style={[

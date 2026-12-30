@@ -18,6 +18,7 @@ import {
 } from "@/hooks/useEvents";
 import { useAction } from "@/hooks/useAction";
 import { useGuestKey } from "@/hooks/useKeys";
+import { useNewYes } from "@/hooks/useKnock";
 import { useNow } from "@/hooks/useNow";
 import { useOpenEventChat } from "@/hooks/useOpenChat";
 import { useMyUserId } from "@/store/authStore";
@@ -29,6 +30,7 @@ import { deriveEventState, isEventHost, placesLeft } from "@/utils/eventState";
 import { eventHours, dayLabel, zoneNote } from "@/utils/datetime";
 import { formatPrice } from "@/utils/format";
 import { withoutAddress } from "@/utils/night";
+import { YesDoor } from "@/components/door/YesDoor";
 import { OsmMap } from "@/components/maps/OsmMap";
 import { Countdown } from "@/components/events/Countdown";
 import { COVER_OVERLAP, EventCover, useCoverHeight } from "@/components/events/EventCover";
@@ -94,6 +96,11 @@ export default function EventDetails() {
   const isInside = isHost || !!membership;
   const isPending = myRequest?.status === "pending";
   const { members } = useEventMembers(id, isInside);
+  // Not over the sheet, and not for a party there is nothing left of.
+  const yes = useNewYes(
+    myRequest,
+    !!event && !!membership && !isHost && !showJoinSheet && state !== "ended" && state !== "cancelled",
+  );
 
   const checkedInCount = useMemo(
     () => members.filter((m) => m.checkedInAt).length,
@@ -317,6 +324,8 @@ export default function EventDetails() {
         isInside={isInside}
         pending={isPending}
         guest={guest}
+        knock={myRequest?.knock}
+        quiet={yes.due}
         onWhosComing={
           isHost && event.keyHour && state !== "cancelled"
             ? () => router.push(`/event/${event.id}/requests?tab=approved`)
@@ -335,8 +344,12 @@ export default function EventDetails() {
     </View>
   );
 
-  return (
-    <View className="flex-1 bg-app">
+  const page = (
+    <View
+      className="flex-1"
+      importantForAccessibility={yes.show ? "no-hide-descendants" : "auto"}
+      accessibilityElementsHidden={yes.show}
+    >
       <Animated.ScrollView
         onScroll={onScroll}
         scrollEventThrottle={16}
@@ -540,6 +553,15 @@ export default function EventDetails() {
         error={withdraw.error}
         closeTitle={copy.party.keepWaiting}
       />
+    </View>
+  );
+
+  return (
+    <View className="flex-1 bg-app">
+      {page}
+      {yes.show ? (
+        <YesDoor event={event} knock={myRequest?.knock} awake={yes.awake} waited={yes.waited} onDone={yes.done} />
+      ) : null}
     </View>
   );
 }

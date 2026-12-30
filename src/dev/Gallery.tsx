@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from "react";
-import { PixelRatio, ScrollView, View } from "react-native";
+import { Modal, PixelRatio, ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Door, type DoorState } from "@/components/door/Door";
+import { KnockButton } from "@/components/door/KnockButton";
 import { NameKey } from "@/components/door/NameKey";
 import { PartyDoor } from "@/components/door/PartyDoor";
+import { YesDoor } from "@/components/door/YesDoor";
 import { EventCard } from "@/components/events/EventCard";
 import { Countdown } from "@/components/events/Countdown";
 import { EventRow } from "@/components/events/EventRow";
@@ -15,6 +17,7 @@ import { PartyMap } from "@/components/events/PartyMap";
 import { ICON_NAMES } from "@/components/icons/glyphs";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { EVENT_CATEGORIES } from "@/constants/events";
+import { useKnockPlayer } from "@/hooks/useKnock";
 import { AppError } from "@/services/errors";
 import { buildDemoCity } from "@/services/api/seed";
 import { PAINT_NAMES as PAINTS, paintClass, type LookName, type ThemeName } from "@/theme/palette";
@@ -459,6 +462,7 @@ function Doors() {
           ))}
         </View>
       </Block>
+      <Knocks />
       <Block title="Party door" note="Swings open once its photo is here. Without one it stays shut.">
         <View key={again} className="flex-row items-end justify-between">
           <PartyDoor category={any.category} coverUrl={any.coverUrl} width={104} height={150} swings />
@@ -481,6 +485,36 @@ function Doors() {
         </View>
       </Block>
     </>
+  );
+}
+
+const KNOCKS = {
+  One: [],
+  Eight: [110, 110, 110, 110, 110, 110, 110],
+  Slow: [900, 900, 900],
+  Longest: [60, 60, 180, 2000, 120, 120, 1400],
+};
+
+const OneKnock = ({ name, knock }: { name: string; knock: number[] }) => (
+  <KnockButton knock={knock} name={name} paint="pool" player={useKnockPlayer()} />
+);
+
+function Knocks() {
+  const { any } = useParties();
+  const [yes, setYes] = useState<number[] | null | undefined>(undefined);
+  return (
+    <Block title="Knock" note="Tap to feel it. Then the yes, with a knock and without.">
+      {Object.entries(KNOCKS).map(([name, knock]) => (
+        <OneKnock key={name} knock={knock} name={name} />
+      ))}
+      <Wrap>
+        <Button title="A yes" size="sm" variant="secondary" onPress={() => setYes([350, 175, 175, 350])} />
+        <Button title="Without a knock" size="sm" variant="secondary" onPress={() => setYes(null)} />
+      </Wrap>
+      <Modal visible={yes !== undefined} transparent statusBarTranslucent navigationBarTranslucent>
+        <YesDoor event={any} knock={yes} onDone={() => setYes(undefined)} />
+      </Modal>
+    </Block>
   );
 }
 
