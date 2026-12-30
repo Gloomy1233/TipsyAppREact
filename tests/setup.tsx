@@ -2,6 +2,13 @@ jest.mock("@react-native-async-storage/async-storage", () =>
   jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
 
+// Expo Router swaps Reanimated for its stand-in, which doesn't know this one.
+// Reduced motion also means that nothing in a test waits for a movement.
+jest.mock("react-native-reanimated/mock", () => ({
+  ...jest.requireActual("react-native-reanimated/mock"),
+  useReducedMotion: () => true,
+}));
+
 // Maps are a web page in a WebView: nothing to render here.
 jest.mock("react-native-webview", () => ({ WebView: () => null }));
 

@@ -14,6 +14,7 @@ test("guest asks, host approves, guest gets the address and the chat", async () 
 
   fireEvent.press(screen.getByText(/^Request spot/));
   fireEvent.press(await screen.findByText(/^Send request/));
+  fireEvent.press(await screen.findByText("Back to the party", {}, slow));
   expect(await screen.findByText(/^Request pending/, {}, slow)).toBeOnTheScreen();
   expect(screen.queryByText(ADDRESS)).toBeNull();
   screen.unmount();
@@ -25,7 +26,7 @@ test("guest asks, host approves, guest gets the address and the chat", async () 
   screen.unmount();
 
   await openApp(PARTY, "alexp");
-  expect(await screen.findByText("You're in 🎊")).toBeOnTheScreen();
+  expect(await screen.findByText("You're in")).toBeOnTheScreen();
   expect(screen.getByText(ADDRESS)).toBeOnTheScreen();
   screen.unmount();
 
@@ -44,6 +45,9 @@ test("a declined guest never sees the address", async () => {
 test("a guest can take a request back", async () => {
   await openApp("/event/e_pool_sat", "alexp");
   fireEvent.press(await screen.findByText(/^Request pending/));
+  // One tap only asks. Losing your place in line by accident would hurt.
+  expect(screen.queryByText(/^Request spot/)).toBeNull();
+  fireEvent.press(await screen.findByText("Take it back"));
   expect(await screen.findByText(/^Request spot/, {}, slow)).toBeOnTheScreen();
 });
 

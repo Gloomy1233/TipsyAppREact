@@ -69,5 +69,5 @@ test("signing out leads to Welcome", async () => {
   fireEvent.press(await screen.findByText("Sign out"));
   fireEvent.press((await screen.findAllByText("Sign out")).at(-1)!);
   await act(() => jest.advanceTimersByTimeAsync(2000));
-  expect(await screen.findByText("Find your night.", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("Behind one of these doors is your night", {}, slow)).toBeOnTheScreen();
 });

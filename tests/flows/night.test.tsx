@@ -11,7 +11,7 @@ test("on the night a guest reads announcements and votes once", async () => {
   await openApp("/event/e_rooftop_live/live", "alexp");
   expect(screen.getByText(/^Elevator code 2580/)).toBeOnTheScreen();
 
-  expect(screen.getByText("34 votes · tap to vote")).toBeOnTheScreen();
+  expect(screen.getByText("34 votes. Tap to vote")).toBeOnTheScreen();
   fireEvent.press(screen.getByText("Greek hour 🇬🇷"));
   expect(await screen.findByText("35 votes")).toBeOnTheScreen();
   // Changing your mind moves the vote, it doesn't add one.

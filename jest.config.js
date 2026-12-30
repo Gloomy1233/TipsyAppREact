@@ -10,13 +10,12 @@ module.exports = {
   testMatch: ["<rootDir>/tests/**/*.test.{ts,tsx}"],
   moduleNameMapper: {
     "\\.css$": "<rootDir>/tests/empty.js",
-    "^lucide-react-native$": "<rootDir>/tests/icons.js",
     "^@/(.*)$": "<rootDir>/src/$1",
   },
   // Firebase ships one small .mjs file that Jest can't load as is.
   transform: { "\\.mjs$": "babel-jest" },
   transformIgnorePatterns: [
-    "/node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|nativewind|react-native-css-interop|lucide-react-native|@shopify/flash-list|firebase|@firebase)[/@-]?)",
+    "/node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|nativewind|react-native-css-interop|@shopify/flash-list|firebase|@firebase)[/@-]?)",
     "/node_modules/react-native-reanimated/plugin/",
   ],
 };

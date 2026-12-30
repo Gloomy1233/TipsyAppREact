@@ -7,7 +7,7 @@ beforeEach(freshPhone);
 test("a new visitor starts at Welcome and can walk into the demo city", async () => {
   await settle(getApi().signOut());
   await openApp("/");
-  expect(await screen.findByText("Find your night.")).toBeOnTheScreen();
+  expect(await screen.findByText("Behind one of these doors is your night")).toBeOnTheScreen();
 
   fireEvent.press(screen.getByText("Explore the demo city"));
   await screen.findByText("Continue", {}, { timeout: 5000 });

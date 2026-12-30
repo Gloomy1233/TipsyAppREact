@@ -41,7 +41,7 @@ test("a host publishes a party in four steps, and strangers don't see the addres
 
   // Nothing filled in yet: the wizard stays where it is, and says why.
   next();
-  expect(screen.getByText("Step 1 of 4 · Basics")).toBeOnTheScreen();
+  expect(screen.getByText("Step 1 of 4: Basics")).toBeOnTheScreen();
   expect(screen.getByText(/^Give it a title/)).toBeOnTheScreen();
 
   basics();
@@ -81,7 +81,7 @@ test("an address typed by hand isn't enough without a pin", async () => {
   fireEvent.changeText(screen.getByPlaceholderText("Koukaki"), "Koukaki");
   expect(screen.getByText("Put the pin on the map where the party is")).toBeOnTheScreen();
   next();
-  expect(screen.getByText("Step 3 of 4 · Where")).toBeOnTheScreen();
+  expect(screen.getByText("Step 3 of 4: Where")).toBeOnTheScreen();
 });
 
 test("a draft survives closing the app, and back goes one step back", async () => {
@@ -90,12 +90,12 @@ test("a draft survives closing the app, and back goes one step back", async () =
   await openApp("/event/new", "alexp");
   basics();
   next();
-  await screen.findByText("Step 2 of 4 · Vibe");
+  await screen.findByText("Step 2 of 4: Vibe");
   await act(() => jest.advanceTimersByTimeAsync(1000));
   screen.unmount();
 
   await openApp("/event/new", "alexp");
-  expect(await screen.findByText("Step 2 of 4 · Vibe")).toBeOnTheScreen();
+  expect(await screen.findByText("Step 2 of 4: Vibe")).toBeOnTheScreen();
   pressBack();
   expect(await screen.findByDisplayValue("Tuesday Vinyl Club")).toBeOnTheScreen();
   pressBack();
@@ -109,7 +109,7 @@ test("a group that doesn't fit can't be let in, one that fits can", async () => 
   const [three, six] = screen.getAllByRole("button", { name: "Approve" });
   expect(six).toBeDisabled();
   fireEvent.press(three!);
-  expect(await screen.findByText("Nikos Vlahos is in 🎊", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("Nikos Vlahos is in", {}, slow)).toBeOnTheScreen();
   expect(await screen.findByText(/0 places left$/, {}, slow)).toBeOnTheScreen();
 });
 

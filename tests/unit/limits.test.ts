@@ -1,9 +1,10 @@
 import { sceneOf } from "@/components/maps/OsmMap";
 import { MAP_PAGE } from "@/components/maps/mapPage";
+import { lightPalette } from "@/theme/palette";
 import { buildDemoCity } from "@/services/api/seed";
 import { secureRandom } from "@/services/random";
 import { ageOn, birthDateOf } from "@/utils/age";
-import { eventDateRange, zoneNote } from "@/utils/datetime";
+import { dayLabel, eventHours, zoneNote } from "@/utils/datetime";
 import { firstUnfinished, newDraft, parsePrice, stepProblem, toEventInput } from "@/utils/eventDraft";
 import { filterEvents } from "@/utils/eventFilters";
 import { placesLeft } from "@/utils/eventState";
@@ -92,27 +93,40 @@ test("filters: several at once, and search without accents or capitals", () => {
 });
 
 test("times are the party's own, and say so when the phone is elsewhere", () => {
+  const party = (start: number, zone: string) =>
+    `${dayLabel(start, zone)} ${eventHours(start, start + HOUR, zone)}`;
   const start = new Date("2027-01-16T23:00:00Z").getTime(); // 01:00 in Athens
-  expect(eventDateRange(start, start + HOUR / 2, "Europe/Lisbon")).toBe("Sat 16 Jan · 23:00–23:30");
-  expect(eventDateRange(start, start + HOUR / 2, "Europe/Athens")).toBe("Sun 17 Jan · 01:00–01:30");
+  expect(party(start, "Europe/Lisbon")).toBe("Saturday, 16 January 23:00–00:00");
+  expect(party(start, "Europe/Athens")).toBe("Sunday, 17 January 01:00–02:00");
   const summer = new Date("2027-07-16T22:30:00Z").getTime();
-  expect(eventDateRange(summer, summer + HOUR, "America/New_York")).toBe("Fri 16 Jul · 18:30–19:30");
+  expect(party(summer, "America/New_York")).toBe("Friday, 16 July 18:30–19:30");
   expect(zoneNote(start, "Europe/Lisbon")).toBe("Lisbon time");
   expect(zoneNote(start, "Europe/Athens")).toBeNull();
   expect(zoneNote(start, "Not/AZone")).toBeNull();
 });
 
 test("nothing in a party can become code on the map", () => {
-  const scene = sceneOf({
-    center: { latitude: "(alert(1),1)" as never, longitude: 23 },
-    markers: [
-      { id: "a", latitude: 37, longitude: 23, label: "</script><script>alert(1)</script>" },
-      { id: "b", latitude: 999, longitude: 23 },
-    ],
-  });
+  const scene = sceneOf(
+    {
+      center: { latitude: "(alert(1),1)" as never, longitude: 23 },
+      markers: [
+        {
+          id: "a",
+          latitude: 37,
+          longitude: 23,
+          name: "</script><script>alert(1)</script>",
+          category: "house",
+        },
+        { id: "b", latitude: 999, longitude: 23, name: "Nowhere", category: "pool" },
+      ],
+    },
+    lightPalette,
+  );
   expect(scene.center).toEqual([0, 0]);
   expect(scene.markers).toHaveLength(1);
-  // The page is always the same: names and labels are never part of its HTML.
-  expect(MAP_PAGE).toContain("textContent = label");
+  // The page is always the same, and builds what it draws from nodes, never from HTML:
+  // a party's name can only become a label.
+  expect(MAP_PAGE).not.toContain("innerHTML");
+  expect(MAP_PAGE).not.toContain("alert(1)");
   expect(MAP_PAGE.match(/integrity="sha384-/g)).toHaveLength(5);
 });

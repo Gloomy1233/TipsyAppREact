@@ -1,4 +1,4 @@
-import { countdownParts, dayLabel, eventDateRange } from "@/utils/datetime";
+import { countdownParts, dayLabel, eventHours } from "@/utils/datetime";
 import { deriveEventState } from "@/utils/eventState";
 import { compactNumber, formatPrice, handleFromName, initials } from "@/utils/format";
 import { boundingBox, distanceKm, formatDistance } from "@/utils/geo";
@@ -43,13 +43,15 @@ test("prices, numbers and names", () => {
   expect([null, 0, 750, 1500].map((p) => formatPrice(p))).toEqual(["Free", "Free", "€7.50", "€15"]);
   expect([999, 1000, 12_480, 2_500_000].map(compactNumber)).toEqual(["999", "1K", "12K", "2.5M"]);
   expect(initials("Maria del Mar")).toBe("MD");
+  expect(initials("Άρης Ήλιος")).toBe("ΑΗ");
   expect(handleFromName("Zoë O'Neil")).toBe("zoeoneil");
 });
 
 test("dates", () => {
   const start = new Date("2027-01-15T22:00:00+02:00").getTime();
-  expect(eventDateRange(start, start + HOUR)).toBe("Fri 15 Jan · 22:00–23:00");
-  expect(eventDateRange(start, start + 5 * HOUR)).toBe("15 Jan 22:00 → 16 Jan 03:00");
+  expect(eventHours(start, start + HOUR)).toBe("22:00–23:00");
+  expect(eventHours(start, start + 5 * HOUR)).toBe("22:00–03:00");
+  expect(eventHours(start, start + 29 * HOUR)).toBe("22:00 to Sun 17 Jan, 03:00");
   jest.useFakeTimers({ now });
   expect([start, start + 24 * HOUR].map((ms) => dayLabel(ms))).toEqual(["Today", "Tomorrow"]);
   expect(countdownParts(now + 26 * HOUR + 61_000)).toMatchObject({ days: 1, hours: 2, minutes: 1, seconds: 1 });
