@@ -61,21 +61,21 @@ export const shortTime = (ms: number) => dayjs(ms).format("HH:mm");
 
 export const eventDate = (ms: number, zone?: string) =>
   at(ms, zone).calendar(at(Date.now(), zone), {
-    sameDay: "[Today] · HH:mm",
-    nextDay: "[Tomorrow] · HH:mm",
-    nextWeek: "ddd D MMM · HH:mm",
-    lastDay: "[Yesterday] · HH:mm",
-    lastWeek: "ddd D MMM · HH:mm",
-    sameElse: "ddd D MMM · HH:mm",
+    sameDay: "[Today], HH:mm",
+    nextDay: "[Tomorrow], HH:mm",
+    nextWeek: "ddd D MMM, HH:mm",
+    lastDay: "[Yesterday], HH:mm",
+    lastWeek: "ddd D MMM, HH:mm",
+    sameElse: "ddd D MMM, HH:mm",
   });
 
-export const eventDateRange = (startMs: number, endMs: number, zone?: string) => {
-  const start = at(startMs, zone);
+/** "22:00–03:00". A night that ends in the morning is still one night, a weekend away says when it ends. */
+export const eventHours = (startMs: number, endMs: number, zone?: string) => {
+  const from = at(startMs, zone).format("HH:mm");
   const end = at(endMs, zone);
-  if (start.isSame(end, "day")) {
-    return `${start.format("ddd D MMM")} · ${start.format("HH:mm")}–${end.format("HH:mm")}`;
-  }
-  return `${start.format("D MMM HH:mm")} → ${end.format("D MMM HH:mm")}`;
+  return endMs - startMs < 86_400_000
+    ? `${from}–${end.format("HH:mm")}`
+    : `${from} to ${end.format("ddd D MMM, HH:mm")}`;
 };
 
 export const dayLabel = (ms: number, zone?: string) => {

@@ -17,8 +17,11 @@ export const formatPrice = (
   return `${symbol}${(price / 100).toFixed(price % 100 === 0 ? 0 : 2)}`;
 };
 
+/** Greek capitals carry no accent: Άρης is Α. */
 export const initials = (name: string): string =>
   name
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
     .split(" ")
     .filter(Boolean)
     .slice(0, 2)

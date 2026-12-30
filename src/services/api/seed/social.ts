@@ -18,12 +18,14 @@ export function addSocial(c: City) {
 
   // -- Alex's inbox: one of every kind, 13 unread ---------------------------------------
   const cover = (id: string) => ({ imageUrl: c.party(id).coverUrl });
+  // As the real backend does: a like shows the photo it is about, not who liked it.
+  const shot = (id: string) => ({ imageUrl: c.db.media.find((m) => m.id === id)?.thumbUrl ?? null });
   const from = (id: string) => ({ imageUrl: c.user(id).avatarUrl });
   c.tell(ME, "newRequest", "New join request", "Jay Mensah wants to join Afterwork Sundowner.", 3 * MIN, { eventId: "e_host_live", requestId: "e_host_live_u_jay" }, from("u_jay"));
   c.tell(ME, "newRequest", "New join request", "Petros Georgiou wants to join Alex's Birthday: The Big One.", 4 * MIN, { eventId: "e_host_busy", requestId: "e_host_busy_u_petros" }, from("u_petros"));
   c.tell(ME, "announcement", "📢 Golden Hour Rooftop Sessions", "🎂 It's Lydia's birthday in ten minutes. Act normal.", 6 * MIN, { eventId: "e_rooftop_live" }, cover("e_rooftop_live"));
   c.tell(ME, "message", "Kim Holm", "Hi! Is it weird if I come alone?", 14 * MIN, { chatId: "c_dm_kim" });
-  c.tell(ME, "mediaComment", "Konstantinos-Alexandros Papadimitrakopoulos-Hatzigiannakis commented", "I would like to add, for the record, that I was standing exactly there, that the cable was not mine, and that the lamp was already broken when I arrived.", 10 * MIN, { mediaId: "md_talked", eventId: "e_past_in" }, from("u_long"));
+  c.tell(ME, "mediaComment", "Konstantinos-Alexandros Papadimitrakopoulos-Hatzigiannakis commented", "I would like to add, for the record, that I was standing exactly there, that the cable was not mine, and that the lamp was already broken when I arrived.", 10 * MIN, { mediaId: "md_talked", eventId: "e_past_in" }, shot("md_talked"));
   c.tell(ME, "eventReminder", "Starts in 95 minutes ⏰", "Courtyard Vinyl & Vermouth. The address is unlocked.", 25 * MIN, { eventId: "e_soon_in" }, cover("e_soon_in"));
   c.tell(ME, "eventLive", "Golden Hour Rooftop Sessions is live 🎉", "The rooftop is officially open.", 2 * HOUR, { eventId: "e_rooftop_live" }, cover("e_rooftop_live"));
   c.tell(ME, "requestRejected", "Request declined", "The host couldn't fit you into Saronic Sunset Sail & Swim this time.", 2.2 * HOUR, { eventId: "e_boat_sat" }, cover("e_boat_sat"));
@@ -33,13 +35,13 @@ export function addSocial(c: City) {
   c.tell(ME, "requestApproved", "You're in! 🎊", "Your request for VOLT: Warehouse Techno Night was approved. Address unlocked.", 21 * HOUR, { eventId: "e_techno_wh" }, cover("e_techno_wh"));
   c.tell(ME, "mention", "Melina mentioned you", "“@alexp please tell them about the lamp”", 22 * HOUR, { chatId: "c_event_e_past_in" }, from("u_melina"));
   const read = (id: string) => ({ ...from(id), read: true });
-  c.tell(ME, "mediaLike", "Maria Katsarou liked your photo", "Your event memory is getting love.", 50 * MIN, { mediaId: "md3", eventId: "e_rooftop_live" }, read("u_maria"));
+  c.tell(ME, "mediaLike", "Maria Katsarou liked your photo", "Your event memory is getting love.", 50 * MIN, { mediaId: "md3", eventId: "e_rooftop_live" }, { ...shot("md3"), read: true });
   c.tell(ME, "eventUpdated", "Details changed", "Courtyard Vinyl & Vermouth now starts 30 minutes later.", 26 * HOUR, { eventId: "e_soon_in" }, { ...cover("e_soon_in"), read: true });
   c.tell(ME, "nearbyEvent", "New party near you 📍", "Vinyl Picnic at Philopappou, 1.2 km away.", 2 * DAY, { eventId: "e_open_air" }, { ...cover("e_open_air"), read: true });
   c.tell(ME, "newFollower", "New follower", "DJ Luna 🌙 started following you.", 3 * DAY, { userId: "u_luna" }, read("u_luna"));
   c.tell(ME, "friendAccepted", "Friend request accepted", "You and Zoe Manou are now friends.", 20 * DAY, { userId: "u_zoe" }, read("u_zoe"));
   CROWD_IDS.slice(0, 12).forEach((id, i) =>
-    c.tell(ME, "mediaLike", `${c.user(id).displayName} liked your photo`, "Your event memory is getting love.", (30 + i * 9) * HOUR, { mediaId: "md_liked", eventId: "e_past_in" }, read(id)),
+    c.tell(ME, "mediaLike", `${c.user(id).displayName} liked your photo`, "Your event memory is getting love.", (30 + i * 9) * HOUR, { mediaId: "md_liked", eventId: "e_past_in" }, { ...shot("md_liked"), read: true }),
   );
 
   // -- other accounts worth signing in as. `newbie` has nothing on purpose ---------------------
