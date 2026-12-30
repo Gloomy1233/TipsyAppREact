@@ -9,7 +9,7 @@ import { categoryMeta } from "@/constants/events";
 import { paintClass } from "@/theme/palette";
 import { eventDate } from "@/utils/datetime";
 import { deriveEventState } from "@/utils/eventState";
-import { keyOpensAt } from "@/utils/night";
+import { inKeyHour, keyOpensAt } from "@/utils/night";
 import { useAction } from "@/hooks/useAction";
 import { openDirections } from "@/utils/directions";
 import { AppText, Button, IconButton, useToast } from "@/components/ui";
@@ -53,11 +53,13 @@ export function LocationPrivacyCard({
       ? ["dark", copy.locationPrivacyCard.addressClosed, copy.locationPrivacyCard.theAddressIsHidden]
       : isInside && opensAt && opensAt > Date.now()
         ? ["ajar", copy.locationPrivacyCard.theAddressOpens(eventDate(opensAt, event.timezone)), copy.locationPrivacyCard.onceYouSayYoure]
-        : mayKnow
-        ? ["closed", copy.locationPrivacyCard.addressDidntLoad, copy.locationPrivacyCard.checkYourSignalAnd]
-        : pending
-          ? ["ajar", copy.common.youKnocked, copy.locationPrivacyCard.theAddressAppearsHere]
-          : ["closed", copy.locationPrivacyCard.addressHidden, copy.locationPrivacyCard.revealedOnceTheHost];
+        : isInside && inKeyHour(event)
+          ? ["ajar", copy.locationPrivacyCard.addressStillClosed, copy.locationPrivacyCard.itOpensOnceYou]
+          : mayKnow
+            ? ["closed", copy.locationPrivacyCard.addressDidntLoad, copy.locationPrivacyCard.checkYourSignalAnd]
+            : pending
+              ? ["ajar", copy.common.youKnocked, copy.locationPrivacyCard.theAddressAppearsHere]
+              : ["closed", copy.locationPrivacyCard.addressHidden, copy.locationPrivacyCard.revealedOnceTheHost];
 
   // The door opened while you were standing in front of it.
   const before = useRef(door);

@@ -656,6 +656,8 @@ export const en = {
     theAddressIsHidden: "The address is hidden again after the party.",
     theAddressOpens: (when: string) => `The address opens ${when}`,
     onceYouSayYoure: "Once you say you're still coming.",
+    addressStillClosed: "Address still closed",
+    itOpensOnceYou: "It opens once you say you're still coming. Said so already? Try again.",
     addressDidntLoad: "Address didn't load",
     checkYourSignalAnd: "Check your signal and try again.",
     theAddressAppearsHere: "The address appears here once the host lets you in.",
