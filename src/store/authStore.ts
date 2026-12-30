@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { getApi, isDemoBackend, isFirebaseConfigured, setPreferDemoBackend, type SignUpInput } from "@/services/api";
 import { reportError } from "@/services/errors";
 import { queryClient } from "@/services/queryClient";
+import { useAnswerStore } from "./answerStore";
 import { storage, StorageKeys } from "@/services/storage";
 import type { UserProfile } from "@/types/models";
 import { useLocationStore } from "./locationStore";
@@ -76,6 +77,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
   const leave = () => {
     useLocationStore.getState().forget();
     storage.deleteAll(StorageKeys.draftEvent);
+    storage.delete(StorageKeys.waitingYes);
+    useAnswerStore.getState().load();
     enter(null);
     // A visit to the demo city ends here: what comes next is a real account.
     chooseBackend(false);

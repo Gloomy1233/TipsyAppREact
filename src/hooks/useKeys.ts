@@ -3,6 +3,8 @@ import { useReducedMotion } from "react-native-reanimated";
 import { useToast } from "@/components/ui/Toast";
 import { copy } from "@/copy";
 import { getApi } from "@/services/api";
+import { AppError, reportError } from "@/services/errors";
+import { useAnswerStore } from "@/store/answerStore";
 import { useMyUserId } from "@/store/authStore";
 import { duration } from "@/theme/motion";
 import type { EventMember, GuestKey, TipsyEvent } from "@/types/models";
@@ -53,6 +55,38 @@ export function useUnanswered(events: TipsyEvent[]): Set<string> {
   return silent;
 }
 
+/** The open page turns its key itself. Everything else that waits is sent from here. */
+const LET_THE_PAGE_FIRST_MS = 600;
+
+/** Once, for the whole app: a yes that was said without a signal goes out, wherever you are by then. */
+export function useWaitingYes(): void {
+  const userId = useMyUserId();
+  const online = useOnline();
+  const toast = useToast();
+  const waiting = useAnswerStore((s) => s.waiting);
+  useEffect(() => useAnswerStore.getState().load(), []);
+  useEffect(() => {
+    if (!online || !userId || waiting.length === 0) return;
+    const timer = setTimeout(() => {
+      const { take, keep } = useAnswerStore.getState();
+      for (const { eventId } of waiting) {
+        const yes = take(eventId, userId);
+        if (!yes) continue;
+        getApi()
+          .confirmComing(eventId, userId, yes.friends)
+          .then(() => toast.show("success", copy.keyHour.yourYesArrived, copy.keyHour.theStreetIsOnThePage))
+          .catch((e: unknown) => {
+            // Gone again: it keeps waiting.
+            if (e instanceof AppError && e.code === "offline") return keep(yes);
+            if (!(e instanceof AppError)) reportError(e, "sending a yes that waited");
+            toast.show("error", copy.keyHour.couldntOpenIt, e instanceof AppError ? e.message : copy.keyHour.openThePageAgain);
+          });
+      }
+    }, LET_THE_PAGE_FIRST_MS);
+    return () => clearTimeout(timer);
+  }, [online, userId, waiting, toast]);
+}
+
 /** The key slides in, then goes round once. */
 export const TURN_MS = duration.quick + duration.door;
 /** After a yes the address takes a moment. Longer than this, something is wrong. */
@@ -86,8 +120,9 @@ export function useGuestKey(event: TipsyEvent | null, membership: EventMember | 
 
   const [turning, setTurning] = useState(false);
   const [saidAt, setSaidAt] = useState(0);
-  /** Said without a signal: how many friends. Sent as soon as there is one. */
-  const [unsent, setUnsent] = useState<number | null>(null);
+  /** Said without a signal. Sent as soon as there is one, from here or by `useWaitingYes`. */
+  const { keep, take } = useAnswerStore.getState();
+  const unsent = useAnswerStore((s) => s.waiting.some((w) => w.eventId === id && w.userId === userId));
 
   const now = useNow(
     ...(event && hasHour ? [keyOpensAt(event)!, event.endsAt, keyLocksAt(event)] : []),
@@ -107,10 +142,10 @@ export function useGuestKey(event: TipsyEvent | null, membership: EventMember | 
   );
   const { run } = sayYes;
   useEffect(() => {
-    if (!online || unsent === null) return;
-    setUnsent(null);
-    run(unsent);
-  }, [online, unsent, run]);
+    if (!online || !unsent || !userId) return;
+    const yes = take(id, userId);
+    if (yes) run(yes.friends);
+  }, [online, unsent, run, take, id, userId]);
 
   const change = useAction(
     async (friends: number) => {
@@ -124,6 +159,7 @@ export function useGuestKey(event: TipsyEvent | null, membership: EventMember | 
   const leave = useAction(
     async () => {
       await getApi().leaveParty(id, userId!);
+      take(id, userId!);
       toast.show("info", copy.keyHour.thanksForTelling(host), copy.keyHour.someoneElseCanCome);
     },
     { title: copy.keyHour.couldntTellThem },
@@ -154,8 +190,8 @@ export function useGuestKey(event: TipsyEvent | null, membership: EventMember | 
     host,
     /** How many friends were let in with me. */
     most: membership.plusOnes,
-    unsent: unsent !== null,
-    say: (friends: number) => (online ? run(friends) : setUnsent(friends)),
+    unsent,
+    say: (friends: number) => (online ? run(friends) : keep({ eventId: id, userId: userId!, friends })),
     sending: sayYes.busy,
     change,
     leave,

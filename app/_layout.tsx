@@ -19,6 +19,7 @@ import { SofiaSansExtraCondensed_800ExtraBold } from "@expo-google-fonts/sofia-s
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 import { ToastProvider } from "@/components/ui";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { useWaitingYes } from "@/hooks/useKeys";
 import { usePings } from "@/hooks/usePings";
 import { AppErrorScreen, screenBoundary } from "@/components/ErrorBoundary";
 import { reportError, reportUncaughtErrors } from "@/services/errors";
@@ -34,9 +35,10 @@ export { AppErrorScreen as ErrorBoundary };
 reportUncaughtErrors();
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-/** Shows nothing. Only there while someone is signed in, so nobody else's pings are followed. */
+/** Shows nothing. Only there while someone is signed in, so nobody else's pings and answers are followed. */
 function Pings() {
   usePings();
+  useWaitingYes();
   return null;
 }
 

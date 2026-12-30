@@ -55,7 +55,17 @@ export function GuestKeyPanel({ event, guest }: { event: TipsyEvent; guest: Gues
 
       {asks ? (
         <View className="gap-3">
-          {most > 0 ? <Friends value={friends} most={most} onChange={setPicked} /> : null}
+          {most > 0 ? (
+            <Friends
+              value={friends}
+              most={most}
+              onChange={(n) => {
+                setPicked(n);
+                // The yes still waits for a signal: this is what it will say.
+                if (guest.unsent) guest.say(n);
+              }}
+            />
+          ) : null}
           {guest.unsent ? (
             <AppText variant="captionMedium" className="text-ink" accessibilityLiveRegion="polite">
               {words.wellOpenItWhen}

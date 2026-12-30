@@ -3,6 +3,7 @@ import { act, fireEvent, screen } from "expo-router/testing-library";
 import { getApi } from "@/services/api";
 import { cutDemoOff } from "@/services/connection";
 import { AppError } from "@/services/errors";
+import { useAnswerStore } from "@/store/answerStore";
 import type { TipsyEvent } from "@/types/models";
 import { freshPhone, openApp, settle } from "../app";
 import { phone } from "../phone";
@@ -119,8 +120,35 @@ test("a yes without a signal waits, shows nothing, and goes out by itself", asyn
   expect(await screen.findByText("We'll open it when you're back online.")).toBeOnTheScreen();
   await pass(10_000);
   expect(screen.queryByText(STREET)).toBeNull();
+  fireEvent.press(screen.getByLabelText("Friends: one less"));
   act(() => cutDemoOff(false));
   expect(await screen.findByText(STREET, {}, slow)).toBeOnTheScreen();
+  expect(screen.getByText("You're coming with 1 friend")).toBeOnTheScreen();
+});
+
+test("a yes that waits survives leaving the page, and the app being closed", async () => {
+  await openApp("/event/e_key_open", "alexp");
+  await screen.findByText("Still coming?", {}, slow);
+  act(() => cutDemoOff(true));
+  fireEvent.press(screen.getByText("Yes, with 2 friends"));
+  await screen.findByText("We'll open it when you're back online.");
+  screen.unmount();
+  cutDemoOff(false);
+  await openApp("/home");
+  expect(await screen.findByText("Your yes arrived", {}, slow)).toBeOnTheScreen();
+  expect(onThePhone("e_key_open")!.location.address).toBe(STREET);
+  screen.unmount();
+  // Sent once.
+  await openApp("/home");
+  await pass(2000);
+  expect(screen.queryByText("Your yes arrived")).toBeNull();
+});
+
+test("a yes that waited too long is refused, and says so", async () => {
+  await openApp("/home", "alexp");
+  act(() => useAnswerStore.getState().keep({ eventId: "e_key_locked", userId: "u_me", friends: 0 }));
+  expect(await screen.findByText("Couldn't open it", {}, slow)).toBeOnTheScreen();
+  expect(useAnswerStore.getState().waiting).toEqual([]);
 });
 
 test("a party that was never loaded says so without a signal, and appears with it", async () => {
