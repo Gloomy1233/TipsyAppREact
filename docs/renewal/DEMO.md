@@ -9,7 +9,7 @@ Every state of the app, ready to open. It runs on the phone alone and never touc
 **Check it:** `npm run demo:check` (references, counters, and that every case below exists).
 
 ## The design gallery
-`gallery`, or Settings, "Design gallery". Every component with its pressed, off, loading, error, empty and longest cases. Straight to a page and a theme: `gallery?page=doors&theme=dark`. Pages: `color`, `type`, `buttons`, `fields`, `rows`, `states`, `icons`, `doors`, `parties`. Largest text: `adb shell settings put system font_scale 2.0`, and `delete` it afterwards.
+`gallery`, or Settings, "Design gallery". Every component with its pressed, off, loading, error, empty and longest cases. Straight to a page, theme and look: `gallery?page=doors&theme=dark&look=neon`. Pages: `color`, `type`, `buttons`, `fields`, `rows`, `states`, `icons`, `doors`, `parties`. Largest text: `adb shell settings put system font_scale 2.0`, and `delete` it afterwards.
 
 ## Parties where Alex is a guest
 | Case | Id |
@@ -30,21 +30,28 @@ Every state of the app, ready to open. It runs on the phone alone and never touc
 | Cancelled after Alex was in | `e_cancelled_in` |
 | Over: 66 photos and 260 messages | `e_past_in` |
 | Over, and the host never answered | `e_past_unanswered` |
+| **Cover video**, and one that never loads (its photo stays) | `e_open_air`, `e_again_closed` |
+| **Hosted again**: I'm in, so last time's album opens, to look at only | `e_again_in` |
+| Hosted again, not on the list: the album is promised, not shown | `e_again_new` |
+| Hosted again, and I was there last time | `e_again_out` |
+| Hosted again, album kept closed | `e_again_closed` |
+| The album of last time | `event/e_past_missed/album?via=e_again_in` |
 
 ## Parties Alex hosts
 | Case | Id |
 |---|---|
 | **No requests, no guests** | `e_host_empty` |
 | **46 requests waiting**, 14 in, 4 passed, 3 blocked, 1 withdrawn | `e_host_busy` |
-| 2 waiting, with a co-host | `e_house_next` |
+| 2 waiting, with a co-host, follows `e_house_past` | `e_house_next` |
 | Full with 5 still waiting | `e_host_full` |
 | 3 places left: a group that fits, one that doesn't, one without an age | `e_host_tight` |
 | Live, nothing posted yet, 2 at the door | `e_host_live` |
 | Cancelled | `e_host_cancelled` |
-| Over with photos, and over with no guests and no photos | `e_house_past`, `e_host_past_empty` |
+| Over with photos, and over with no guests and no photos: "Host it again" | `e_house_past`, `e_host_past_empty` |
+| Cancelled: "Set a new date" | `e_host_cancelled` |
 | Alex is co-host, 3 waiting | `e_cohost` |
 
-Routes: `event/<id>`, `event/<id>/requests`, `event/<id>/live`, `event/<id>/album`, `event/<id>/edit`.
+Routes: `event/<id>`, `event/<id>/requests`, `event/<id>/live`, `event/<id>/album`, `event/<id>/edit`, `event/new?from=<id>` (hosting it again).
 
 ## Photos (`media/<id>?eventId=<event>`)
 In `e_past_in`, except where noted.
@@ -55,7 +62,7 @@ In `e_past_in`, except where noted.
 | **12,480 likes, 75 comments** | `md_viral` |
 | 11 comments, no likes (Alex's own, can be deleted) | `md_talked` |
 | 1,284 likes, no comments | `md_liked` |
-| Video | `md_video` in `e_rooftop_live` |
+| Video | `md_video` in `e_rooftop_live`, `md_swim_2` in `e_past_missed` (look only) |
 | Very tall, very wide | `md_tall`, `md_wide` |
 | Dead link, on purpose | `md_broken` |
 
@@ -72,8 +79,8 @@ In `e_past_in`, except where noted.
 | Party chats | `c_event_<event id>`. Busy: `c_event_e_rooftop_live`. 260 messages, 128 unread: `c_event_e_past_in`. Muted: `c_event_e_cancelled_in`. Silent: `c_event_e_host_empty` |
 
 ## Stories, friends, inbox, live mode
-- `story/u_zoe`: 12 stories, half seen. Also a video, one that ends in 4 minutes, one that never loads (`story/u_ryan_c`), and two by Alex.
-- `friends`: 18 friends, 7 asking, 3 asked. `notifications`: all 16 kinds, 13 unread.
+- `story/u_zoe`: 12 stories, half seen. Also a video that plays (`story/u_luna`), one that ends in 4 minutes, one that never loads (`story/u_ryan_c`), and two by Alex.
+- `friends`: 18 friends, 7 asking, 3 asked. `notifications`: all 17 kinds, 13 unread.
 - `event/e_rooftop_live/live`: 7 announcements (2 pinned) and 4 polls: open, already voted, empty with 6 options, closed.
 
 ## People to be

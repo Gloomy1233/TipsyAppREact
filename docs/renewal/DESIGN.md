@@ -13,14 +13,29 @@ Dark rooms, bright streets, one hand, a glance of two seconds, 8% battery. So: l
 **Why the door:** it is the product's one promise, an address that opens for the right people. It answers "may I come in?" without words, it survives sunlight because it is a flat shape in a strong color, and later features (The Knock, At the Door, Named Keys) already need it.
 
 ## Principles
-1. **The paint stays, the light changes.** One design. Six paints and the ink on them are the same day and night; only walls and the ink on walls turn. By day painted doors, by night lit windows.
-2. **Shape says what it is.** Arch: a party. Circle: a person. Rounded square: information or an action. Never mixed. (Dots, counts and knobs are round too, but too small to be taken for anyone.)
+1. **The paint stays, the light changes.** One design, two looks, each by day and by night. Inside a look the six paints and the ink on them never change; only walls and the ink on walls turn.
+2. **Shape says what it is.** Arch: a door or a window of a party's house (its pin, its guests, its hours). Circle: a person. Rounded square: information, a photo or an action. Never mixed. (Dots, counts and knobs are round too, but too small to be taken for anyone.)
 3. **One way in.** One coral button per screen.
 4. **Facts are plain.** Date, price, age: icon and words, no box, no pill. A pill can be tapped or says how things stand.
-5. **Boldness in one place.** The door is loud. Everything around it is quiet.
+5. **A photo is shown whole.** Never cut into a shape. It melts into the party's color at the bottom, and the words stand there.
+6. **Boldness in one place.** The photo or the door is loud. Everything around it is quiet.
+
+## Two looks
+People choose at the first start (`app/look.tsx`) and in Settings. Same layout, shapes, icons and words; only paint and light differ.
+
+| | Pastel | Neon |
+|---|---|---|
+| Idea | Soft paint, warm rooms | The signs over the bars |
+| Paints | Table below | Coral `#FF5C6C`, lilac `#B57BFF`, honey `#FFC93C`, pistachio `#4DFF9A`, pool `#2FE4FF`, rose `#FF6AE0` |
+| Night walls | Aubergine | Almost black, so signs shine |
+| Glow | None | `useGlow()(paint, reach)` for things, `useTextGlow()` or `<AppText glow>` for names. Weaker by day |
+
+- `palettes[look][theme]` in `palette.ts`. A component asks for `palette.glow` or uses the hooks, never for the look's name.
+- What glows: the main button, what is chosen, what is live, a party's name, open doors, icons a little. Nothing that is only information.
+- `stage` is what a party's photo melts into: its paint by day, its wash by night. Text on it: `text-on-stage`, `text-on-stage-dim`.
 
 ## Color
-Values only in `src/theme/palette.ts`; class names in `tailwind.config.js`.
+The hex values here are pastel. Values only in `src/theme/palette.ts`; class names in `tailwind.config.js`.
 
 | Paint | Hex | Role | Means |
 |---|---|---|---|
@@ -63,6 +78,8 @@ Every hue has three uses:
 
 New pair: add it to the test first. On photos: white on `bg-black/55`, or `photoShade` under the words.
 
+Neon and every `stage` are in the same test, with the same limits.
+
 ## Type
 **Sofia Sans Extra Condensed** 800 for titles: a street poster, so long party names fit at a size you can read while walking. **Commissioner** 400, 500, 600 for text. Both by Greek and Bulgarian type designers, both with Greek letters, both under the SIL Open Font License, which allows use in apps.
 
@@ -81,11 +98,12 @@ Heights are minimums and rows wrap, so nothing is cut at 200%.
 ## Space, corners, depth
 - Tailwind's 4-point scale. Screen edge 16 to 20, inside a card 16, between sections 28 to 32.
 - Corners: `sm` 10 (a sill: badges, thumbs), `lg` 18 (a room: cards, fields, buttons), `xl` 36 (a door: sheets, big photos). `xs` 8 and `inner` 14 are what is left inside a rim. Circles are people. Doors use `arch()`.
-- Depth is a lighter wall and a hairline. One shadow (`useShadow`), only for what floats: a sheet, a message, a card on the map.
+- Depth is a lighter wall and a hairline. One shadow (`useShadow`), only for what floats: a sheet, a message, a card on the map, the door in the tab bar.
+- Borders are thin: 1 on cards, also when live (then in honey).
 - Touch targets at least 48 dp, with `hitSlop` where the drawing is smaller.
 
 ## Icons
-95 icons in one style: **an ink line and one patch of paint.** Lines from Lucide (ISC license); the patch and the movement are ours. `<Icon name="bell" />`.
+102 icons in one style: **an ink line and one patch of paint.** Lines from Lucide (ISC license); the patch and the movement are ours. `<Icon name="bell" />`.
 
 - Named by meaning (`knock`, `place`, `addPerson`), not by drawing.
 - The patch has the icon's usual paint. `paint={null}` gives the line alone, `onPaint` is for painted surfaces, `active` paints what is on.
@@ -116,8 +134,16 @@ One per action, in the same moment as the picture, never the only sign.
 | Let a guest in, check in, accept a friend, the address opens | Success |
 | **Asking to come in** | **Knock-knock:** medium, 200 ms, light (`src/utils/haptics.ts`) |
 
+## Photos and video
+- `PartyPhoto`: the photo over a painted wall with the party's sign, so there is never an empty box. `WallFade` melts it into what is under it. Tap the event page's photo: `PhotoViewer` shows all of it.
+- `useClip`, `ClipView`, `ClipButtons`: a video plays by itself without sound, over and over, only while it is seen, always with stop and sound. With reduced motion it waits for a tap. Its still lies under it.
+
+## How full, how long
+- `Windows`, `GuestMeter`, `GuestHouse`: the house from the street. A window lights up as people come, coral when full. Always with the number: "19 of 35 going".
+- `Countdown`: days, hours, minutes, seconds in four arches, until the doors open.
+
 ## The signature
-1. **The door that answers** (`src/components/door/Door.tsx`). Closed: not asked. Ajar, with light in the gap: you knocked. Open, light on the floor: you're in. Dark: over. The same door is the map pin, the frame of the cover photo, the address card, the empty state and the plus in the tab bar.
+1. **The door that answers** (`src/components/door/Door.tsx`). Closed: not asked. Ajar, with light in the gap: you knocked. Open, the leaf swung out and light on the floor: you're in. Dark: over. The same door is the map pin, the address card, the empty state and the raised plus in the tab bar.
 2. **Knocking.** "Request spot" opens a sheet with the party's door. Sending knocks twice, in the hand and on the wood, and the door opens a crack.
 
 On the map: a door is a party, honey around it means live, a small house with a number is several. Tap a door and its card slides in; tap again and you are inside.
@@ -142,7 +168,8 @@ OpenFreeMap streets repainted from `palette.map`: walls of the app, pale roads, 
 | Error | Icon and words under the field, or `Problem` with "Try again" |
 
 ## Never
-- Gradients on buttons, blurred glass, glow, floating blobs.
+- Gradients on buttons, blurred glass, floating blobs. Glow in pastel, or on plain information in neon.
+- A party's photo cut into an arch or a strip.
 - Emoji as icons. In people's own words they are welcome.
 - Cartoon people.
 - CAPITALS for labels, pills around plain facts, dots between facts.

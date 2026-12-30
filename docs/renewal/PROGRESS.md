@@ -223,6 +223,40 @@ Not checked: a real phone (haptics, brightness, battery), iOS, TalkBack read alo
 - White status bar icons on a photo opened from live mode.
 - Titles of notifications come from the server with an emoji.
 
+## 07b What the user asked for after trying step 07
+Same branch, 2026-12-30.
+- **Two looks:** pastel and neon, each by day and by night. Chosen at the first start and in Settings.
+- **Cards and event page** show the whole photo, melting into the party's color. Cards show date, place, host and "24 of 24" with lit windows; "0 of 30" too.
+- **Event page:** days, hours, minutes and seconds to go, how full the house is, tap for the whole photo. Profiles: whole cover, everything centered.
+- **Doors** redrawn: the leaf swings out, a lit room, light on the floor. The plus in the tab bar stands out with a rim and a shadow.
+- **Cover video:** up to 20 seconds, with a still taken from it or an own photo. The same player now also plays videos in albums and stories, where they were stills.
+- **Host it again:** a past party filled in on the same weekday; its guests hear first; its album can be opened to the new list, to look at only.
+- **Fixed on the way:** white system buttons on light walls (three-button phones); switches without a knob by night; the place in uploaded videos; publishing a party with every field filled in would have gone over the rules' limit of 1000 expressions.
+
+### Checked
+| Check | Result |
+|---|---|
+| Every part of `npm run check` | Passes: types, lint, 91 app tests, demo city, 105 rules and functions tests |
+| Emulator | Look chooser, Home, event page and Settings in both looks; map, chat and live mode in neon; profile, dashboard, albums, stories, hosting again. Largest text on Home and the event page |
+| Cover video | A clip recorded on the emulator, picked, still made, played |
+| Place in videos | Blanked on the emulator in a file made for it, same size after. Android's own picker already removes it |
+
+Not checked: a real phone, iOS, and uploading a video to a Firebase project (the demo keeps files on the phone).
+
+### Decisions
+- The server opens an old album, not the host's phone: less to trust, and the rules' limit.
+- Guests of the next party look at the old album; liking, commenting and adding stay with those who were there. The message to last time's guests says that their album opens.
+- One album opens to the three newest parties at most.
+- A cancelled party never happened: "Set a new date" fills in the form but nothing follows it.
+- A video whose format can't be checked for a place is refused, not sent.
+- `expo-navigation-bar` and `expo-file-system` added: system buttons, and reading a video without loading all of it.
+- `SEED_VERSION` 5.
+
+### Left
+- Videos are sent as filmed, up to 50 MB for a cover. Making them smaller needs a server or a native module.
+- The host can't close an opened album afterwards.
+- Changing date and place of a party that is still to come: not possible yet, only hosting a past one again.
+
 ## Feature checklist for step 11
 Build in this order. Tick a feature only when its checks were run and its cases are in the demo city.
 

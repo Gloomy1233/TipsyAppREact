@@ -36,15 +36,15 @@ State is for the demo backend unless it says live. "Data" names hooks from `src/
 | `/explore` | `app/(tabs)/explore.tsx` | List or map, search, chips, filter sheet | `useDiscoveryEvents`, `discoveryStore` | Works |
 | `/chats` | `app/(tabs)/chats.tsx` | Chat list, 3 tabs | `useChats` | Works |
 | `/profile` | `app/(tabs)/profile.tsx` | Me: stats, hosting, attending | `useMyProfile`, `useHostedEvents`, `useAttendingEvents`, `useFriendships` | Works |
-| `/event/new` | `app/event/new.tsx` | 4-step wizard: Basics, Vibe, Where, Rules | `useEventDraft`, `src/utils/eventDraft.ts` | Works, keeps a draft |
+| `/event/new` | `app/event/new.tsx` | 4-step wizard: Basics, Vibe, Where, Rules. With `?from=<id>` a past party again, filled in | `useEventDraft`, `src/utils/eventDraft.ts`, `CoverPicker` | Works, keeps a draft (one more per party hosted again) |
 | `/event/[id]` | `app/event/[id]/index.tsx` | Details and one main action by state | `useEvent`, `useEventMembers`, `useMyRequestFor`, `useRequestToJoin` | Partial: playlist isn't tappable |
-| `/event/[id]/edit` | `app/event/[id]/edit.tsx` | Title, text, capacity, dress code, rules, cancel | `useUpdateEvent`, `useCancelEvent` | Partial: no date, place, cover, price, access |
+| `/event/[id]/edit` | `app/event/[id]/edit.tsx` | Cover, title, text, capacity, dress code, rules, cancel | `useUpdateEvent`, `useCancelEvent` | Partial: no date, place, price, access |
 | `/event/[id]/requests` | `app/event/[id]/requests.tsx` | Host approves, passes, blocks, removes, messages | `useEventRequests`, `useRespondToRequest` | Works |
 | `/event/[id]/live` | `app/event/[id]/live.tsx` | Feed, wall, people, reactions, camera. Always dark (`ForceTheme`) | `useEventMedia`, `subscribeAnnouncements`, `subscribePolls`, `checkIn` | Works |
-| `/event/[id]/album` | `app/event/[id]/album.tsx` | All event media, upload | `useEventMedia`, `uploadMedia` | Works; videos don't play |
+| `/event/[id]/album` | `app/event/[id]/album.tsx` | All event media, upload. With `?via=<later party>` its guests may look | `useEventMedia`, `uploadMedia` | Works |
 | `/chat/[id]` | `app/chat/[id].tsx` | Messages, replies, reactions, photos | `useChat`, `useMessages`, `useSendMessage` | Works |
-| `/media/[id]` | `app/media/[id].tsx` | One photo, likes, comments, delete | `useEventMedia`, `useMediaComments` | Works; no video |
-| `/story/[ownerId]` | `app/story/[ownerId].tsx` | Full-screen stories, 5 s each | `useStories`, `markStoryViewed` | Works for photos, video is a still |
+| `/media/[id]` | `app/media/[id].tsx` | One photo, likes, comments, delete | `useEventMedia`, `useMediaComments`, `useClip` | Works; look only for guests of a later party |
+| `/story/[ownerId]` | `app/story/[ownerId].tsx` | Full-screen stories, 5 s each, a video its own length | `useStories`, `markStoryViewed`, `useClip` | Works |
 | `/story/new` | `app/story/new.tsx` | Pick media, tag an event, post | `postStory` | Works; opens the picker by itself |
 | `/user/[id]` | `app/user/[id].tsx` | Someone's profile, add friend, message, report | `useProfile`, `useFriendshipWith` | Partial: followers and rating never change |
 | `/dashboard` | `app/dashboard.tsx` | Host numbers, live and upcoming events, tips | `useHostedEvents` | Works; only reachable from a gauge icon on Profile |
@@ -53,7 +53,8 @@ State is for the demo backend unless it says live. "Data" names hooks from `src/
 | `/notifications` | `app/notifications.tsx` | In-app inbox with deep links | `useNotifications` | Works |
 | `/requests` | `app/requests.tsx` | My join requests | `useMyRequests`, `getEvent` | Works |
 | `/search` | `app/search.tsx` | People and events | `useUserSearch`, `useDiscoveryEvents` | Works; on live, people match by handle only |
-| `/settings` | `app/settings.tsx` | Theme, two privacy switches, demo reset, sign out | `updateProfile`, `ThemeProvider` | Works; the push switch comes back with push |
+| `/look` | `app/look.tsx` | Pastel or neon, day or night, at the first start | `ThemeProvider` | Works |
+| `/settings` | `app/settings.tsx` | Look and theme, two privacy switches, demo reset, sign out | `updateProfile`, `ThemeProvider` | Works; the push switch comes back with push |
 
 Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard per group: list every new route there**), `app/(auth)/_layout.tsx`, `app/(setup)/_layout.tsx`, `app/(tabs)/_layout.tsx` (custom tab bar, center + opens `/event/new`).
 
@@ -94,7 +95,7 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 | `users/{uid}` | handle, displayName, bio, avatar and cover, role, age, interests, socialLinks, isVerified, stats, settings | One at a time: any signed-in user. Lists: only the discoverable, 30 at most | Own, except handle, isVerified, stats | Profile, user, search |
 | `users/{uid}/private/account` | birthDate | Own | Own, once | Age limits |
 | `handles/{handle}` | userId | Everyone | Create own | Register |
-| `events/{id}` | host snapshot, title, description, category, coverUrl, startsAt, endsAt, capacity, counts, minAge, rules, amenities, music, dressCode, entry, visibility, status, location.approx, city, coHostIds, isFeatured | Signed in if public or private; otherwise host or member | Host, except counts and hostId | Home, explore, event |
+| `events/{id}` | host snapshot, title, description, category, coverUrl, coverVideoUrl, startsAt, endsAt, capacity, counts, minAge, rules, amenities, music, dressCode, entry, visibility, status, location.approx, city, coHostIds, isFeatured, `previous` (the party it follows), `albumOpenTo` (later parties whose guests may see the album) | Signed in if public or private; otherwise host or member | Host, except counts, hostId, previous and albumOpenTo | Home, explore, event |
 | `events/{id}/private/location` | exact, address, postalCode | Host, member | Host | Event details |
 | `events/{id}/private/details` | description, rules, playlistUrl, dressCode of a **private** party | Host, member | Host | Event details |
 | `events/{id}/announcements` | text, pinned | Host, member | Host | Live |
@@ -110,11 +111,13 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 | `notifications/{id}` | type, title, body, data, read | Own | `read` only | Inbox |
 | `reports/{id}` | targetType, targetId, reason | Nobody | Create | Flag buttons |
 
-- **Storage** (`firebase/storage.rules`): `users/`, `eventCovers/`, `media/`, `stories/`, `chatMedia/`. Only the people a photo is for can read it, nobody can list or replace. `src/services/firebase/upload.ts` makes every photo again at 1600 px at most (avatars 512, thumbnails 400), which also drops its location.
+- **Storage** (`firebase/storage.rules`): `users/`, `eventCovers/`, `media/`, `stories/`, `chatMedia/`. Only the people a photo is for can read it, nobody can list or replace. `src/services/firebase/upload.ts` makes every photo again at 1600 px at most (avatars 512, thumbnails 400), which also drops its location. Videos keep their size; `src/utils/videoPlace.ts` blanks the place in a copy before it is sent, and a file it can't check is refused. Cover videos: 20 s and 50 MB at most.
+- **Hosting again:** `createEvent` writes `previous`. `onEventCreated` then opens the old album (`albumOpenTo`, by the server only) and tells last time's guests (`hostedAgain`), except for invite-only.
+- **Rules have a budget:** 1000 expressions for one write, and publishing is five documents in one write. Look things up once with `let`. The fullest party is in `rules.test.mjs`: keep it full when you add a field.
 - **Functions:** triggers in `index.ts`, what they do in `logic.ts` (tested). `decideRequest`, `onRequestWritten`, `onMemberWritten`, `onMessageCreated`, `onEventCreated`, `onEventUpdated`, `eventStateTick` (every 5 min), `onAnnouncementCreated`, `onMediaCreated`, `onMediaDeleted`, `onMediaLiked`, `onCommentWritten`, `onStoryDeleted`, `purgeExpiredStories` (hourly), `onUserUpdated`, `onFriendRequestCreated`, `onFriendAccepted`. A trigger can run twice, so counters are counted again and notifications have fixed ids.
 - **Old data:** `firebase/repair.mjs` (`functions/src/repair.ts`), run by hand once. See `NEEDS-YOU.md`.
 - **Copied fields:** events, requests, members, chats and friends carry copies of names and photos. `onUserUpdated` and `onEventUpdated` keep them current.
-- **On the device** (`src/services/storage.ts`, AsyncStorage): theme, onboarding done, demo session, last location, filters, demo data, backend choice.
+- **On the device** (`src/services/storage.ts`, AsyncStorage): theme, look, onboarding done, demo session, last location, filters, demo data, backend choice.
 
 ## Structure
 
@@ -125,8 +128,8 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 - **Hooks:** `useEvents.ts`, `useChats.ts`, `useSocial.ts` (profiles, friends, inbox, stories, media), `useAction.ts` (**every button that calls the backend**: one at a time, says when it fails), `useUploads.ts` (photos in the background, retry), `useEventDraft.ts`, `useOpenChat.ts`, `useMediaPicker.ts`, `useNow.ts`, `useCountdown.ts`, `useOnline.ts`, `useKeyboardHeight.ts`.
 - **Between screens and backend:** `guard.ts` refuses writes without a signal instead of letting them hang, `checks.ts` holds what both backends refuse (full, too young, over), `queryClient.ts` connects React Query to the network and the app's state.
 - **Navigation:** Expo Router with typed routes, scheme `tipsy`. `goBack()` (`src/utils/goBack.ts`) instead of `router.back()`: a screen opened from a link has nothing behind it.
-- **Styling:** NativeWind classes on CSS variables. **Read `DESIGN.md` before drawing anything.** Colors in `src/theme/palette.ts` (day and night), names in `tailwind.config.js`, movement in `src/theme/motion.ts`, switching in `src/theme/ThemeProvider.tsx`. Fonts: Sofia Sans Extra Condensed for titles, Commissioner for text.
-- **Doors and icons:** `src/components/door/` (`Door` with its four states, `PartyDoor` with the cover photo in it). `<Icon name>` in `src/components/icons/`; `glyphs.ts` is written by `scripts/make-icons.cjs` (`npm run icons`), the only place that uses Lucide.
+- **Styling:** NativeWind classes on CSS variables. **Read `DESIGN.md` before drawing anything.** Colors in `src/theme/palette.ts` (pastel and neon, each day and night), names in `tailwind.config.js`, movement in `src/theme/motion.ts`, switching in `src/theme/ThemeProvider.tsx`. Fonts: Sofia Sans Extra Condensed for titles, Commissioner for text.
+- **Doors and icons:** `src/components/door/` (`Door` with its four states, `PartyDoor` with a photo in it, only on the welcome screen). `<Icon name>` in `src/components/icons/`; `glyphs.ts` is written by `scripts/make-icons.cjs` (`npm run icons`), the only place that uses Lucide.
 - **Gallery:** route `gallery` (`src/dev/Gallery.tsx`), every component by day and night. Development only: `__DEV__` keeps it and its route out of a release bundle.
 - **Shared components** (`src/components/ui/`): AnimatedPressable (base of every tap), AppText, Avatar and AvatarGroup, Badge, Button, Card, Chip, Dialog (one question), DistanceSlider, EmptyState, Fact and Trait (plain facts), FieldNote, Header, IconButton, Input, ListRow, Loader, Screen, SegmentedControl, Sheet, Skeleton, Stepper, TabBar, Toast, BirthDateField, Problem (error with retry), KeyboardSpace (**frame of every screen with a text field**). `isStatus` keeps a disabled button readable when it says how things are.
 - **Feature components:** `events/` (EventCard, EventRow, EventStateBadge, PartyMap, JoinSheet, AddressSearchField, LocationPrivacyCard, PollCard, LiveReactionOverlay), `chat/`, `media/MediaGrid.tsx`, `social/` (StoryRail, UserRow, ProfileParts), `maps/OsmMap.tsx` with its page in `maps/mapPage.ts`.
@@ -144,7 +147,7 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 | Types | `tsconfig.json`, `firebase/functions/tsconfig.json` | App, tests and Cloud Functions |
 | Lint | `eslint.config.js` | Expo's rules, no `any`, no Firebase outside `src/services/`. Warnings fail |
 | Flows | `tests/flows/` | The real screens on the demo backend: sign-in, asking and approving, creating a party, the night, chat, looking around, crashes |
-| Units | `tests/unit/` | Party states, limits, distances, dates, prices, errors, document converters, color contrast in both themes |
+| Units | `tests/unit/` | Party states, limits, distances, dates, prices, errors, document converters, color contrast in both looks and themes, the place in videos |
 | Demo city | `scripts/check-demo.cjs` | Every state exists |
 | Rules | `firebase/tests/rules.test.mjs` | Firestore and Storage rules on local emulators, allowed and refused. Needs Java 11 or newer; the runner finds it |
 | Server | `firebase/tests/functions.test.mjs` | What the functions and the repair do. Runs with the rules |
@@ -181,7 +184,7 @@ No analytics, crash reporting, payments, or Google or Apple sign-in.
 
 **In the code, but no screen uses it**
 - Fields and types: drafts, co-hosts (no way to add one), maxAge, gallery, interested, muted chats, pinning an announcement (only shown if already pinned), report reasons, text on wall photos, following, video messages.
-- Packages installed but not imported, kept for planned work: `expo-notifications` (feature 01), `expo-secure-store` (P2-48), `expo-video` (video playback).
+- Packages installed but not imported, kept for planned work: `expo-notifications` (feature 01), `expo-secure-store` (P2-48).
 
 ## What the app will need
 
