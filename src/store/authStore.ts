@@ -5,6 +5,7 @@ import { queryClient } from "@/services/queryClient";
 import { storage, StorageKeys } from "@/services/storage";
 import type { UserProfile } from "@/types/models";
 import { useLocationStore } from "./locationStore";
+import { usePingStore } from "./pingStore";
 
 interface AuthState {
   /** undefined = still finding out who is signed in */
@@ -37,7 +38,10 @@ export const useAuthStore = create<AuthState>((set, get) => {
     profileUnsub = null;
     const before = get().userId;
     // Nothing of one person, or of the demo, may show up for the next.
-    if (before && before !== userId) queryClient.clear();
+    if (before && before !== userId) {
+      queryClient.clear();
+      usePingStore.getState().clear();
+    }
     if (!isDemoBackend()) {
       if (userId) storage.set(StorageKeys.lastUser, userId);
       else storage.delete(StorageKeys.lastUser);
@@ -131,6 +135,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
     },
 
     signOut: async () => {
+      const { userId } = get();
+      if (userId) await usePingStore.getState().stop(userId);
       await getApi().signOut();
       leave();
     },

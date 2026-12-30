@@ -17,6 +17,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { categoryMeta } from "@/constants/events";
+import { SeenLine } from "@/components/pings/SeenLine";
 import { useAction } from "@/hooks/useAction";
 import { useCancelJoinRequest, useMyRequests } from "@/hooks/useEvents";
 import { getApi } from "@/services/api";
@@ -92,6 +93,9 @@ function RequestRow({ request }: { request: EventRequest }) {
             {said}
             {waiting ? copy.knocked.asked(fromNow(request.createdAt)) : ""}
           </AppText>
+          {waiting && event ? (
+            <SeenLine host={event.host.displayName.split(" ")[0]!} seen={!!request.seenAt} />
+          ) : null}
         </View>
       </AnimatedPressable>
       {waiting ? (

@@ -118,7 +118,7 @@ function Wizard({ from }: { from?: TipsyEvent }) {
             ? copy.newParty.everyoneFromLastTime
             : copy.newParty.guestsNearbyCanNow,
       );
-      router.replace(`/event/${id}`);
+      router.replace(`/event/${id}?published=1`);
     },
     { title: copy.newParty.couldntPublishYourParty },
   );

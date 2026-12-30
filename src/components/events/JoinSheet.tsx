@@ -1,10 +1,11 @@
-import React, { useState } from "react";
-import { ScrollView, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { AppState, ScrollView, View } from "react-native";
 import { Door } from "@/components/door/Door";
 import { Icon } from "@/components/icons/Icon";
 import { categoryMeta } from "@/constants/events";
 import { useAction } from "@/hooks/useAction";
 import { useRequestToJoin } from "@/hooks/useEvents";
+import { usePingOffer, useWillPing } from "@/hooks/usePings";
 import { getApi } from "@/services/api";
 import { useMyProfile, useMyUserId } from "@/store/authStore";
 import type { TipsyEvent } from "@/types/models";
@@ -20,10 +21,13 @@ import { copy } from "@/copy";
  */
 export function JoinSheet({
   event,
+  answered,
   visible,
   onClose,
 }: {
   event: TipsyEvent;
+  /** The host was faster than this sheet. */
+  answered: boolean;
   visible: boolean;
   onClose: () => void;
 }) {
@@ -39,6 +43,19 @@ export function JoinSheet({
   const left = placesLeft(event);
   const { icon, paint } = categoryMeta(event.category);
   const knocked = knocks > 0;
+  const host = event.host.displayName.split(" ")[0]!;
+  const offer = usePingOffer("guest");
+  const willPing = useWillPing("parties");
+
+  let title: string = copy.joinSheet.requestASpot;
+  let line: string = event.location.hiddenUntilApproved
+    ? copy.joinSheet.theExactAddressUnlocks
+    : copy.joinSheet.theHostReviewsEvery;
+  if (knocked) {
+    title = answered ? copy.joinSheet.hasAnswered(host) : copy.common.youKnocked;
+    if (answered) line = copy.joinSheet.whileYouWereReading;
+    else line = (willPing ? copy.joinSheet.wellPingYou : copy.joinSheet.lookInWhatsNew)(host);
+  }
 
   const join = useAction(
     async () => {
@@ -62,6 +79,18 @@ export function JoinSheet({
     setPlusOnes(0);
   };
 
+  // Sent, and the phone put away. Whoever comes back, by a ping or not, comes for the party.
+  const done = visible && knocked && !offer.open;
+  const closeNow = useRef(close);
+  closeNow.current = close;
+  useEffect(() => {
+    if (!done) return;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "background") closeNow.current();
+    });
+    return () => sub.remove();
+  }, [done]);
+
   return (
     <Sheet visible={visible} onClose={close} label={copy.joinSheet.requestASpot}>
       <ScrollView
@@ -79,18 +108,34 @@ export function JoinSheet({
             sign={<Icon name={icon} size={24} onPaint />}
           />
           <View className="flex-1 gap-1 pb-3" accessibilityLiveRegion="polite">
-            <AppText variant="heading">{knocked ? copy.common.youKnocked : copy.joinSheet.requestASpot}</AppText>
-            <AppText variant="caption">
-              {knocked
-                ? copy.joinSheet.hasYourRequestWell(event.host.displayName.split(" ")[0])
-                : event.location.hiddenUntilApproved
-                  ? copy.joinSheet.theExactAddressUnlocks
-                  : copy.joinSheet.theHostReviewsEvery}
-            </AppText>
+            <AppText variant="heading">{title}</AppText>
+            <AppText variant="caption">{line}</AppText>
           </View>
         </View>
 
-        {knocked ? (
+        {knocked && offer.open && !answered ? (
+          <View className="gap-2.5">
+            <View className="mb-2 flex-row items-start gap-3">
+              <Icon name="bell" size={28} playOnMount />
+              <View className="flex-1 gap-0.5">
+                <AppText variant="subheading">{copy.pings.knowWhenAnswers(host)}</AppText>
+                <AppText variant="caption">{copy.pings.onePingAlso}</AppText>
+              </View>
+            </View>
+            <Button title={copy.pings.tellMe} size="lg" fullWidth loading={offer.tell.busy} onPress={() => offer.tell.run()} />
+            <Button
+              title={copy.pings.illCheckMyself}
+              variant="secondary"
+              size="lg"
+              fullWidth
+              disabled={offer.tell.busy}
+              onPress={() => {
+                offer.later();
+                close();
+              }}
+            />
+          </View>
+        ) : knocked ? (
           <Button title={copy.joinSheet.backToTheParty} variant="secondary" size="lg" fullWidth onPress={close} />
         ) : (
           <>

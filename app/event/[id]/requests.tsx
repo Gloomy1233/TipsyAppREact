@@ -10,6 +10,7 @@ import {
 } from "@/hooks/useEvents";
 import { useAction } from "@/hooks/useAction";
 import { useOpenDm } from "@/hooks/useOpenChat";
+import { useMarkSeen } from "@/hooks/usePings";
 import { deriveEventState, isEventHost, placesLeft } from "@/utils/eventState";
 import { useMyUserId } from "@/store/authStore";
 import { fromNow } from "@/utils/datetime";
@@ -32,6 +33,9 @@ import {
   useToast,
 } from "@/components/ui";
 import { copy } from "@/copy";
+
+/** Most of the card is there to be read. How long it takes: `useMarkSeen`. */
+const LOOKED_AT = { itemVisiblePercentThreshold: 60, minimumViewTime: 100 };
 
 /** What the host should know before letting someone in. */
 function ageNote(age: number | null, minAge: number | null): string | null {
@@ -226,6 +230,7 @@ export default function EventRequests() {
       ),
     [requests, tab],
   );
+  const onViewableItemsChanged = useMarkSeen(filtered);
   const pendingCount = requests.filter((r) => r.status === "pending").length;
   const inCount = requests.filter((r) => r.status === "approved").length;
 
@@ -266,6 +271,8 @@ export default function EventRequests() {
           data={filtered}
           maintainVisibleContentPosition={{ disabled: true }}
           keyExtractor={(r) => r.id}
+          viewabilityConfig={LOOKED_AT}
+          onViewableItemsChanged={onViewableItemsChanged}
           renderItem={({ item }) => (
             <View className="px-5">
               <RequestCard request={item} event={event} />

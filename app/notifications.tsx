@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { View } from "react-native";
 import { Image } from "expo-image";
-import { useRouter, type Href } from "expo-router";
+import { useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 import { PartyPhoto } from "@/components/events/PartyPhoto";
 import { Icon, type IconName } from "@/components/icons/Icon";
@@ -25,6 +25,7 @@ import { useMyUserId } from "@/store/authStore";
 import type { AppNotification, Friendship } from "@/types/models";
 import { fromNow } from "@/utils/datetime";
 import { safeMediaUrl } from "@/utils/mediaUrl";
+import { routeOf } from "@/utils/pings";
 import { copy } from "@/copy";
 
 const LOOK: Record<AppNotification["type"], IconName> = {
@@ -95,13 +96,8 @@ const toRows = (list: AppNotification[]): Row[] => {
   return [...part(copy.notifications.today, today), ...part(copy.notifications.earlier, earlier)];
 };
 
-const placeOf = ({ data: d }: AppNotification): Href | null => {
-  if (d.chatId) return `/chat/${d.chatId}`;
-  if (d.mediaId) return `/media/${d.mediaId}${d.eventId ? `?eventId=${d.eventId}` : ""}`;
-  if (d.requestId && d.eventId) return `/event/${d.eventId}/requests`;
-  if (d.eventId) return `/event/${d.eventId}`;
-  return d.userId ? `/user/${d.userId}` : null;
-};
+/** The same place a ping about it opens. */
+const placeOf = ({ data, type }: AppNotification) => routeOf({ ...data, type });
 
 const markRead = (items: AppNotification[]) =>
   items

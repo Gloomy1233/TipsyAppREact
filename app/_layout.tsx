@@ -19,6 +19,7 @@ import { SofiaSansExtraCondensed_800ExtraBold } from "@expo-google-fonts/sofia-s
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 import { ToastProvider } from "@/components/ui";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { usePings } from "@/hooks/usePings";
 import { AppErrorScreen, screenBoundary } from "@/components/ErrorBoundary";
 import { reportError, reportUncaughtErrors } from "@/services/errors";
 import { queryClient, watchAppAndConnection } from "@/services/queryClient";
@@ -32,6 +33,12 @@ export { AppErrorScreen as ErrorBoundary };
 
 reportUncaughtErrors();
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+/** Shows nothing. Only there while someone is signed in, so nobody else's pings are followed. */
+function Pings() {
+  usePings();
+  return null;
+}
 
 function ThemedShell() {
   const { palette, isDark, lookChosen } = useTheme();
@@ -104,6 +111,7 @@ function ThemedShell() {
           <Stack.Screen name="gallery" options={{ animation: "none" }} />
         </Stack.Protected>
       </Stack>
+      {signedIn && !profileMissing ? <Pings /> : null}
       <OfflineBanner />
     </>
   );

@@ -27,6 +27,12 @@ export const StorageKeys = {
   /** A party hosted again adds the id of the earlier one. */
   draftEvent: "tipsy.draft.event",
   preferDemoBackend: "tipsy.backend.demo",
+  /** The address the server pings this phone at, for whoever is signed in. */
+  pushToken: "tipsy.pings.token",
+  /** The phone's own question about pings got a no. It isn't asked twice. */
+  pingsRefused: "tipsy.pings.refused",
+  /** Offers of pings that were answered, either way. */
+  pingOffers: "tipsy.pings.offers",
 } as const;
 
 type Key = (typeof StorageKeys)[keyof typeof StorageKeys] | string;

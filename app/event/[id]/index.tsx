@@ -35,6 +35,8 @@ import { EventStateBadge } from "@/components/events/EventStateBadge";
 import { LastTime } from "@/components/events/LastTime";
 import { JoinSheet } from "@/components/events/JoinSheet";
 import { LocationPrivacyCard } from "@/components/events/LocationPrivacyCard";
+import { HostPingOffer } from "@/components/pings/HostPingOffer";
+import { SeenLine } from "@/components/pings/SeenLine";
 import { ReportSheet } from "@/components/social/ReportSheet";
 import {
   AppText,
@@ -62,7 +64,7 @@ const VISIBILITY = {
 } as const;
 
 export default function EventDetails() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, published } = useLocalSearchParams<{ id: string; published?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { palette } = useTheme();
@@ -482,12 +484,24 @@ export default function EventDetails() {
         )}
       </View>
 
-      <BottomBar floating note={!isHost && !membership && isPending && !over ? copy.party.waitingForToAnswer(hostName) : null}>
+      <BottomBar
+        floating
+        note={
+          !isHost && !membership && isPending && !over ? <SeenLine host={hostName} seen={!!myRequest?.seenAt} /> : null
+        }
+      >
         {primaryAction()}
       </BottomBar>
 
       <ReportSheet target="event" id={event.id} visible={reporting} onClose={() => setReporting(false)} />
-      <JoinSheet event={event} visible={showJoinSheet} onClose={() => setShowJoinSheet(false)} />
+      <JoinSheet
+        event={event}
+        answered={!!myRequest && myRequest.status !== "pending"}
+        visible={showJoinSheet}
+        onClose={() => setShowJoinSheet(false)}
+      />
+
+      {published && isHost && event.visibility !== "inviteOnly" ? <HostPingOffer /> : null}
 
       <Dialog
         visible={confirmWithdraw}

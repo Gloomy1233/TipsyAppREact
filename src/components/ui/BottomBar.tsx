@@ -6,8 +6,8 @@ import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
 
 export interface BottomBarProps {
-  /** One line over the button: what is missing, or what happens next. */
-  note?: string | null;
+  /** One line over the button: what is missing, or what happens next. Words, or a line of its own. */
+  note?: React.ReactNode;
   /** Lies over a page that scrolls under it. Otherwise it is the end of the page. */
   floating?: boolean;
   className?: string;
@@ -26,7 +26,8 @@ export function BottomBar({ note, floating = false, className, children }: Botto
       )}
       style={{ paddingBottom: typing && !floating ? 10 : Math.max(insets.bottom, 14) }}
     >
-      {note ? (
+      {note && typeof note !== "string" ? <View className="mb-2 items-center">{note}</View> : null}
+      {note && typeof note === "string" ? (
         <AppText variant="caption" className="mb-2 text-center" accessibilityLiveRegion="polite">
           {note}
         </AppText>

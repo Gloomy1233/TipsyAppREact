@@ -3,6 +3,8 @@ import { Linking, ScrollView, View } from "react-native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { PingRows } from "@/components/pings/PingRows";
+import { TestPing } from "@/components/pings/TestPing";
 import { PlaceSheet } from "@/components/places/PlaceSheet";
 import {
   AppText,
@@ -184,6 +186,7 @@ export default function Settings() {
         </RowGroup>
 
         {me ? <Choices me={me} /> : null}
+        <PingRows />
         <WhereYouAre />
 
         {demo ? (
@@ -194,6 +197,7 @@ export default function Settings() {
               subtitle={copy.settings.undoesEverythingYouDid}
               onPress={() => setQuestion("reset")}
             />
+            <TestPing />
           </RowGroup>
         ) : null}
 

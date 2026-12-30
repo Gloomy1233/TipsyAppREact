@@ -73,6 +73,8 @@ export const eventDate = (ms: number, zone?: string) =>
 /** Never "tomorrow": for text that is read days later. */
 export const fullDate = (ms: number, zone?: string) => at(ms, zone).format("ddd D MMM, HH:mm");
 
+export const weekday = (ms: number, zone?: string) => at(ms, zone).format("dddd");
+
 /** "22:00–03:00". A night that ends in the morning is still one night, a weekend away says when it ends. */
 export const eventHours = (startMs: number, endMs: number, zone?: string) => {
   const from = at(startMs, zone).format("HH:mm");
