@@ -9,16 +9,21 @@ import { useAction } from "@/hooks/useAction";
 import type { useEventDraft } from "@/hooks/useEventDraft";
 import { AppError } from "@/services/errors";
 import { useLocationStore } from "@/store/locationStore";
-import { LIMITS } from "@/utils/eventDraft";
+import { LIMITS, NO_ENTRY } from "@/utils/eventDraft";
 import { AddressChoice } from "./AddressChoice";
-import type { StepProps } from "./Question";
+import { EntryFields } from "@/components/door/EntryFields";
+import { Question, type StepProps } from "./Question";
 import { copy } from "@/copy";
 
 type Props = StepProps &
-  Pick<ReturnType<typeof useEventDraft>, "typeAddress" | "chooseAddress" | "placePin"> & { now: number };
+  Pick<ReturnType<typeof useEventDraft>, "typeAddress" | "chooseAddress" | "placePin"> & {
+    now: number;
+    /** How people get in, for a party that has its own way to save it. */
+    entry?: React.ReactNode;
+  };
 
 /** The night and the door. The address fields only show once there is something to put in them. */
-export function WhenWhereStep({ draft, set, now, typeAddress, chooseAddress, placePin }: Props) {
+export function WhenWhereStep({ draft, set, now, typeAddress, chooseAddress, placePin, entry }: Props) {
   const coords = useLocationStore((s) => s.coords);
   const [byHand, setByHand] = useState(false);
   const fields = byHand || !!draft.pin || draft.address !== "";
@@ -175,6 +180,12 @@ export function WhenWhereStep({ draft, set, now, typeAddress, chooseAddress, pla
       ) : null}
 
       <AddressChoice draft={draft} set={set} />
+
+      {entry ?? (
+        <Question title={copy.atTheDoor.howDoPeopleGetIn} note={copy.atTheDoor.onlyWithTheAddress}>
+          <EntryFields value={draft.entry ?? NO_ENTRY} onChange={(next) => set({ entry: next })} />
+        </Question>
+      )}
     </>
   );
 }

@@ -370,6 +370,28 @@ export function addKeys(c: City) {
   ring(live, "u_manos", MIN, { plusOnes: 2, knock: LONGEST_KNOCK });
   db.doorAlerts.push({ id: `${live}_u_lefteris`, eventId: live, userId: "u_lefteris", by: "u_nikos", at: now - 4 * MIN });
 
+  // Alex stands on the street. At the first door Kwame watches, at the second nobody does,
+  // and there is no name on the bell.
+  for (const [id, hostId, title] of [
+    ["e_door_live", "u_kwame", "Fourth Floor, No Lift"],
+    ["e_door_silent", "u_petros", "Loud Music, Deaf Host"],
+  ] as const) {
+    c.addParty(id, hostId, {
+      title,
+      category: "house",
+      startsAt: now - 40 * MIN,
+      endsAt: now + 10 * HOUR,
+      status: "live",
+      capacity: 30,
+      exact: { latitude: 37.9868, longitude: 23.7352 },
+      address: id === "e_door_live" ? "Themistokleous 70, Exarcheia" : "Themistokleous 72, Exarcheia",
+      areaLabel: "Exarcheia",
+    });
+    c.ask(id, ME, "approved", { ago: DAY, plusOnes: 1, extra: { knock: SHAVE_AND_A_HAIRCUT } });
+  }
+  db.entries.push({ id: "e_door_live", bell: "Papadakis", floor: "4th floor", hint: "The lift sticks, take the stairs", exit: "Green button, left wall" });
+  db.doors.push({ id: "e_door_live", people: [], watching: { u_kwame: now + 8 * HOUR } });
+
   // -- the neighbours ------------------------------------------------------------------------------
   liftNote("Lift2demoHostLive000", live, { closed: true });
   liftNote("Lift2demoHostLive001", live);

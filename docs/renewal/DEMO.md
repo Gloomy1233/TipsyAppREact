@@ -110,6 +110,15 @@ Key Hour (02) and The Knock (03) work: `event/<id>` as guest, `event/<id>/reques
 | Sending fails, knock and message stay | Open `e_open_air`, then "No signal" in Settings, go back, ask |
 | Every step, any time | Gallery, "Knock" |
 
+## At the Door
+| Open | To see |
+|---|---|
+| `event/e_door_live` | As guest on the street: ring Papadakis, Kwame comes down after 4 seconds |
+| `event/e_door_silent` | No name on the bell, nobody watches, nobody comes. After 90 seconds you can knock again |
+| `event/e_key_later` | Starts in some days: no button |
+| `event/e_host_live/live` | As host: two waiting, one you took, one Nikos took who was somebody else |
+| `event/e_key_yes/door` | Alex was chosen for the door |
+
 ## Finding and asking
 - **Night and kind:** the chips in Explore. A night with nothing gives the empty state on the list and on the map.
 - **No location:** refuse it when the place sheet asks. The city stays Athens, any other can be named.

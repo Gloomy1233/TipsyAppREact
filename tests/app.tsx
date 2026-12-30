@@ -22,7 +22,7 @@ export function freshPhone() {
   // Chosen already. `sign-in.test.tsx` has the phone where it isn't.
   storage.set(StorageKeys.look, "pastel");
   phone.reset();
-  [StorageKeys.pushToken, StorageKeys.pingsRefused, StorageKeys.pingOffers, StorageKeys.waitingYes, StorageKeys.yesSeen].forEach((key) => storage.delete(key));
+  [StorageKeys.pushToken, StorageKeys.pingsRefused, StorageKeys.pingOffers, StorageKeys.waitingYes, StorageKeys.yesSeen, StorageKeys.entries].forEach((key) => storage.delete(key));
   resetDemoDb();
 }
 

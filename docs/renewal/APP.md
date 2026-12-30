@@ -41,6 +41,7 @@ State is for the demo backend unless it says live. "Data" names hooks from `src/
 | `/event/[id]/requests` | `app/event/[id]/requests.tsx` | "At the door": let in, pass, let in after all, block, remove, message. With a key hour the tab "In" counts heads: ask again, take the spot back. A card with a knock can play it | `useEventRequests`, `useRespondToRequest`, `useEventKeys`, `useKnockPlayer` | Works |
 | `/event/[id]/live` | `app/event/[id]/live.tsx` | Tonight, wall, people, reactions, camera. Always dark (`ForceTheme`) | `useEventMembers`, `useEventMedia`, `subscribeAnnouncements`, `subscribePolls`, `checkIn` | Works |
 | `/event/[id]/album` | `app/event/[id]/album.tsx` | All event media, upload. With `?via=<later party>` its guests may look | `useEventMedia`, `uploadMedia` | Works |
+| `/event/[id]/door` | `app/event/[id]/door.tsx` | Guest: which bell, and who comes down. Host and door people: a screen that stays on and lights up | `useMyRing`, `useRings`, `useEntryInfo` | Works |
 | `/chat/[id]` | `app/chat/[id].tsx` | Messages, replies, reactions, photos | `useChat`, `useMessages`, `useSendMessage` | Works |
 | `/media/[id]` | `app/media/[id].tsx` | One photo, whole; likes, comments, report, remove (own, or on my wall) | `useEventMedia`, `useMediaComments`, `useClip` | Works; look only for guests of a later party |
 | `/story/[ownerId]` | `app/story/[ownerId].tsx` | Full-screen stories, 5 s each, a video its own length. Waits for a screen reader | `useStories`, `markStoryViewed`, `useClip` | Works |
@@ -105,6 +106,13 @@ Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard
 2. The host: `KnockButton` on a card with a knock. `useKnockPlayer` plays one at a time and stops when the screen or the app is left.
 3. The yes: `useNewYes(request, ready)` decides, `YesDoor` lies over the event page. `src/services/yesSeen.ts` remembers which yes was seen, on the phone.
 4. Beats run on shared values, never on React state: a redraw between two beats pulls the rhythm apart.
+
+### At the Door
+`src/hooks/useDoor.ts` holds all of it.
+1. The host writes bell, floor, hint and exit in the wizard (`EntryFields`), later with `EntrySheet`, which saves on its own.
+2. The guest: `Doorstep` under the address. "I'm downstairs" opens `/event/[id]/door?ring=1`, which rings once. `useEntryInfo` keeps the bell on the phone until the address locks.
+3. The door: `RingCards` in live mode and on the door screen. `useRings` also says "I'm watching" every two minutes while it is on the screen.
+4. Up to 3 guests get the door on `/event/[id]/requests`, tab "In".
 
 ## Data
 

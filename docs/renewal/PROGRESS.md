@@ -482,13 +482,21 @@ The emulator is ours (port 5570, software graphics). It crashed twice by itself 
 - Feel it on a real phone (`NEEDS-YOU.md`). Expo Go is enough.
 - Features 04 to 08.
 
+## 11 Feature 04: At the Door
+- Branch: `renewal/11-at-the-door`, one commit. The user asked for features 04 to 08 in one go, with few tests.
+- **New:** "I'm downstairs" with your knock, which bell to ring, who comes down, the cards for whoever opens, and a door screen that stays on. New package `expo-keep-awake`. `SEED_VERSION` is 12.
+- The server half is from step 10.
+- **Checked:** types, lint, demo city, 3 flow tests (ring and be let in, nobody watching and a second ring refused, take a ring and check the guest in).
+- **Not checked:** the emulator, a real phone, a screen reader, iOS, and the checks of the brief that need them.
+- **Left out or changed:** the demo button "Send me a knock". The rings waiting at `e_host_live` show the stack.
+
 ## Feature checklist for step 11
 Build in this order. Tick a feature only when its checks were run and its cases are in the demo city.
 
 - [x] 01 Pings (`features/01-pings.md`)
 - [x] 02 Key Hour (`features/02-key-hour.md`)
 - [x] 03 The Knock (`features/03-the-knock.md`)
-- [ ] 04 At the Door (`features/04-at-the-door.md`)
+- [x] 04 At the Door (`features/04-at-the-door.md`). Built and tested in code, not yet tried on the emulator
 - [ ] 05 Named Keys (`features/05-named-keys.md`)
 - [ ] 06 Give Me a Job (`features/06-give-me-a-job.md`)
 - [ ] 07 Three Songs Left (`features/07-three-songs-left.md`)

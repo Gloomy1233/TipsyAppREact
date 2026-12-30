@@ -77,6 +77,11 @@ export function MyNights({ nights, hasAsked, loading, error, retry }: ReturnType
   const router = useRouter();
   const going = useMemo(() => nights.filter((n) => n.as === "guest").map((n) => n.event), [nights]);
   const asked = useUnanswered(going);
+  /** The first ones, and any that wait for my answer: those close, so they never fall off the wall. */
+  const wall = useMemo(() => {
+    const first = new Set(nights.filter((n) => !asked.has(n.event.id)).slice(0, Math.max(0, MOST - asked.size)));
+    return nights.filter((n) => asked.has(n.event.id) || first.has(n));
+  }, [nights, asked]);
   if (nights.length === 0 && !loading && !error && !hasAsked) return null;
   return (
     <View className="gap-3">
@@ -88,7 +93,7 @@ export function MyNights({ nights, hasAsked, loading, error, retry }: ReturnType
       />
       {nights.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3 px-5 pt-1.5">
-          {nights.slice(0, MOST).map((n) => (
+          {wall.map((n) => (
             <NightDoor key={n.event.id} night={n} asked={asked.has(n.event.id)} />
           ))}
         </ScrollView>

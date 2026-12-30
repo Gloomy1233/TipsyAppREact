@@ -35,6 +35,8 @@ export const StorageKeys = {
   pingOffers: "tipsy.pings.offers",
   /** "I'm coming", said without a signal and not sent yet. */
   waitingYes: "tipsy.key.waiting",
+  /** Which bell to ring, for parties whose address is open. */
+  entries: "tipsy.door.entries",
   /** Which yes the door has opened for: request and time of the answer. */
   yesSeen: "tipsy.yes.seen",
 } as const;

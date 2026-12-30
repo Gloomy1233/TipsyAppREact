@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
-import type { EventRequest, TipsyEvent } from "@/types/models";
+import type { DoorTeam, EventRequest, TipsyEvent } from "@/types/models";
 import {
   useEvent,
   useEventRequests,
@@ -13,6 +13,7 @@ import { Nudge } from "@/components/door/Nudge";
 import { HeadCount } from "@/components/events/HeadCount";
 import { categoryMeta } from "@/constants/events";
 import { useAction } from "@/hooks/useAction";
+import { useDoorTeam } from "@/hooks/useDoor";
 import { useEventKeys } from "@/hooks/useKeys";
 import { useKnockPlayer } from "@/hooks/useKnock";
 import { useNow } from "@/hooks/useNow";
@@ -82,11 +83,14 @@ function RequestCard({
   event,
   head,
   asking = false,
+  door,
 }: {
   request: EventRequest;
   event: TipsyEvent | null;
   head?: Head;
   asking?: boolean;
+  /** Who may open the door. Left out until it is known. */
+  door?: DoorTeam;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -124,6 +128,14 @@ function RequestCard({
       toast.show("info", copy.keyHour.youAsked(request.user.displayName.split(" ")[0]!));
     },
     { title: copy.keyHour.couldntAsk },
+  );
+  const giveDoor = useAction(
+    async (people: string[]) => {
+      const has = people.includes(request.userId);
+      await getApi().setDoorPeople(request.eventId, has ? people.filter((p) => p !== request.userId) : [...people, request.userId]);
+      if (!has) toast.show("success", copy.atTheDoor.getsTheDoor(request.user.displayName.split(" ")[0]!), copy.atTheDoor.theyFeelTheKnocks);
+    },
+    { title: copy.atTheDoor.couldntSave },
   );
   const silent = asking && !over && head?.answer === "silent";
   const askedAt = head?.key?.askedAgainAt;
@@ -286,6 +298,19 @@ function RequestCard({
         </View>
       ) : null}
 
+      {request.status === "approved" && !over && door ? (
+        <Button
+          title={door.people.includes(request.userId) ? copy.atTheDoor.takeTheDoorBack : copy.atTheDoor.canOpenTheDoor}
+          icon="door"
+          variant="ghost"
+          size="sm"
+          className="self-start"
+          disabled={!door.people.includes(request.userId) && door.people.length >= 3}
+          loading={giveDoor.busy}
+          onPress={() => giveDoor.run(door.people)}
+        />
+      ) : null}
+
       <Dialog
         // An answer that arrives meanwhile answers this too.
         visible={confirming && (confirm !== "release" || silent)}
@@ -321,6 +346,7 @@ export default function EventRequests() {
   const [tab, setTab] = useState<Tab>(first === "approved" ? "approved" : "pending");
 
   const counts = !!event?.keyHour && event.status !== "cancelled";
+  const { team, known } = useDoorTeam(id, isHost);
   const answers = useEventKeys(isHost && counts ? id : undefined);
   const now = useNow(...(event?.keyHour ? [keyOpensAt(event)!, keyLocksAt(event)] : []));
   const asking = counts && inKeyHour(event!, now);
@@ -405,7 +431,7 @@ export default function EventRequests() {
           viewabilityConfig={LOOKED_AT}
           onViewableItemsChanged={onViewableItemsChanged}
           // The hour can begin while the list stands still.
-          extraData={asking}
+          extraData={[asking, team]}
           renderItem={({ item }) => (
             <View className="px-5">
               {item.type === "count" ? (
@@ -413,7 +439,7 @@ export default function EventRequests() {
               ) : item.type === "heading" ? (
                 <SectionHeading title={item.title} className="pb-3 pt-4" />
               ) : (
-                <RequestCard key={item.key} request={item.request} event={event} head={item.head} asking={asking} />
+                <RequestCard key={item.key} request={item.request} event={event} head={item.head} asking={asking} door={known ? team : undefined} />
               )}
             </View>
           )}

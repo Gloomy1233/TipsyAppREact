@@ -233,6 +233,8 @@ function checkCity(now, label) {
   has(atMyDoor.map((r) => r.status), ["waiting", "taken", "in"], "ring");
   cover("a ring I took, one somebody else took, five rings, a stranger", atMyDoor.some((r) => r.status === "taken" && r.takenBy === ME) && atMyDoor.some((r) => r.status === "taken" && r.takenBy !== ME) && atMyDoor.some((r) => r.count === 5) && db.doorAlerts.length);
   cover("a door I look after as a guest, one watched, one with three", db.doors.some((d) => d.people.includes(ME)) && db.doors.some((d) => Object.keys(d.watching).length) && db.doors.some((d) => d.people.length === 3));
+  const street = db.events.filter((e) => state(e) === "live" && iAmAt(e.id) && e.hostId !== ME && !db.members.find((m) => m.id === `${e.id}_${ME}`).checkedInAt);
+  cover("on the street: a door that is watched, and one that isn't, without a bell", street.some((e) => db.entries.some((x) => x.id === e.id && x.bell) && db.doors.some((d) => d.id === e.id && Object.keys(d.watching).length)) && street.some((e) => !db.entries.some((x) => x.id === e.id) && !db.doors.some((d) => d.id === e.id)));
   cover("which bell, for me as guest and as host", db.entries.some((e) => party(e.id).hostId === ME) && db.entries.some((e) => party(e.id).hostId !== ME && iAmAt(e.id)));
   const endings = db.endings.map((e) => ({ ...e, votes: db.songVotes.filter((v) => v.eventId === e.id) }));
   cover("an ending I started, one I can vote in, one that is sung", endings.some((e) => party(e.id).hostId === ME && e.songsLeft === 3) && endings.some((e) => e.songsLeft > 1 && party(e.id).hostId !== ME && iAmAt(e.id) && !e.votes.some((v) => v.userId === ME)) && endings.some((e) => e.songsLeft === 0 && e.winnerId));

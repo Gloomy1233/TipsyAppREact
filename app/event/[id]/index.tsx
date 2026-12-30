@@ -30,6 +30,7 @@ import { deriveEventState, isEventHost, placesLeft } from "@/utils/eventState";
 import { eventHours, dayLabel, zoneNote } from "@/utils/datetime";
 import { formatPrice } from "@/utils/format";
 import { withoutAddress } from "@/utils/night";
+import { Doorstep } from "@/components/door/Doorstep";
 import { YesDoor } from "@/components/door/YesDoor";
 import { OsmMap } from "@/components/maps/OsmMap";
 import { Countdown } from "@/components/events/Countdown";
@@ -333,6 +334,17 @@ export default function EventDetails() {
         }
         onRetry={retry}
       />
+      {membership && !isHost && event.location.address && !over ? <Doorstep event={event} membership={membership} /> : null}
+      {isHost && !over ? (
+        <ListRow
+          icon="door"
+          title={copy.atTheDoor.theDoor}
+          subtitle={copy.atTheDoor.whichBellAndWho}
+          chevron
+          className="px-0"
+          onPress={() => router.push(`/event/${event.id}/door`)}
+        />
+      ) : null}
       <View className="h-48 overflow-hidden rounded-lg bg-sunken">
         <OsmMap
           still

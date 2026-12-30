@@ -63,6 +63,8 @@ const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 /** While its host counts heads, one guest after the other answers. */
 const ANSWERING = "e_host_heads";
 const ANSWER_EVERY_MS = 6000;
+/** Here nobody comes down. */
+const UNANSWERED = "e_door_silent";
 
 export function createDemoFeatures(t: DemoTools): FeatureApi {
   const { on, notify, wait } = t;
@@ -446,7 +448,7 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
       if (last) Object.assign(last, ring);
       else rings.push(ring);
       notify("door");
-      if (!t.isHost(event, t.me())) answerTheDoor(event, id);
+      if (!t.isHost(event, t.me()) && eventId !== UNANSWERED) answerTheDoor(event, id);
     },
     subscribeMyRing(eventId, userId, cb) {
       return on("door", () => {

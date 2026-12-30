@@ -50,3 +50,8 @@ As guest at a live party where Alex hasn't checked in yet (new, in `e_rooftop_li
 4. A second ring within a minute is refused, in the app and by the rules.
 5. Rules: a normal guest can't read rings, a second take is refused, and the ringing guest can't read `doorAlerts`.
 6. The door screen stays on for 3 minutes with the phone's timeout set to 30 seconds.
+
+## As built
+- "It's not them" leaves the guest reading "Nikos is coming down". The guest can't be told more, because the rules keep the alert from them.
+- Door people get the cards once they are checked in themselves. Until then they are guests on the street too.
+- The host reaches the door from the party's page, live mode, and the edit screen.

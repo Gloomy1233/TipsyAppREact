@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import Animated, { FadeOut, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PartyPhoto } from "@/components/events/PartyPhoto";
+import { RingCards } from "@/components/door/RingCards";
 import { Icon } from "@/components/icons/Icon";
 import { AnnounceSheet, PollSheet } from "@/components/live/HostSheets";
 import { LiveReactions } from "@/components/live/LiveReactions";
@@ -27,6 +28,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
+import { useDoorTeam, useIsOnDoor, useRings } from "@/hooks/useDoor";
 import { useEvent, useEventMembers, useMyMembership } from "@/hooks/useEvents";
 import { captureWithCamera, pickFromLibrary } from "@/hooks/useMediaPicker";
 import { useNow } from "@/hooks/useNow";
@@ -71,6 +73,9 @@ function LiveMode() {
   const inside = (!!membership || isHost) && state === "live";
   const guests = useEventMembers(id, inside);
   const wall = useEventMedia(id, inside);
+  const { team } = useDoorTeam(id, inside);
+  const onDoor = useIsOnDoor(event, membership, team) && inside && (isHost || !!membership?.checkedInAt);
+  const door = useRings(id, onDoor, isHost);
 
   const [tab, setTab] = useState<LiveTab>("tonight");
   const [sheet, setSheet] = useState<"announce" | "poll" | null>(null);
@@ -141,6 +146,14 @@ function LiveMode() {
           <View className="flex-1 pl-1">
             <Badge label={copy.live.liveNow} tone="live" />
           </View>
+          {onDoor ? (
+            <IconButton
+              icon="door"
+              label={copy.atTheDoor.watchTheDoor}
+              look="glass"
+              onPress={() => router.push(`/event/${event.id}/door`)}
+            />
+          ) : null}
           <IconButton
             icon="info"
             label={copy.live.aboutThisParty}
@@ -176,6 +189,12 @@ function LiveMode() {
             onPress={() => checkIn.run()}
           />
         </Animated.View>
+      ) : null}
+
+      {onDoor && (door.rings.some((r) => r.status !== "in") || door.alerts.length > 0) ? (
+        <ScrollView className="mt-3 max-h-72 grow-0" contentContainerClassName="px-5" showsVerticalScrollIndicator={false}>
+          <RingCards eventId={event.id} members={guests.members} door={door} />
+        </ScrollView>
       ) : null}
 
       <Animated.View layout={LinearTransition.duration(duration.room).easing(ease.inOut)} className="flex-1">

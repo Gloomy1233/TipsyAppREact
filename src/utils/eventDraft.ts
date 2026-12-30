@@ -3,6 +3,7 @@ import dayjs from "dayjs";
 import type { CreateEventInput } from "@/services/api";
 import type {
   Amenity,
+  EntryInfo,
   EventCategory,
   EventVisibility,
   GeoPointLite,
@@ -62,6 +63,8 @@ export interface EventDraft {
   hiddenUntilApproved: boolean;
   /** When a hidden address opens. Null: with the host's yes. */
   keyHour: TipsyEvent["keyHour"];
+  /** Which bell, and how to get out again. */
+  entry: EntryInfo;
   capacity: number;
   minAge: number | null;
   visibility: EventVisibility;
@@ -95,6 +98,7 @@ export const newDraft = (now: number = Date.now()): EventDraft => ({
   pinChecked: false,
   hiddenUntilApproved: true,
   keyHour: USUAL_KEY_HOUR,
+  entry: NO_ENTRY,
   capacity: 30,
   minAge: 18,
   visibility: "public",
@@ -103,6 +107,15 @@ export const newDraft = (now: number = Date.now()): EventDraft => ({
   rulesText: copy.draft.houseRules,
   previous: null,
 });
+
+export const NO_ENTRY: EntryInfo = { bell: null, floor: null, hint: null, exit: null };
+
+/** Without the empty fields, or null when there is nothing to say. */
+export function cleanEntry(entry: EntryInfo): EntryInfo | null {
+  const tidy = (text: string | null) => text?.trim() || null;
+  const clean = { bell: tidy(entry.bell), floor: tidy(entry.floor), hint: tidy(entry.hint), exit: tidy(entry.exit) };
+  return Object.values(clean).some(Boolean) ? clean : null;
+}
 
 /** When guests get to see the street. */
 export type AddressOpens = "onTheDay" | "afterYes" | "public";
@@ -248,15 +261,17 @@ export function toEventInput(d: EventDraft): CreateEventInput {
     keyHour: d.hiddenUntilApproved ? d.keyHour : null,
     tags: [],
     previous: d.previous,
+    // A draft from before there were bells has none.
+    entryInfo: cleanEntry(d.entry ?? NO_ENTRY),
   };
 }
 
 /** What an edited party changes, and only that: the rest may have changed meanwhile. */
-export function changesOf(before: EventDraft, after: EventDraft): Partial<Omit<CreateEventInput, "previous">> {
+export function changesOf(before: EventDraft, after: EventDraft): Partial<Omit<CreateEventInput, "previous" | "entryInfo">> {
   // An old party can miss its pin. That shouldn't keep its host from fixing the title.
   const input = (d: EventDraft) => toEventInput({ ...d, pin: d.pin ?? { latitude: 0, longitude: 0 } });
   const was = input(before);
-  const fixed = ["timezone", "tags", "previous"];
+  const fixed = ["timezone", "tags", "previous", "entryInfo"];
   return Object.fromEntries(
     Object.entries(input(after)).filter(
       ([key, value]) =>
@@ -267,7 +282,7 @@ export function changesOf(before: EventDraft, after: EventDraft): Partial<Omit<C
 
 /** The party as others will see it, before it exists. */
 export function previewOf(d: EventDraft, me: UserProfile): TipsyEvent {
-  const { exactLocation, address: _address, areaLabel, city, postalCode: _postal, hiddenUntilApproved, ...rest } =
+  const { exactLocation, address: _address, areaLabel, city, postalCode: _postal, hiddenUntilApproved, entryInfo: _entry, ...rest } =
     toEventInput(d);
   return {
     ...rest,

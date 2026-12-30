@@ -6,6 +6,7 @@ import { ExtrasStep } from "@/components/create/ExtrasStep";
 import { GuestsStep } from "@/components/create/GuestsStep";
 import { PartyStep } from "@/components/create/PartyStep";
 import { WhenWhereStep } from "@/components/create/WhenWhereStep";
+import { EntryButton } from "@/components/door/EntryFields";
 import {
   AppText,
   BottomBar,
@@ -139,6 +140,7 @@ function Form({ event }: { event: TipsyEvent }) {
                 typeAddress={typeAddress}
                 chooseAddress={chooseAddress}
                 placePin={placePin}
+                entry={<EntryButton eventId={event.id} />}
               />
             </>
           ) : part === "guests" ? (
