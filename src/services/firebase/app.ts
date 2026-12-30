@@ -16,6 +16,8 @@ import {
   connectFirestoreEmulator,
   initializeFirestore,
   getFirestore,
+  memoryLocalCache,
+  memoryLruGarbageCollector,
   type Firestore,
 } from "firebase/firestore";
 import {
@@ -23,6 +25,7 @@ import {
   getStorage,
   type FirebaseStorage,
 } from "firebase/storage";
+import { connectFunctionsEmulator, getFunctions, type Functions } from "firebase/functions";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { emulatorHost, firebaseConfig } from "./config";
 
@@ -30,6 +33,7 @@ let app: FirebaseApp | undefined;
 let auth: Auth | undefined;
 let db: Firestore | undefined;
 let storage: FirebaseStorage | undefined;
+let functions: Functions | undefined;
 
 export function getFirebaseApp(): FirebaseApp {
   if (!app) {
@@ -60,6 +64,9 @@ export function getDb(): Firestore {
     try {
       db = initializeFirestore(getFirebaseApp(), {
         experimentalAutoDetectLongPolling: true,
+        // Keeps what a closed screen had loaded, so opening it again is quick
+        // and only downloads what changed. The default throws it away at once.
+        localCache: memoryLocalCache({ garbageCollector: memoryLruGarbageCollector() }),
       });
     } catch {
       db = getFirestore(getFirebaseApp());
@@ -75,4 +82,12 @@ export function getFbStorage(): FirebaseStorage {
     if (emulatorHost) connectStorageEmulator(storage, emulatorHost, 9199);
   }
   return storage;
+}
+
+export function getFbFunctions(): Functions {
+  if (!functions) {
+    functions = getFunctions(getFirebaseApp());
+    if (emulatorHost) connectFunctionsEmulator(functions, emulatorHost, 5001);
+  }
+  return functions;
 }

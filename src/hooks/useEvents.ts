@@ -1,62 +1,71 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useEffect, useMemo } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getApi } from "@/services/api";
-import type {
-  CreateEventInput,
-  DiscoveryFilters,
-} from "@/services/api";
-import type {
-  EventMember,
-  EventRequest,
-  TipsyEvent,
-} from "@/types/models";
+import type { CreateEventInput, DiscoveryFilters } from "@/services/api";
+import type { EventMember, EventRequest, TipsyEvent } from "@/types/models";
 import { useLocationStore } from "@/store/locationStore";
 import { useMyUserId } from "@/store/authStore";
+import { filterEvents } from "@/utils/eventFilters";
+import { roundPoint } from "@/utils/geo";
 import { useSubscription } from "./useSubscription";
 
-export const eventKeys = {
-  discovery: (filters: DiscoveryFilters, coords: unknown) =>
-    ["events", "discovery", filters, coords] as const,
-  featured: ["events", "featured"] as const,
-  detail: (id: string) => ["events", "detail", id] as const,
-  hostedBy: (userId: string) => ["events", "hosted", userId] as const,
-  attending: (userId: string) => ["events", "attending", userId] as const,
-};
+/** Stable, so hooks that depend on the list don't rerun until it loads. */
+const NONE: never[] = [];
 
-export function useDiscoveryEvents(filters: DiscoveryFilters) {
+/**
+ * Parties around here. Only the place and the distance ask the server; every
+ * other filter works on the list that is already on the phone.
+ */
+export function useDiscoveryEvents(filters: DiscoveryFilters, enabled = true) {
   const coords = useLocationStore((s) => s.coords);
-  return useQuery({
-    queryKey: eventKeys.discovery(filters, coords),
-    queryFn: () => getApi().listDiscoveryEvents(coords, filters),
+  const near = useMemo(() => roundPoint(coords), [coords]);
+  const km = filters.maxDistanceKm ?? 0;
+  const query = useQuery({
+    queryKey: ["events", "discovery", km > 0 ? near : null, km],
+    queryFn: () => getApi().listDiscoveryEvents(near, km),
+    enabled,
     staleTime: 60_000,
     placeholderData: (prev) => prev,
   });
+  const { data } = query;
+  const events = useMemo(() => (data ? filterEvents(data, filters) : NONE), [data, filters]);
+  return { ...query, events };
 }
 
 export function useFeaturedEvents() {
-  const coords = useLocationStore((s) => s.coords);
   return useQuery({
-    queryKey: eventKeys.featured,
-    queryFn: () => getApi().listFeaturedEvents(coords),
+    queryKey: ["events", "featured"],
+    queryFn: () => getApi().listFeaturedEvents(),
     staleTime: 120_000,
   });
 }
 
-/** Live event document (realtime). */
-export function useEvent(eventId: string | undefined) {
-  const { data, loading } = useSubscription<TipsyEvent | null>(
-    eventId ? (cb) => getApi().subscribeEvent(eventId, cb) : null,
-    [eventId],
+/** Live event document (realtime). Starts again when I'm let in or removed. */
+export function useEvent(eventId: string | undefined, isMember?: boolean) {
+  const { data, ...rest } = useSubscription<TipsyEvent | null>(
+    eventId ? (cb, onError) => getApi().subscribeEvent(eventId, cb, onError) : null,
+    [eventId, !!isMember],
+    { keep: true },
   );
-  return { event: data ?? null, loading };
+  // `keep` is for a change of membership, not for another party.
+  return { event: data?.id === eventId ? data! : null, ...rest };
+}
+
+/** My own row on the guest list, or null when I'm not in. */
+export function useMyMembership(eventId: string | undefined) {
+  const userId = useMyUserId();
+  const { data, ...rest } = useSubscription<EventMember | null>(
+    eventId && userId
+      ? (cb, onError) => getApi().subscribeMyMembership(eventId, userId, cb, onError)
+      : null,
+    [eventId, userId],
+  );
+  return { membership: data ?? null, ...rest };
 }
 
 export function useHostedEvents(userId: string | undefined) {
   return useQuery({
-    queryKey: eventKeys.hostedBy(userId ?? "anon"),
+    queryKey: ["events", "hosted", userId ?? "anon"],
     queryFn: () => getApi().listEventsHostedBy(userId!),
     enabled: !!userId,
   });
@@ -64,35 +73,52 @@ export function useHostedEvents(userId: string | undefined) {
 
 export function useAttendingEvents(userId: string | undefined) {
   return useQuery({
-    queryKey: eventKeys.attending(userId ?? "anon"),
+    queryKey: ["events", "attending", userId ?? "anon"],
     queryFn: () => getApi().listEventsAttending(userId!),
     enabled: !!userId,
   });
 }
 
-export function useEventMembers(eventId: string | undefined) {
-  const { data, loading } = useSubscription<EventMember[]>(
-    eventId ? (cb) => getApi().subscribeMembers(eventId, cb) : null,
-    [eventId],
+/** The guest list. Only for people who are in: pass `inside` once that is known. */
+export function useEventMembers(eventId: string | undefined, inside: boolean) {
+  const { data, ...rest } = useSubscription<EventMember[]>(
+    eventId && inside
+      ? (cb, onError) => getApi().subscribeMembers(eventId, cb, onError)
+      : null,
+    [eventId, inside],
   );
-  return { members: data ?? [], loading };
+  return { members: data ?? NONE, ...rest };
 }
 
 export function useEventRequests(eventId: string | undefined) {
-  const { data, loading } = useSubscription<EventRequest[]>(
-    eventId ? (cb) => getApi().subscribeEventRequests(eventId, cb) : null,
+  const { data, ...rest } = useSubscription<EventRequest[]>(
+    eventId ? (cb, onError) => getApi().subscribeEventRequests(eventId, cb, onError) : null,
     [eventId],
   );
-  return { requests: data ?? [], loading };
+  return { requests: data ?? NONE, ...rest };
 }
 
 export function useMyRequests() {
   const userId = useMyUserId();
-  const { data, loading } = useSubscription<EventRequest[]>(
-    userId ? (cb) => getApi().subscribeMyRequests(userId, cb) : null,
+  const { data, ...rest } = useSubscription<EventRequest[]>(
+    userId ? (cb, onError) => getApi().subscribeMyRequests(userId, cb, onError) : null,
     [userId],
   );
-  return { requests: data ?? [], loading };
+  return { requests: data ?? NONE, ...rest };
+}
+
+/** Keeps "Attending" right when a host answers. Used once, by the tabs. */
+export function useRefreshOnAnswer() {
+  const qc = useQueryClient();
+  const { requests } = useMyRequests();
+  const mine = requests
+    .filter((r) => r.status === "approved")
+    .map((r) => r.eventId)
+    .sort()
+    .join();
+  useEffect(() => {
+    qc.invalidateQueries({ queryKey: ["events", "attending"] });
+  }, [qc, mine]);
 }
 
 /** My request for one event (derived from the realtime list). */
@@ -138,25 +164,16 @@ export function useCancelEvent(eventId: string) {
 
 export function useRequestToJoin(eventId: string) {
   const userId = useMyUserId();
-  const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      message,
-      plusOnes,
-    }: {
-      message: string | null;
-      plusOnes: number;
-    }) => getApi().requestToJoin(eventId, userId!, message, plusOnes),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["events"] }),
+    mutationFn: ({ message, plusOnes }: { message: string | null; plusOnes: number }) =>
+      getApi().requestToJoin(eventId, userId!, message, plusOnes),
   });
 }
 
 export function useCancelJoinRequest(eventId: string) {
   const userId = useMyUserId();
-  const qc = useQueryClient();
   return useMutation({
     mutationFn: () => getApi().cancelJoinRequest(eventId, userId!),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["events"] }),
   });
 }
 
@@ -170,6 +187,7 @@ export function useRespondToRequest() {
       requestId: string;
       decision: "approved" | "rejected" | "blocked";
     }) => getApi().respondToRequest(requestId, decision),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["events"] }),
+    // The numbers on the host's own lists. Nothing else shows them.
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["events", "hosted"] }),
   });
 }

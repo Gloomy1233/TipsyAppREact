@@ -59,10 +59,9 @@ const parseParts = (
   };
 };
 
-/** Forward search — Effod-style address suggestions via OpenStreetMap Nominatim. */
+/** Finds addresses. Call it when the user asks, never while they type: the service forbids that. */
 export async function searchAddresses(
   query: string,
-  near?: GeoPointLite | null,
   signal?: AbortSignal,
 ): Promise<AddressSuggestion[]> {
   const q = query.trim();
@@ -74,15 +73,6 @@ export async function searchAddresses(
     addressdetails: "1",
     limit: "6",
   });
-  if (near) {
-    // Soft bias around the current pin without hard-bounding results.
-    params.set("viewbox", [
-      near.longitude - 0.35,
-      near.latitude + 0.25,
-      near.longitude + 0.35,
-      near.latitude - 0.25,
-    ].join(","));
-  }
 
   const res = await fetch(
     `https://nominatim.openstreetmap.org/search?${params}`,

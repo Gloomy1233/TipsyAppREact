@@ -106,17 +106,14 @@ export const userModel: Model<UserProfile> = z.object({
       ratingCount: count,
     }),
   ),
-  lastLocation: point.nullable().catch(null),
   settings: z.preprocess(
     (v) => v ?? {},
     z.object({
       discoverable: flag(true),
-      showDistance: flag(true),
       allowFriendRequests: flag(true),
       pushEnabled: flag(true),
     }),
   ),
-  fcmTokens: z.array(z.string()).optional().catch(undefined),
   createdAt: time.catch(0),
   updatedAt: time.catch(0),
 });
@@ -167,6 +164,9 @@ export const eventModel: Model<TipsyEvent> = z.object({
   coHostIds: textList,
   tags: textList,
   isFeatured: flag(false),
+  guestPreview: z.array(face).catch([]),
+  // Known once the private documents have been asked for.
+  detailsHidden: z.unknown().transform(() => false),
   createdAt: time.catch(0),
   updatedAt: time.catch(0),
 });
@@ -181,6 +181,19 @@ export const privateLocationModel: Model<{
   address: textOrNull,
   postalCode: textOrNull,
 });
+
+/** `events/{id}/private/details`, for private parties only. */
+export const privateDetailsModel: Model<
+  Pick<TipsyEvent, "description" | "rules" | "playlistUrl" | "dressCode">
+> = z.object({
+  description: text,
+  rules: textList,
+  playlistUrl: textOrNull,
+  dressCode: textOrNull,
+});
+
+/** `users/{id}/private/account` */
+export const accountModel: Model<{ birthDate: number }> = z.object({ birthDate: time });
 
 export const requestModel: Model<EventRequest> = z.object({
   id,
@@ -201,6 +214,7 @@ export const memberModel: Model<EventMember> = z.object({
   userId: id,
   role: z.enum(["host", "cohost", "guest"]),
   user: person,
+  plusOnes: count,
   checkedInAt: timeOrNull,
   joinedAt: time,
 });
@@ -220,6 +234,7 @@ export const chatModel: Model<Chat> = z.object({
     .nullable()
     .catch(null),
   unread: recordOf(count),
+  readAt: recordOf(time),
   typing: recordOf(time),
   mutedBy: textList,
   createdAt: time.catch(0),
@@ -240,7 +255,7 @@ export const messageModel: Model<Message> = z.object({
     .nullable()
     .catch(null),
   reactions: recordOf(textList),
-  readBy: textList,
+  pending: flag(false),
   createdAt: time,
 });
 
@@ -340,16 +355,25 @@ export const announcementModel: Model<EventAnnouncement> = z.object({
   createdAt: time,
 });
 
-export const pollModel: Model<EventPoll> = z.object({
+/** Totals are counted from the votes, because a voter can only write their own. */
+export const pollModel: Model<EventPoll> = z
+  .object({
   id,
   eventId: id,
   createdBy: text,
   question: z.string(),
-  options: z.array(z.object({ id: z.string(), label: text, votes: count })),
+  options: z.array(z.object({ id: z.string(), label: text })),
   votedBy: recordOf(z.string()),
   closesAt: timeOrNull,
   createdAt: time,
-});
+})
+  .transform((poll) => {
+    const votes = Object.values(poll.votedBy);
+    return {
+      ...poll,
+      options: poll.options.map((o) => ({ ...o, votes: votes.filter((v) => v === o.id).length })),
+    };
+  });
 
 export const reactionModel: Model<LiveReaction> = z.object({
   id,
@@ -367,6 +391,7 @@ export function readDoc<T>(model: Model<T>, snap: DocumentSnapshot): T | null {
   const result = model.safeParse({
     ...snap.data({ serverTimestamps: "estimate" }),
     id: snap.id,
+    pending: snap.metadata?.hasPendingWrites,
   });
   if (result.success) return result.data;
   const fields = result.error.issues.map((i) => `${i.path.join(".")} (${i.message})`);

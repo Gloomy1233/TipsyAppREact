@@ -57,15 +57,12 @@ export interface UserProfile {
     rating: number; // 0..5 host rating
     ratingCount: number;
   };
-  /** Last known coarse location for discovery (never exact home address). */
-  lastLocation: GeoPointLite | null;
   settings: {
+    /** Can be found by searching. */
     discoverable: boolean;
-    showDistance: boolean;
     allowFriendRequests: boolean;
     pushEnabled: boolean;
   };
-  fcmTokens?: string[];
   createdAt: number;
   updatedAt: number;
 }
@@ -191,6 +188,13 @@ export interface TipsyEvent {
   coHostIds: string[];
   tags: string[];
   isFeatured: boolean;
+  /** A few first names and photos for people who aren't in. Public parties only. */
+  guestPreview: { displayName: string; avatarUrl: string | null }[];
+  /**
+   * A private party seen from outside: description, rules, dress code and
+   * playlist are empty because the viewer may not read them.
+   */
+  detailsHidden: boolean;
   createdAt: number;
   updatedAt: number;
 }
@@ -247,6 +251,8 @@ export interface EventMember {
     handle: string;
     avatarUrl: string | null;
   };
+  /** Friends this guest brings. */
+  plusOnes: number;
   checkedInAt: number | null;
   joinedAt: number;
 }
@@ -278,6 +284,8 @@ export interface Chat {
   } | null;
   /** Unread counters keyed by userId, maintained by Cloud Functions. */
   unread: Record<string, number>;
+  /** When each person last had the chat open, keyed by userId. */
+  readAt: Record<string, number>;
   typing: Record<string, number>;
   mutedBy: string[];
   createdAt: number;
@@ -301,7 +309,8 @@ export interface Message {
     senderName: string;
   } | null;
   reactions: Record<string, string[]>; // emoji -> userIds
-  readBy: string[];
+  /** Written on this phone, not confirmed by the server yet. */
+  pending: boolean;
   createdAt: number;
 }
 

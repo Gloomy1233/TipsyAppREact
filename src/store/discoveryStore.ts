@@ -5,6 +5,8 @@ import { storage, StorageKeys } from "@/services/storage";
 interface DiscoveryState {
   filters: DiscoveryFilters;
   view: "list" | "map";
+  /** Reads what was saved. Call once storage has loaded. */
+  load: () => void;
   setView: (view: "list" | "map") => void;
   setFilters: (patch: Partial<DiscoveryFilters>) => void;
   resetFilters: () => void;
@@ -17,10 +19,13 @@ const DEFAULT_FILTERS: DiscoveryFilters = {
 };
 
 export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
-  filters:
-    storage.getObject<DiscoveryFilters>(StorageKeys.discoveryFilters) ??
-    DEFAULT_FILTERS,
+  filters: DEFAULT_FILTERS,
   view: "list",
+
+  load: () => {
+    const saved = storage.getObject<DiscoveryFilters>(StorageKeys.discoveryFilters);
+    if (saved) set({ filters: { ...DEFAULT_FILTERS, ...saved } });
+  },
 
   setView: (view) => set({ view }),
 
@@ -43,7 +48,6 @@ export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
     if (f.maxDistanceKm !== DEFAULT_FILTERS.maxDistanceKm) n++;
     if (f.visibility && f.visibility !== "all") n++;
     if (f.freeOnly) n++;
-    if (f.friendsAttending) n++;
     if (f.from || f.to) n++;
     return n;
   },

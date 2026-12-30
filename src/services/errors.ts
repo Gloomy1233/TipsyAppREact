@@ -4,6 +4,24 @@
  * change `reportError` and nothing else.
  */
 
+/**
+ * Something the user should be told, in words they understand. Any other error
+ * is a surprise, and its text is for us, not for them.
+ */
+export class AppError extends Error {
+  constructor(
+    message: string,
+    readonly code: "offline" | "slow" | "full" | "forbidden" | "cancelled" | "age" | "other" = "other",
+  ) {
+    super(message);
+    this.name = "AppError";
+  }
+}
+
+/** What to show for any error. Never a code or a stack. */
+export const messageOf = (error: unknown): string =>
+  error instanceof AppError ? error.message : "That didn't work. Give it another try.";
+
 /** @param where what the app was doing, e.g. "listener events/abc" */
 export function reportError(error: unknown, where: string): void {
   // warn, not error: console.error covers the screen in development.

@@ -12,7 +12,10 @@ import { reportError } from "./errors";
 export const StorageKeys = {
   themePreference: "tipsy.theme",
   onboardingDone: "tipsy.onboarding.done",
+  /** The demo's session. Firebase keeps its own. */
   authUser: "tipsy.auth.user",
+  /** Who was signed in to the live backend last. */
+  lastUser: "tipsy.auth.last",
   locationCache: "tipsy.location.cache",
   discoveryFilters: "tipsy.discovery.filters",
   mockDb: "tipsy.mock.db",

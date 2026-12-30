@@ -1,18 +1,18 @@
 import { useEffect, useState } from "react";
 import { countdownParts } from "@/utils/datetime";
 
-/** Ticking countdown to a timestamp; updates every second under 1h left. */
+/** Counts down to a moment: by the minute, and by the second in the last hour. */
 export function useCountdown(targetMs: number) {
-  const [parts, setParts] = useState(() => countdownParts(targetMs));
+  const [now, setNow] = useState(Date.now);
+  const left = targetMs - now;
 
   useEffect(() => {
-    const tick = () => setParts(countdownParts(targetMs));
-    tick();
-    const remaining = targetMs - Date.now();
-    const interval = remaining > 3_600_000 ? 30_000 : 1000;
-    const id = setInterval(tick, interval);
-    return () => clearInterval(id);
-  }, [targetMs]);
+    if (left <= 0) return;
+    const step = left > 3_600_000 ? 60_000 : 1000;
+    // To the next whole step, so the numbers change when they should.
+    const timer = setTimeout(() => setNow(Date.now()), left % step || step);
+    return () => clearTimeout(timer);
+  }, [left, now]);
 
-  return parts;
+  return countdownParts(targetMs, now);
 }

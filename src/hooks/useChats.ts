@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { getApi, type SendMessageInput } from "@/services/api";
 import type { Chat, Message } from "@/types/models";
+import { reportError } from "@/services/errors";
 import { useMyUserId } from "@/store/authStore";
 import { useSubscription } from "./useSubscription";
 
@@ -10,8 +11,8 @@ const NONE: never[] = [];
 
 export function useChats() {
   const userId = useMyUserId();
-  const { data, loading } = useSubscription<Chat[]>(
-    userId ? (cb) => getApi().subscribeChats(userId, cb) : null,
+  const { data, loading, error, retry } = useSubscription<Chat[]>(
+    userId ? (cb, onError) => getApi().subscribeChats(userId, cb, onError) : null,
     [userId],
   );
   const chats = data ?? NONE;
@@ -22,32 +23,69 @@ export function useChats() {
         : 0,
     [chats, userId],
   );
-  return { chats, loading, totalUnread };
+  return { chats, loading, error, retry, totalUnread };
 }
 
 export function useChat(chatId: string | undefined) {
-  const { chats, loading } = useChats();
+  const { chats, ...rest } = useChats();
   return {
     chat: chatId ? (chats.find((c) => c.id === chatId) ?? null) : null,
-    loading,
+    ...rest,
   };
 }
 
+const PAGE = 50;
+
+/** The newest messages, oldest first. `loadOlder` adds a page at the top. */
 export function useMessages(chatId: string | undefined) {
+  const [count, setCount] = useState(PAGE);
+  const { data, ...rest } = useSubscription<Message[]>(
+    chatId ? (cb, onError) => getApi().subscribeMessages(chatId, count, cb, onError) : null,
+    [chatId, count],
+    { keep: true },
+  );
+  const messages = data ?? NONE;
+  const hasOlder = messages.length >= count;
+  const loadOlder = useCallback(() => {
+    if (hasOlder && !rest.loading) setCount((n) => n + PAGE);
+  }, [hasOlder, rest.loading]);
+  return { messages, loadOlder, ...rest };
+}
+
+const READ_EVERY_MS = 1000;
+
+/**
+ * Marks a chat read while it is open. Follows the chat and not the messages:
+ * the server counts a message as unread a moment after it has arrived.
+ */
+export function useMarkRead(chat: Chat | null) {
   const userId = useMyUserId();
-  const { data, loading } = useSubscription<Message[]>(
-    chatId ? (cb) => getApi().subscribeMessages(chatId, cb) : null,
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chatId = chat?.id;
+  const last = chat?.lastMessage;
+  const unread =
+    !!chat &&
+    !!userId &&
+    ((chat.unread[userId] ?? 0) > 0 ||
+      (!!last && last.senderId !== userId && last.at > (chat.readAt[userId] ?? 0)));
+
+  useEffect(() => {
+    if (!unread || !chatId || !userId || timer.current) return;
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      getApi()
+        .markChatRead(chatId, userId)
+        .catch((e) => reportError(e, "marking a chat read"));
+    }, READ_EVERY_MS);
+  }, [unread, chatId, userId, last?.at]);
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+    },
     [chatId],
   );
-
-  // Mark read whenever new messages arrive while the screen is open.
-  useEffect(() => {
-    if (chatId && userId && data && data.length > 0) {
-      getApi().markChatRead(chatId, userId);
-    }
-  }, [chatId, userId, data]);
-
-  return { messages: data ?? [], loading };
 }
 
 export function useSendMessage(chatId: string | undefined) {
@@ -58,54 +96,66 @@ export function useSendMessage(chatId: string | undefined) {
   });
 }
 
-/** Debounced typing indicator broadcaster. */
+const TYPING_REPEAT_MS = 3000;
+const TYPING_LASTS_MS = 6000;
+
+/** Tells the others I'm typing: again every few seconds, because it fades. */
 export function useTypingSignal(chatId: string | undefined) {
   const userId = useMyUserId();
-  const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const active = useRef(false);
+  const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sentAt = useRef(0);
 
-  const onType = useCallback(() => {
-    if (!chatId || !userId) return;
-    if (!active.current) {
-      active.current = true;
-      getApi().setTyping(chatId, userId, true);
-    }
-    if (timeout.current) clearTimeout(timeout.current);
-    timeout.current = setTimeout(() => {
-      active.current = false;
-      getApi().setTyping(chatId, userId, false);
-    }, 2500);
-  }, [chatId, userId]);
-
-  useEffect(
-    () => () => {
-      if (timeout.current) clearTimeout(timeout.current);
-      if (active.current && chatId && userId) {
-        getApi().setTyping(chatId, userId, false);
-      }
+  const send = useCallback(
+    (typing: boolean) => {
+      if (!chatId || !userId) return;
+      sentAt.current = typing ? Date.now() : 0;
+      getApi()
+        .setTyping(chatId, userId, typing)
+        .catch((e) => reportError(e, "typing"));
     },
     [chatId, userId],
   );
 
-  return onType;
+  const stop = useCallback(() => {
+    if (stopTimer.current) clearTimeout(stopTimer.current);
+    if (sentAt.current) send(false);
+  }, [send]);
+
+  const onType = useCallback(() => {
+    if (Date.now() - sentAt.current > TYPING_REPEAT_MS) send(true);
+    if (stopTimer.current) clearTimeout(stopTimer.current);
+    stopTimer.current = setTimeout(stop, 2500);
+  }, [send, stop]);
+
+  useEffect(() => stop, [stop]);
+
+  return { onType, stop };
 }
 
 /** Who (other than me) is typing in a chat right now. */
 export function useTypingUsers(chat: Chat | null): string[] {
   const userId = useMyUserId();
-  return useMemo(() => {
-    if (!chat || !userId) return [];
-    const cutoff = Date.now() - 6000;
-    return Object.entries(chat.typing)
-      .filter(([id, at]) => id !== userId && at > cutoff)
-      .map(([id]) => chat.participants[id]?.displayName ?? "Someone");
-  }, [chat, userId]);
-}
+  const [now, setNow] = useState(Date.now);
+  const latest = Math.max(
+    0,
+    ...Object.entries(chat?.typing ?? {})
+      .filter(([id]) => id !== userId)
+      .map(([, at]) => at),
+  );
 
-export function useEnsureDm() {
-  const userId = useMyUserId();
-  return useMutation({
-    mutationFn: (otherUserId: string) =>
-      getApi().ensureDmChat(userId!, otherUserId),
-  });
+  // Look again when it should have faded, in case "stopped" never arrives.
+  useEffect(() => {
+    setNow(Date.now());
+    const left = latest + TYPING_LASTS_MS - Date.now();
+    if (left <= 0) return;
+    const timer = setTimeout(() => setNow(Date.now()), left + 50);
+    return () => clearTimeout(timer);
+  }, [latest]);
+
+  return useMemo(() => {
+    if (!chat || !userId) return NONE;
+    return Object.entries(chat.typing)
+      .filter(([id, at]) => id !== userId && at > now - TYPING_LASTS_MS)
+      .map(([id]) => chat.participants[id]?.displayName ?? "Someone");
+  }, [chat, userId, now]);
 }

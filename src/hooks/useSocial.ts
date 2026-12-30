@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   useMutation,
   useQuery,
@@ -21,28 +21,38 @@ const NONE: never[] = [];
 // -- profiles ----------------------------------------------------------------
 
 export function useProfile(userId: string | undefined) {
-  const { data, loading } = useSubscription<UserProfile | null>(
-    userId ? (cb) => getApi().subscribeProfile(userId, cb) : null,
+  const { data, ...rest } = useSubscription<UserProfile | null>(
+    userId ? (cb, onError) => getApi().subscribeProfile(userId, cb, onError) : null,
     [userId],
   );
-  return { profile: data ?? null, loading };
+  return { profile: data ?? null, ...rest };
 }
 
+const SEARCH_WAIT_MS = 350;
+
 export function useUserSearch(query: string) {
-  return useQuery({
-    queryKey: ["users", "search", query],
-    queryFn: () => getApi().searchUsers(query),
-    enabled: query.trim().length >= 2,
+  const text = query.trim().toLowerCase();
+  // One search per pause, not per letter.
+  const [settled, setSettled] = useState(text);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(text), SEARCH_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [text]);
+  const result = useQuery({
+    queryKey: ["users", "search", settled],
+    queryFn: () => getApi().searchUsers(settled),
+    enabled: settled.length >= 2,
     staleTime: 30_000,
   });
+  return { ...result, isLoading: result.isLoading || settled !== text };
 }
 
 // -- friendships ----------------------------------------------------------------
 
 export function useFriendships() {
   const userId = useMyUserId();
-  const { data, loading } = useSubscription<Friendship[]>(
-    userId ? (cb) => getApi().subscribeFriendships(userId, cb) : null,
+  const { data, loading, error, retry } = useSubscription<Friendship[]>(
+    userId ? (cb, onError) => getApi().subscribeFriendships(userId, cb, onError) : null,
     [userId],
   );
   const friendships = data ?? NONE;
@@ -66,7 +76,7 @@ export function useFriendships() {
     [friendships, userId],
   );
 
-  return { friendships, accepted, incoming, outgoing, loading };
+  return { friendships, accepted, incoming, outgoing, loading, error, retry };
 }
 
 /** Relationship between me and another user. */
@@ -108,8 +118,8 @@ export function useRemoveFriend() {
 
 export function useNotifications() {
   const userId = useMyUserId();
-  const { data, loading } = useSubscription<AppNotification[]>(
-    userId ? (cb) => getApi().subscribeNotifications(userId, cb) : null,
+  const { data, loading, error, retry } = useSubscription<AppNotification[]>(
+    userId ? (cb, onError) => getApi().subscribeNotifications(userId, cb, onError) : null,
     [userId],
   );
   const notifications = data ?? NONE;
@@ -117,15 +127,15 @@ export function useNotifications() {
     () => notifications.filter((n) => !n.read).length,
     [notifications],
   );
-  return { notifications, unreadCount, loading };
+  return { notifications, unreadCount, loading, error, retry };
 }
 
 // -- stories -------------------------------------------------------------------
 
 export function useStories() {
   const userId = useMyUserId();
-  const { data, loading } = useSubscription<Story[]>(
-    userId ? (cb) => getApi().subscribeStories(userId, cb) : null,
+  const { data, loading, error, retry } = useSubscription<Story[]>(
+    userId ? (cb, onError) => getApi().subscribeStories(userId, cb, onError) : null,
     [userId],
   );
   const stories = data ?? NONE;
@@ -154,17 +164,29 @@ export function useStories() {
     );
   }, [stories, userId]);
 
-  return { stories, groups, loading };
+  return { stories, groups, loading, error, retry };
 }
 
 // -- media -------------------------------------------------------------------
 
-export function useEventMedia(eventId: string | undefined) {
-  const { data, loading } = useSubscription<MediaItem[]>(
-    eventId ? (cb) => getApi().subscribeEventMedia(eventId, cb) : null,
-    [eventId],
+const ALBUM_PAGE = 60;
+
+/** An event's photos, newest first. `loadMore` adds a page at the end. */
+export function useEventMedia(eventId: string | undefined, inside: boolean) {
+  const [count, setCount] = useState(ALBUM_PAGE);
+  const { data, ...rest } = useSubscription<MediaItem[]>(
+    eventId && inside
+      ? (cb, onError) => getApi().subscribeEventMedia(eventId, count, cb, onError)
+      : null,
+    [eventId, inside, count],
+    { keep: true },
   );
-  return { media: data ?? [], loading };
+  const media = data ?? NONE;
+  const hasMore = media.length >= count;
+  const loadMore = useCallback(() => {
+    if (hasMore && !rest.loading) setCount((n) => n + ALBUM_PAGE);
+  }, [hasMore, rest.loading]);
+  return { media, loadMore, ...rest };
 }
 
 export function useToggleMediaLike() {
