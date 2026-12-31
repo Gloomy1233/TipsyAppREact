@@ -41,6 +41,23 @@ const LAST_KNOWN_MAX_AGE = 30 * 60_000;
 /** Further off than this, a pin would stand at the wrong house. */
 const DOOR_METRES = 100;
 
+const PATIENCE = 8_000;
+
+/**
+ * Wi-Fi and phone masts know quickly, or never, as when Google's location
+ * accuracy is off. Then the satellites have to say it.
+ */
+async function whereAmI(): Promise<Location.LocationObject> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLong = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), PATIENCE);
+  });
+  const quick = Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null);
+  const position = await Promise.race([quick, tooLong]);
+  clearTimeout(timer);
+  return position ?? Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+}
+
 export const useLocationStore = create<LocationState>((set, get) => {
   const found = ({ coords }: Location.LocationObject) => {
     set({
@@ -62,7 +79,7 @@ export const useLocationStore = create<LocationState>((set, get) => {
     set({ permission: "granted" });
     const last = await Location.getLastKnownPositionAsync({ maxAge: LAST_KNOWN_MAX_AGE });
     if (last) found(last);
-    found(await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+    found(await whereAmI());
     return true;
   };
 
