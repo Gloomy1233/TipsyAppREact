@@ -544,3 +544,23 @@ Build in this order. Tick a feature only when its checks were run and its cases 
 - **The server fixes are not live.** They go out with the deploy in `NEEDS-YOU.md`.
 - The dev server for the emulator needs `CI=1` when it isn't started from a terminal, and then doesn't see changes until it is restarted.
 - Summary with pictures: `SUMMARY.md`.
+
+## 13 Release
+- Branch: `renewal/13-release`.
+- **New:** app icon, themed icon, splash and notification icon from the app's own door (`npm run brand`). Build profiles and versions in `eas.json`. `npm run release:build` and `release:check`. Terms and privacy at sign-up and in Settings. Draft web pages in `web/`: privacy, terms, deleting an account, child safety. Store texts, form answers and seven screenshots in `docs/release/`. A README. `NEEDS-YOU.md` is one list from here to a published app.
+- **A release build ran on the emulator** (`Medium_Phone_API_34`, live settings, demo city through "Look around first"): first start, sign-up up to its last button, Settings, Home, Explore, map, party, requests, live, chats, links, location question. No crash, no error in the log, no development screen.
+  - Size: the test `.apk` for two kinds of processor is 60.8 MB, the store's `.aab` for all four 63.9 MB. One phone would download about 22 MB of it (added up from the bundle, not measured in a store).
+  - Cold start: 3.4 to 3.9 s right after installing, 1.2 to 2.4 s once Android has compiled the app. The first start after a reboot took 6 to 7 s. Expo Go took 2.6 to 3.3 s on the same emulator. Google counts more than 5 s as slow. An emulator says little about a phone.
+  - A tap or a link puts the next page up in 0.1 to 0.25 s.
+- **Found by using it, and fixed:** the map asked for its streets once and stayed empty after one failed request; it now asks again (tried with flight mode). "Use my location" could wait half a minute where the quick way knows nothing; after 8 s it asks the satellites (seen working). Parties without a limit still said "All ages".
+- **Also checked:** `npm run check` passes. All three `eas.json` profiles are read correctly by Expo's tool. Store texts are within the limits.
+- **Not checked:** a real phone, iOS, the live backend, a ping, an upload to a store, a build at Expo, the themed icon on a home screen. `npm run web:check` fails on purpose until the owner has filled the gaps.
+- **Decisions:**
+  - 18 and over instead of 13. Strangers meet in homes, and both stores ask far more for minors.
+  - Android only asks for the approximate location, and Google needs no declaration for that. So "It's where I am now" can't set a pin there: it says so and asks for a tap on the map.
+  - No cloud backup of the app's data. Storage permission only up to Android 9, where the camera needs it.
+  - The `development` profile has no dev client: the package isn't installed, and Expo Go does the job.
+  - Code shrinking (R8) stays off. It can break an app in ways only a real phone shows.
+  - Category Social. The web pages need `public: web` in `firebase.json`; the neighbour's page keeps its address.
+- **Building on this computer:** Android Studio's own Java is incomplete, the one in `Android Studio1` works. The Android tools for native code (NDK 27.1, CMake 3.22.1, build tools 36) were installed for this. The script keeps the native build in `~/.gradle/tipsy`, because Windows' limit of 260 characters stopped it inside the project. The first build takes over 20 minutes, the next ones 2 to 4. The `.aab` took 12.
+- **Maps on the emulator** need `-gpu angle_indirect`. With `host` the map says it needs a connection, with `swiftshader_indirect` everything crawls.

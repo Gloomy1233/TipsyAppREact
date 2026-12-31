@@ -5,7 +5,7 @@ Only you can do these. Go from top to bottom: each part needs the one before. Ti
 **Until part 3 is done, no party at a real home address.** The live project most likely still has the holes P0-1 to P0-6 of `ISSUES.md`: hidden addresses can be calculated, private photos opened, chats entered by strangers. The fixes are written and tested on local emulators only. You said on 2026-12-30 that only testers use the app. If others start using it first, close it: "Closing the app", at the end.
 
 ## 1. Decide and get accounts
-- [ ] **18 and over.** Step 13 raised the lowest age from 13 to 18, because strangers meet in homes, and because both stores ask much more of apps for minors. If you disagree, change `MIN_AGE` in `src/utils/age.ts`, the same number in `firebase/firestore.rules`, and the web pages, before you go on.
+- [ ] **18 and over.** Step 13 raised the lowest age from 13 to 18, because strangers meet in homes, and because both stores ask much more of apps for minors. The lowest limit a host can set is 18 too. If you disagree, change `MIN_AGE` in `src/utils/age.ts`, the same number in `firebase/firestore.rules`, and the web pages, before you go on.
 - [ ] **Google Play developer account**: https://play.google.com/console. It costs a fee once and checks who you are, which can take days, so start here. A new **personal** account must first run a closed test with **12 testers for 14 days in a row**. An organization's account doesn't.
 - [ ] **Expo account** (free): https://expo.dev. The project already has its id in `app.json`; sign in with the account that owns it.
 - [ ] **Blaze plan** for the Firebase project `tipsyreact`. Cloud Functions need it. It has a free allowance but asks for a card. Set a budget alert. Without functions nobody can be let in.
@@ -82,7 +82,7 @@ Without this part everything works except pings from the server.
   npx eas-cli build --profile preview --platform android
   ```
 - [ ] Give it to every tester, and have them remove the old app. Now do the repair in part 3.
-- [ ] **Try on a real phone** what no emulator can show: how strong a knock feels, "You're in" as a ping from another phone, a tap on a ping while Tipsy is closed (it should open that party), and one printed lift note scanned by a phone without Tipsy.
+- [ ] **Try on a real phone** what no emulator can show: how strong a knock feels, "You're in" as a ping from another phone, a tap on a ping while Tipsy is closed (it should open that party), "Use my location" (it should say "Near you" within some seconds), and one printed lift note scanned by a phone without Tipsy.
 - [ ] **The version for the store.**
   ```powershell
   npx eas-cli build --profile production --platform android

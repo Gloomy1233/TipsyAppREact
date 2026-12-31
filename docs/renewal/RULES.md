@@ -27,7 +27,7 @@
 ## Android on this machine (Windows)
 - SDK: `%LOCALAPPDATA%\Android\Sdk`. `adb` and `emulator` are not on PATH, so use `platform-tools\adb.exe` and `emulator\emulator.exe` from there.
 - Emulator to use: `Pixel_8_Pro_API_34`. For a small screen: `Pixel_2_API_23` if the app's minimum Android version allows it.
-- An old Java comes first on PATH. For Gradle, set `JAVA_HOME` to `C:\Program Files\Android\Android Studio\jbr` for that command only.
+- An old Java comes first on PATH. For Gradle, set `JAVA_HOME` to `C:\Program Files\Android\Android Studio1\jbr` for that command only (the one in `Android Studio` is incomplete and does not start). `npm run release:build` finds it by itself.
 - The `gh` and `claude` commands are not on PATH.
 
 ## Finishing a step
