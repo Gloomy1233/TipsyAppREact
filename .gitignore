@@ -17,6 +17,11 @@ android/
 # Metro
 .metro-health-check*
 
+# Builds made here
+build-release.log
+*.apk
+*.aab
+
 # Env
 .env
 .env.local
