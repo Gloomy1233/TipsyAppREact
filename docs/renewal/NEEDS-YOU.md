@@ -1,62 +1,139 @@
-# Things only you can do
+# From this branch to a published app
 
-Steps add items here with exact instructions.
+Only you can do these. Go from top to bottom: each part needs the one before. Tick as you go. Commands are for PowerShell in the project folder, on the branch `renewal/13-release`.
 
-## Urgent: put the backend live (steps 06 to 10)
-Until you do this, the live project most likely still has the holes P0-1 to P0-6 from `ISSUES.md`: hidden addresses can be calculated, private photos opened and replaced, chats entered by strangers. The fixes are written and tested on local emulators only. The live project was never touched.
+**Until part 3 is done, no party at a real home address.** The live project most likely still has the holes P0-1 to P0-6 of `ISSUES.md`: hidden addresses can be calculated, private photos opened, chats entered by strangers. The fixes are written and tested on local emulators only. You said on 2026-12-30 that only testers use the app. If others start using it first, close it: "Closing the app", at the end.
 
-**You said on 2026-12-30 that only testers use the app.** Until all of this is done, don't publish a party at a real home address. If other people start using it first, close the app: see "Closing the app" below.
+## 1. Decide and get accounts
+- [ ] **18 and over.** Step 13 raised the lowest age from 13 to 18, because strangers meet in homes, and because both stores ask much more of apps for minors. If you disagree, change `MIN_AGE` in `src/utils/age.ts`, the same number in `firebase/firestore.rules`, and the web pages, before you go on.
+- [ ] **Google Play developer account**: https://play.google.com/console. It costs a fee once and checks who you are, which can take days, so start here. A new **personal** account must first run a closed test with **12 testers for 14 days in a row**. An organization's account doesn't.
+- [ ] **Expo account** (free): https://expo.dev. The project already has its id in `app.json`; sign in with the account that owns it.
+- [ ] **Blaze plan** for the Firebase project `tipsyreact`. Cloud Functions need it. It has a free allowance but asks for a card. Set a budget alert. Without functions nobody can be let in.
+- [ ] **An email address for the public**, for the store page and the legal pages. Not your private one.
 
-Do these in order, in PowerShell, in the project folder, on the branch `renewal/10-backend` or a later one. **This comes before any new app version:** the app now offers blocking and deleting an account everywhere, and both need these functions. One deploy covers all steps so far. Plan an hour in which testers don't use the app.
+## 2. Keys, for notifications
+Without this part everything works except pings from the server.
+- [ ] Firebase console, Project settings, General, "Add app", Android, id `app.tipsy.mobile`. Download `google-services.json` into the project folder. The build finds it by itself. It holds no secret and may be committed.
+- [ ] Project settings, Service accounts, "Generate new private key". Save it **outside** the project folder. This one is secret: never commit or send it.
+- [ ] Hand that key to Expo: run this, choose Android, `production`, "Google Service Account", then the key for push notifications (FCM V1), and give it the file.
+  ```powershell
+  npx eas-cli login
+  ```
+  ```powershell
+  npx eas-cli credentials
+  ```
+- [ ] Then delete the file on your computer. **Leave the key itself alive in the console**: Expo sends every ping with it.
 
-1. **Look first.** In the Firebase console (project `tipsyreact`), open Firestore Database, Rules, and Storage, Rules. Save a copy of both texts, so you can go back. Under Firestore Database, Indexes, note any index that is not in `firebase/firestore.indexes.json`.
-2. **Blaze plan.** Cloud Functions need it. It has a free allowance but asks for a card. Set a budget alert. Without functions the new app can't approve guests on live, so don't go on without it.
-3. **Install the Firebase tool and sign in.** This is the version used for the tests:
-   ```powershell
-   npm i -g firebase-tools@13.35.1
-   ```
-   ```powershell
-   firebase login
-   ```
-4. **Indexes first.** They are harmless, and both the functions and the app ask for them:
-   ```powershell
-   firebase deploy --only firestore:indexes --project tipsyreact
-   ```
-   If it asks to delete indexes that are not in the file, answer no. Wait until every index in the console says "Enabled".
-5. **Functions:**
-   ```powershell
-   npm run deploy:functions
-   ```
-   It asks whether to delete `onRequestCreated` and `onRequestDecided`. Answer yes: `onRequestWritten` and `decideRequest` replace them, and leaving them would count and notify twice. The functions now ask for Node 22, because Google switched Node 20 off on 2026-10-31.
-6. **Rules:**
-   ```powershell
-   npm run deploy:rules
-   ```
-   - If it asks to let Storage rules read Firestore, answer yes. Without that nobody can open photos from parties and chats.
-   - It sends the indexes again. If it asks to delete any, answer no.
-7. **Give every tester the new app version**, and have them remove the old one. What the old one does after step 6 is in the table below.
-8. **Repair the old data, once, when no old version is in use.** An old version can still publish parties whose address can be calculated, and the rules can't see the difference.
-   - In the console, Project settings, Service accounts, press "Generate new private key". Save the file **outside** the project folder. It opens everything in the project: never send or commit it.
-   - Put your own path in the first command. The third only reports and changes nothing:
-   ```powershell
-   $env:GOOGLE_APPLICATION_CREDENTIALS = "C:\path\to\the-key.json"
-   ```
-   ```powershell
-   npm run functions:build
-   ```
-   ```powershell
-   node firebase/repair.mjs tipsyreact
-   ```
-   - If the numbers look plausible, let it write:
-   ```powershell
-   node firebase/repair.mjs tipsyreact --write
-   ```
-   - Since step 10 it also makes people findable by name (until then search finds only new profiles) and removes push tokens and positions from public profiles. Running it again changes nothing that is already right.
-   - It lists names used twice, direct chats with the wrong people in them and unreadable documents, but never changes those. Look at each one yourself.
-   - Afterwards delete the key file, and the key itself under "Manage service account permissions".
-9. **Try it on live with two accounts:** ask for a spot, approve it, see the address, send a photo in the chat, block each other, and delete the second account.
+## 3. Put the backend live
+**This comes before any new app version:** the app offers blocking and deleting an account everywhere, and both need these functions. Plan an hour in which testers don't use the app.
 
-**Old app versions after step 6.** From comparing the old code with the new rules; no old version was run against them.
+- [ ] **Look first.** In the Firebase console, open Firestore Database, Rules, and Storage, Rules. Save a copy of both texts, so you can go back. Under Indexes, note any index that is not in `firebase/firestore.indexes.json`.
+- [ ] **The Firebase tool**, in the version used for the tests:
+  ```powershell
+  npm i -g firebase-tools@13.35.1
+  ```
+  ```powershell
+  firebase login
+  ```
+- [ ] **Indexes.** They are harmless, and both the functions and the app ask for them. If it asks to delete indexes that are not in the file, answer no. Wait until every index in the console says "Enabled".
+  ```powershell
+  firebase deploy --only firestore:indexes --project tipsyreact
+  ```
+- [ ] **Functions.** It asks whether to delete `onRequestCreated` and `onRequestDecided`. Answer yes: `onRequestWritten` and `decideRequest` replace them, and leaving them would count and notify twice.
+  ```powershell
+  npm run deploy:functions
+  ```
+- [ ] **Rules.** If it asks to let Storage rules read Firestore, answer yes: without that nobody can open photos from parties and chats. If it asks to delete indexes, answer no.
+  ```powershell
+  npm run deploy:rules
+  ```
+- [ ] **Web pages.** Privacy policy, terms, deleting an account, child safety and the neighbour's page are drafts in `web/`. **Have a lawyer look at the privacy policy and the terms.** Then replace everything in [SQUARE BRACKETS]. This lists what is left, and publishing is refused until it is empty:
+  ```powershell
+  npm run web:check
+  ```
+  ```powershell
+  firebase deploy --only hosting --project tipsyreact
+  ```
+  It prints an address. If that isn't `https://tipsyreact.web.app`, change it in `src/constants/links.ts` and `eas.json`.
+- [ ] **Repair the old data, once, when nobody uses an old version any more** (part 4 gives testers the new one). An old version can still publish parties whose address can be calculated, and the rules can't see the difference.
+  - It needs a second secret key, only for this: Project settings, Service accounts, "Generate new private key", saved outside the project folder.
+  - Put your own path in the first command. The third only reports and changes nothing:
+  ```powershell
+  $env:GOOGLE_APPLICATION_CREDENTIALS = "C:\path\to\the-key.json"
+  ```
+  ```powershell
+  npm run functions:build
+  ```
+  ```powershell
+  node firebase/repair.mjs tipsyreact
+  ```
+  - If the numbers look plausible, let it write:
+  ```powershell
+  node firebase/repair.mjs tipsyreact --write
+  ```
+  - Since step 10 it also makes people findable by name (until then search finds only new profiles) and removes push tokens and positions from public profiles. Running it again changes nothing that is already right.
+  - It lists names used twice, direct chats with the wrong people in them and unreadable documents, but never changes those. Look at each one yourself.
+  - Afterwards delete this file, and this key (not the one from part 2) under "Manage service account permissions".
+- [ ] **Try it on live with two accounts:** ask for a spot, approve it, see the address, send a photo in the chat, block each other, and delete the second account.
+
+## 4. Build
+- [ ] **A version for testers.** Expo builds it on its own computers and prints a link to an `.apk`. Say yes when it offers to make a signing key: Expo keeps it for you.
+  ```powershell
+  npx eas-cli build --profile preview --platform android
+  ```
+- [ ] Give it to every tester, and have them remove the old app. Now do the repair in part 3.
+- [ ] **Try on a real phone** what no emulator can show: how strong a knock feels, "You're in" as a ping from another phone, a tap on a ping while Tipsy is closed (it should open that party), and one printed lift note scanned by a phone without Tipsy.
+- [ ] **The version for the store.**
+  ```powershell
+  npx eas-cli build --profile production --platform android
+  ```
+- [ ] Download the `.aab` from the link, and look into it. `--web` also asks whether the web pages are online:
+  ```powershell
+  npm run release:check -- C:\path\to\the.aab --web
+  ```
+
+## 5. Store
+Texts and pictures: `docs/release/listing.md`. Answers to the forms, and what a reviewer may object to: `docs/release/play-forms.md`. **Read both before you send them: you sign for them.**
+- [ ] Play Console, "Create app": Tipsy: House Parties Nearby, English, app, free.
+- [ ] Main store listing: texts, icon, feature graphic, screenshots, your email address.
+- [ ] "App content": every form, from `play-forms.md`. Make the account for reviewers it describes.
+- [ ] Testing, Internal testing: upload the `.aab` by hand. The first one has to be. Install it from the link and try it once more.
+- [ ] Testing, Closed testing: the same build, with your testers. A new personal account: 12 people, 14 days in a row, then "Apply for production".
+- [ ] Production: choose the countries. Start with Greece, where the demo, the clock and the neighbour's page fit. Then "Send for review".
+- [ ] From then on, **look at `reports` in the Firebase console every day**, and act on them. The stores require it, and there is no screen for it yet.
+
+## 6. Merge
+- [ ] Look at the check on GitHub for `renewal/13-release`. It should be green.
+- [ ] Open a pull request from `renewal/13-release` into `master`, or do it here. The last branch contains all the others.
+  ```powershell
+  git switch master
+  ```
+  ```powershell
+  git merge --no-ff renewal/13-release
+  ```
+  ```powershell
+  git push
+  ```
+- [ ] Mark what went to the store:
+  ```powershell
+  git tag v1.0.0; git push origin v1.0.0
+  ```
+
+## Later, in any order
+- **Update Node** to 22 LTS (22.13 or newer, https://nodejs.org), then run `npm run setup`. Then ask Claude in a new session: "Upgrade Expo from SDK 54 to the newest, following the notes in `docs/renewal/PROGRESS.md`, step 05." Each month makes the jump bigger, and Google raises the Android version it asks for every August.
+- **iPhone.** Needs a paid Apple developer account. Nothing was ever built or tried there. Texts are in `listing.md`.
+- **App Check**, so that only your app may talk to the backend. It needs a native library: ask Claude for it. Don't press "Enforce" in the console before: it would lock everybody out.
+- **Checked email addresses.** Decide whether somebody must confirm their email before asking to join. It keeps fake accounts away and costs some sign-ups.
+- **A screen for reports**, and **crash reports**. Both are missing. A crash service changes the data safety answers.
+- **Greek.** The app, the store texts and the legal pages are in English. For people in Greece the legal pages should also be in Greek.
+- **Nobody checks birthdays.** The app asks once and says so. Ask your lawyer whether that is enough.
+- **Old photo files** of posts deleted before the new functions stay in Storage, under `media/` and `stories/`. New deletions remove the file.
+- **Maps** come from OpenFreeMap: free, without a key, and without a promised uptime.
+- **The password reset email** is in English and from a Firebase address. To change it: Firebase console, Authentication, Templates.
+- **Fewer tokens in Claude:** turn off plugins you don't need (Unity, Spanner, the two Kotlin ones) in the Claude app.
+
+## If something goes wrong
+**Old app versions after the rules are live.** From comparing the old code with the new rules; no old version was run against them.
 
 | Still works | Breaks |
 |---|---|
@@ -86,48 +163,3 @@ service firebase.storage {
   }
 }
 ```
-
-## From feature 08, Lift Note
-Publish the neighbour's page, after the backend is live. It is free and holds nothing about anyone.
-1. `npx firebase deploy --only hosting --project tipsyreact`
-2. Put the address it prints into `.env` and into the build as `EXPO_PUBLIC_NEIGHBOUR_URL`. Until then "Print" is off and the preview in the app works.
-3. Print one note and scan it with a phone that doesn't have Tipsy.
-
-## From step 10
-Nothing here blocks step 11. Both make it harder to flood strangers with made-up accounts (P2-47).
-1. **App Check** (only your app may talk to the backend). It needs a real build, not Expo Go, and a native library, so ask for it when there is one. Don't press "Enforce" in the console before: it would lock everybody out.
-2. **Checked email addresses.** Decide whether somebody must confirm their email before asking to join. It keeps fake accounts away and costs some sign-ups. Say so in a new session and Claude builds it.
-
-## From step 08
-**Optional: the password reset email.** It works as it is, in English and from a Firebase address. To change the text or the sender: Firebase console, Authentication, Templates, "Password reset".
-
-## Also from step 06
-1. **Nobody checks birthdays.** The app asks once and says so. If you host 18+ parties for strangers, ask a lawyer whether that is enough.
-2. **Maps** now come from OpenFreeMap: free and without a key, but without a promised uptime. The CARTO key is no longer needed.
-3. **Old photo files** of deleted posts stay in Storage. If that matters, look through `media/` and `stories/` in the console. New deletions remove the file.
-
-## From step 01
-1. **Approve CodeGraph.** Start a new session in this project and approve the `codegraph` MCP server if asked. It stays off until you do.
-2. **Update Node: now blocking.** See "From step 05".
-3. **Turn off unrelated plugins** (Unity, Spanner, and the two Kotlin ones). They come from your claude.ai account, and no way to switch them off for this project alone was confirmed. Turn them off in the Claude app's plugin settings if you don't need them elsewhere. Their descriptions cost tokens in every session.
-4. **Optional: sign in to the Expo and Firebase tools.** Both plugins include an MCP server that may ask for a login. The skills work without it. Signing in to Firebase gives Claude access to your live project, so leave it until a step needs it.
-
-## From feature 03, The Knock
-- **Feel it on a real phone.** An emulator can't show how strong a knock is. Expo Go is enough: open "Fifth Floor, No Lift" for the yes, and Settings, Design gallery, "Knock" for the rest. If it is too soft or too hard, say so in a new session: it is one line in `src/utils/haptics.ts`.
-
-## From step 05
-1. **Update Node** from 20.11.0 to 22 LTS, 22.13 or newer (https://nodejs.org, "LTS" installer, then open a new terminal and run `npm run setup`). The app stays on Expo SDK 54 until then: the dev server of SDK 55 needs Node 20.12 and crashes on 20.11, and SDK 58, the newest, needs 22.13. Nothing else waits for it, but each month makes the jump bigger, and Expo Go in the stores only runs recent versions.
-2. **Then ask Claude for the upgrade**, in a new session: "Upgrade Expo from SDK 54 to the newest, following the notes in `docs/renewal/PROGRESS.md`, step 05." The notes list what will break.
-
-## From step 03
-Nothing here blocks the next steps. Each feature works without it, with the free way named below. Prices and plans were read on 2026-12-29.
-
-1. **Look at `FEATURES.md`** and delete or reorder features there and in the `PROGRESS.md` checklist if you disagree. This is the cheapest moment to change your mind.
-2. **Real push notifications** (features 01, 04, 08). Expo Go on Android can't receive them. You need:
-   - a development build: `npx eas-cli login`, then `npx eas-cli build --profile development --platform android` (free Expo account; the project id is already in `app.json`);
-   - Firebase credentials for Android: in the Firebase console add an Android app with the id `app.tipsy.mobile`, download `google-services.json`, and create a service account key under Project settings, Service accounts. Run `npx eas-cli credentials`, choose Android, then the push key, and upload it there. Never commit the key;
-   - for iPhone, a paid Apple developer account. Skip it if you only test on Android.
-   - **Then try two things** that Expo Go can't show: ask for a spot on one phone and approve on another ("You're in" should arrive), and close Tipsy completely before tapping the ping (it should open that party, not Home).
-   - **Free way:** reminders set on the phone itself, the inbox, and one phone upstairs with live mode open.
-3. **Blaze plan on Firebase:** now needed for approvals on live. See "Urgent", point 2.
-4. **Publish one web page** (feature 08, later also invite links). It uses Firebase Hosting, which has a free plan. The page and the exact command come with step 11; don't run it before. **Free way:** the preview inside the app, and codes that people type.

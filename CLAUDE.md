@@ -16,6 +16,7 @@ A social app for private and public parties. Hosts create events; guests find th
 | `npm run typecheck`, `npm run lint` | The app and its tests |
 | `npm run demo:check` | Checks the demo city: references, counters, and that every state exists |
 | `npx expo-doctor` | Dependency and config health |
+| `npm run release:build`, `npm run release:check` | A release build for Android on this machine, and a look inside it. Store texts and form answers: `docs/release/` |
 | `npm run functions:build` | Compile Cloud Functions |
 | `npm run emulators` | Local Firebase, filled with the demo city. Never reaches the live project |
 | `npm run emulators:check` | The live backend code against local Firebase. After changing `firebase*.ts`, rules or functions |

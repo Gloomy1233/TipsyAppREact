@@ -42,6 +42,6 @@ The renewal in one page. Before: 2026-12-29. After: 2026-12-31, branch `renewal/
 
 ## Missing
 - **The live backend still runs the old rules** until the owner deploys: `NEEDS-YOU.md`. Until then, no party at a real home address.
-- Email check, terms and privacy policy, Google and Apple sign-in.
+- Email check, Google and Apple sign-in. Terms and privacy policy are drafts since step 13.
 - Co-hosts can't be added, saved events and adding to a calendar don't exist, ratings can't be given.
 - Never tested: iOS, a real phone, TalkBack from start to finish, many people at once on the live project.

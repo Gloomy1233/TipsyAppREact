@@ -116,6 +116,9 @@ Heights are minimums and rows wrap, so nothing is cut at 200%.
 - `play={value}` makes it move once when the value changes. Six movements for everything: `swing`, `turn`, `knock`, `light`, `travel`, `draw`.
 - A new one: add it to `scripts/make-icons.cjs`, run `npm run icons`.
 
+## The app's own icon
+The door, ajar, with light in it, on the lilac wash. Drawn by `scripts/make-brand.cjs` (`npm run brand`): app icon, Android's adaptive and one-color versions, splash, notification icon, store graphics. Never edit the PNG files. The splash has the wall of the day or the night.
+
 ## Motion
 **Doors swing on a hinge, lights come on, what needs you knocks. Nothing else moves by itself.** Values in `src/theme/motion.ts`.
 
