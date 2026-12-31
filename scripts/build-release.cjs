@@ -42,6 +42,21 @@ if (!java || !sdk) {
 const sockets = path.join(os.homedir(), ".gradle", "tmp").replace(/\\/g, "/");
 fs.mkdirSync(sockets, { recursive: true });
 
+// Windows tools stop at paths of 260 characters. CMake shortens its file names to
+// fit, but only when the folder it builds in leaves it enough room.
+const shortPaths = path.join(os.homedir(), ".gradle", "tmp", "short-paths.gradle");
+fs.writeFileSync(
+  shortPaths,
+  `allprojects {
+  if (path == ":app") {
+    plugins.withId("com.android.application") {
+      android.externalNativeBuild.cmake.buildStagingDirectory = new File("${path.join(os.homedir(), ".gradle", "tipsy").replace(/\\/g, "/")}")
+    }
+  }
+}
+`,
+);
+
 const { base } = require("../eas.json").build;
 const env = {
   ...process.env,
@@ -63,6 +78,7 @@ run(
     ...(bundle ? [] : ["-PreactNativeArchitectures=arm64-v8a,x86_64"]),
     "-Pandroid.enableJetifier=false",
     "--no-configuration-cache",
+    ...(windows ? ["--init-script", `"${shortPaths}"`] : []),
     `"-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Djdk.net.unixdomain.tmpdir=${sockets}"`,
     "--console=plain",
     "-q",
