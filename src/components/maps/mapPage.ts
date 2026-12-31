@@ -80,7 +80,8 @@ export const MAP_PAGE = `<!DOCTYPE html>
 <script>
 function post(m) { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify(m)); }
 // Asked for right away, so the streets are on their way while the libraries load.
-var streetStyle = fetch('${STREETS}').then(function (r) { if (!r.ok) throw 0; return r.json(); });
+function askStreets() { return fetch('${STREETS}').then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+var streetStyle = askStreets();
 streetStyle.catch(function () {});
 </script>
 ${style(LIBRARIES.glCss)}
@@ -301,11 +302,25 @@ html, body, #map { margin: 0; height: 100%; background: transparent; }
     }
   };
 
-  // Without the streets the doors still work.
-  streetStyle.then(function (json) {
-    plain = json;
-    if (scene) window.draw(scene);
-  }).catch(function () { post({ type: 'noStreets' }); });
+  // Without the streets the doors still work. They are asked for again, a few times and ever later.
+  var tries = 0, again = null;
+  function arrive(style) {
+    style.then(function (json) {
+      plain = json;
+      if (scene) window.draw(scene);
+    }).catch(later);
+  }
+  function later() {
+    if (again || tries > 5) return;
+    again = setTimeout(function () {
+      again = null;
+      if (!plain) arrive(askStreets());
+      else if (scene) map.setStyle(streets(), { diff: false });
+    }, 2000 * Math.pow(2, tries++));
+  }
+  // A piece of the street map that didn't come. The page itself never asks twice.
+  map.on('error', function (e) { if (e.tile || e.sourceId) later(); });
+  arrive(streetStyle);
   post({ type: 'ready' });
 })();
 </script>
