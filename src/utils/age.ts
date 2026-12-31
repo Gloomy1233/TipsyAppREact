@@ -1,5 +1,8 @@
-/** The rules hold this too: firebase/firestore.rules. */
-export const MIN_AGE = 13;
+/**
+ * Strangers meet at somebody's home, so grown-ups only. The stores are told the
+ * same. The rules hold this too: firebase/firestore.rules.
+ */
+export const MIN_AGE = 18;
 
 /** Birth dates are stored as noon UTC of the day, so they never shift with the time zone. */
 export const birthDateOf = (day: Date): number =>

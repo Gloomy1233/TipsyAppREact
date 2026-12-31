@@ -1,6 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { PersonFields, useHandleCheck, useProfileForm } from "@/components/auth/ProfileForm";
+import { LegalLinks } from "@/components/auth/LegalLinks";
 import { AppText, BottomBar, Button, KeyboardSpace, Screen } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
 import { getApi } from "@/services/api";
@@ -30,6 +31,10 @@ export default function FinishProfile() {
           </AppText>
         </View>
         <PersonFields form={form} handle={handle} />
+        <View className="mt-6 gap-3">
+          <AppText variant="caption">{copy.finishProfile.bySavingYouAgree}</AppText>
+          <LegalLinks />
+        </View>
         <Button
           title={copy.finishProfile.signOut}
           variant="ghost"

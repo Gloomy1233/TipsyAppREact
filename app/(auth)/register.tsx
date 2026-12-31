@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { BackHandler, View } from "react-native";
 import { AccountFields, PERSON_FIELDS, PersonFields, useHandleCheck, useProfileForm } from "@/components/auth/ProfileForm";
+import { LegalLinks } from "@/components/auth/LegalLinks";
 import { AppText, BottomBar, Button, Header, KeyboardSpace, Screen, StepBar } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
 import { useAuthStore } from "@/store/authStore";
@@ -48,9 +49,10 @@ export default function Register() {
         </View>
         {step === 0 ? <PersonFields form={form} handle={handle} /> : <AccountFields form={form} onSubmit={submit} />}
         {step === 1 ? (
-          <AppText variant="caption" className="mt-6">
-            {copy.register.byJoiningYouAgree}
-          </AppText>
+          <View className="mt-6 gap-3">
+            <AppText variant="caption">{copy.register.byJoiningYouAgree}</AppText>
+            <LegalLinks />
+          </View>
         ) : null}
       </Screen>
       <BottomBar>

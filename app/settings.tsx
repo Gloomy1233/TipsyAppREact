@@ -18,6 +18,7 @@ import {
   useToast,
 } from "@/components/ui";
 import type { IconName } from "@/components/icons/Icon";
+import { LINKS } from "@/constants/links";
 import { useAction } from "@/hooks/useAction";
 import { useHostedEvents } from "@/hooks/useEvents";
 import { useOnline } from "@/hooks/useOnline";
@@ -148,6 +149,7 @@ export default function Settings() {
   // The app moves to the welcome screen by itself once nobody is signed in.
   const leave = useAction(signOut, { title: copy.settings.couldntSignYouOut });
   const remove = useAction(deleteAccount, { title: copy.settings.couldntDeleteYourAccount });
+  const openLink = useAction((url: string) => Linking.openURL(url), { title: copy.common.couldntOpenThat });
   const reset = () => {
     resetDemoDb();
     queryClient.invalidateQueries();
@@ -225,6 +227,21 @@ export default function Settings() {
             />
           </RowGroup>
         ) : null}
+
+        <RowGroup title={copy.legal.title}>
+          <ListRow
+            icon="lock"
+            title={copy.legal.privacy}
+            subtitle={copy.legal.whatWeKeep}
+            onPress={() => openLink.run(LINKS.privacy)}
+          />
+          <ListRow
+            icon="info"
+            title={copy.legal.terms}
+            subtitle={copy.legal.whatIsOkay}
+            onPress={() => openLink.run(LINKS.terms)}
+          />
+        </RowGroup>
 
         <RowGroup>
           <ListRow icon="signOut" title={copy.settings.signOut} onPress={() => setQuestion("signOut")} />

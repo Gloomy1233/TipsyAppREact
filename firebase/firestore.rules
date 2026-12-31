@@ -254,7 +254,7 @@ service cloud.firestore {
         allow create: if isUser(userId)
           && next().keys().hasOnly(['birthDate'])
           && next().birthDate is timestamp
-          && ageOn(next().birthDate, request.time) >= 13
+          && ageOn(next().birthDate, request.time) >= 18
           && ageOn(next().birthDate, request.time) <= 120;
       }
 

@@ -21,6 +21,8 @@ interface LocationState {
    * is a place they picked, or central Athens: say so, and show no distances.
    */
   precise: boolean;
+  /** Close enough to be an address. Android only tells Tipsy the neighbourhood, and an iPhone may too. */
+  atTheDoor: boolean;
   place: ChosenPlace | null;
   permission: "unknown" | "granted" | "denied";
   /** Reads what was saved. Call once storage has loaded. */
@@ -36,12 +38,15 @@ interface LocationState {
 }
 
 const LAST_KNOWN_MAX_AGE = 30 * 60_000;
+/** Further off than this, a pin would stand at the wrong house. */
+const DOOR_METRES = 100;
 
 export const useLocationStore = create<LocationState>((set, get) => {
   const found = ({ coords }: Location.LocationObject) => {
     set({
       coords: { latitude: coords.latitude, longitude: coords.longitude },
       precise: true,
+      atTheDoor: coords.accuracy !== null && coords.accuracy <= DOOR_METRES,
       place: null,
     });
     storage.delete(StorageKeys.chosenPlace);
@@ -74,6 +79,7 @@ export const useLocationStore = create<LocationState>((set, get) => {
   return {
     coords: FALLBACK,
     precise: false,
+    atTheDoor: false,
     place: null,
     permission: "unknown",
     load: () => {
@@ -92,14 +98,14 @@ export const useLocationStore = create<LocationState>((set, get) => {
       return attempt(() => Location.requestForegroundPermissionsAsync());
     },
     choose: (place) => {
-      set({ coords: place, precise: false, place });
+      set({ coords: place, precise: false, atTheDoor: false, place });
       storage.setObject(StorageKeys.chosenPlace, place);
     },
     forget: () => {
       storage.delete(StorageKeys.locationCache);
       storage.delete(StorageKeys.chosenPlace);
       storage.delete(StorageKeys.locationOff);
-      set({ coords: FALLBACK, precise: false, place: null });
+      set({ coords: FALLBACK, precise: false, atTheDoor: false, place: null });
     },
     stop: () => {
       get().forget();

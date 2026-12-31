@@ -35,7 +35,10 @@ export function WhenWhereStep({ draft, set, now, typeAddress, chooseAddress, pla
       const { request } = useLocationStore.getState();
       if (!(await request()))
         throw new AppError(copy.whenWhereStep.tipsyCantSeeWhere);
-      await placePin(useLocationStore.getState().coords);
+      const { coords: spot, atTheDoor } = useLocationStore.getState();
+      // The map has moved there. A pin would name a street that isn't theirs.
+      if (!atTheDoor) throw new AppError(copy.whenWhereStep.onlyRoughly);
+      await placePin(spot);
     },
     { title: copy.whenWhereStep.couldntFindYou },
   );

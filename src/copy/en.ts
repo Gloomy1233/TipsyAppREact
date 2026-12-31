@@ -391,6 +391,7 @@ export const en = {
     nothingMatches: "Nothing matches",
   },
   finishProfile: {
+    bySavingYouAgree: "By saving you say that you're 18 or over, and you accept our terms and privacy policy.",
     couldntSaveYourProfile: "Couldn't save your profile",
     almostIn: "Almost in",
     yourAccountIsReady: "Your account is ready, but the connection dropped before your profile was. Tell us who you are and the night is yours.",
@@ -795,6 +796,13 @@ export const en = {
     imNewHere: "I'm new here",
     signIn: "Sign in",
   },
+  legal: {
+    terms: "Terms",
+    privacy: "Privacy policy",
+    title: "The small print",
+    whatWeKeep: "What we know about you, and for how long",
+    whatIsOkay: "What's okay here, and how to reach us",
+  },
   longText: {
     showLess: "Show less",
     readMore: "Read more",
@@ -1176,7 +1184,7 @@ export const en = {
     yourKey: "Your key",
     soYouCanCome: "So you can come back, on any phone.",
     couldntCreateYourAccount: "Couldn't create your account",
-    byJoiningYouAgree: "By joining you agree to keep it fun, keep it safe and respect hosts' house rules.",
+    byJoiningYouAgree: "By creating an account you say that you're 18 or over, and you accept our terms and privacy policy. In short: keep it safe, and respect the house.",
     continue: "Continue",
     createAccount: "Create account",
   },
@@ -1423,6 +1431,7 @@ export const en = {
     yesterday: "Yesterday",
   },
   whenWhereStep: {
+    onlyRoughly: "Your phone only says roughly where you are, so the pin isn't set. Tap the map where the party is.",
     tipsyCantSeeWhere: "Tipsy can't see where you are. Search the address, or tap the map.",
     couldntFindYou: "Couldn't find you",
     doorsOpen: "Doors open",

@@ -1383,6 +1383,8 @@ describe("people", () => {
     await assertFails(getDoc(at("mallory", "users/alice/private/account")));
     await assertFails(setDoc(mine, { birthDate: born(1980) }));
     await assertFails(setDoc(at("bob", "users/bob/private/account"), { birthDate: born(thisYear) }));
+    await assertFails(setDoc(at("bob", "users/bob/private/account"), { birthDate: born(thisYear - 17) }));
+    await assertSucceeds(setDoc(at("bob", "users/bob/private/account"), { birthDate: born(thisYear - 19) }));
   });
   test("P2-43, P2-44: only people who want to be found are listed, a few at a time", async () => {
     const list = (...x) => getDocs(query(collection(db("mallory"), "users"), ...x));
