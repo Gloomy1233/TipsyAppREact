@@ -22,6 +22,7 @@ import { useNewYes } from "@/hooks/useKnock";
 import { useNow } from "@/hooks/useNow";
 import { useOpenEventChat } from "@/hooks/useOpenChat";
 import { useMyUserId } from "@/store/authStore";
+import { MIN_AGE } from "@/utils/age";
 import { goBack } from "@/utils/goBack";
 import { duration } from "@/theme/motion";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -309,7 +310,7 @@ export default function EventDetails() {
       />
       <Fact
         icon="cake"
-        title={event.minAge ? copy.party.andOver(event.minAge) : copy.party.allAges}
+        title={copy.party.andOver(event.minAge ?? MIN_AGE)}
       />
       {event.dressCode ? <Fact icon="dress" title={event.dressCode} detail={copy.party.dressCode} /> : null}
     </View>

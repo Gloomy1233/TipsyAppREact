@@ -4,10 +4,11 @@ import { Chip, Input, SegmentedControl, Stepper } from "@/components/ui";
 import type { EventVisibility } from "@/types/models";
 import { JobsQuestion } from "@/components/jobs/JobsQuestion";
 import { Question, type StepProps } from "./Question";
+import { MIN_AGE } from "@/utils/age";
 import { copy } from "@/copy";
 
 const SIZES = [10, 20, 30, 50, 100];
-const AGES = [null, 18, 21, 23, 25];
+const AGES = [MIN_AGE, 21, 23, 25];
 
 const WHO: Record<EventVisibility, string> = {
   public: copy.guestsStep.anyoneNearbyCanFind,
@@ -59,18 +60,14 @@ export function GuestsStep({ draft, set, least = 2 }: StepProps & { least?: numb
 
       <Question
         title={copy.guestsStep.ageLimit}
-        note={
-          draft.minAge
-            ? copy.guestsStep.guestsNeedABirthday
-            : undefined
-        }
+        note={copy.guestsStep.guestsNeedABirthday}
       >
         <View className="flex-row flex-wrap gap-2">
           {AGES.map((age) => (
             <Chip
-              key={String(age)}
-              label={age ? `${age}+` : copy.guestsStep.none}
-              selected={draft.minAge === age}
+              key={age}
+              label={`${age}+`}
+              selected={(draft.minAge ?? MIN_AGE) === age}
               onPress={() => set({ minAge: age })}
             />
           ))}
