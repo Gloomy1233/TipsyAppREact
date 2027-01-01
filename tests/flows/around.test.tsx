@@ -142,3 +142,13 @@ test("an address that waits for an answer says so, and doesn't blame the signal"
   await openApp("/event/e_key_yes", "alexp");
   expect(await screen.findByText("Ymittou 88, Pangrati", {}, slow)).toBeOnTheScreen();
 });
+
+test("a comment on a photo goes with the keyboard's own key, like in a chat", async () => {
+  await openApp("/media/md5?eventId=e_rooftop_live", "alexp");
+  const field = await screen.findByLabelText("Your comment", {}, { timeout: 5000 });
+  await act(async () => void fireEvent(field, "submitEditing"));
+  fireEvent.changeText(field, "Straight from the keyboard");
+  fireEvent(field, "submitEditing");
+  expect(await screen.findByText("Straight from the keyboard", {}, { timeout: 5000 })).toBeOnTheScreen();
+  expect(field.props.value).toBe("");
+});

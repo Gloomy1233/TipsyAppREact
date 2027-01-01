@@ -254,6 +254,9 @@ export default function MediaViewer() {
             value={text}
             onChangeText={setText}
             maxLength={COMMENT_MAX}
+            returnKeyType="send"
+            submitBehavior="submit"
+            onSubmitEditing={() => comment.run()}
             containerClassName="flex-1"
             rightSlot={
               <IconButton
