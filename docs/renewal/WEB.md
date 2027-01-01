@@ -9,9 +9,9 @@ One step per session. Set the effort, then paste the line from "Lines to paste".
 | Step | What you get | Effort | Ultracode | State |
 |---|---|---|---|---|
 | W1 Base | App runs in the browser, menu at the side, main pages use the width, new switcher, a game with browser and phone | high | no | **done** |
-| W2 Other pages | Requests, create a party, friends, other profiles, stories, photos, album and notes checked at three widths | medium | no | open |
-| W3 Photos, video, dates | Sending and seeing them in the browser, on local Firebase | medium | no | open |
-| W4 Keyboard and other browsers | Everything reachable with Tab, Enter and Escape; Firefox, Edge, and Safari on an iPhone | medium | no | open |
+| W2 Other pages | Requests, create a party, friends, other profiles, stories, photos, album and notes checked at three widths | medium | no | **done** |
+| W3 Photos, video, dates | Sending and seeing them in the browser, on local Firebase | medium | no | photos and dates **done**, video open |
+| W4 Keyboard and other browsers | The main things work with Tab, Enter and Escape ("14h"). Open: every page, Firefox, Edge, and Safari on an iPhone | medium | no | open |
 | W5 Speed | Smaller first download: pages loaded when opened | high | no | open |
 | W6 Online | Its own address. Needs you: the live backend first (`NEEDS-YOU.md`, part 3) | medium | no | open |
 

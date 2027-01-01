@@ -649,9 +649,10 @@ Build in this order. Tick a feature only when its checks were run and its cases 
   - A double tap on "Next round" showed the answers of the round that had just begun.
   - "0 waiting" and "It starts now, you" while things load.
   - Notes, neighbours and invites told a stranger about "who asked". "You, In since 21:27".
+  - A comment on a photo didn't go with Enter, or with the send key of a phone's keyboard.
   - "Optional", "Closed" and two more signs sat too high beside their text. Seen, no test.
 - **Checked:** `npm run check`, `npm run emulators:check` (new in it: a second game right after the first, and a dealer who leaves the party).
 - **Seen on the emulator** (`alexp`, local Firebase): nearly every page in neon by night; the main ones in pastel and Material by day and night, and neon by day; a new party up to "Publish", signing out and in; three rounds of a game with the signal cut.
-- **Seen in the browser** (`sofia.laz`, local Firebase): every main page at 1440, 900 and 390 by a script that looks for empty pages and things that stick out, most of them by eye at 1440. Tab, Enter and Escape on a photo, its menu and the large view.
-- **Not checked:** sending photos from the browser and typing dates by hand, Firefox and Safari, a real phone, iOS, the live project.
+- **Seen in the browser** (`sofia.laz`, local Firebase): every main page at 1440, 900 and 390 by a script that looks for empty pages and things that stick out, most of them by eye at 1440. Tab, Enter and Escape on a photo, its menu and the large view. Signing in, a comment and a chat message with the keyboard only. A photo sent to the album: 1600 pixels wide, a small one beside it, and no location left in either. A day and an hour typed by hand.
+- **Not checked:** sending a video from the browser, Firefox and Safari, a real phone, iOS, the live project.
 - **Known, left:** a co-host who deletes their account while dealing leaves the table for up to 10 minutes. The date picker's colours (`HANDOFF.md`).
