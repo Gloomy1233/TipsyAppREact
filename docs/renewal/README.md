@@ -24,6 +24,8 @@ The word `ultracode` has to be in the message you paste. It does nothing inside 
 | 12 Final review | Whole renewal reviewed, confirmed problems fixed | xhigh | **yes** |
 | 13 Release | Icon, splash, store text, build profiles, README | medium | no |
 
+The app in a browser has its own short list of steps, with effort levels: `WEB.md`.
+
 ## Lines to paste
 
 **01, effort medium**

@@ -42,6 +42,8 @@ People choose at the first start (`app/look.tsx`) and in Settings. All three are
 - **Profile**: `ProfileCover` and `StatRow`. Without a cover photo `interestArt` picks the poster.
 - **The bar** (`TabBar`) is one for all looks: the mark jumps to where you are, the plus is in it. Nothing floats over the content.
 - **`PageTabs`** for the parts of one page, `SegmentedControl` for a choice.
+- **`SegmentedControl`** is one shape in every look: a fully round track, and a round mark in `brand` that slides to what is chosen. All parts are the same shape, so none looks like a different button.
+- **Wide windows:** text keeps a column of 720, pictures get more columns, and two things stand side by side from 860. Never stretch a phone page. The numbers are in `WEB.md`.
 - **Shapes** (`src/utils/shapes.ts`): cookie, burst, beams, waves. For posters, the plus, empty pages and big moments.
 - `palettes[look][theme]` in `palette.ts`. Corners and fonts are CSS variables (`--r-*`, `--font-*`), so `rounded-lg` and `font-display` follow the look by themselves.
 - A component that is different in Material asks `useMaterial()` and lives in the same file (`Button`, `Chip`, `Input`, `SegmentedControl`, `TabBar`, ...). Screens never ask, except `welcome.tsx`.

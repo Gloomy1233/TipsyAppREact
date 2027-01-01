@@ -39,6 +39,7 @@ On the emulator: `adb reverse tcp:8081 tcp:8081`, then `adb shell am start -a an
 ## Layout
 
 - `app/`: Expo Router routes. `(auth)`, `(tabs)`, `event/`, `chat/`, `story/`, `media/`, `user/`
+- The same code runs in a browser: `.web.ts(x)` files, `src/components/shell/`, and `useFrame()` instead of `useWindowDimensions`. Read `docs/renewal/WEB.md` before changing a layout
 - `src/components/ui/`: design system. Feature components are in `src/components/<feature>/`
 - `src/services/errors.ts`: the one place errors are reported. `src/services/firebase/converters.ts`: checks and types every document read
 - `src/services/api/`: the `TipsyApi` contract (`types.ts`), `demoApi`, `firebaseApi`, and `seed/`, the demo city. Which case is where: `docs/renewal/DEMO.md`

@@ -1,4 +1,4 @@
-# Handoff: Material look, better colours, explanations, live games (2027-01-01)
+# Handoff: three looks, live games, and the app in a browser (2027-01-01)
 
 **New session? Read this file, then `RULES.md`. Branch: `renewal/14-material-and-games`.**
 The owner switches Claude accounts when credits run out, so this file is kept current after every piece.
@@ -25,21 +25,32 @@ In the owner's words, in short:
 
 Checked: types, lint, all tests, demo city and security rules pass. Backend code, rules and functions didn't change in this round, so `npm run emulators:check` wasn't run again. The last pass over the audit changed five small things and `npm run check` passed again. Looked at on the emulator: see `AUDIT-14.md`. Not seen by eye: the light behind "You're in", and how the springs feel on a real phone.
 
+## Third round, asked for on 2027-01-01
+- [x] The app runs in a browser and uses the width: menu at the side, map beside the list, chats beside the chat. All about it, **with a step list and the effort for each step**: `WEB.md`.
+- [x] The switcher (Day, Night, Auto and everywhere else) is one round shape with a sliding mark.
+- [x] One game with two people, on local Firebase: one in the browser, one on the emulator. Table, sitting down, two rounds, both answers, and the dealer leaving. It worked on both sides.
+
+Checked and not checked: `PROGRESS.md`, "14e".
+
+**The owner's computer is slow.** Never run two emulators: browser and one emulator (`WEB.md`, "Two people, one computer").
+
 ## Status of the first round
 All seven are DONE. What was built, seen and decided: `PROGRESS.md`, "14 Material look, explanations, games". The three looks: `DESIGN.md`. The games: `APP.md`, and where each case is: `DEMO.md`.
 
 Checked on 2027-01-01, by running them: `npm run check`, and `npm run emulators:check` (the live backend code against local Firebase, with a game played by two accounts). Looked at on the emulator: see `PROGRESS.md`.
 
 ## Not checked
-- Two phones in one game. The games were looked at on one emulator, with demo players.
+- Two real phones in one game. Browser and emulator did it.
 - The real Firebase project. Games are refused there until the owner deploys the new rules (`NEEDS-YOU.md`, part 3).
 - The last edits after the pictures: only the gallery's switch for Material and two unused imports.
 - A real phone, iOS, TalkBack by ear, the largest text on the new screens.
 - In Material: the offer for friends (`NameKey`).
 
 ## Good next steps, smallest first
-1. Play one game with two people: `npm run emulators`, then two emulators with `EXPO_PUBLIC_EMULATOR_HOST`.
-2. More cards: `src/copy/decks.en.ts`. Keep them fit for people who met an hour ago.
+1. Step W2 in `WEB.md`: the pages nobody has looked at in a wide window yet.
+2. Steps W3 to W5 in `WEB.md`, one per session.
+3. The filled part of an answer bar in the games is very faint in Material by day.
+4. More cards: `src/copy/decks.en.ts`. Keep them fit for people who met an hour ago.
 
 ## How to run it
 ```powershell
@@ -60,5 +71,5 @@ Emulator: `emulator.exe -avd Medium_Phone_API_34 -gpu angle_indirect` (the map n
 
 ## Prompt for the next session, also on another account
 ```text
-Run git fetch, check out renewal/14-material-and-games, and read docs/renewal/HANDOFF.md and docs/renewal/RULES.md. Then do the first "Good next step" that isn't done, check it on the emulator in all three looks, update the handoff, commit and push to that branch. Be economical: my weekly limit is small.
+Run git fetch, check out renewal/14-material-and-games, and read docs/renewal/HANDOFF.md, docs/renewal/RULES.md and docs/renewal/WEB.md. Then do the first "Good next step" that isn't done and only that one. Check it in the browser at 1440, 900 and 390 wide, and on the emulator if a phone page changed, update the handoff, commit and push to that branch. Be economical: my weekly limit is small.
 ```

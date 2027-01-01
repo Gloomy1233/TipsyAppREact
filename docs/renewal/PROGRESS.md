@@ -600,3 +600,16 @@ Build in this order. Tick a feature only when its checks were run and its cases 
 - **Checked:** `npm run check` (types, lint, tests, demo city, security rules). Backend code, rules and functions didn't change, so `npm run emulators:check` wasn't run.
 - **Not checked:** a real phone, iOS, TalkBack by ear, the largest text on these screens.
 - **Known:** a chat doesn't know the kind of its party, so without a photo it shows the general poster, in the party's colors. Twice, with the computer busy, a picture taken just after a chat opened showed its last message under the field. Ten openings after that, three of them under load, all ended at the last message, so it was taken for the moment of opening. If somebody sees it stay, look at `scrollToEnd` in `app/chat/[id].tsx`.
+
+## 14e The app in a browser, the switcher, a game with two people, 2027-01-01
+- Asked for by the owner, who wants it responsive first of all. How it works, how to run it and the open steps with their effort: `WEB.md`.
+- **New:** the same code runs in a browser. Menu at the bottom, as a rail or as a sidebar; pages with columns where there is room; browser fields for dates; sheets in the middle of the window; the map in a closed-off frame; photos and videos prepared by the browser. `SegmentedControl` is one round shape with a sliding mark in all looks. New dependency: `@expo-google-fonts/roboto`, because a browser has no Roboto of its own.
+- **Decisions:**
+  - One project, not a second one in plain React: two would drift apart, and this one already is React.
+  - Pages ask for the width they really have (`useFrame`), not the window's.
+  - No notifications in the browser. They need keys and a service worker, and the party is on the phone.
+  - The switcher is the same in Material, which replaces the decision in 14c about its shape.
+- **Checked:** `npm run check`, `npm run emulators:check`, and a production web build (4.7 MB of code, 1.2 MB packed), opened in the browser.
+- **Seen in the browser** (built-in Chromium, demo): look, welcome, home, explore with map and filters, chats with an open chat, profile, a party, live mode, games, new party and settings at 1440; home and a party at 900 and 390. Pastel mostly, Material by day and neon by night on a few.
+- **Two people in one game** (local Firebase, browser and `Medium_Phone_API_34`): "Would you rather", sitting down, two rounds, the reveal with both answers, and the dealer leaving, so the other one deals. The games and the switcher on the emulator in all three looks.
+- **Not checked:** sending photos and videos from the browser, dates typed by hand, sending with Enter, printing the neighbour's note, Firefox and Safari, a real phone's browser, and the pages in step W2.

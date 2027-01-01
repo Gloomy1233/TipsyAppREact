@@ -121,6 +121,7 @@ Texts and pictures: `docs/release/listing.md`. Answers to the forms, and what a 
 
 ## Later, in any order
 - [ ] **The games need the new rules.** Until part 3 is done, starting a game on the live project is refused. They work in the demo.
+- [ ] **The app as a website.** It runs on this computer (`WEB.md`). To put it online, first do part 3, then decide its address (for example `app.` in front of your own domain) and ask Claude for step W6 in `WEB.md`. The publishing itself is yours.
 - [ ] **Look at the three appearances on your own phone** and read the cards in `src/copy/decks.en.ts`. They are written to be fit for people who met an hour ago; change any you don't like.
 - **Update Node** to 22 LTS (22.13 or newer, https://nodejs.org), then run `npm run setup`. Then ask Claude in a new session: "Upgrade Expo from SDK 54 to the newest, following the notes in `docs/renewal/PROGRESS.md`, step 05." Each month makes the jump bigger, and Google raises the Android version it asks for every August.
 - **iPhone.** Needs a paid Apple developer account. Nothing was ever built or tried there. Texts are in `listing.md`.
