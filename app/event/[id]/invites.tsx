@@ -115,7 +115,7 @@ export default function Invites() {
                 <AppText variant="subheading">{[prettyCode(item.code), item.label].filter(Boolean).join("  ")}</AppText>
                 <AppText variant="caption">{standing(item)}</AppText>
               </View>
-              {item.closed ? <Badge label={copy.namedKeys.closed} /> : null}
+              {item.closed ? <Badge label={copy.namedKeys.closed} className="self-center" /> : null}
               {open ? (
                 <>
                   <IconButton icon="send" look="plain" label={copy.namedKeys.shareCode(prettyCode(item.code))} onPress={() => again.run(item)} />

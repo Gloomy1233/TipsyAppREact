@@ -27,6 +27,7 @@ import {
   NotAvailable,
   PageTabs,
   Skeleton,
+  Waiting,
   useToast,
 } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
@@ -66,7 +67,7 @@ function LiveMode() {
   const toast = useToast();
   const userId = useMyUserId();
 
-  const { membership, loading: memberLoading } = useMyMembership(id);
+  const { membership, loading: memberLoading, error: memberError, retry: retryMember } = useMyMembership(id);
   const { event, loading, error, retry } = useEvent(id, !!membership);
   const now = useNow(event?.startsAt ?? 0, event?.endsAt ?? 0);
   const state = event && deriveEventState(event, now);
@@ -79,6 +80,7 @@ function LiveMode() {
   const { team } = useDoorTeam(id, inside);
   const onDoor = useIsOnDoor(event, membership, team) && inside && (isHost || !!membership?.checkedInAt);
   const door = useRings(id, onDoor, isHost);
+  const atTheDoor = onDoor && (door.rings.some((r) => r.status !== "in") || door.alerts.length > 0);
   const ending = useEnding(id, inside);
   // The end begins where everybody sees it.
   const isEnding = !!ending;
@@ -120,17 +122,10 @@ function LiveMode() {
 
   if ((loading || memberLoading) && !event) {
     return (
-      <View
-        // Its own view: Android would keep the label on the loaded screen, and read out nothing else.
-        key="loading"
-        accessible
-        accessibilityLabel={copy.live.loadingTheParty}
-        className="flex-1 bg-app px-5"
-        style={{ paddingTop: insets.top + 60 }}
-      >
-        <Skeleton className="h-36 w-full rounded-xl" />
+      <Waiting label={copy.live.loadingTheParty} className="px-5">
+        <Skeleton className="w-full rounded-xl" style={{ height: 144, marginTop: insets.top + 68 }} />
         <Skeleton className="mt-4 h-12 w-full" />
-      </View>
+      </Waiting>
     );
   }
   if (!event || (!inside && !memberLoading)) {
@@ -143,7 +138,17 @@ function LiveMode() {
           : state !== "live"
             ? [copy.live.notYet, copy.live.liveModeOpensWhen]
             : [copy.live.guestsOnly, copy.live.liveModeIsFor];
-    return <NotAvailable title={title} message={message} error={error} onRetry={retry} />;
+    return (
+      <NotAvailable
+        title={title}
+        message={message}
+        error={error ?? memberError}
+        onRetry={() => {
+          retry();
+          retryMember();
+        }}
+      />
+    );
   }
 
   const photos = Math.max(event.counts.media, wall.media.length);
@@ -194,35 +199,36 @@ function LiveMode() {
         </View>
       </View>
 
-      {membership && !membership.checkedInAt ? (
-        <Animated.View
-          entering={arrive.rise}
-          exiting={leave.pop}
-          className="mx-5 mb-4 mt-3 flex-row items-center gap-3 rounded-lg bg-brand py-2.5 pl-4 pr-2.5"
-        >
-          <Icon name="place" size={26} onPaint />
-          <AppText variant="bodySemibold" className="flex-1 text-on-paint">
-            {copy.live.arrivedLetYourFriends}
-          </AppText>
-          <Button
-            title={copy.live.checkIn}
-            size="sm"
-            haptic="success"
-            loading={checkIn.busy}
-            onPress={() => checkIn.run()}
-          />
-        </Animated.View>
-      ) : null}
+      {/* However much there is to answer, the night below keeps its room. Who stands outside comes first. */}
+      <ScrollView className="shrink grow-0" contentContainerClassName="px-5" showsVerticalScrollIndicator={false}>
+        {atTheDoor ? (
+          <View className="my-1.5">
+            <RingCards eventId={event.id} members={guests.members} door={door} />
+          </View>
+        ) : null}
+        {isHost ? <NeighbourCard eventId={event.id} /> : null}
+        {membership && !membership.checkedInAt ? (
+          <Animated.View
+            entering={arrive.rise}
+            exiting={leave.pop}
+            className="my-1.5 flex-row items-center gap-3 rounded-lg bg-brand py-2.5 pl-4 pr-2.5"
+          >
+            <Icon name="place" size={26} onPaint />
+            <AppText variant="bodySemibold" className="flex-1 text-on-paint">
+              {copy.live.arrivedLetYourFriends}
+            </AppText>
+            <Button
+              title={copy.live.checkIn}
+              size="sm"
+              haptic="success"
+              loading={checkIn.busy}
+              onPress={() => checkIn.run()}
+            />
+          </Animated.View>
+        ) : null}
+      </ScrollView>
 
-      {isHost ? <NeighbourCard eventId={event.id} /> : null}
-
-      {onDoor && (door.rings.some((r) => r.status !== "in") || door.alerts.length > 0) ? (
-        <ScrollView className="mt-3 max-h-72 grow-0" contentContainerClassName="px-5" showsVerticalScrollIndicator={false}>
-          <RingCards eventId={event.id} members={guests.members} door={door} />
-        </ScrollView>
-      ) : null}
-
-      <Animated.View layout={LinearTransition.duration(duration.room).easing(ease.inOut)} className="flex-1">
+      <Animated.View layout={LinearTransition.duration(duration.room).easing(ease.inOut)} className="min-h-[36%] flex-1">
         <PageTabs
           className="mb-3 rounded-t-xl bg-surface"
           value={tab}

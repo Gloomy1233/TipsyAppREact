@@ -3,6 +3,7 @@ import * as KeepAwake from "expo-keep-awake";
 import { copy } from "@/copy";
 import { useAwake } from "@/hooks/useAwake";
 import { fromNow } from "@/utils/datetime";
+import { factLine } from "@/utils/format";
 
 jest.mock("expo-keep-awake", () => ({ activateKeepAwakeAsync: jest.fn(), deactivateKeepAwake: jest.fn() }));
 const on = jest.mocked(KeepAwake.activateKeepAwakeAsync);
@@ -45,4 +46,17 @@ describe("keeping the screen on", () => {
     expect(off).not.toHaveBeenCalled();
     warn.mockRestore();
   });
+});
+
+test("facts in one line start with one capital", () => {
+  expect(factLine(["Host", "You", null, "Brings 2", "In since 21:27"])).toBe("Host, you, brings 2, in since 21:27");
+  expect(factLine([null, "In since 21:27"])).toBe("In since 21:27");
+  expect(factLine([null])).toBe("");
+});
+
+test("nothing is counted or named before it is there", () => {
+  const { home, door } = copy;
+  expect([home.evening(), home.morning(), home.stillUp()]).toEqual(["It starts now", "Slow start. Big night?", "Still up?"]);
+  expect(home.evening("Alex")).toBe("It starts now, Alex");
+  expect([door.waiting(null), door.in(null), door.waiting(0)]).toEqual(["Waiting", "In", "0 waiting"]);
 });

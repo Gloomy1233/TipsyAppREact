@@ -266,7 +266,7 @@ export function JoinSheet({
                 <AppText variant="subheading" className="shrink">
                   {knocking.done ? copy.knock.thatsYours : copy.knock.addAKnock}
                 </AppText>
-                <Badge label={copy.explain.need.optional} />
+                <Badge label={copy.explain.need.optional} className="self-center" />
                 <View className="flex-1" />
                 <InfoButton topic="knock" />
               </View>

@@ -176,3 +176,9 @@ test("a party that is under way can still be changed, or called off", async () =
   await waitFor(() => expect(currentPath()).toBe("/event/e_host_live"), slow);
   expect(screen.queryByText("This one's closed")).toBeNull();
 });
+
+test.each(["notes", "neighbours", "invites"])("somebody else's %s page says it is for the host, and nothing about who asked", async (page) => {
+  await openApp(`/event/e_rooftop_live/${page}`, "alexp");
+  expect(await screen.findByText("Host only")).toBeOnTheScreen();
+  expect(screen.queryByText(/who asked/)).toBeNull();
+});

@@ -11,6 +11,7 @@ import { useFriendships } from "@/hooks/useSocial";
 import { useMyUserId } from "@/store/authStore";
 import type { EventMember, LiveNow } from "@/types/models";
 import { shortTime } from "@/utils/datetime";
+import { factLine } from "@/utils/format";
 import { copy } from "@/copy";
 
 type Row = { type: "heading"; key: string; title: string } | { type: "person"; key: string; member: EventMember };
@@ -70,12 +71,12 @@ export function WhoIsHere({ guests }: { guests: ReturnType<typeof useEventMember
       renderItem={({ item }) => {
         if (item.type === "heading") return <SectionHeading title={item.title} className="px-5 pb-1 pt-4" />;
         const { userId, user, role, plusOnes, checkedInAt, job } = item.member;
-        const facts = [
+        const facts = factLine([
           role === "host" ? copy.whoIsHere.host : role === "cohost" ? copy.whoIsHere.coHost : null,
           userId === myId ? copy.common.you : null,
           plusOnes > 0 ? copy.whoIsHere.brings(plusOnes) : null,
           checkedInAt ? copy.whoIsHere.inSince(shortTime(checkedInAt)) : null,
-        ].filter(Boolean);
+        ]);
         return (
           <View className="px-5">
             <UserRow
@@ -84,10 +85,10 @@ export function WhoIsHere({ guests }: { guests: ReturnType<typeof useEventMember
               avatarUrl={user.avatarUrl}
               right={
                 job && job.startsAt <= now && job.endsAt > now ? (
-                  <Badge label={copy.jobs.until(copy.jobs.short[job.kind], shortTime(job.endsAt))} tone="brand" />
+                  <Badge label={copy.jobs.until(copy.jobs.short[job.kind], shortTime(job.endsAt))} tone="brand" className="self-center" />
                 ) : undefined
               }
-              subtitle={facts.join(", ") || copy.whoIsHere.onTheList}
+              subtitle={facts || copy.whoIsHere.onTheList}
             />
           </View>
         );

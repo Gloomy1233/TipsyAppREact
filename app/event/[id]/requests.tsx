@@ -205,6 +205,7 @@ function RequestCard({
           {/* Counting heads, the heading says it. */}
           {request.status === "pending" || request.status === "approved" || head ? null : (
             <Badge
+              className="self-center"
               label={{ rejected: copy.door.passed, blocked: copy.door.blocked, cancelled: request.takenBack ? copy.keyHour.spotTakenBack : request.left ? copy.keyHour.cantCome : copy.door.withdrawn }[request.status]}
               tone={request.status === "blocked" ? "danger" : "neutral"}
             />
@@ -460,8 +461,8 @@ export default function EventRequests() {
             value={tab}
             onChange={setTab}
             options={[
-              { value: "pending", label: copy.door.waiting(pendingCount), icon: "clock" },
-              { value: "approved", label: copy.door.in(inCount), icon: "check" },
+              { value: "pending", label: copy.door.waiting(loading ? null : pendingCount), icon: "clock" },
+              { value: "approved", label: copy.door.in(loading ? null : inCount), icon: "check" },
               { value: "rejected", label: copy.door.passed, icon: "close" },
             ]}
           />

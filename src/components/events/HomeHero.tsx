@@ -11,7 +11,7 @@ import type { EventCategory } from "@/types/models";
 import { PartyPoster } from "./PartyPoster";
 
 /** What the hour looks like, and what it says. */
-function hourOf(hour: number): { art: EventCategory; paint: number; title: (name: string) => string } {
+function hourOf(hour: number): { art: EventCategory; paint: number; title: (name?: string) => string } {
   if (hour < 6) return { art: "afterparty", paint: 2, title: copy.home.stillUp };
   if (hour < 12) return { art: "outdoor", paint: 1, title: copy.home.morning };
   if (hour < 18) return { art: "rooftop", paint: 0, title: copy.home.afternoon };
@@ -25,7 +25,7 @@ export const useHeroPaint = (hour: number) => useTheme().palette.posters[hourOf(
  * The top of Home: what kind of night it is, as large as it gets. The picture
  * is a button. It turns, and opens a party nobody has to choose.
  */
-export function HomeHero({ hour, name, onSurprise, children }: { hour: number; name: string; onSurprise?: () => void; children: React.ReactNode }) {
+export function HomeHero({ hour, name, onSurprise, children }: { hour: number; name?: string; onSurprise?: () => void; children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const { palette } = useTheme();

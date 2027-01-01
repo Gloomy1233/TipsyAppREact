@@ -1,6 +1,9 @@
 import { decks, kings } from "./decks.en";
 import { pluralize } from "./pluralize";
 
+/** ", Maria", or nothing while the name isn't there yet. */
+const to = (name?: string) => (name ? `, ${name}` : "");
+
 /**
  * Every word people read in the app, by the screen or the part it is on.
  * `common` is for what stands on three or more.
@@ -210,11 +213,12 @@ export const en = {
     keepThemIn: "Keep them in",
     notNow: "Not now",
     hostOnly: "Host only",
-    onlyThePeopleRunning: "Only the people running this party can see who asked.",
+    onlyThePeopleRunning: "This page is for the people running the party.",
     atTheDoor: "At the door",
     inLeft: (title: string, approved: number, left: number) => `${title}: ${approved} in, ${pluralize(left, "place")} left`,
-    waiting: (pendingCount: number) => `${pendingCount} waiting`,
-    in: (inCount: number) => `${inCount} in`,
+    /** Without a number while it isn't known: nobody is told "0" for what hasn't loaded. */
+    waiting: (count: number | null) => (count === null ? "Waiting" : `${count} waiting`),
+    in: (count: number | null) => (count === null ? "In" : `${count} in`),
     nobodyWaiting: "Nobody waiting",
     nobodyInYet: "Nobody in yet",
     youTurnedNobodyAway: "You turned nobody away",
@@ -463,16 +467,15 @@ export const en = {
     guestsSeeItBefore: "Guests see it before they ask. You collect it yourself at the door",
   },
   home: {
-    stillUp: (name: string) => `Still up, ${name}?`,
-    morning: (name: string) => `Slow start, ${name}. Big night?`,
-    afternoon: (name: string) => `Tonight is warming up, ${name}`,
-    evening: (name: string) => `It starts now, ${name}`,
+    stillUp: (name?: string) => `Still up${to(name)}?`,
+    morning: (name?: string) => `Slow start${to(name)}. Big night?`,
+    afternoon: (name?: string) => `Tonight is warming up${to(name)}`,
+    evening: (name?: string) => `It starts now${to(name)}`,
     surpriseMe: "Surprise me",
     surpriseMeLabel: "Surprise me. Opens any party near you",
     thatsTheDemoCity: "That's the demo city",
     thePeopleAndParties: "The people and parties here are made up. With an account of your own you find the real ones.",
     leaveTheDemo: "Leave the demo",
-    you: "you",
     searchPeopleAndParties: "Search people and parties",
     notifications: "What's new",
     nothingCloseByYet: "Nothing close by yet. These are further away.",
@@ -607,8 +610,8 @@ export const en = {
     turnGone: "They got up from the table. On to the next round.",
     truth: "Truth",
     dare: "Dare",
-    truthFor: (name: string) => `Truth for ${name}`,
-    dareFor: (name: string) => `Dare for ${name}`,
+    truthFor: (name: string) => `Truth for ${name === "You" ? "you" : name}`,
+    dareFor: (name: string) => `Dare for ${name === "You" ? "you" : name}`,
     didIt: "Did it? Give one to somebody. Passing is free.",
     neverStart: "Never have I ever",
     iHave: "I have",
@@ -625,6 +628,7 @@ export const en = {
     nobodyVoted: "No votes, so nobody takes anything",
     rather: "Would you rather",
     percent: (n: number) => `${n}%`,
+    allAgree: "You all agree, so nobody takes one",
     fewerTakes: (one: string) => `Fewer people here. They take ${one}.`,
     tie: (one: string) => `A tie. Everybody takes ${one}.`,
     cardOf: (name: string) => `${name} drew`,
@@ -1226,6 +1230,7 @@ export const en = {
     eventCancelled: "Called off",
     eventEnded: "This one is over",
     enterLiveMode: "Open live mode",
+    couldntSeeYourSpot: "We can't see whether you're on the list right now",
     takeMyRequestBack: "Take my request back",
     theHostPassedThis: "The host passed this time",
     thisOnesClosedTo: "This one's closed to you",

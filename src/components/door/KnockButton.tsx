@@ -23,7 +23,7 @@ export function KnockButton({
   return (
     <AnimatedPressable
       accessibilityLabel={copy.knock.play(name, clean.length + 1)}
-      className="min-h-12 flex-row flex-wrap items-center gap-x-3 gap-y-1 self-start rounded-md border border-line-strong bg-surface py-1.5 pl-3 pr-4"
+      className="min-h-12 flex-row flex-wrap content-center items-center gap-x-3 gap-y-1 self-start rounded-md border border-line-strong bg-surface py-1.5 pl-3 pr-4"
       onPress={() => (playing ? stop() : play(clean))}
     >
       <Nudge push={push}>

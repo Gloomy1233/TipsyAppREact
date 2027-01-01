@@ -111,7 +111,7 @@ export default function Home() {
     <View className="gap-6 pb-5" style={grid && { marginHorizontal: -10 }}>
       <HomeHero
         hour={hour}
-        name={me?.displayName.split(" ")[0] ?? copy.home.you}
+        name={me?.displayName.split(" ")[0]}
         onSurprise={
           shown.events.length > 0
             ? () => router.push(`/event/${shown.events[Math.floor(Math.random() * shown.events.length)]!.id}`)

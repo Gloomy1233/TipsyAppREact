@@ -38,3 +38,18 @@ it("lets the first who taps go down, and checks the guest in", async () => {
   getApi().subscribeMembers("e_host_live", (all) => (here = all.find((m) => m.userId === "u_manos")?.checkedInAt))();
   expect(here).toBeTruthy();
 });
+
+test("in live mode everything that waits for the host is in one list, and the night keeps its room", async () => {
+  await openApp("/event/e_host_live/live", "alexp");
+  const boxOf = (text: RegExp) => {
+    let node: ReturnType<typeof screen.getByText> | null = screen.getByText(text);
+    while (node && node.type !== ("RCTScrollView" as typeof node.type)) node = node.parent;
+    return node;
+  };
+  await screen.findByText("Babis is downstairs", {}, { timeout: 5000 });
+  const box = boxOf(/^Babis is downstairs/);
+  expect(box).not.toBeNull();
+  // Each had its own place before, and together they pushed the feed, the wall and the guests off the screen.
+  expect(boxOf(/^Arrived\?/)).toBe(box);
+  expect(boxOf(/^A neighbour, /)).toBe(box);
+});

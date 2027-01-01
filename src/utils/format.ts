@@ -36,3 +36,10 @@ export const handleFromName = (name: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "")
     .slice(0, 18);
+
+/** Facts in one line, as a sentence starts: "Host, you, in since 21:27". */
+export const factLine = (facts: (string | null)[]): string =>
+  facts
+    .filter((fact): fact is string => !!fact)
+    .map((fact, i) => (i === 0 ? fact : fact.charAt(0).toLowerCase() + fact.slice(1)))
+    .join(", ");

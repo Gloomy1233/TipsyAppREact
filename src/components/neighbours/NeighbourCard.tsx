@@ -42,7 +42,7 @@ export function NeighbourCard({ eventId }: { eventId: string }) {
   );
   if (!note || note.closed || !last || (!waits && now > seenAt + AFTER_MS)) return null;
   return (
-    <View className="mx-5 mt-3 gap-3 rounded-lg bg-warning-soft p-4">
+    <View className="my-1.5 gap-3 rounded-lg bg-warning-soft p-4">
       <View className="flex-row items-center gap-3" accessible accessibilityLiveRegion="assertive">
         <Icon name={waits ? "soundOn" : "check"} size={26} />
         <AppText variant="subheading" className="flex-1">
