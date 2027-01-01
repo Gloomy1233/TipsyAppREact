@@ -46,7 +46,7 @@ Every state of the app, ready to open. It runs on the phone alone and never touc
 | 2 waiting, with a co-host, follows `e_house_past` | `e_house_next` |
 | Full with 5 still waiting | `e_host_full` |
 | 3 places left: a group that fits, one that doesn't, one without an age | `e_host_tight` |
-| Live, nothing posted yet, 2 at the door | `e_host_live` |
+| Live, nothing posted yet, 2 at the door. Under way, and still to edit or call off | `e_host_live` |
 | Cancelled | `e_host_cancelled` |
 | Over with photos, and over with no guests and no photos: "Host it again" | `e_house_past`, `e_host_past_empty` |
 | Cancelled: "Set a new date" | `e_host_cancelled` |

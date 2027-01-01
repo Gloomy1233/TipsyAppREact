@@ -1222,6 +1222,7 @@ export const en = {
     guestList: "Guest list",
     liveMode: "Live mode",
     editTheParty: "Edit the party",
+    orCallItOff: "The address, the time, or call it off",
     eventCancelled: "Called off",
     eventEnded: "This one is over",
     enterLiveMode: "Open live mode",

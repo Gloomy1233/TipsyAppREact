@@ -374,6 +374,17 @@ export default function EventDetails() {
           onPress={() => router.push(`/event/${event.id}/neighbours`)}
         />
       ) : null}
+      {/* Before the night the pen at the bottom does this; then live mode takes its place. */}
+      {isHost && state === "live" ? (
+        <ListRow
+          icon="edit"
+          title={copy.party.editTheParty}
+          subtitle={copy.party.orCallItOff}
+          chevron
+          className="px-0"
+          onPress={() => router.push(`/event/${event.id}/edit`)}
+        />
+      ) : null}
       {membership && !isHost && !over && myRequest?.status === "approved" ? <YourPeople event={event} request={myRequest} /> : null}
       {membership && !isHost && !over && myRequest?.status === "approved" ? <MyJob event={event} request={myRequest} /> : null}
       <View className="h-48 overflow-hidden rounded-lg bg-sunken">

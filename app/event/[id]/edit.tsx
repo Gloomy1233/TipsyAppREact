@@ -34,7 +34,7 @@ import { goBack } from "@/utils/goBack";
 import { copy } from "@/copy";
 
 /** The same four parts a party is made of, in any order. Only what changed is saved. */
-function Form({ event }: { event: TipsyEvent }) {
+function Form({ event, onCallOff }: { event: TipsyEvent; onCallOff: () => void }) {
   const toast = useToast();
   // What it was when the page opened, so news from elsewhere doesn't type along.
   const [before] = useState(() => draftOf(event));
@@ -82,6 +82,7 @@ function Form({ event }: { event: TipsyEvent }) {
   );
   const callOff = useAction(
     async () => {
+      onCallOff();
       await cancelEvent.mutateAsync();
       setAskCancel(false);
       toast.show("info", copy.editParty.calledOff, guests > 0 ? copy.editParty.everyoneOnTheList : undefined);
@@ -184,6 +185,8 @@ export default function EditEvent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const userId = useMyUserId();
   const { event, loading, error, retry } = useEvent(id);
+  // The news that it is off comes back before the form has closed itself.
+  const [callingOff, setCallingOff] = useState(false);
 
   if (loading && !event) {
     return (
@@ -206,7 +209,7 @@ export default function EditEvent() {
       />
     );
   }
-  if (["ended", "cancelled"].includes(deriveEventState(event))) {
+  if (!callingOff && ["ended", "cancelled"].includes(deriveEventState(event))) {
     return (
       <NotAvailable
         title={copy.editParty.thisOnesClosed}
@@ -214,5 +217,5 @@ export default function EditEvent() {
       />
     );
   }
-  return <Form event={event} />;
+  return <Form event={event} onCallOff={() => setCallingOff(true)} />;
 }

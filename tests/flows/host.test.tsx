@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "expo-router/testing-library";
+import { act, fireEvent, screen, waitFor } from "expo-router/testing-library";
 import { BackHandler } from "react-native";
 import { getApi } from "@/services/api";
 import { currentPath, freshPhone, openApp } from "../app";
@@ -162,4 +162,17 @@ test("moving a party tells the guests, and only what changed", async () => {
   await openApp("/notifications", "zoe.m");
   expect(await screen.findByText("New time")).toBeOnTheScreen();
   expect(screen.queryByText("New address")).toBeNull();
+});
+
+test("a party that is under way can still be changed, or called off", async () => {
+  await openApp("/event/e_host_live", "alexp");
+  fireEvent.press(await screen.findByText("Edit the party"));
+  fireEvent.press(await screen.findByText("Call off the party"));
+  // The dialog asks once more.
+  await screen.findByText("Keep the party on");
+  fireEvent.press(screen.getAllByText("Call off the party").at(-1)!);
+  expect(await screen.findByText("Called off", {}, slow)).toBeOnTheScreen();
+  // Back on the party, not on "This one's closed".
+  await waitFor(() => expect(currentPath()).toBe("/event/e_host_live"), slow);
+  expect(screen.queryByText("This one's closed")).toBeNull();
 });
