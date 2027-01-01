@@ -20,9 +20,9 @@ In the owner's words, in short:
 - [x] Bottom bar with "oomf", no floating plus.
 - [x] Warm party colors in Material, no blues.
 - [x] Motion: springs instead of fades.
-- [ ] Audit of the whole app: the main screens are done, the rest is listed under "Open" in `AUDIT-14.md`.
+- [x] Audit of the whole app: every screen looked at. Two wishes are left under "Open" in `AUDIT-14.md`.
 
-Checked: types, lint, all tests, demo city and security rules pass. Backend code, rules and functions didn't change in this round, so `npm run emulators:check` wasn't run again. Looked at on the emulator: see `AUDIT-14.md`. Not seen by eye: the light behind "You're in", and how the springs feel on a real phone.
+Checked: types, lint, all tests, demo city and security rules pass. Backend code, rules and functions didn't change in this round, so `npm run emulators:check` wasn't run again. The last pass over the audit changed five small things and `npm run check` passed again. Looked at on the emulator: see `AUDIT-14.md`. Not seen by eye: the light behind "You're in", and how the springs feel on a real phone.
 
 ## Status of the first round
 All seven are DONE. What was built, seen and decided: `PROGRESS.md`, "14 Material look, explanations, games". The three looks: `DESIGN.md`. The games: `APP.md`, and where each case is: `DEMO.md`.
@@ -34,13 +34,12 @@ Checked on 2027-01-01, by running them: `npm run check`, and `npm run emulators:
 - The real Firebase project. Games are refused there until the owner deploys the new rules (`NEEDS-YOU.md`, part 3).
 - The last edits after the pictures: only the gallery's switch for Material and two unused imports.
 - A real phone, iOS, TalkBack by ear, the largest text on the new screens.
-- In Material: the map when picking a place, the door screens (`event/[id]/door`, `sign`) and the offer for friends (`NameKey`).
+- In Material: the offer for friends (`NameKey`).
 
 ## Good next steps, smallest first
-1. "Open" in `AUDIT-14.md`: look at those screens in all three looks.
-2. Chat and profile: give them the same character as Home and live mode.
-3. Play one game with two people: `npm run emulators`, then two emulators with `EXPO_PUBLIC_EMULATOR_HOST`.
-4. More cards: `src/copy/decks.en.ts`. Keep them fit for people who met an hour ago.
+1. Chat and profile: give them the same character as Home and live mode.
+2. Play one game with two people: `npm run emulators`, then two emulators with `EXPO_PUBLIC_EMULATOR_HOST`.
+3. More cards: `src/copy/decks.en.ts`. Keep them fit for people who met an hour ago.
 
 ## How to run it
 ```powershell
@@ -51,6 +50,8 @@ Emulator: `emulator.exe -avd Medium_Phone_API_34 -gpu angle_indirect` (the map n
 `npm run check` before every commit. It needs Java 11+ for the rules: put `C:\Program Files\Android\Android Studio1\jbr\bin` first on PATH.
 
 ## Traps
+- Every link opened with `adb` adds a screen to the stack, and after about ten the app lags. For a round of screenshots, `am force-stop host.exp.exponent` in between, and count the taps in `event/new`: one too many publishes the party.
+- If `adb devices` hangs, the shared server is stuck. Without stopping it: `adb -P 5038 start-server`, then `-P 5038` on every command.
 - Android forgets the corners of a view that only gets its background later. Mount the coloured view instead (see `NavigationBar` in `TabBar.tsx`).
 - Don't run `npx prettier`: the project doesn't have it and the command waits for an answer.
 - The plugin's agent `firebase:firestore-rules-author` can't start here. Use the skill `firebase:firestore-rules-creation` and the rules tests.

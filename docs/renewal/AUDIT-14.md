@@ -21,9 +21,14 @@ Every main screen looked at on the emulator. Material in full; pastel and neon o
 | Pressing | Material | Only a ripple | Gives and springs back, as elsewhere |
 | Coming and going | All | Plain fades | `arrive` in `motion.ts`: pop, rise, drop, next, side |
 | Clock and battery | All | White on white after live mode: the page below kept them | `ClockBar`, only for the page in front |
+| Door, for the host | All | The light for "someone is downstairs" only reached the title bar: the page covered it | The whole screen lights up |
+| Door, for guest and host | All | A bare door, in Material a party popper | A bell |
+| `StatusTile` | Material by night | Pale icon on pale paint | Dark ink, as on every paint |
+| `SegmentedControl` | Material | What is chosen had the color of the main button, right above it in "Invites" | Apricot, like chips |
+| Parties you asked for | Material | "Got a code?" cut the title | A key icon with that name |
+
+Looked at in all three looks, nothing else found: hosting a party, stories (watching and new), what's new, invites, door, sign, asked for, friends, search. Each look by day or by night, not every screen in both.
 
 ## Open
-- `event/new`, `story`, `notifications`, `invites`, `door`, `sign`: only the colors, type and motion changed. Not looked at again.
-- `requests`, `friends`, `search`: seen in Material by day only.
 - The chat and the profile are tidy but plain.
 - Party kinds on the map keep their small icons.

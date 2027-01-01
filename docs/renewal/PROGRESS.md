@@ -587,3 +587,8 @@ Build in this order. Tick a feature only when its checks were run and its cases 
 ## 14b The owner's second round
 - Asked for after trying step 14 on the emulator: no doors on parties without a photo, a stronger title, a better bar and live mode, warm colors in Material, livelier movement, an audit of all looks. What was found and changed: `AUDIT-14.md`.
 - **Decisions:** Material is now M3 Expressive in warm colors, no longer "like Google's own apps". Live mode and games are light for whoever chose "Day". The paints stay the same by night in Material too. House parties have the party sign, not the door, as their icon.
+
+## 14c The rest of the audit, 2027-01-01
+- The screens that were still open in `AUDIT-14.md`, looked at on the emulator (`Medium_Phone_API_34`, demo) in all three looks, each by day or by night. Five flaws fixed, listed there.
+- **Decisions:** in Material the chosen part of a `SegmentedControl` is `brand`, as `DESIGN.md` says for what is chosen. The light on the door screen goes to 0.3, not 0.4: now that it is behind the words, they stay readable.
+- **Checked:** `npm run check`.
