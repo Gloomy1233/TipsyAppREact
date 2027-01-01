@@ -580,7 +580,7 @@ type Page = keyof typeof PAGES;
 type Start = { page?: Page; theme?: ThemeName; look?: LookName };
 
 /**
- * Every component in every state, in both looks, by day and by night. Only in
+ * Every component in every state, in all three looks, by day and by night. Only in
  * development: `exp://…/--/gallery`, or `gallery?page=doors&theme=dark&look=neon`.
  */
 export function Gallery() {
@@ -600,18 +600,17 @@ function Pages(start: Start) {
     <ForceTheme name={name} look={look}>
       <StatusBar style={name === "dark" ? "light" : "dark"} />
       <View className="gap-3 border-b border-line bg-app pb-3" style={{ paddingTop: insets.top + 6 }}>
-        <View className="flex-row items-center gap-3 px-5">
+        <View className="gap-2 px-5">
           <SegmentedControl
-            className="flex-1"
             value={look}
             onChange={setLook}
             options={[
               { value: "pastel", label: "Pastel", icon: "brush" },
               { value: "neon", label: "Neon", icon: "neon" },
+              { value: "material", label: "Material", icon: "material" },
             ]}
           />
           <SegmentedControl
-            className="flex-1"
             value={name}
             onChange={setName}
             options={[

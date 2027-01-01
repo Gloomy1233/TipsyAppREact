@@ -12,7 +12,6 @@ import {
 import { KnockButton } from "@/components/door/KnockButton";
 import { Nudge } from "@/components/door/Nudge";
 import { HeadCount } from "@/components/events/HeadCount";
-import { categoryMeta } from "@/constants/events";
 import { useAction } from "@/hooks/useAction";
 import { useDoorTeam } from "@/hooks/useDoor";
 import { useEventKeys } from "@/hooks/useKeys";
