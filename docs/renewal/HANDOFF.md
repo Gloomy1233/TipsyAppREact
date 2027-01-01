@@ -3,6 +3,9 @@
 **New session? Read this file, then `RULES.md`. Branch: `renewal/14-material-and-games`.**
 The owner switches Claude accounts when credits run out, so this file is kept current after every piece.
 
+## Still to upload to Firebase
+**The functions, once.** `firebase/functions/src/guests.ts` changed on 2027-01-01, after the upload of that day: whoever comes off a guest list gets up from the game too. Until it is uploaded, a dealer who leaves the party keeps the table, and nobody can go on or start a new game for 10 minutes. The app works with the old functions as well. Rules and indexes didn't change. Only when the owner asks for it: `npm run deploy:functions`.
+
 ## What the owner asked for, in short
 1. Desktop shortcuts for Claude and Android Studio.
 2. A third appearance: **strict Material Design 3**, professional, free to differ from the other two. No painted icons and no doors there.
@@ -34,6 +37,11 @@ Checked and not checked: `PROGRESS.md`, "14e".
 
 **The owner's computer is slow.** Never run two emulators: browser and one emulator (`WEB.md`, "Two people, one computer").
 
+## Fourth round: the review, 2027-01-01
+- [x] The two faults the owner found: the dealer's button that kept turning in "Would you rather", and a party without buttons. Both came from a server that didn't answer, not from neon.
+- [x] The review since `72b7e60`, in the order of the prompt below. What was found, fixed and seen: `PROGRESS.md`, "14h".
+- [x] Android and the web have the same pages and rows, "Edit the party" too. Differences on purpose: `WEB.md`.
+
 ## Status of the first round
 All seven are DONE. What was built, seen and decided: `PROGRESS.md`, "14 Material look, explanations, games". The three looks: `DESIGN.md`. The games: `APP.md`, and where each case is: `DEMO.md`.
 
@@ -41,14 +49,14 @@ Checked on 2027-01-01, by running them: `npm run check`, and `npm run emulators:
 
 ## Not checked
 - Two real phones in one game. Browser and emulator did it.
-- On the real Firebase project: video, album, stories, polls, songs, key codes, deleting an account, and a phone. Two accounts did the rest in a browser (`PROGRESS.md`, "14g"). Its indexes, functions and rules are those of this branch since 2027-01-01 ("14f"); nothing has changed in them since. The repair of old data is open (`NEEDS-YOU.md`, part 3).
+- On the real Firebase project: video, album, stories, polls, songs, key codes, deleting an account, and a phone. Two accounts did the rest in a browser (`PROGRESS.md`, "14g"). Its indexes and rules are those of this branch since 2027-01-01 ("14f"). The functions are one fix behind ("Still to upload"). The repair of old data is open (`NEEDS-YOU.md`, part 3).
 - The last edits after the pictures: only the gallery's switch for Material and two unused imports.
 - A real phone, iOS, TalkBack by ear, the largest text on the new screens.
 - In Material: the offer for friends (`NameKey`).
 
 ## Good next steps, smallest first
-0. If the owner has credits to spare: the review with ultracode, prompt at the end of this file.
-1. Step W2 in `WEB.md`: the pages nobody has looked at in a wide window yet.
+0. Upload the functions, when the owner says so ("Still to upload to Firebase").
+1. The date picker on Android has Expo's blue and follows the phone's day or night, not the app's. The plugin of `@react-native-community/datetimepicker` in `app.json` takes colours, but they only show in a release build.
 2. Steps W3 to W5 in `WEB.md`, one per session.
 3. The filled part of an answer bar in the games is very faint in Material by day.
 4. More cards: `src/copy/decks.en.ts`. Keep them fit for people who met an hour ago.
@@ -66,6 +74,7 @@ Emulator: `emulator.exe -avd Medium_Phone_API_34 -gpu angle_indirect` (the map n
 - If `adb devices` hangs, the shared server is stuck. Without stopping it: `adb -P 5038 start-server`, then `-P 5038` on every command.
 - Android forgets the corners of a view that only gets its background later. Mount the coloured view instead (see `NavigationBar` in `TabBar.tsx`).
 - To switch looks on the emulator open `/--/settings`: `/--/look` only exists on a phone that hasn't chosen yet. Wait about 4 seconds after each link, or the picture shows the page before. Don't take pictures while `npm run check` runs: the app lags, and the emulator went down once.
+- In Expo Go at night a dark strip sometimes stays under the bottom bar. It went away by switching Day and Night. Expo Go doesn't draw edge to edge the way the real build is set to (`edgeToEdgeEnabled`); not checked in a release build.
 - Don't run `npx prettier`: the project doesn't have it and the command waits for an answer.
 - The plugin's agent `firebase:firestore-rules-author` can't start here. Use the skill `firebase:firestore-rules-creation` and the rules tests.
 - Never deploy unless the owner asks for it in that session, never touch `master`. Since the backend is live, a change to rules, indexes or functions here reaches nobody until it is uploaded: say so in the handoff.
@@ -75,7 +84,7 @@ Emulator: `emulator.exe -avd Medium_Phone_API_34 -gpu angle_indirect` (the map n
 Run git fetch, check out renewal/14-material-and-games, and read docs/renewal/HANDOFF.md, docs/renewal/RULES.md and docs/renewal/WEB.md. Then do the first "Good next step" that isn't done and only that one. Check it in the browser at 1440, 900 and 390 wide, and on the emulator if a phone page changed, update the handoff, commit and push to that branch. Be economical: my weekly limit is small.
 ```
 
-## Prompt for the review, effort xhigh
+## Prompt for the review, effort xhigh (done on 2027-01-01, kept for the next time)
 ```text
 ultracode: run git fetch, check out renewal/14-material-and-games, and read docs/renewal/HANDOFF.md, docs/renewal/RULES.md, docs/renewal/WEB.md and docs/renewal/NEEDS-YOU.md. The backend is live since 2027-01-01, so problems in the rules and functions come first. Review everything changed since commit 72b7e60 in this order: 1) firebase/firestore.rules, firebase/storage.rules and firebase/functions, above all the games; 2) what the app sends and reads through src/services; 3) the web version: pages at 1440, 900 and 390 wide, photos, dates, keyboard; 4) the rest. Confirm each problem by running it before you fix it, and add a test for each fix. Run npm run check and npm run emulators:check. Do not deploy, do not touch the live project or master. Write in the handoff which fixes still have to be uploaded to Firebase, then commit and push to that branch. My computer is slow: never run two Android emulators.
 ```

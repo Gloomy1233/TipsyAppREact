@@ -636,3 +636,22 @@ Build in this order. Tick a feature only when its checks were run and its cases 
 - **As designed, good to know:** unblocking doesn't put someone back on the list, and the host can't let them in to that party again.
 - **Not checked on live:** video, album, stories, polls, songs, key codes, sharing the cost, the thank-yous, deleting an account, notifications on a phone, the app on a phone against live.
 - Left on live: the two accounts and the called-off party "App test, please ignore".
+
+## 14h The review, and both faults the owner found, 2027-01-01
+- **The dealer's button that kept turning.** A tap waited for the server's word, and on a weak signal that takes long. The phone already shows the next round, so the button is free as soon as it does (`useAction`, `until`). Answers count by round, so an old one can't count in the next.
+- **The party without buttons.** The page knew the party but not whether you are on the list, and showed an empty bar. Every page that waits in silence now says "No signal" with "Try again" after a moment (`useSubscription`, `Waiting`).
+- **Found and fixed, each with a test unless noted:**
+  - Functions, **not uploaded yet**: whoever left, was removed or blocked stayed at the game's table, also as its dealer.
+  - Web: "Your parties" and the page of a photo were empty. FlashList can't have a class in a browser.
+  - Live mode: with people downstairs the host couldn't reach feed, wall or guests. Those cards now scroll in a place of their own.
+  - Android: the bar behind "100%" stopped at 90%.
+  - The "No signal" line lay over the back button. It pushes the page down now. Seen on the emulator, no test.
+  - A double tap on "Next round" showed the answers of the round that had just begun.
+  - "0 waiting" and "It starts now, you" while things load.
+  - Notes, neighbours and invites told a stranger about "who asked". "You, In since 21:27".
+  - "Optional", "Closed" and two more signs sat too high beside their text. Seen, no test.
+- **Checked:** `npm run check`, `npm run emulators:check` (new in it: a second game right after the first, and a dealer who leaves the party).
+- **Seen on the emulator** (`alexp`, local Firebase): nearly every page in neon by night; the main ones in pastel and Material by day and night, and neon by day; a new party up to "Publish", signing out and in; three rounds of a game with the signal cut.
+- **Seen in the browser** (`sofia.laz`, local Firebase): every main page at 1440, 900 and 390 by a script that looks for empty pages and things that stick out, most of them by eye at 1440. Tab, Enter and Escape on a photo, its menu and the large view.
+- **Not checked:** sending photos from the browser and typing dates by hand, Firefox and Safari, a real phone, iOS, the live project.
+- **Known, left:** a co-host who deletes their account while dealing leaves the table for up to 10 minutes. The date picker's colours (`HANDOFF.md`).

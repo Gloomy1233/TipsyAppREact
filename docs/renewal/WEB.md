@@ -71,6 +71,8 @@ What is written there is gone when the emulators stop.
 ## Traps
 - After adding the first `.web.ts` beside an existing file, restart the server. It keeps the old choice.
 - A native module without a browser version crashes the page that loads it. Give the file that uses it a `.web.ts` (see `notifications.web.ts`).
+- **FlashList never gets a `className`.** In a browser the whole list disappears. It fills its box by itself; `tests/unit/classes.test.ts` keeps watch.
+- The other way round, for Android: a width in percent leaves out the padding of the box there. Put the bar in an `absolute inset-0` of its own.
 - Variables for corners need `px` in a browser, and animated components need `cssInterop` for classes. Both are done in `src/theme/`.
 - The map's streets stay away while the browser tab is hidden. That is the browser saving power, not a fault.
 - `firebase.json` publishes the folder `web/` (privacy, terms, the neighbour's page) and blocks nearly all scripts there. The app needs its own hosting target, not that one.

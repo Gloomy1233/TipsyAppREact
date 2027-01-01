@@ -36,6 +36,7 @@ Module._load = (request, ...rest) => {
 const { firebaseApi } = require("../src/services/api/firebaseApi");
 const { guarded } = require("../src/services/api/guard");
 const { tallyOf } = require("../src/utils/night");
+const { gameTally } = require("../src/utils/games");
 const api = guarded(firebaseApi);
 
 /** Like two people who share a phone: the second must not see what the first had loaded. */
@@ -183,10 +184,40 @@ step("guest", "a party game, from both sides of the table", async () => {
   await game((g) => g?.dealerId === "u_sofia", "the next dealer");
   await api.endGame(party);
   await game((g) => g === null, "an empty table");
+  // The next game starts from nothing: in its first round the old answers are still there, and don't count.
+  await as("sofia.laz");
+  await api.startGame(party, "u_sofia", "never", false);
+  await api.nextRound(party, 1, null);
+  const fresh = await game((g) => g?.round === 1, "the next game");
+  const old = await until((cb, no) => api.subscribeAnswers(party, cb, no), (all) => all.length === 2, "the old answers");
+  assert.deepEqual(gameTally(fresh, old), {});
+  await api.answerRound(party, "u_sofia", 1, "b");
+  const now = await until((cb, no) => api.subscribeAnswers(party, cb, no), (all) => all.some((x) => x.at > old[0].at && x.at > old[1].at), "the new answer");
+  assert.deepEqual(gameTally(fresh, now), { b: 1 });
+  await api.endGame(party);
   // Somebody else's table, with my turn on it.
+  await as("alexp");
   await api.chooseTruth("e_ending", "dare");
   await until((cb, no) => api.subscribeGame("e_ending", cb, no), (g) => g?.choice === "dare");
   await refused(api.sitDown("e_host_tie", "u_me"));
+});
+
+step("guest", "whoever deals leaves the party, and the others go on", async () => {
+  const party = "e_rooftop_live";
+  const game = (ok, what) => until((cb, no) => api.subscribeGame(party, cb, no), ok, what);
+  await as("maria.k");
+  await api.endGame(party);
+  await as("alexp");
+  await api.startGame(party, "u_me", "truth", false);
+  await as("maria.k");
+  await api.sitDown(party, "u_maria");
+  await as("alexp");
+  await api.nextRound(party, 1, "u_me");
+  await api.leaveParty(party, "u_me");
+  await as("maria.k");
+  const left = await game((g) => g?.dealerId === "u_maria", "the next dealer");
+  assert.deepEqual([left.players, left.turnId], [["u_maria"], null]);
+  await api.nextRound(party, 2, "u_maria");
 });
 
 step("host", "the door", async () => {

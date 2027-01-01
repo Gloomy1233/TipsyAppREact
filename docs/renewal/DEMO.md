@@ -227,7 +227,7 @@ In `e_past_in`, except where noted.
 | Nobody blocked | `blocked` as `newbie` |
 | All news switched off | `ghost.mode`: only answers and called-off parties arrive |
 | A muted chat | `c_event_e_cancelled_in`, or the three dots in any chat |
-| **No signal** | Settings, "No signal". What you ask fails, what was loaded stays. Say yes in `e_key_open` like that (open it before you cut the signal), then switch it off or restart: "Your yes arrived" |
+| **No signal** | Settings, "No signal". What you ask fails, what was loaded stays. Say yes in `e_key_open` like that (open it before you cut the signal), then switch it off or restart: "Your yes arrived". Or cut it in the middle of a game you deal: the rounds go on |
 | Moving a party | `event/e_house_next/edit`, "When and where". Then `notifications` as `zoe.m` |
 | A closed part: over or called off | `event/e_house_past/edit`, `event/e_host_cancelled/edit` |
 | Deleting an account | Settings, as anyone. "Start the demo city again" brings everybody back |
