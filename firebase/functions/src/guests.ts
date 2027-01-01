@@ -13,15 +13,17 @@ interface Party {
   ref: DocumentReference;
   event: DocumentData;
   hasChat: boolean;
+  /** The party game being played, if there is one. */
+  game?: DocumentData;
 }
 
 /** Reads first: in a transaction nothing may be read after the first write. */
 export async function partyIn(tx: Transaction, db: Firestore, eventId: string): Promise<Party> {
   const ref = db.doc(`events/${eventId}`);
-  const [event, chat] = await tx.getAll(ref, db.doc(`chats/event_${eventId}`));
+  const [event, chat, game] = await tx.getAll(ref, db.doc(`chats/event_${eventId}`), ref.collection("live").doc("game"));
   const data = event.data();
   if (!data) throw new Refused("not-found", "no-event");
-  return { id: eventId, ref, event: data, hasChat: chat.exists };
+  return { id: eventId, ref, event: data, hasChat: chat.exists, game: game.data() };
 }
 
 export function mustHost({ event }: Party, actorId: string) {
@@ -68,6 +70,23 @@ export function addGuest(tx: Transaction, db: Firestore, party: Party, joining: 
   }
 }
 
+/** Without this a dealer who is off the list keeps the cards, and the others can't go on. */
+function getUp(tx: Transaction, { ref, game }: Party, userId: string) {
+  if (!game?.players?.includes(userId)) return;
+  const table = ref.collection("live").doc("game");
+  tx.delete(table.collection("answers").doc(userId));
+  const players = game.players.filter((id: string) => id !== userId);
+  if (players.length === 0) {
+    tx.delete(table);
+    return;
+  }
+  tx.update(table, {
+    players,
+    ...(game.dealerId === userId ? { dealerId: players[0] } : {}),
+    ...(game.turnId === userId ? { turnId: null, choice: null } : {}),
+  });
+}
+
 /** Takes away everything `addGuest` gave, and the ring. `cant` keeps the guest's own answer. */
 export function removeGuest(
   tx: Transaction,
@@ -93,6 +112,7 @@ export function removeGuest(
     tx.delete(key);
   }
   tx.delete(party.ref.collection("rings").doc(userId));
+  getUp(tx, party, userId);
   // Otherwise the door would still buzz for them, and open to them if they come back.
   tx.set(party.ref.collection("private").doc("door"), { people: FieldValue.arrayRemove(userId) }, { merge: true });
   if (party.hasChat) {

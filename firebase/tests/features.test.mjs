@@ -469,6 +469,45 @@ describe("the note for the neighbours", () => {
   });
 });
 
+describe("party games", () => {
+  const TABLE = "events/e/live/game";
+  const game = (x = {}) => ({
+    kind: "truth", sips: false, seed: 1, round: 3, phase: "ask", turnId: "bob", choice: "dare",
+    tally: {}, players: ["bob", "alice", "host"], dealerId: "bob",
+    startedAt: Timestamp.now(), roundAt: Timestamp.now(), ...x,
+  });
+  const playing = async (x) => {
+    await put({ "events/e": { capacity: 10 } });
+    await approve();
+    await put({ [TABLE]: game(x), [`${TABLE}/answers/bob`]: { round: 3, choice: "a" } });
+  };
+
+  test("a dealer who leaves the party hands on the cards, and their turn is over", async () => {
+    await playing();
+    await guests.leaveParty(db, "bob", "e");
+    const { players, dealerId, turnId, choice, round } = await get(TABLE);
+    assert.deepEqual([players, dealerId, turnId, choice, round], [["alice", "host"], "alice", null, null, 3]);
+    assert.equal(await get(`${TABLE}/answers/bob`), undefined);
+  });
+  test("somebody else's turn and cards stay as they are", async () => {
+    await playing({ dealerId: "host", turnId: "alice" });
+    await guests.decide(db, "host", "e_bob", "blocked");
+    const { players, dealerId, turnId, choice } = await get(TABLE);
+    assert.deepEqual([players, dealerId, turnId, choice], [["alice", "host"], "host", "alice", "dare"]);
+  });
+  test("with nobody left the table is cleared, and a table without them isn't touched", async () => {
+    await playing({ players: ["bob"] });
+    await guests.leaveParty(db, "bob", "e");
+    assert.equal(await get(TABLE), undefined);
+
+    await put({ "eventRequests/e_bob": { status: "pending" } });
+    await playing({ players: ["alice"], dealerId: "alice", turnId: null, choice: null });
+    const before = await get(TABLE);
+    await guests.removeBlocked(db, "e_bob");
+    assert.deepEqual(await get(TABLE), before);
+  });
+});
+
 describe("the end and the morning after", () => {
   test("\"Close the night\" ends the party at once", async () => {
     const before = party({ status: "live", startsAt: inHours(-4) });
