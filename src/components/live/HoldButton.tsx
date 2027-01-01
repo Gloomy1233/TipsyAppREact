@@ -27,7 +27,10 @@ export function HoldButton({ title, hint, onHeld }: { title: string; hint: strin
       onLongPress={onHeld}
       onPress={reads ? onHeld : undefined}
     >
-      <Animated.View className="absolute bottom-0 left-0 top-0 bg-warning-soft" style={style} />
+      {/* In a box of its own: Android takes the padding off a percentage, and it would stop short. */}
+      <View className="absolute inset-0">
+        <Animated.View className="h-full bg-warning-soft" style={style} />
+      </View>
       <View className="items-center">
         <AppText variant="bodySemibold">{title}</AppText>
         {reads ? null : <AppText variant="micro">{hint}</AppText>}

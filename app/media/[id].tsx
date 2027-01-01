@@ -169,7 +169,6 @@ export default function MediaViewer() {
         right={<IconButton icon="more" label={copy.photo.more} onPress={() => setOver("menu")} />}
       />
       <FlashList
-        className="flex-1"
         data={said}
         keyExtractor={(c) => c.id}
         renderItem={({ item }) => <CommentRow comment={item} />}

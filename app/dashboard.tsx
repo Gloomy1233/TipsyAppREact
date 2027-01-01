@@ -87,7 +87,6 @@ export default function HostDashboard() {
     <View className="flex-1 bg-app">
       <Header title={copy.hosting.yourParties} />
       <FlashList
-        className="flex-1"
         data={rows}
         maintainVisibleContentPosition={{ disabled: true }}
         keyExtractor={(row) => row.key}
