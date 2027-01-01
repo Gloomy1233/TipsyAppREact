@@ -11,7 +11,7 @@ export type Documents = Map<string, Data>;
 /** Fields that hold a moment, and maps that hold one for each person. */
 const MOMENTS = new Set([
   "acceptedAt", "answeredAt", "askedAgainAt", "at", "birthDate", "checkedInAt", "closesAt", "createdAt",
-  "deliverAt", "endsAt", "expiresAt", "joinedAt", "mutedUntil", "seenAt", "startedAt", "startsAt", "updatedAt",
+  "deliverAt", "endsAt", "expiresAt", "joinedAt", "mutedUntil", "roundAt", "seenAt", "startedAt", "startsAt", "updatedAt",
 ]);
 const MOMENT_MAPS = new Set(["readAt", "typing", "watching"]);
 

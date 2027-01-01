@@ -85,6 +85,17 @@ test("nothing is lost on the way", () => {
   expect(read(`eventMembers/${member.id}`, models.memberModel)).toEqual(member);
 });
 
+test("every moment is a timestamp: the rules refuse a number", () => {
+  const numbers = new Set<string>();
+  const look = (value: unknown, key = "") => {
+    if (typeof value === "number" && /(^at|At)$/.test(key)) numbers.add(key);
+    else if (value && typeof value === "object" && !(value instanceof Timestamp))
+      Object.entries(value).forEach(([k, v]) => look(v, k));
+  };
+  docs.forEach((data) => look(data));
+  expect([...numbers]).toEqual([]);
+});
+
 test("no address and no private plan ends up where everyone can read it", () => {
   for (const event of city.events) {
     const shown = JSON.stringify(docs.get(`events/${event.id}`));

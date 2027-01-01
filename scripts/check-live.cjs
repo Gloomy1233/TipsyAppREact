@@ -156,6 +156,39 @@ step("guest", "leaving, and asking again with a knock", async () => {
   assert.deepEqual([mine.knock, mine.guests[0].name], [[200, 100], "Mara"]);
 });
 
+step("guest", "a party game, from both sides of the table", async () => {
+  const party = "e_host_live";
+  const game = (ok, what) => until((cb, no) => api.subscribeGame(party, cb, no), ok, what);
+  await as("alexp");
+  await api.startGame(party, "u_me", "never", true);
+  await refused(api.startGame(party, "u_me", "kings", false));
+  await as("sofia.laz");
+  await api.sitDown(party, "u_sofia");
+  await refused(api.nextRound(party, 1, null));
+  await refused(until((cb, no) => api.subscribeAnswers(party, cb, no)));
+  await as("alexp");
+  await game((g) => g?.players.length === 2, "two players");
+  await api.nextRound(party, 1, null);
+  await api.answerRound(party, "u_me", 1, "a");
+  await as("sofia.laz");
+  await game((g) => g?.round === 1, "the first round");
+  await api.answerRound(party, "u_sofia", 1, "b");
+  await refused(api.answerRound(party, "u_sofia", 2, "b"));
+  await until((cb, no) => api.subscribeMyAnswer(party, "u_sofia", cb, no), (a) => a?.choice === "b");
+  await as("alexp");
+  await until((cb, no) => api.subscribeAnswers(party, cb, no), (all) => all.length === 2, "both answers");
+  await api.showRound(party, { a: 1, b: 1 });
+  await api.nextRound(party, 2, null);
+  await api.leaveTable(party, "u_me");
+  await game((g) => g?.dealerId === "u_sofia", "the next dealer");
+  await api.endGame(party);
+  await game((g) => g === null, "an empty table");
+  // Somebody else's table, with my turn on it.
+  await api.chooseTruth("e_ending", "dare");
+  await until((cb, no) => api.subscribeGame("e_ending", cb, no), (g) => g?.choice === "dare");
+  await refused(api.sitDown("e_host_tie", "u_me"));
+});
+
 step("host", "the door", async () => {
   await as("alexp");
   const rings = (id, ok, what) => until((cb, no) => api.subscribeRings(id, cb, no), ok, what);
