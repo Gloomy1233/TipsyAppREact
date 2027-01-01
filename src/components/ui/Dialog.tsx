@@ -1,5 +1,5 @@
 import React from "react";
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, View } from "react-native";
 import Animated, { FadeIn, ZoomIn, useReducedMotion } from "react-native-reanimated";
 import type { PaintName } from "@/theme/palette";
 import { Icon, type IconName } from "@/components/icons/Icon";
@@ -69,12 +69,16 @@ export function Dialog({
         <Animated.View
           accessibilityViewIsModal
           accessibilityRole="alert"
+          // In a browser `dialog-in` in web.css does this: Reanimated 4.1.7 throws after an
+          // entrance with its own starting values, when it puts the element "back in place".
           entering={
-            reduced
-              ? FadeIn.duration(duration.quick)
-              : ZoomIn.duration(duration.quick).easing(ease.out).withInitialValues({ transform: [{ scale: 0.95 }] })
+            Platform.OS === "web"
+              ? undefined
+              : reduced
+                ? FadeIn.duration(duration.quick)
+                : ZoomIn.duration(duration.quick).easing(ease.out).withInitialValues({ transform: [{ scale: 0.95 }] })
           }
-          className="max-h-[85%] w-full max-w-[400px] self-center rounded-xl bg-elevated p-6"
+          className="dialog-in max-h-[85%] w-full max-w-[400px] self-center rounded-xl bg-elevated p-6"
           style={shadow}
         >
           <ScrollView bounces={false} contentContainerClassName="gap-2">

@@ -15,8 +15,14 @@ body { overscroll-behavior: none; -webkit-font-smoothing: antialiased; }
   [role="radio"]:hover,
   [role="link"]:hover { filter: brightness(0.96); }
 }
+
+/* A dialog comes up from a little smaller. */
+.dialog-in { animation: dialog-in 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes dialog-in { from { transform: scale(0.95); } }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+  .dialog-in { animation: none; }
 }
 
 /* Somebody with a keyboard sees where they are. */
