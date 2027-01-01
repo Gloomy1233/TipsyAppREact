@@ -2,7 +2,7 @@
 
 Only you can do these. Go from top to bottom: each part needs the one before. Tick as you go. Commands are for PowerShell in the project folder, on the branch `renewal/14-material-and-games`.
 
-**Until part 3 is done, no party at a real home address.** Indexes, functions and all rules are live since 2027-01-01. Still open: the repair of old parties, whose hidden address can be calculated, and a try with two accounts. You said on 2026-12-30 that only testers use the app. If others start using it first, close it: "Closing the app", at the end.
+**Until part 3 is done, no party at a real home address.** Indexes, functions and all rules are live since 2027-01-01. Still open: the repair of old parties, whose hidden address can be calculated. You said on 2026-12-30 that only testers use the app. If others start using it first, close it: "Closing the app", at the end.
 
 ## 1. Decide and get accounts
 - [ ] **18 and over.** Step 13 raised the lowest age from 13 to 18, because strangers meet in homes, and because both stores ask much more of apps for minors. The lowest limit a host can set is 18 too. If you disagree, change `MIN_AGE` in `src/utils/age.ts`, the same number in `firebase/firestore.rules`, and the web pages, before you go on.
@@ -82,7 +82,8 @@ Without this part everything works except pings from the server.
   - Since step 10 it also makes people findable by name (until then search finds only new profiles) and removes push tokens and positions from public profiles. Running it again changes nothing that is already right.
   - It lists names used twice, direct chats with the wrong people in them and unreadable documents, but never changes those. Look at each one yourself.
   - Afterwards delete this file, and this key (not the one from part 2) under "Manage service account permissions".
-- [ ] **Try it on live with two accounts:** ask for a spot, approve it, see the address, send a photo in the chat, block each other, and delete the second account.
+- [x] **Try it on live with two accounts.** Done in a browser on 2027-01-01: asking, letting in, the address, chat, photo, a game, blocking, calling off (`PROGRESS.md`, "14g").
+- [ ] **Delete the second test account** in the app: Settings, "Delete my account". It is the one thing of that list nobody has tried on live.
 
 ## 4. Build
 - [ ] **A version for testers.** Expo builds it on its own computers and prints a link to an `.apk`. Say yes when it offers to make a signing key: Expo keeps it for you.
@@ -128,7 +129,7 @@ Texts and pictures: `docs/release/listing.md`. Answers to the forms, and what a 
   ```
 
 ## Later, in any order
-- [x] **The games need the new rules.** They are live. Nobody has played on the live project yet.
+- [x] **The games need the new rules.** They are live, and two accounts have played a round there.
 - [ ] **The app as a website.** It runs on this computer (`WEB.md`). To put it online, first do part 3, then decide its address (for example `app.` in front of your own domain) and ask Claude for step W6 in `WEB.md`. The publishing itself is yours.
 - [ ] **Look at the three appearances on your own phone** and read the cards in `src/copy/decks.en.ts`. They are written to be fit for people who met an hour ago; change any you don't like.
 - **Update Node** to 22 LTS (22.13 or newer, https://nodejs.org), then run `npm run setup`. Then ask Claude in a new session: "Upgrade Expo from SDK 54 to the newest, following the notes in `docs/renewal/PROGRESS.md`, step 05." Each month makes the jump bigger, and Google raises the Android version it asks for every August.

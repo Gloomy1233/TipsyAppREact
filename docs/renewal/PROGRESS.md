@@ -621,4 +621,18 @@ Build in this order. Tick a feature only when its checks were run and its cases 
 - **Permission:** Storage may read the database (`firebaserules.firestoreServiceAgent`), given by the owner. Without it nobody can open photos from parties and chats.
 - **Open:** the repair of old data, which needs a secret key only the owner can make.
 - **Checked on live, without an account:** the functions the app calls answer and refuse, a stranger can read nothing but whether a name is free, the five-minute job ran without an error, and the app in a browser asked the live database.
-- **Not checked on live:** anything signed in. No test accounts were made there.
+- Signed in, with two accounts: 14g.
+
+## 14g Two accounts on the live project, 2027-01-01
+- The owner made two accounts with made-up addresses (`@account1test`, `@account2test`). Both ran in one browser: `localhost` and `127.0.0.1` keep separate sign-ins.
+- **Worked on live:** profiles and names; a private party with an address; asking for a spot; letting in; the address hidden before and shown after; group chat both ways; a photo in the chat, stored without the place it was taken and refused to a stranger without its key; friends; the bell at the door and "I'm coming down"; the party going live by itself; one round of "Would you rather"; blocking (off the list, address gone, chat closed, friendship ended, nobody told), unblocking; calling the party off. No warning or error in the log of the functions.
+- **Found and fixed, each with a test unless noted:**
+  - A browser may refuse to keep the screen on, and the door, the sign and Hot phone threw: `useAwake`.
+  - "In a few seconds" for what just happened, when the server's clock runs ahead: `fromNow`.
+  - "1 friends".
+  - Dialogs in a browser could throw after opening, in Reanimated's own clean-up. They now use `dialog-in` in `web.css`. Seen in the browser, no test.
+  - A host had no way to change or call off a party under way: the row "Edit the party".
+  - After calling off, the host was left on "This one's closed" instead of the party.
+- **As designed, good to know:** unblocking doesn't put someone back on the list, and the host can't let them in to that party again.
+- **Not checked on live:** video, album, stories, polls, songs, key codes, sharing the cost, the thank-yous, deleting an account, notifications on a phone, the app on a phone against live.
+- Left on live: the two accounts and the called-off party "App test, please ignore".

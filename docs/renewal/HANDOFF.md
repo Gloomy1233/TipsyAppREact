@@ -41,12 +41,13 @@ Checked on 2027-01-01, by running them: `npm run check`, and `npm run emulators:
 
 ## Not checked
 - Two real phones in one game. Browser and emulator did it.
-- The real Firebase project with two accounts. Since 2027-01-01 its indexes, functions and rules are those of this branch (`PROGRESS.md`, "14f"); the repair of old data is open (`NEEDS-YOU.md`, part 3).
+- On the real Firebase project: video, album, stories, polls, songs, key codes, deleting an account, and a phone. Two accounts did the rest in a browser (`PROGRESS.md`, "14g"). Its indexes, functions and rules are those of this branch since 2027-01-01 ("14f"); nothing has changed in them since. The repair of old data is open (`NEEDS-YOU.md`, part 3).
 - The last edits after the pictures: only the gallery's switch for Material and two unused imports.
 - A real phone, iOS, TalkBack by ear, the largest text on the new screens.
 - In Material: the offer for friends (`NameKey`).
 
 ## Good next steps, smallest first
+0. If the owner has credits to spare: the review with ultracode, prompt at the end of this file.
 1. Step W2 in `WEB.md`: the pages nobody has looked at in a wide window yet.
 2. Steps W3 to W5 in `WEB.md`, one per session.
 3. The filled part of an answer bar in the games is very faint in Material by day.
@@ -72,4 +73,9 @@ Emulator: `emulator.exe -avd Medium_Phone_API_34 -gpu angle_indirect` (the map n
 ## Prompt for the next session, also on another account
 ```text
 Run git fetch, check out renewal/14-material-and-games, and read docs/renewal/HANDOFF.md, docs/renewal/RULES.md and docs/renewal/WEB.md. Then do the first "Good next step" that isn't done and only that one. Check it in the browser at 1440, 900 and 390 wide, and on the emulator if a phone page changed, update the handoff, commit and push to that branch. Be economical: my weekly limit is small.
+```
+
+## Prompt for the review, effort xhigh
+```text
+ultracode: run git fetch, check out renewal/14-material-and-games, and read docs/renewal/HANDOFF.md, docs/renewal/RULES.md, docs/renewal/WEB.md and docs/renewal/NEEDS-YOU.md. The backend is live since 2027-01-01, so problems in the rules and functions come first. Review everything changed since commit 72b7e60 in this order: 1) firebase/firestore.rules, firebase/storage.rules and firebase/functions, above all the games; 2) what the app sends and reads through src/services; 3) the web version: pages at 1440, 900 and 390 wide, photos, dates, keyboard; 4) the rest. Confirm each problem by running it before you fix it, and add a test for each fix. Run npm run check and npm run emulators:check. Do not deploy, do not touch the live project or master. Write in the handoff which fixes still have to be uploaded to Firebase, then commit and push to that branch. My computer is slow: never run two Android emulators.
 ```
