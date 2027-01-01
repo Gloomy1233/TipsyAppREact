@@ -420,7 +420,7 @@ export const en = {
     wantToBeFriends: "Want to be friends",
     youAsked: "You asked",
     findPeople: "Find people",
-    friends: (count: number) => `${count} friends`,
+    friends: (count: number) => `${count} ${count === 1 ? "friend" : "friends"}`,
     asking: (count: number) => `${count} asking`,
     requests: "Requests",
     noFriendsHereYet: "No friends here yet",

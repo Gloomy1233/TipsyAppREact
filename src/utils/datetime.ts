@@ -56,7 +56,8 @@ export const zoneNote = (ms: number, zone: string): string | null =>
     ? null
     : copy.when.time(zone.split("/").pop()!.replace(/_/g, " "));
 
-export const fromNow = (ms: number) => dayjs(ms).fromNow();
+/** How long ago. The server's clock may run ahead of ours: what just happened is never "in a few seconds". */
+export const fromNow = (ms: number) => dayjs(Math.min(ms, Date.now())).fromNow();
 
 export const shortTime = (ms: number) => dayjs(ms).format("HH:mm");
 

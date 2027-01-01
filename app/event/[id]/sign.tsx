@@ -1,6 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import { useKeepAwake } from "expo-keep-awake";
+import { useAwake } from "@/hooks/useAwake";
 import { ClockBar } from "@/components/ui/ClockBar";
 import { useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,7 +16,7 @@ import { goBack } from "@/utils/goBack";
 
 /** The host's phone against the speaker, for a room where nobody else has the app. */
 function Sign() {
-  useKeepAwake();
+  useAwake();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const userId = useMyUserId();

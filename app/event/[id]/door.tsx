@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
+import { useAwake } from "@/hooks/useAwake";
 import { InfoButton } from "@/components/explain/Explain";
-import { useKeepAwake } from "expo-keep-awake";
 import { ClockBar } from "@/components/ui/ClockBar";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
@@ -125,7 +125,7 @@ function Downstairs({ event, membership, info, watched, known, members }: { even
 
 /** A phone on the shelf by the entrance. It stays on, and lights up when someone knocks. */
 function Watching({ event, isHost, info, reload, members }: { event: TipsyEvent; isHost: boolean; info: EntryInfo | null; reload: () => void; members: EventMember[] }) {
-  useKeepAwake();
+  useAwake();
   const door = useRings(event.id, true, isHost);
   const waiting = door.rings.some((r) => r.status === "waiting");
   const [editing, setEditing] = useState(false);

@@ -1,7 +1,7 @@
-import { useKeepAwake } from "expo-keep-awake";
 import React, { useEffect, useRef } from "react";
 import { View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
+import { useAwake } from "@/hooks/useAwake";
 import { Icon } from "@/components/icons/Icon";
 import { AppText } from "@/components/ui";
 import { copy } from "@/copy";
@@ -14,7 +14,7 @@ const LONGEST = 28_000;
 
 /** The phone that goes round. It ticks faster and faster, and then it goes off. */
 export function HotPhone({ prompt, onBoom }: { prompt: string; onBoom: () => void }) {
-  useKeepAwake();
+  useAwake();
   const { palette } = useTheme();
   const boom = useRef(onBoom);
   boom.current = onBoom;
