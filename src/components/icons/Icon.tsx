@@ -118,7 +118,7 @@ function Symbol({ name, size = 22, color, onPaint, active }: IconProps) {
     <Svg width={size} height={size} viewBox="0 -960 960 960">
       <Path
         d={active ? (fill ?? line) : line}
-        fill={color ?? (onPaint || active ? palette.ink : palette.inkDim)}
+        fill={color ?? (onPaint ? palette.onPaint : active ? palette.ink : palette.inkDim)}
       />
     </Svg>
   );

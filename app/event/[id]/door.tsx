@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { InfoButton } from "@/components/explain/Explain";
 import { useKeepAwake } from "expo-keep-awake";
-import { StatusBar } from "expo-status-bar";
+import { ClockBar } from "@/components/ui/ClockBar";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import { Door } from "@/components/door/Door";
@@ -211,7 +211,7 @@ function AtTheDoor() {
 export default function DoorScreen() {
   return (
     <ForceTheme name="dark">
-      <StatusBar style="light" />
+      <ClockBar style="light" />
       <View className="flex-1 bg-app">
         <Header title={copy.atTheDoor.theDoor} onBack={goBack} right={<InfoButton topic="downstairs" />} />
         <AtTheDoor />

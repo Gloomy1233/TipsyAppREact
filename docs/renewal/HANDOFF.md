@@ -13,14 +13,16 @@ The owner switches Claude accounts when credits run out, so this file is kept cu
 7. This handoff, also for when the limits run out.
 
 ## Second round, asked for on 2027-01-01 after the owner tried it
-In the owner's words, in short. IN PROGRESS: tick here as each lands.
-- [ ] Material: no door on a party without a photo. Needs real art.
-- [ ] Home: the greeting is weak; the title has to stand out.
-- [ ] Live mode: the tabs "Tonight, Wall, People" are badly designed, everything is black, the layout isn't clear.
-- [ ] Bottom bar: better design, the selected tab needs "oomf". The floating plus is bad.
-- [ ] Material doesn't mean Google's exact icons and blues. **Warm party colours**, creativity (think Material 3 Expressive).
-- [ ] UI and UX audit of the whole app in all three looks, then fix what is found.
-- [ ] Motion: some fades feel cheesy. Make the app fun to use.
+In the owner's words, in short:
+- [x] Material: no door on a party without a photo. Now posters.
+- [x] Home: the title stands out.
+- [x] Live mode: tabs, layout, not black.
+- [x] Bottom bar with "oomf", no floating plus.
+- [x] Warm party colors in Material, no blues.
+- [x] Motion: springs instead of fades.
+- [ ] Audit of the whole app: the main screens are done, the rest is listed under "Open" in `AUDIT-14.md`.
+
+Checked: types, lint, all tests, demo city and security rules pass. Backend code, rules and functions didn't change in this round, so `npm run emulators:check` wasn't run again. Looked at on the emulator: see `AUDIT-14.md`. Not seen by eye: the light behind "You're in", and how the springs feel on a real phone.
 
 ## Status of the first round
 All seven are DONE. What was built, seen and decided: `PROGRESS.md`, "14 Material look, explanations, games". The three looks: `DESIGN.md`. The games: `APP.md`, and where each case is: `DEMO.md`.
@@ -32,13 +34,13 @@ Checked on 2027-01-01, by running them: `npm run check`, and `npm run emulators:
 - The real Firebase project. Games are refused there until the owner deploys the new rules (`NEEDS-YOU.md`, part 3).
 - The last edits after the pictures: only the gallery's switch for Material and two unused imports.
 - A real phone, iOS, TalkBack by ear, the largest text on the new screens.
-- In Material: the map when picking a place, the door screens (`event/[id]/door`, `sign`), the full-screen "yes" (`YesDoor`, still a wooden door), and the offer for friends (`NameKey`).
+- In Material: the map when picking a place, the door screens (`event/[id]/door`, `sign`) and the offer for friends (`NameKey`).
 
 ## Good next steps, smallest first
-1. Look at `YesDoor.tsx`, `PartyDoor.tsx` and `NameKey.tsx` in Material and give them the `StatusTile` treatment.
-2. Play one game with two people: `npm run emulators`, then two emulators with `EXPO_PUBLIC_EMULATOR_HOST`.
-3. More cards: `src/copy/decks.en.ts`. Keep them fit for people who met an hour ago.
-4. More than one table at a party (today one table, 14 seats).
+1. "Open" in `AUDIT-14.md`: look at those screens in all three looks.
+2. Chat and profile: give them the same character as Home and live mode.
+3. Play one game with two people: `npm run emulators`, then two emulators with `EXPO_PUBLIC_EMULATOR_HOST`.
+4. More cards: `src/copy/decks.en.ts`. Keep them fit for people who met an hour ago.
 
 ## How to run it
 ```powershell

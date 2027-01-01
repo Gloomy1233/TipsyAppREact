@@ -152,6 +152,9 @@ Key Hour (02) and The Knock (03) work: `event/<id>` as guest, `event/<id>/reques
 | `event/e_ending/live` | As guest: two left, no vote yet, and a note already written ("Slip out") |
 | `event/e_house_past/notes` | Four notes, one answered, one long, one Greek. `event/e_host_past_empty/notes` has none |
 
+## Posters and the top of Home
+Parties without a photo, each with its own poster: `e_host_late`, `e_host_ending` and more in "Your nights" on Home. "Surprise me" on Home opens any party nearby; with no parties around it isn't there. The title changes at 6, 12 and 18 o'clock.
+
 ## Party games
 The others sit down, answer and choose by themselves, one thing a second, and go on when one of them deals.
 

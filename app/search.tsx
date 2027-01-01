@@ -14,7 +14,7 @@ import {
   LoadError,
   RowSkeleton,
   SectionHeading,
-  SegmentedControl,
+  PageTabs,
 } from "@/components/ui";
 import { useDiscoveryEvents } from "@/hooks/useEvents";
 import { useOpenDm } from "@/hooks/useOpenChat";
@@ -127,12 +127,12 @@ export default function Search() {
             ) : undefined
           }
         />
-        <SegmentedControl
+        <PageTabs
           value={tab}
           onChange={setTab}
           options={[
-            { value: "people", label: copy.common.people },
-            { value: "parties", label: copy.search.parties },
+            { value: "people", label: copy.common.people, icon: "people" },
+            { value: "parties", label: copy.search.parties, icon: "party" },
           ]}
         />
         {looksLikeCode(text) ? (

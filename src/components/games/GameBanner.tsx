@@ -31,7 +31,7 @@ export function GameBanner({ eventId }: { eventId: string }) {
         <AppText variant="heading" style={{ color: colors.on }}>
           {title}
         </AppText>
-        <AppText variant="caption" style={{ color: colors.pale }}>
+        <AppText variant="caption" style={{ color: colors.on }}>
           {note}
         </AppText>
       </View>
@@ -39,7 +39,7 @@ export function GameBanner({ eventId }: { eventId: string }) {
         <PartyPoster category="games" colors={colors} />
         {game ? (
           <View className="absolute inset-0 items-center justify-center">
-            <View className="h-16 w-16 items-center justify-center rounded-full" style={{ backgroundColor: palette.paint[paint] }}>
+            <View className="h-[68px] w-[68px] items-center justify-center rounded-full border-4" style={{ backgroundColor: palette.paint[paint], borderColor: colors.pale }}>
               <Icon name={icon} size={32} onPaint />
             </View>
           </View>

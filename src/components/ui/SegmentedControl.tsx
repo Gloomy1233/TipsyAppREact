@@ -57,7 +57,7 @@ export function SegmentedControl<T extends string>({
               accessibilityState={{ selected }}
               className={cn(
                 "flex-1 flex-row items-center justify-center gap-1.5 overflow-hidden px-2",
-                selected ? "bg-action" : "bg-brand",
+                selected ? "bg-action" : "bg-sunken",
               )}
               style={{
                 borderTopLeftRadius: left,

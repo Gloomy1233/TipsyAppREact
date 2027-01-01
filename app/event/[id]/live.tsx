@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { StatusBar } from "expo-status-bar";
+import { ClockBar } from "@/components/ui/ClockBar";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -41,18 +41,18 @@ import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
 import { arrive, leave, duration, ease } from "@/theme/motion";
 import { photoShade } from "@/theme/palette";
-import { ForceTheme, useTheme } from "@/theme/ThemeProvider";
+import { ForceTheme, useNightTheme, useTheme } from "@/theme/ThemeProvider";
 import { deriveEventState, isEventHost } from "@/utils/eventState";
 import { goBack } from "@/utils/goBack";
 import { copy } from "@/copy";
 
 type LiveTab = "tonight" | "wall" | "people";
 
-/** Always dark, whatever the theme: it is used at night, over photos. */
+/** Dark, as the room is, unless somebody has asked for day. */
 export default function LiveEventMode() {
   return (
-    <ForceTheme name="dark">
-      <StatusBar style="light" />
+    <ForceTheme name={useNightTheme()}>
+      <ClockBar style="light" />
       <LiveMode />
     </ForceTheme>
   );
@@ -154,10 +154,10 @@ function LiveMode() {
           {barHeight ? (
             <PartyPhoto seed={event.id} category={event.category} coverUrl={event.coverUrl} width={1000} height={barHeight} style={{ width: "100%" }} />
           ) : null}
-          <LinearGradient colors={[photoShade.half, photoShade.deep, palette.app]} className="absolute inset-0" />
+          <LinearGradient colors={[photoShade.half, photoShade.deep, palette.isDark ? palette.app : photoShade.deep]} className="absolute inset-0" />
           {ending ? (
             <Animated.View entering={FadeIn.duration(duration.door)} exiting={FadeOut.duration(duration.door)} className="absolute inset-0">
-              <LinearGradient colors={[palette.warning, palette.app]} style={{ flex: 1, opacity: 0.7 }} />
+              <LinearGradient colors={[palette.paint.honey, palette.isDark ? palette.app : photoShade.deep]} style={{ flex: 1, opacity: 0.6 }} />
             </Animated.View>
           ) : null}
         </View>
@@ -198,7 +198,7 @@ function LiveMode() {
         <Animated.View
           entering={arrive.rise}
           exiting={leave.pop}
-          className="mx-5 mb-4 mt-1 flex-row items-center gap-3 rounded-lg bg-success py-2.5 pl-4 pr-2.5"
+          className="mx-5 mb-4 mt-3 flex-row items-center gap-3 rounded-lg bg-brand py-2.5 pl-4 pr-2.5"
         >
           <Icon name="place" size={26} onPaint />
           <AppText variant="bodySemibold" className="flex-1 text-on-paint">
@@ -224,7 +224,7 @@ function LiveMode() {
 
       <Animated.View layout={LinearTransition.duration(duration.room).easing(ease.inOut)} className="flex-1">
         <PageTabs
-          className="mb-3"
+          className="mb-3 rounded-t-xl bg-surface"
           value={tab}
           onChange={setTab}
           options={[
@@ -275,7 +275,7 @@ function LiveMode() {
       <BottomBar className="flex-col items-stretch gap-2">
         <LiveReactions eventId={event.id} />
         <View className="flex-row items-center gap-3">
-          <IconButton icon="addPhoto" label={copy.live.addFromYourGallery} look="paint" onPress={() => share.run("library")} />
+          <IconButton icon="addPhoto" label={copy.live.addFromYourGallery} onPress={() => share.run("library")} />
           <Button
             title={copy.live.takeAPhoto}
             icon="camera"

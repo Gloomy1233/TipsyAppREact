@@ -8,14 +8,13 @@ import React, {
 } from "react";
 import { View } from "react-native";
 import Animated, {
-  FadeInUp,
   FadeOutUp,
   LinearTransition,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { duration, ease, arrive } from "@/theme/motion";
+import { duration, arrive } from "@/theme/motion";
 import { useShadow } from "@/theme/ThemeProvider";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";

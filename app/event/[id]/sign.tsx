@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { useKeepAwake } from "expo-keep-awake";
-import { StatusBar } from "expo-status-bar";
+import { ClockBar } from "@/components/ui/ClockBar";
 import { useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { songsLeftText } from "@/components/live/EndingPanel";
@@ -52,7 +52,7 @@ function Sign() {
 export default function SignScreen() {
   return (
     <ForceTheme name="dark">
-      <StatusBar style="dark" hidden />
+      <ClockBar style="dark" hidden />
       <Sign />
     </ForceTheme>
   );

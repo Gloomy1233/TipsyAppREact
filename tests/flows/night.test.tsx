@@ -67,7 +67,7 @@ test("a photo that doesn't arrive can be sent again", async () => {
   });
   await openApp("/event/e_rooftop_live/live", "alexp");
   const upload = jest.spyOn(getApi(), "uploadMedia").mockRejectedValueOnce(new Error("boom"));
-  fireEvent.press(await screen.findByText("Gallery"));
+  fireEvent.press(await screen.findByRole("button", { name: "Add from your gallery" }));
   expect(await screen.findByText("That didn't work. Give it another try.", {}, slow)).toBeOnTheScreen();
   fireEvent.press(screen.getByLabelText("Try this upload again"));
   expect(await screen.findByText("Added to the wall 📸", {}, slow)).toBeOnTheScreen();

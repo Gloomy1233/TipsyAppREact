@@ -2,8 +2,7 @@ import React, { useEffect, useMemo } from "react";
 import { View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { useRouter } from "expo-router";
-import { useIsFocused } from "@react-navigation/native";
-import { StatusBar } from "expo-status-bar";
+import { ClockBar } from "@/components/ui/ClockBar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EventCard } from "@/components/events/EventCard";
 import { HomeHero, useHeroPaint } from "@/components/events/HomeHero";
@@ -64,7 +63,6 @@ export default function Home() {
   const mine = useMyNights();
   const hour = new Date(now).getHours();
   const wall = useHeroPaint(hour);
-  const focused = useIsFocused();
 
   const nearby = useDiscoveryEvents({ maxDistanceKm: NEARBY_KM });
   // Nothing around: show what there is, and say it's further away.
@@ -160,7 +158,7 @@ export default function Home() {
       />
       {/* The clock stands on the same wall when the page has gone up under it. */}
       <View pointerEvents="none" className="absolute inset-x-0 top-0" style={{ height: insets.top, backgroundColor: wall.wall }} />
-      {focused ? <StatusBar style={wall.on === "#FFFFFF" ? "light" : "dark"} animated /> : null}
+      <ClockBar style={wall.on === "#FFFFFF" ? "light" : "dark"} animated />
     </View>
   );
 }

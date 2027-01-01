@@ -11,6 +11,7 @@ import type { PaintName } from "@/theme/palette";
 import { useTheme } from "@/theme/ThemeProvider";
 import { GameBanner } from "@/components/games/GameBanner";
 import { PollCard } from "./PollCard";
+import { cn } from "@/utils/cn";
 import { copy } from "@/copy";
 
 function Announcement({ item }: { item: EventAnnouncement }) {
@@ -30,7 +31,7 @@ function Announcement({ item }: { item: EventAnnouncement }) {
 }
 
 /** One thing to do right now. Square enough for a thumb, in a color of its own. */
-function ActionTile({ icon, paint, title, onPress }: { icon: IconName; paint: PaintName; title: string; onPress: () => void }) {
+function ActionTile({ icon, paint, title, alone = false, onPress }: { icon: IconName; paint: PaintName; title: string; /** Nothing beside it: a row. */ alone?: boolean; onPress: () => void }) {
   const { palette } = useTheme();
   return (
     <AnimatedPressable
@@ -38,7 +39,7 @@ function ActionTile({ icon, paint, title, onPress }: { icon: IconName; paint: Pa
       haptic="light"
       pressScale={0.93}
       onPress={onPress}
-      className="min-h-[96px] min-w-[100px] flex-1 justify-between gap-3 rounded-lg p-3.5"
+      className={cn("min-w-[100px] flex-1 gap-3 rounded-lg p-3.5", alone ? "min-h-[60px] flex-row items-center px-5" : "min-h-[96px] justify-between")}
       style={{ backgroundColor: palette.paint[paint] }}
     >
       <Icon name={icon} size={28} onPaint />
@@ -94,7 +95,7 @@ export function TonightFeed({
             <ActionTile icon="numbers" paint="rose" title={copy.tonightFeed.askTheCrowd} onPress={onPoll} />
           </>
         ) : null}
-        <ActionTile icon="chats" paint="pool" title={copy.common.partyChat} onPress={() => openChat.run(eventId)} />
+        <ActionTile icon="chats" paint="lilac" title={copy.common.partyChat} alone={!isHost} onPress={() => openChat.run(eventId)} />
       </View>
       {error ? (
         <LoadError

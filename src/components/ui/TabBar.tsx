@@ -68,7 +68,7 @@ export function TabBar({ items, active, onSelect, onCreate }: TabBarProps) {
   return (
     <View
       accessibilityRole="tablist"
-      className="absolute inset-x-0 bottom-0 rounded-t-xl border-x border-t border-edge bg-elevated px-2 pt-2"
+      className="absolute inset-x-0 -bottom-px rounded-t-xl border-x border-t border-edge bg-elevated px-2 pt-2"
       // Some phones say nothing is in the way there, and then cover it.
       style={{ paddingBottom: Math.max(insets.bottom, 6), boxShadow: `0 -4px 20px ${alpha(palette.shadow, 0.12)}` }}
     >

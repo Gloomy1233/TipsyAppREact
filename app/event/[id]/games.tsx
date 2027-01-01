@@ -1,4 +1,4 @@
-import { StatusBar } from "expo-status-bar";
+import { ClockBar } from "@/components/ui/ClockBar";
 import { useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 import { ScrollView, View } from "react-native";
@@ -15,16 +15,17 @@ import { useCount, useGame, useMyAnswer, usePlayers, type Player } from "@/hooks
 import { useNow } from "@/hooks/useNow";
 import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
-import { ForceTheme } from "@/theme/ThemeProvider";
+import { ForceTheme, useNightTheme } from "@/theme/ThemeProvider";
 import type { Game } from "@/types/models";
 import { deriveEventState, isEventHost } from "@/utils/eventState";
 import { gameOf, isAsked, isQuiet, isWaterRound, nextTurn, QUIET_MS, SEATS } from "@/utils/games";
 
-/** Dark, like live mode: it lies on a table at night. */
+/** Dark like live mode, unless somebody has asked for day. */
 export default function GamesScreen() {
+  const name = useNightTheme();
   return (
-    <ForceTheme name="dark">
-      <StatusBar style="light" />
+    <ForceTheme name={name}>
+      <ClockBar style={name === "dark" ? "light" : "dark"} />
       <Games />
     </ForceTheme>
   );

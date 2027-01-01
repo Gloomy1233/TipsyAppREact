@@ -11,7 +11,7 @@ import {
   LoadError,
   RowSkeleton,
   SectionHeading,
-  SegmentedControl,
+  PageTabs,
   useToast,
 } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
@@ -121,12 +121,12 @@ export default function Friends() {
         right={<IconButton icon="search" label={copy.friends.findPeople} onPress={() => router.push("/search")} />}
       />
       <View className="px-5 pb-2">
-        <SegmentedControl
+        <PageTabs
           value={tab}
           onChange={setTab}
           options={[
-            { value: "friends", label: accepted.length ? copy.friends.friends(accepted.length) : copy.common.friends },
-            { value: "requests", label: incoming.length ? copy.friends.asking(incoming.length) : copy.friends.requests },
+            { value: "friends", label: accepted.length ? copy.friends.friends(accepted.length) : copy.common.friends, icon: "people" },
+            { value: "requests", label: incoming.length ? copy.friends.asking(incoming.length) : copy.friends.requests, icon: "addPerson" },
           ]}
         />
       </View>

@@ -21,21 +21,25 @@ Dark rooms, bright streets, one hand, a glance of two seconds, 8% battery. So: l
 6. **Boldness in one place.** The photo or the door is loud. Everything around it is quiet.
 
 ## Three looks
-People choose at the first start (`app/look.tsx`) and in Settings. Pastel and Neon share everything but paint and light. **Material is its own design**: other icons, type, shapes and components on the same screens.
+People choose at the first start (`app/look.tsx`) and in Settings. All three are warm: this is a party app. They share the layout, the bar, the posters and the movement. Material has its own icons, type, buttons and fields.
 
 | | Pastel | Neon | Material |
 |---|---|---|---|
-| Idea | Soft paint on clean white cards | A few bright signs on black | Strict Material Design 3, like Google's own apps |
-| Main button | Coral | Hot pink `#FF4D8D` | Indigo `#4758A9`, by night `#B9C3FF` |
-| The other paints | Lilac, honey, pistachio, pool, rose | Violet `#A78BFF`, amber `#FFC247`, mint `#3DEBA0`, cyan `#3FD8FF`, orchid `#F07BFF` | Tones 90 (day) and 30 (night) from Google's HCT |
-| Night walls | Aubergine | Black `#0A0A10` | `#121318` |
-| Glow | None | Main button, chosen, live. Soft: 0.6 by night, 0.25 by day | None |
+| Idea | Soft paint on clean white cards | A few bright signs on black | Material 3 Expressive: heavy type, round shapes. **Not** Google's blues, the owner dislikes them |
+| `action`, the main button and where I am | Coral | Hot pink `#FF4D8D` | Raspberry `#D13261`, by night `#FF7F9A` |
+| `brand`, chosen and mine | Lilac | Violet `#A78BFF` | Apricot `#FFC08C` |
+| Night walls | Aubergine | Black `#0A0A10` | Wine `#26121A` |
+| Glow | None | Main button, chosen, live | None |
 | Icons | Ink line and a patch of paint | The same | Material Symbols Rounded, filled when selected |
-| Type | Sofia Sans, Commissioner | The same | The system's own (Roboto), on the M3 scale |
-| A party's state | The door | The door | `StatusTile`: color, icon and shape |
+| Type | Sofia Sans, Commissioner | The same | Roboto Black and Roboto |
+| A party's state | The door | The door | `StatusTile` |
 | Map | Doors and houses | The same | Round pins and numbered circles |
-| Going places | Tab bar with the plus in the middle | The same | Navigation bar, and a floating plus on Home and Profile |
 
+- **Posters** (`PartyPoster`): what hangs where a party has no photo. A drawing for each kind, in `palette.posters`, the same by day and night. The party's id picks the colors. **Never a door or an icon on a flat color.** A new kind of party needs a drawing.
+- **Home** opens with `HomeHero`: a painted wall, the largest words on the page, and "Surprise me".
+- **The bar** (`TabBar`) is one for all looks: the mark jumps to where you are, the plus is in it. Nothing floats over the content.
+- **`PageTabs`** for the parts of one page, `SegmentedControl` for a choice.
+- **Shapes** (`src/utils/shapes.ts`): cookie, burst, beams, waves. For posters, the plus, empty pages and big moments.
 - `palettes[look][theme]` in `palette.ts`. Corners and fonts are CSS variables (`--r-*`, `--font-*`), so `rounded-lg` and `font-display` follow the look by themselves.
 - A component that is different in Material asks `useMaterial()` and lives in the same file (`Button`, `Chip`, `Input`, `SegmentedControl`, `TabBar`, ...). Screens never ask, except `welcome.tsx`.
 - `jobs.brand` and `jobs.action` in the palette: `action` is the one main button, `brand` is what is chosen.
@@ -121,6 +125,7 @@ Heights are minimums and rows wrap, so nothing is cut at 200%.
 The door, ajar, with light in it, on the lilac wash. Drawn by `scripts/make-brand.cjs` (`npm run brand`): app icon, Android's adaptive and one-color versions, splash, notification icon, store graphics. Never edit the PNG files. The splash has the wall of the day or the night.
 
 ## Motion
+- **Things arrive, they don't fade in**: `arrive.pop` for small things, `rise` for cards, `next` for the next step, `drop` for messages, `side` for bars. `spring.pop` overshoots a little: selections, presses, badges. Large surfaces use `firm`.
 **Doors swing on a hinge, lights come on, what needs you knocks. Nothing else moves by itself.** Values in `src/theme/motion.ts`.
 
 | `duration` | ms | For |

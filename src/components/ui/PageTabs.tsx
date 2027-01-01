@@ -31,7 +31,7 @@ export function PageTabs<T extends string>({ options, value, onChange, className
   }, [index, reduced, at]);
   const line = useAnimatedStyle(() => ({ transform: [{ translateX: `${at.get() * 100}%` }] }));
   return (
-    <View accessibilityRole="tablist" className={cn("flex-row rounded-t-xl border-b border-line bg-surface px-3", className)}>
+    <View accessibilityRole="tablist" className={cn("flex-row border-b border-line px-3", className)}>
       {options.map(({ value: v, label, icon }) => {
         const selected = v === value;
         return (

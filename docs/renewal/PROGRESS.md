@@ -583,3 +583,7 @@ Build in this order. Tick a feature only when its checks were run and its cases 
 - **Found by that:** the seed for the local Firebase wrote `roundAt` as a number, so the rules refused the demo's tables. Fixed, and a test now refuses any date that isn't a timestamp.
 - **Seen on the emulator** (`Medium_Phone_API_34`, demo): Material by day on Home, Explore, map, party, ask sheet, requests, chats, guide, settings, and by night on Home, live mode and the games; pastel by day and night, neon by night on Home, a party and Settings. Opening a table.
 - **Not checked:** a real phone, two phones in one game, iOS, TalkBack by ear, the largest text, the real Firebase project, the hot phone's vibration in the hand, Material on the map picker, doors and sign screens.
+
+## 14b The owner's second round
+- Asked for after trying step 14 on the emulator: no doors on parties without a photo, a stronger title, a better bar and live mode, warm colors in Material, livelier movement, an audit of all looks. What was found and changed: `AUDIT-14.md`.
+- **Decisions:** Material is now M3 Expressive in warm colors, no longer "like Google's own apps". Live mode and games are light for whoever chose "Day". The paints stay the same by night in Material too. House parties have the party sign, not the door, as their icon.

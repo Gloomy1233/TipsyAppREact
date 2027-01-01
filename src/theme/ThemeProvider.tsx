@@ -118,6 +118,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** For what people use at a party: dark by itself, and light only for somebody who chose "Day". */
+export const useNightTheme = (): ThemeName => (useTheme().preference === "light" ? "light" : "dark");
+
 /**
  * Shows a part of the app in one theme or look, whatever the user chose: live
  * mode is always night, and the first screen shows both looks side by side.

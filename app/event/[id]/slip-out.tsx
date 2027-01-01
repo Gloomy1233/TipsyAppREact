@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
-import { StatusBar } from "expo-status-bar";
+import { ClockBar } from "@/components/ui/ClockBar";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AppText, Button, Chip, Input, KeyboardSpace, NotAvailable, Screen, useToast } from "@/components/ui";
 import { Icon } from "@/components/icons/Icon";
@@ -101,7 +101,7 @@ function SlipOut() {
 export default function SlipOutScreen() {
   return (
     <ForceTheme name="dark">
-      <StatusBar style="light" />
+      <ClockBar style="light" />
       <View className="flex-1 bg-app">
         <SlipOut />
       </View>

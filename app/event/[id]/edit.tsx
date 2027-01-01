@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { ExtrasStep } from "@/components/create/ExtrasStep";
 import { GuestsStep } from "@/components/create/GuestsStep";
 import { PartyStep } from "@/components/create/PartyStep";

@@ -42,7 +42,7 @@ import {
   RowSkeleton,
   Screen,
   SectionHeading,
-  SegmentedControl,
+  PageTabs,
   useToast,
 } from "@/components/ui";
 import { copy } from "@/copy";
@@ -456,13 +456,13 @@ export default function EventRequests() {
       />
       <Screen safeTop={false} padded={false}>
         <View className="px-5 pb-3">
-          <SegmentedControl
+          <PageTabs
             value={tab}
             onChange={setTab}
             options={[
-              { value: "pending", label: copy.door.waiting(pendingCount) },
-              { value: "approved", label: copy.door.in(inCount) },
-              { value: "rejected", label: copy.door.passed },
+              { value: "pending", label: copy.door.waiting(pendingCount), icon: "clock" },
+              { value: "approved", label: copy.door.in(inCount), icon: "check" },
+              { value: "rejected", label: copy.door.passed, icon: "close" },
             ]}
           />
         </View>

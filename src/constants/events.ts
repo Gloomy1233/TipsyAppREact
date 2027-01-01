@@ -16,7 +16,7 @@ export interface CategoryMeta {
 }
 
 export const EVENT_CATEGORIES: CategoryMeta[] = [
-  { id: "house", label: copy.kinds.houseParty, icon: "door", paint: "coral" },
+  { id: "house", label: copy.kinds.houseParty, icon: "party", paint: "coral" },
   { id: "rooftop", label: copy.kinds.rooftop, icon: "rooftop", paint: "honey" },
   { id: "pool", label: copy.kinds.poolParty, icon: "pool", paint: "pool" },
   { id: "beach", label: copy.kinds.beach, icon: "beach", paint: "honey" },

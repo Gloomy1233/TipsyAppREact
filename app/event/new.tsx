@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { BackHandler, ScrollView, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import type { TipsyEvent } from "@/types/models";
 import { useAction } from "@/hooks/useAction";
 import { useCreateEvent, useEvent } from "@/hooks/useEvents";

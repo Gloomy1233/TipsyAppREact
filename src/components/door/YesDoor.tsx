@@ -5,8 +5,10 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
+import Svg, { Path } from "react-native-svg";
 import { Door } from "@/components/door/Door";
 import { KnockDots } from "@/components/door/KnockDots";
 import { Icon } from "@/components/icons/Icon";
@@ -15,8 +17,10 @@ import { categoryMeta } from "@/constants/events";
 import { copy } from "@/copy";
 import { SILENT, useBeat } from "@/hooks/useKnock";
 import { useScreenReader } from "@/hooks/useScreenReader";
-import { duration, ease } from "@/theme/motion";
+import { duration, ease, spring } from "@/theme/motion";
 import { paintClass } from "@/theme/palette";
+import { useTheme } from "@/theme/ThemeProvider";
+import { beams, cookie } from "@/utils/shapes";
 import type { TipsyEvent } from "@/types/models";
 import { cleanKnock, playKnock, squeeze } from "@/utils/knock";
 
@@ -48,6 +52,7 @@ export function YesDoor({
 }) {
   const { width, height } = useWindowDimensions();
   const reduced = useReducedMotion();
+  const { palette } = useTheme();
   const spoken = useScreenReader();
   const { icon, paint } = categoryMeta(event.category);
   const host = event.host.displayName.split(" ")[0]!;
@@ -62,6 +67,7 @@ export function YesDoor({
   const there = useSharedValue(waited ? 0 : 1);
   const lit = useSharedValue(0);
   const near = useSharedValue(0);
+  const boom = useSharedValue(0);
   const leaving = useRef(false);
   const finished = useRef(onDone);
   finished.current = onDone;
@@ -107,6 +113,7 @@ export function YesDoor({
   useEffect(() => {
     if (!open || !awake) return;
     lit.set(fade(1, duration.door));
+    if (!reduced) boom.set(withSpring(1, spring.pop));
     // Nothing runs away from a screen reader.
     if (spoken) return;
     const timer = setTimeout(leave, duration.door + STAY);
@@ -126,6 +133,7 @@ export function YesDoor({
   const wall = useAnimatedStyle(() => ({ opacity: there.get() }));
   // Walking in: the door comes closer as it goes.
   const closer = useAnimatedStyle(() => ({ transform: [{ scale: 1 + near.get() * 0.25 }] }));
+  const light = useAnimatedStyle(() => ({ transform: [{ scale: boom.get() }, { rotate: `${boom.get() * 40}deg` }] }));
   const words = useAnimatedStyle(() => ({ opacity: lit.get() }));
   const size = Math.min(width * 0.56, height * 0.3);
   const door = {
@@ -144,7 +152,13 @@ export function YesDoor({
         className={`flex-1 items-center justify-center gap-8 px-6 ${paintClass[paint].wash}`}
         onPress={leave}
       >
-        <Animated.View style={closer}>
+        <Animated.View style={closer} className="items-center justify-center">
+          <Animated.View pointerEvents="none" className="absolute" style={light}>
+            <Svg width={size * 3.4} height={size * 3.4} viewBox="0 0 100 100">
+              <Path d={beams(50, 50, 50, 11)} fill={palette.paint[paint]} opacity={0.55} />
+              <Path d={cookie(50, 50, 27, 10, 0.14)} fill={palette.posters[0]!.pop} />
+            </Svg>
+          </Animated.View>
           <Door
             {...door}
             state={open && !reduced ? "open" : "closed"}

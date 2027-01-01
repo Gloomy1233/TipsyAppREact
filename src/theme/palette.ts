@@ -344,13 +344,13 @@ const materialDay: Walls = {
 };
 
 const materialNight: Walls = {
-  app: "#1D1013",
-  surface: "#321F24",
-  elevated: "#29171B",
-  sunken: "#4A3137",
+  app: "#26121A",
+  surface: "#40242E",
+  elevated: "#341B24",
+  sunken: "#593843",
   ink: "#FCE4E3",
-  inkDim: "#DFC3C3",
-  inkFaint: "#BC9EA0",
+  inkDim: "#E6CBCC",
+  inkFaint: "#CBADB0",
   edge: NONE,
   lineRgb: "88 65 69",
   lineAlpha: 1,

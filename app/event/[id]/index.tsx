@@ -190,6 +190,7 @@ export default function EventDetails() {
           <Button
             title={event.counts.pending > 0 ? copy.party.answer(event.counts.pending) : copy.party.guestList}
             className="flex-1 px-3"
+            variant={state === "live" ? "secondary" : "primary"}
             onPress={() => router.push(`/event/${event.id}/requests`)}
             icon={event.counts.pending > 0 ? "knock" : "people"}
           />

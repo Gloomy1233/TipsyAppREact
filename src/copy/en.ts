@@ -1110,7 +1110,7 @@ export const en = {
   lookPicker: {
     softPaintWarmRooms: "Soft color on clean cards",
     crispSignsThatGlow: "Bright signs on a dark street",
-    cleanAndFamiliar: "Clean and familiar, like Google's own apps",
+    cleanAndFamiliar: "Warm, round and bold",
   },
   mediaGrid: {
     by: (on: boolean, name: string) => `${on ? `Video` : `Photo`} by ${name}`,

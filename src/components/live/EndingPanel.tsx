@@ -56,7 +56,7 @@ function Countdown({ event, ending, isHost }: { event: TipsyEvent; ending: Endin
   );
 
   return (
-    <View className="gap-4 rounded-lg border border-edge bg-warning-soft p-4">
+    <View className="gap-4 rounded-xl border-2 border-warning bg-surface p-4">
       <View className="gap-1" accessibilityLiveRegion="polite">
         <View className="flex-row items-center gap-1">
           <AppText variant="title" className="flex-1">
