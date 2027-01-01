@@ -57,7 +57,7 @@ export function SegmentedControl<T extends string>({
               accessibilityState={{ selected }}
               className={cn(
                 "flex-1 flex-row items-center justify-center gap-1.5 overflow-hidden px-2",
-                selected ? "bg-action" : "bg-sunken",
+                selected ? "bg-brand" : "bg-sunken",
               )}
               style={{
                 borderTopLeftRadius: left,
@@ -71,12 +71,12 @@ export function SegmentedControl<T extends string>({
               }}
             >
               {opt.icon ? (
-                <Icon name={opt.icon} size={18} active={selected} color={selected ? palette.jobs.action.on : palette.ink} />
+                <Icon name={opt.icon} size={18} active={selected} color={selected ? palette.onPaint : palette.ink} />
               ) : null}
               <AppText
                 variant="captionMedium"
                 maxFontSizeMultiplier={1.5}
-                className={cn("shrink", selected ? "text-on-action" : "text-ink")}
+                className={cn("shrink", selected ? "text-on-paint" : "text-ink")}
                 numberOfLines={1}
               >
                 {opt.label}

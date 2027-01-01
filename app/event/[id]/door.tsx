@@ -9,6 +9,7 @@ import { Door } from "@/components/door/Door";
 import { EntrySheet } from "@/components/door/EntryFields";
 import { KnockDots } from "@/components/door/KnockDots";
 import { RingCards } from "@/components/door/RingCards";
+import { Icon } from "@/components/icons/Icon";
 import { AppText, Avatar, BottomBar, Button, Header, NotAvailable, Screen, Skeleton } from "@/components/ui";
 import { copy } from "@/copy";
 import { useAction } from "@/hooks/useAction";
@@ -95,7 +96,7 @@ function Downstairs({ event, membership, info, watched, known, members }: { even
           {comes && !inside ? (
             <Avatar uri={comes.avatarUrl} name={comes.displayName} size="xl" />
           ) : (
-            <Door size={96} state={inside ? "open" : "closed"} knock={ring?.status === "waiting" && !unheard} />
+            <Door size={96} state={inside ? "open" : "closed"} sign={<Icon name="bell" size={36} onPaint />} knock={ring?.status === "waiting" && !unheard} />
           )}
           <AppText variant="heading" className="text-center">
             {says}
@@ -131,15 +132,15 @@ function Watching({ event, isHost, info, reload, members }: { event: TipsyEvent;
   const reduced = useReducedMotion();
   const light = useSharedValue(0);
   useEffect(() => {
-    light.set(!waiting ? withTiming(0) : reduced ? 0.25 : withRepeat(withTiming(0.4, { duration: duration.door }), -1, true));
+    light.set(!waiting ? withTiming(0) : reduced ? 0.25 : withRepeat(withTiming(0.3, { duration: duration.door }), -1, true));
   }, [waiting, reduced, light]);
   const flash = useAnimatedStyle(() => ({ opacity: light.get() }));
   return (
     <>
       <Animated.View pointerEvents="none" className="absolute inset-0 bg-live" style={flash} />
-      <Screen scroll safeTop={false} contentClassName="gap-6 pb-10 pt-2">
+      <Screen scroll safeTop={false} className="bg-transparent" contentClassName="gap-6 pb-10 pt-2">
         <View className="items-center gap-3 py-6">
-          <Door size={110} state={waiting ? "ajar" : "closed"} knock={waiting} />
+          <Door size={110} state={waiting ? "ajar" : "closed"} sign={<Icon name="bell" size={40} onPaint />} knock={waiting} />
           <AppText variant="title" className="text-center" accessibilityRole="header">
             {waiting ? copy.atTheDoor.someoneIsDownstairs : copy.atTheDoor.watchingTheDoor}
           </AppText>

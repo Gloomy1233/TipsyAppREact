@@ -35,6 +35,8 @@ export function StatusTile({ state = "closed", paint = "coral", size = 64, sign,
     transform: [{ scale: 1 + (bump.get() + (push?.get() ?? 0)) * 0.06 }],
   }));
   const fill = { closed: palette.paint[paint], ajar: palette.paint.honey, open: palette.paint.pistachio, dark: palette.sunken }[state];
+  // The paints are the same by day and night, so what stands on them is too.
+  const ink = state === "dark" ? palette.inkDim : palette.onPaint;
   const icon = SIGN[state];
 
   return (
@@ -49,7 +51,7 @@ export function StatusTile({ state = "closed", paint = "coral", size = 64, sign,
       <Animated.View
         style={[{ width: size, height: size, alignItems: "center", justifyContent: "center", backgroundColor: fill }, shape]}
       >
-        {children ?? (icon ? <Icon name={icon} size={Math.max(14, size * 0.44)} color={palette.ink} active /> : (sign ?? <Icon name="party" size={Math.max(14, size * 0.44)} color={palette.ink} />))}
+        {children ?? (icon ? <Icon name={icon} size={Math.max(14, size * 0.44)} color={ink} active /> : (sign ?? <Icon name="party" size={Math.max(14, size * 0.44)} color={ink} />))}
       </Animated.View>
       {plate && size > 150 ? (
         <AppText variant="subheading" className="mt-4 text-center" numberOfLines={2}>

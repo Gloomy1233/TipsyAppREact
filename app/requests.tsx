@@ -10,6 +10,7 @@ import {
   Button,
   EmptyState,
   Header,
+  IconButton,
   LoadError,
   RowSkeleton,
   SectionHeading,
@@ -140,7 +141,7 @@ export default function MyRequests() {
     <View className="flex-1 bg-app">
       <Header
         title={copy.knocked.doorsYouKnockedOn}
-        right={<Button title={copy.namedKeys.gotACode} icon="key" variant="secondary" size="sm" onPress={() => router.push("/invite")} />}
+        right={<IconButton icon="key" label={copy.namedKeys.gotACode} onPress={() => router.push("/invite")} />}
       />
       <FlashList
         data={rows}
