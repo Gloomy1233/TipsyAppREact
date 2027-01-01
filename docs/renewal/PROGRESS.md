@@ -616,8 +616,9 @@ Build in this order. Tick a feature only when its checks were run and its cases 
 
 ## 14f The backend goes live, 2027-01-01
 - The owner asked for it in the session and signed in themself. Order: indexes, functions, database rules, photo rules.
-- **Live:** 27 indexes, all ready. 32 functions, all active on Node 22. The database rules.
+- **Live:** 27 indexes, all ready. 32 functions, all active on Node 22. The database rules and the photo rules, compared with this branch afterwards: the same.
 - **Found:** billing was closed, so the old functions stood still and looked broken. They came back with it. Only the two that are replaced were deleted, after the new ones ran.
-- **Open:** the photo rules. They need a permission for Storage to read the database, which the owner gives. Until then the old photo rules apply.
+- **Permission:** Storage may read the database (`firebaserules.firestoreServiceAgent`), given by the owner. Without it nobody can open photos from parties and chats.
+- **Open:** the repair of old data, which needs a secret key only the owner can make.
 - **Checked on live, without an account:** the functions the app calls answer and refuse, a stranger can read nothing but whether a name is free, the five-minute job ran without an error, and the app in a browser asked the live database.
 - **Not checked on live:** anything signed in. No test accounts were made there.

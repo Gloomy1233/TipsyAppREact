@@ -41,7 +41,7 @@ Checked on 2027-01-01, by running them: `npm run check`, and `npm run emulators:
 
 ## Not checked
 - Two real phones in one game. Browser and emulator did it.
-- The real Firebase project with two accounts. Since 2027-01-01 its indexes, functions and database rules are those of this branch (`PROGRESS.md`, "14f"); the photo rules and the repair of old data are open (`NEEDS-YOU.md`, part 3).
+- The real Firebase project with two accounts. Since 2027-01-01 its indexes, functions and rules are those of this branch (`PROGRESS.md`, "14f"); the repair of old data is open (`NEEDS-YOU.md`, part 3).
 - The last edits after the pictures: only the gallery's switch for Material and two unused imports.
 - A real phone, iOS, TalkBack by ear, the largest text on the new screens.
 - In Material: the offer for friends (`NameKey`).

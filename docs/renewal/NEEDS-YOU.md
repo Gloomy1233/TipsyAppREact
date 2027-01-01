@@ -2,7 +2,7 @@
 
 Only you can do these. Go from top to bottom: each part needs the one before. Tick as you go. Commands are for PowerShell in the project folder, on the branch `renewal/14-material-and-games`.
 
-**Until part 3 is done, no party at a real home address.** Indexes, functions and the database rules are live since 2027-01-01. Still open: the photo rules, without which anyone signed in can open private photos, and the repair of old parties, whose hidden address can be calculated. You said on 2026-12-30 that only testers use the app. If others start using it first, close it: "Closing the app", at the end.
+**Until part 3 is done, no party at a real home address.** Indexes, functions and all rules are live since 2027-01-01. Still open: the repair of old parties, whose hidden address can be calculated, and a try with two accounts. You said on 2026-12-30 that only testers use the app. If others start using it first, close it: "Closing the app", at the end.
 
 ## 1. Decide and get accounts
 - [ ] **18 and over.** Step 13 raised the lowest age from 13 to 18, because strangers meet in homes, and because both stores ask much more of apps for minors. The lowest limit a host can set is 18 too. If you disagree, change `MIN_AGE` in `src/utils/age.ts`, the same number in `firebase/firestore.rules`, and the web pages, before you go on.
@@ -26,7 +26,7 @@ Without this part everything works except pings from the server.
 - [ ] Then delete the file on your computer. **Leave the key itself alive in the console**: Expo sends every ping with it.
 
 ## 3. Put the backend live
-**Done on 2027-01-01, with the owner's word:** indexes, all 32 functions (Node 22) and the database rules. `onRequestCreated` and `onRequestDecided` are deleted.
+**Done on 2027-01-01, with the owner's word:** indexes, all 32 functions (Node 22), the database rules and the photo rules, with the permission for Storage to read the database. `onRequestCreated` and `onRequestDecided` are deleted.
 - The settings in `src/services/firebase/config.ts` are those of the web app `TipsyWeb`. Nothing to enter.
 - The rules from before are word for word those on `master`: `git show master:firebase/firestore.rules` is the copy to go back to.
 - Two indexes exist only live (`events` by `isFeatured`, and by `location.approx.latitude`). They were kept. Whoever uploads indexes again: answer no to deleting them.
@@ -51,7 +51,7 @@ Without this part everything works except pings from the server.
   ```powershell
   npm run deploy:functions
   ```
-- [ ] **Rules.** The database rules are done. The photo rules are not: they wait for your yes to the question below. If it asks to let Storage rules read Firestore, answer yes: without that nobody can open photos from parties and chats. If it asks to delete indexes, answer no.
+- [x] **Rules.** If it asks to let Storage rules read Firestore, answer yes: without that nobody can open photos from parties and chats. If it asks to delete indexes, answer no.
   ```powershell
   npm run deploy:rules
   ```
