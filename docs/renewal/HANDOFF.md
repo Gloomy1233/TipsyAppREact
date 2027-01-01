@@ -12,7 +12,17 @@ The owner switches Claude accounts when credits run out, so this file is kept cu
 6. Fix what looks off in the app itself: "I like the idea but the execution is weird".
 7. This handoff, also for when the limits run out.
 
-## Status
+## Second round, asked for on 2027-01-01 after the owner tried it
+In the owner's words, in short. IN PROGRESS: tick here as each lands.
+- [ ] Material: no door on a party without a photo. Needs real art.
+- [ ] Home: the greeting is weak; the title has to stand out.
+- [ ] Live mode: the tabs "Tonight, Wall, People" are badly designed, everything is black, the layout isn't clear.
+- [ ] Bottom bar: better design, the selected tab needs "oomf". The floating plus is bad.
+- [ ] Material doesn't mean Google's exact icons and blues. **Warm party colours**, creativity (think Material 3 Expressive).
+- [ ] UI and UX audit of the whole app in all three looks, then fix what is found.
+- [ ] Motion: some fades feel cheesy. Make the app fun to use.
+
+## Status of the first round
 All seven are DONE. What was built, seen and decided: `PROGRESS.md`, "14 Material look, explanations, games". The three looks: `DESIGN.md`. The games: `APP.md`, and where each case is: `DEMO.md`.
 
 Checked on 2027-01-01, by running them: `npm run check`, and `npm run emulators:check` (the live backend code against local Firebase, with a game played by two accounts). Looked at on the emulator: see `PROGRESS.md`.
