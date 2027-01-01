@@ -44,6 +44,7 @@ function pairs(look: LookName, theme: ThemeName): { what: string; value: number;
     add(`words on the ${paint} stage`, contrast(p.onStage, p.stage[paint]));
     add(`small words on the ${paint} stage`, contrast(p.onStageDim, p.stage[paint]));
   }
+  p.posters.forEach((c, i) => add(`words on poster ${i}`, contrast(c.on, c.wall)));
   for (const [role, job] of Object.entries(p.jobs)) {
     add(`ink on ${role}`, contrast(job.on, job.fill));
     add(`${role} mark on its wash`, contrast(job.mark, job.wash));

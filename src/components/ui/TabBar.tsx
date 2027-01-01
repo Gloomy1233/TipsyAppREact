@@ -1,10 +1,20 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { View } from "react-native";
-import Animated, { ZoomIn } from "react-native-reanimated";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { useGlow, useMaterial, useShadow, useTheme } from "@/theme/ThemeProvider";
-import { duration } from "@/theme/motion";
+import { useGlow, useMaterial, useTheme } from "@/theme/ThemeProvider";
+import { duration, spring } from "@/theme/motion";
+import { alpha } from "@/theme/palette";
+import { cookie } from "@/utils/shapes";
 import { AppText } from "./AppText";
 import { AnimatedPressable } from "./AnimatedPressable";
 import { CountBadge } from "./IconButton";
@@ -26,128 +36,112 @@ export interface TabBarProps {
   onCreate: () => void;
 }
 
-/** Four places to be, and your own party in the middle. In the Material look a navigation bar with a floating button. */
-export function TabBar(props: TabBarProps) {
-  return useMaterial() ? <NavigationBar {...props} /> : <PaintedBar {...props} />;
-}
+const PLUS = 58;
 
-function PaintedBar({ items, active, onSelect, onCreate }: TabBarProps) {
+/**
+ * Four places to be, and your own party in the middle. A lit mark jumps to
+ * where you are, and the icon on it jumps with it. In the Material look the
+ * plus is a cookie, elsewhere a pill.
+ */
+export function TabBar({ items, active, onSelect, onCreate }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const glow = useGlow();
+  const material = useMaterial();
+  const reduced = useReducedMotion();
+  const { palette } = useTheme();
   const half = Math.ceil(items.length / 2);
+  const index = items.findIndex((t) => t.name === active);
+  // The plus has a place of its own, and the mark passes behind it.
+  const place = index < half ? index : index + 1;
+  const at = useSharedValue(place);
+  const turn = useSharedValue(0);
+  useEffect(() => {
+    at.set(reduced ? place : withSpring(place, spring.pop));
+  }, [place, reduced, at]);
+  const mark = useAnimatedStyle(() => ({ transform: [{ translateX: `${at.get() * 100}%` }] }));
+  const plus = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get() * 90}deg` }] }));
 
-  const tab = ({ name, label, icon, count = 0 }: TabItem) => {
-    const here = active === name;
-    return (
-      <AnimatedPressable
-        key={name}
-        accessibilityRole="tab"
-        accessibilityLabel={count > 0 ? copy.tabBar.unread(label, count) : label}
-        accessibilityState={{ selected: here }}
-        onPress={() => onSelect(name)}
-        pressScale={0.92}
-        className="min-h-[60px] flex-1 items-center justify-center gap-0.5 pb-1 pt-2"
-      >
-        <View>
-          <Icon name={icon} size={26} active={here} />
-          <CountBadge count={count} className="absolute -right-3 -top-2 border-2 border-elevated" />
-        </View>
-        <AppText
-          variant="micro"
-          maxFontSizeMultiplier={1.3}
-          numberOfLines={1}
-          className={here ? "font-sans-semibold text-ink" : "text-ink-dim"}
-        >
-          {label}
-        </AppText>
-      </AnimatedPressable>
-    );
-  };
+  const tab = ({ name, label, icon, count = 0 }: TabItem) => (
+    <Tab key={name} label={label} icon={icon} count={count} here={active === name} onPress={() => onSelect(name)} />
+  );
 
   return (
     <View
       accessibilityRole="tablist"
-      className="absolute inset-x-0 bottom-0 border-t border-edge bg-elevated"
+      className="absolute inset-x-0 bottom-0 rounded-t-xl border-x border-t border-edge bg-elevated px-2 pt-2"
       // Some phones say nothing is in the way there, and then cover it.
-      style={{ paddingBottom: Math.max(insets.bottom, 6) }}
+      style={{ paddingBottom: Math.max(insets.bottom, 6), boxShadow: `0 -4px 20px ${alpha(palette.shadow, 0.12)}` }}
     >
-      <View className="flex-row items-center px-1">
+      <View className="flex-row items-start">
+        {index >= 0 ? (
+          <Animated.View pointerEvents="none" className="absolute left-0 top-0 items-center" style={[{ width: `${100 / (items.length + 1)}%` }, mark]}>
+            <View className="h-9 w-[60px] rounded-full bg-action" style={glow("coral", 10)} />
+          </Animated.View>
+        ) : null}
         {items.slice(0, half).map(tab)}
-        <AnimatedPressable
-          accessibilityLabel={copy.common.hostAParty}
-          onPress={onCreate}
-          haptic="medium"
-          pressScale={0.92}
-          hitSlop={4}
-          className="mx-1.5 h-[46px] w-[58px] items-center justify-center rounded-pill bg-action"
-          style={glow("coral", 10)}
-        >
-          <Icon name="plus" size={26} strokeWidth={2.6} onPaint />
-        </AnimatedPressable>
+        <View className="flex-1 items-center">
+          <AnimatedPressable
+            accessibilityLabel={copy.common.hostAParty}
+            onPress={onCreate}
+            onPressIn={() => !reduced && turn.set(withSpring(1, spring.pop))}
+            onPressOut={() => turn.set(withSpring(0, spring.pop))}
+            haptic="medium"
+            pressScale={0.9}
+            android_ripple={null}
+            hitSlop={4}
+            className="items-center justify-center"
+            style={{ width: PLUS, height: PLUS }}
+          >
+            {material ? (
+              <Animated.View style={[{ position: "absolute" }, plus]}>
+                <Svg width={PLUS} height={PLUS} viewBox="0 0 100 100">
+                  <Path d={cookie(50, 50, 50, 8, 0.16)} fill={palette.jobs.brand.fill} />
+                </Svg>
+              </Animated.View>
+            ) : (
+              <View className="absolute inset-x-0 h-[46px] rounded-pill bg-brand" />
+            )}
+            <Animated.View style={plus}>
+              <Icon name="plus" size={28} strokeWidth={2.6} color={palette.jobs.brand.on} />
+            </Animated.View>
+          </AnimatedPressable>
+        </View>
         {items.slice(half).map(tab)}
       </View>
     </View>
   );
 }
 
-/** How high Material's bar is, without what the phone keeps for itself. */
-const NAV_HEIGHT = 72;
-
-function NavigationBar({ items, active, onSelect, onCreate }: TabBarProps) {
-  const insets = useSafeAreaInsets();
+function Tab({ label, icon, count, here, onPress }: { label: string; icon: IconName; count: number; here: boolean; onPress: () => void }) {
   const { palette } = useTheme();
-  const shadow = useShadow();
-  const bottom = Math.max(insets.bottom, 6);
+  const reduced = useReducedMotion();
+  const up = useSharedValue(0);
+  useEffect(() => {
+    if (here && !reduced) up.set(withSequence(withTiming(1, { duration: duration.press }), withSpring(0, spring.pop)));
+  }, [here, reduced, up]);
+  const jump = useAnimatedStyle(() => ({ transform: [{ translateY: up.get() * -7 }, { rotate: `${up.get() * -10}deg` }, { scale: 1 + up.get() * 0.15 }] }));
   return (
-    <>
-      {/* Material floats one button, for the main thing to do on a page. On the map and in chats that is something else. */}
-      {active === "explore" || active === "chats" ? null : (
-        <AnimatedPressable
-          accessibilityLabel={copy.common.hostAParty}
-          onPress={onCreate}
-          haptic="medium"
-          className="absolute right-4 h-14 w-14 items-center justify-center overflow-hidden rounded-lg bg-action-soft"
-          style={[shadow, { elevation: 6, bottom: NAV_HEIGHT + bottom + 16 }]}
-        >
-          <Icon name="plus" size={24} color={palette.ink} />
-        </AnimatedPressable>
-      )}
-      <View
-        accessibilityRole="tablist"
-        className="absolute inset-x-0 bottom-0 flex-row bg-surface"
-        style={{ paddingBottom: bottom }}
+    <AnimatedPressable
+      accessibilityRole="tab"
+      accessibilityLabel={count > 0 ? copy.tabBar.unread(label, count) : label}
+      accessibilityState={{ selected: here }}
+      onPress={onPress}
+      pressScale={0.92}
+      android_ripple={null}
+      className="min-h-[58px] flex-1 items-center gap-1"
+    >
+      <Animated.View className="h-9 items-center justify-center" style={jump}>
+        <Icon name={icon} size={25} active={here} color={here ? palette.jobs.action.on : palette.inkDim} />
+        <CountBadge count={count} className="absolute -right-4 -top-0.5 border-2 border-elevated" />
+      </Animated.View>
+      <AppText
+        variant="micro"
+        maxFontSizeMultiplier={1.3}
+        numberOfLines={1}
+        className={here ? "font-sans-semibold text-action" : "text-ink-dim"}
       >
-        {items.map(({ name, label, icon, count = 0 }) => {
-          const here = active === name;
-          return (
-            <AnimatedPressable
-              key={name}
-              accessibilityRole="tab"
-              accessibilityLabel={count > 0 ? copy.tabBar.unread(label, count) : label}
-              accessibilityState={{ selected: here }}
-              onPress={() => onSelect(name)}
-              android_ripple={null}
-              className="flex-1 items-center justify-center gap-1"
-              style={{ height: NAV_HEIGHT }}
-            >
-              <View className="h-8 w-16 items-center justify-center">
-                {/* Its own view: Android forgets the corners of one that only later gets a color. */}
-                {here ? <Animated.View entering={ZoomIn.duration(duration.quick)} className="absolute inset-0 rounded-full bg-brand" /> : null}
-                <Icon name={icon} size={24} active={here} />
-                <CountBadge count={count} className="absolute right-2 top-0" />
-              </View>
-              <AppText
-                variant="micro"
-                maxFontSizeMultiplier={1.3}
-                numberOfLines={1}
-                className={here ? "text-ink" : "text-ink-dim"}
-              >
-                {label}
-              </AppText>
-            </AnimatedPressable>
-          );
-        })}
-      </View>
-    </>
+        {label}
+      </AppText>
+    </AnimatedPressable>
   );
 }

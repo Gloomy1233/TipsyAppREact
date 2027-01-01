@@ -64,7 +64,7 @@ export const EventCard = memo(function EventCard({ event, preview = false }: Eve
           coverUrl={event.coverUrl}
           width={inner}
           height={Math.round(inner / 1.6)}
-          sign={92}
+          seed={event.id}
           local={preview}
         />
         <View className="absolute inset-x-3 top-3 flex-row flex-wrap items-start gap-1.5">

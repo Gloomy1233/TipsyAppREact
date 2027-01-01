@@ -7,7 +7,7 @@ import { PlaceSheet } from "./PlaceSheet";
 import { copy } from "@/copy";
 
 /** Where the lists are looking. Tap to look somewhere else. */
-export function PlaceButton() {
+export function PlaceButton({ color }: { color?: string }) {
   const name = usePlaceName();
   const [open, setOpen] = useState(false);
   return (
@@ -19,11 +19,11 @@ export function PlaceButton() {
         onPress={() => setOpen(true)}
         className="min-h-[28px] flex-row items-center gap-1.5 self-start"
       >
-        <Icon name="place" size={18} />
-        <AppText variant="captionMedium" className="shrink text-ink" numberOfLines={1}>
+        <Icon name="place" size={18} color={color} />
+        <AppText variant="captionMedium" className="shrink text-ink" style={color ? { color } : undefined} numberOfLines={1}>
           {name}
         </AppText>
-        <Icon name="forward" size={14} style={{ transform: [{ rotate: "90deg" }] }} />
+        <Icon name="forward" size={14} color={color} style={{ transform: [{ rotate: "90deg" }] }} />
       </AnimatedPressable>
       <PlaceSheet visible={open} onClose={() => setOpen(false)} />
     </>
@@ -56,7 +56,7 @@ export function LocationNotice({ className }: { className?: string }) {
     <>
       {answered ? null : (
         <View className={className}>
-          <View className="flex-row items-center gap-3 rounded-md bg-info-soft py-2.5 pl-4 pr-2.5">
+          <View className="flex-row items-center gap-3 rounded-lg bg-brand-soft py-2.5 pl-4 pr-2.5">
             <Icon name="place" size={24} />
             <AppText variant="caption" className="flex-1 text-ink">
               {copy.locationNotice.showingAthensTellUs}

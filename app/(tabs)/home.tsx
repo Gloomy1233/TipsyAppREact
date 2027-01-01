@@ -2,10 +2,13 @@ import React, { useEffect, useMemo } from "react";
 import { View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { useRouter } from "expo-router";
+import { useIsFocused } from "@react-navigation/native";
+import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EventCard } from "@/components/events/EventCard";
+import { HomeHero, useHeroPaint } from "@/components/events/HomeHero";
 import { MyNights } from "@/components/events/MyNights";
-import { LocationNotice, PlaceButton } from "@/components/places/LocationNotice";
+import { LocationNotice } from "@/components/places/LocationNotice";
 import { StoryRail } from "@/components/social/StoryRail";
 import {
   AppText,
@@ -36,9 +39,6 @@ type Row =
   | { type: "heading"; key: string; title: string; live: boolean }
   | { type: "event"; key: string; event: TipsyEvent };
 
-const greetingAt = (hour: number) =>
-  hour < 6 ? copy.home.stillUp : hour < 12 ? copy.home.goodMorning : hour < 18 ? copy.home.goodAfternoon : copy.home.readyForTonight;
-
 /** The way out of the demo city, once you've seen it. */
 function DemoEnd() {
   const leave = useAction(useAuthStore.getState().signOut);
@@ -62,6 +62,9 @@ export default function Home() {
   const refreshLocation = useLocationStore((s) => s.refresh);
   const { unreadCount } = useNotifications();
   const mine = useMyNights();
+  const hour = new Date(now).getHours();
+  const wall = useHeroPaint(hour);
+  const focused = useIsFocused();
 
   const nearby = useDiscoveryEvents({ maxDistanceKm: NEARBY_KM });
   // Nothing around: show what there is, and say it's further away.
@@ -89,16 +92,18 @@ export default function Home() {
 
   const header = (
     <View className="gap-6 pb-5">
-      <View className="flex-row items-center gap-2.5 px-5">
-        <View className="flex-1 gap-0.5">
-          <AppText variant="title" numberOfLines={2}>
-            {greetingAt(new Date(now).getHours())}, {me?.displayName.split(" ")[0] ?? copy.home.you}
-          </AppText>
-          <PlaceButton />
-        </View>
-        <IconButton icon="search" label={copy.home.searchPeopleAndParties} onPress={() => router.push("/search")} />
-        <IconButton icon="bell" label={copy.home.notifications} count={unreadCount} onPress={() => router.push("/notifications")} />
-      </View>
+      <HomeHero
+        hour={hour}
+        name={me?.displayName.split(" ")[0] ?? copy.home.you}
+        onSurprise={
+          shown.events.length > 0
+            ? () => router.push(`/event/${shown.events[Math.floor(Math.random() * shown.events.length)]!.id}`)
+            : undefined
+        }
+      >
+        <IconButton icon="search" label={copy.home.searchPeopleAndParties} look="glass" onPress={() => router.push("/search")} />
+        <IconButton icon="bell" label={copy.home.notifications} count={unreadCount} look="glass" onPress={() => router.push("/notifications")} />
+      </HomeHero>
       <MyNights {...mine} />
       <StoryRail />
       <LocationNotice className="px-5" />
@@ -126,7 +131,7 @@ export default function Home() {
           )
         }
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: insets.top + 10, paddingBottom: 120 }}
+        contentContainerStyle={{ paddingBottom: 120 }}
         {...pull}
         // Below the clock.
         progressViewOffset={insets.top}
@@ -153,6 +158,9 @@ export default function Home() {
           </>
         }
       />
+      {/* The clock stands on the same wall when the page has gone up under it. */}
+      <View pointerEvents="none" className="absolute inset-x-0 top-0" style={{ height: insets.top, backgroundColor: wall.wall }} />
+      {focused ? <StatusBar style={wall.on === "#FFFFFF" ? "light" : "dark"} animated /> : null}
     </View>
   );
 }

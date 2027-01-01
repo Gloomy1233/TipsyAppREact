@@ -25,7 +25,7 @@ import {
   IconButton,
   LoadError,
   NotAvailable,
-  SegmentedControl,
+  PageTabs,
   Skeleton,
   useToast,
 } from "@/components/ui";
@@ -39,7 +39,7 @@ import { useEventMedia } from "@/hooks/useSocial";
 import { useUploads } from "@/hooks/useUploads";
 import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
-import { duration, ease } from "@/theme/motion";
+import { arrive, leave, duration, ease } from "@/theme/motion";
 import { photoShade } from "@/theme/palette";
 import { ForceTheme, useTheme } from "@/theme/ThemeProvider";
 import { deriveEventState, isEventHost } from "@/utils/eventState";
@@ -152,7 +152,7 @@ function LiveMode() {
       <View style={{ minHeight: insets.top + 168 }} className="justify-end">
         <View className="absolute inset-0 overflow-hidden" onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}>
           {barHeight ? (
-            <PartyPhoto category={event.category} coverUrl={event.coverUrl} width={1000} height={barHeight} style={{ width: "100%" }} />
+            <PartyPhoto seed={event.id} category={event.category} coverUrl={event.coverUrl} width={1000} height={barHeight} style={{ width: "100%" }} />
           ) : null}
           <LinearGradient colors={[photoShade.half, photoShade.deep, palette.app]} className="absolute inset-0" />
           {ending ? (
@@ -196,16 +196,16 @@ function LiveMode() {
 
       {membership && !membership.checkedInAt ? (
         <Animated.View
-          exiting={FadeOut.duration(duration.quick)}
-          className="mx-5 mt-2 flex-row items-center gap-3 rounded-lg bg-success-soft py-2.5 pl-4 pr-2.5"
+          entering={arrive.rise}
+          exiting={leave.pop}
+          className="mx-5 mb-4 mt-1 flex-row items-center gap-3 rounded-lg bg-success py-2.5 pl-4 pr-2.5"
         >
-          <Icon name="doorOpen" size={26} />
-          <AppText variant="bodyMedium" className="flex-1">
+          <Icon name="place" size={26} onPaint />
+          <AppText variant="bodySemibold" className="flex-1 text-on-paint">
             {copy.live.arrivedLetYourFriends}
           </AppText>
           <Button
             title={copy.live.checkIn}
-            variant="success"
             size="sm"
             haptic="success"
             loading={checkIn.busy}
@@ -223,17 +223,16 @@ function LiveMode() {
       ) : null}
 
       <Animated.View layout={LinearTransition.duration(duration.room).easing(ease.inOut)} className="flex-1">
-        <View className="px-5 py-3">
-          <SegmentedControl
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: "tonight", label: copy.live.tonight },
-              { value: "wall", label: photos > 0 ? copy.live.wall(photos) : copy.live.wallEmpty },
-              { value: "people", label: copy.common.people },
-            ]}
-          />
-        </View>
+        <PageTabs
+          className="mb-3"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "tonight", label: copy.live.tonight, icon: "live" },
+            { value: "wall", label: photos > 0 ? copy.live.wall(photos) : copy.live.wallEmpty, icon: "photo" },
+            { value: "people", label: copy.common.people, icon: "people" },
+          ]}
+        />
         {uploads.length > 0 ? (
           <View className="px-5 pb-3">
             <UploadTray uploads={uploads} onRetry={retryUpload} onRemove={remove} />
@@ -246,7 +245,8 @@ function LiveMode() {
             isHost={isHost}
             onAnnounce={() => setSheet("announce")}
             onPoll={() => setSheet("poll")}
-            top={<EndingPanel event={event} ending={ending} isHost={isHost} checkedIn={!!membership?.checkedInAt} />}
+            ending={<EndingPanel event={event} ending={ending} isHost={isHost} checkedIn={!!membership?.checkedInAt} />}
+            isEnding={!!ending}
           />
         ) : tab === "people" ? (
           <WhoIsHere guests={guests} />
@@ -274,19 +274,12 @@ function LiveMode() {
 
       <BottomBar className="flex-col items-stretch gap-2">
         <LiveReactions eventId={event.id} />
-        <View className="flex-row gap-2.5">
-          <Button
-            title={copy.live.gallery}
-            variant="secondary"
-            icon="addPhoto"
-            accessibilityLabel={copy.live.addFromYourGallery}
-            className="flex-1"
-            onPress={() => share.run("library")}
-          />
+        <View className="flex-row items-center gap-3">
+          <IconButton icon="addPhoto" label={copy.live.addFromYourGallery} look="paint" onPress={() => share.run("library")} />
           <Button
             title={copy.live.takeAPhoto}
             icon="camera"
-            className="flex-[1.6]"
+            className="flex-1"
             onPress={() => share.run("camera")}
           />
         </View>

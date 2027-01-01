@@ -150,7 +150,7 @@ export function JoinSheet({
           </View>
         ) : (
           <View className="mb-5 flex-row items-start gap-3">
-            <PartyPhoto category={event.category} coverUrl={event.coverUrl} width={64} height={64} style={{ borderRadius: 14 }} />
+            <PartyPhoto seed={event.id} category={event.category} coverUrl={event.coverUrl} width={64} height={64} style={{ borderRadius: 14 }} />
             <View className="flex-1 gap-0.5">
               <View className="flex-row items-center gap-1">
                 <AppText variant="heading" className="shrink">

@@ -86,7 +86,7 @@ export function EventCover({
             coverUrl={event.coverUrl}
             width={width}
             height={height}
-            sign={110}
+            seed={event.id}
             onRatio={onRatio}
           />
           {video ? <ClipView clip={clip} style={{ position: "absolute", width, height }} /> : null}

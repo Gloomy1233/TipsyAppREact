@@ -1,9 +1,10 @@
 import React, { useEffect } from "react";
 import { View } from "react-native";
-import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Path, Rect } from "react-native-svg";
 import { AppText, Avatar } from "@/components/ui";
 import type { Player } from "@/hooks/useGame";
+import { arrive } from "@/theme/motion";
 import { useTheme } from "@/theme/ThemeProvider";
 import { cn } from "@/utils/cn";
 
@@ -75,7 +76,7 @@ export function Table({
         return (
           <Animated.View
             key={p.id}
-            entering={FadeIn}
+            entering={arrive.pop}
             accessible
             accessibilityLabel={p.name}
             className="absolute items-center"

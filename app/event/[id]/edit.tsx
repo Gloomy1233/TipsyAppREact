@@ -25,7 +25,7 @@ import { useCancelEvent, useEvent, useUpdateEvent } from "@/hooks/useEvents";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useNow } from "@/hooks/useNow";
 import { useMyUserId } from "@/store/authStore";
-import { duration } from "@/theme/motion";
+import { arrive } from "@/theme/motion";
 import type { TipsyEvent } from "@/types/models";
 import { zoneNote } from "@/utils/datetime";
 import { changesOf, draftOf, STEP_TITLES, STEPS, stepProblem, type EventDraft, type StepName } from "@/utils/eventDraft";
@@ -114,7 +114,7 @@ function Form({ event }: { event: TipsyEvent }) {
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="px-5 pb-10 pt-1"
       >
-        <Animated.View key={part} entering={FadeIn.duration(duration.quick)} className="gap-7">
+        <Animated.View key={part} entering={arrive.next} className="gap-7">
           {part === "party" ? (
             <>
               <PartyStep draft={draft} set={set} />

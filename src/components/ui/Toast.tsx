@@ -15,7 +15,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { duration, ease } from "@/theme/motion";
+import { duration, ease, arrive } from "@/theme/motion";
 import { useShadow } from "@/theme/ThemeProvider";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
@@ -85,7 +85,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             accessible
             accessibilityRole="alert"
             accessibilityLiveRegion={t.kind === "error" ? "assertive" : "polite"}
-            entering={FadeInUp.duration(duration.room).easing(ease.out)}
+            entering={arrive.drop}
             exiting={FadeOutUp.duration(duration.quick)}
             layout={LinearTransition.duration(duration.quick)}
             className="mb-2 flex-row items-center gap-3 rounded-lg bg-elevated p-2.5 pr-4"

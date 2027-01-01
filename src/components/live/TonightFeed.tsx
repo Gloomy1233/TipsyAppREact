@@ -1,12 +1,14 @@
 import React from "react";
 import { ScrollView, View } from "react-native";
-import { Icon } from "@/components/icons/Icon";
-import { AppText, Button, Card, EmptyState, ListRow, LoadError, Skeleton } from "@/components/ui";
+import { Icon, type IconName } from "@/components/icons/Icon";
+import { AnimatedPressable, AppText, Card, EmptyState, LoadError, Skeleton } from "@/components/ui";
 import { useOpenEventChat } from "@/hooks/useOpenChat";
 import { useSubscription } from "@/hooks/useSubscription";
 import { getApi } from "@/services/api";
 import type { EventAnnouncement, EventPoll } from "@/types/models";
 import { fromNow } from "@/utils/datetime";
+import type { PaintName } from "@/theme/palette";
+import { useTheme } from "@/theme/ThemeProvider";
 import { GameBanner } from "@/components/games/GameBanner";
 import { PollCard } from "./PollCard";
 import { copy } from "@/copy";
@@ -27,20 +29,42 @@ function Announcement({ item }: { item: EventAnnouncement }) {
   );
 }
 
+/** One thing to do right now. Square enough for a thumb, in a color of its own. */
+function ActionTile({ icon, paint, title, onPress }: { icon: IconName; paint: PaintName; title: string; onPress: () => void }) {
+  const { palette } = useTheme();
+  return (
+    <AnimatedPressable
+      accessibilityLabel={title}
+      haptic="light"
+      pressScale={0.93}
+      onPress={onPress}
+      className="min-h-[96px] min-w-[100px] flex-1 justify-between gap-3 rounded-lg p-3.5"
+      style={{ backgroundColor: palette.paint[paint] }}
+    >
+      <Icon name={icon} size={28} onPaint />
+      <AppText variant="bodySemibold" className="text-on-paint">
+        {title}
+      </AppText>
+    </AnimatedPressable>
+  );
+}
+
 /** What the host says and asks, newest first, pinned over the rest. */
 export function TonightFeed({
   eventId,
   isHost,
   onAnnounce,
   onPoll,
-  top,
+  ending,
+  isEnding,
 }: {
   eventId: string;
   isHost: boolean;
   onAnnounce: () => void;
   onPoll: () => void;
-  /** What comes before everything else tonight. */
-  top?: React.ReactNode;
+  /** The last songs: first of all once they play, and the last thing on the page until then. */
+  ending?: React.ReactNode;
+  isEnding: boolean;
 }) {
   const announcements = useSubscription<EventAnnouncement[]>(
     (cb, onError) => getApi().subscribeAnnouncements(eventId, cb, onError),
@@ -61,14 +85,17 @@ export function TonightFeed({
       showsVerticalScrollIndicator={false}
       contentContainerClassName="gap-3 px-5 pb-8"
     >
-      {top}
+      {isEnding ? ending : null}
       <GameBanner eventId={eventId} />
-      {isHost ? (
-        <View className="flex-row flex-wrap gap-2.5">
-          <Button title={copy.tonightFeed.tellEveryone} variant="secondary" size="sm" icon="announce" onPress={onAnnounce} />
-          <Button title={copy.tonightFeed.askTheCrowd} variant="secondary" size="sm" icon="numbers" onPress={onPoll} />
-        </View>
-      ) : null}
+      <View className="flex-row flex-wrap gap-3">
+        {isHost ? (
+          <>
+            <ActionTile icon="announce" paint="honey" title={copy.tonightFeed.tellEveryone} onPress={onAnnounce} />
+            <ActionTile icon="numbers" paint="rose" title={copy.tonightFeed.askTheCrowd} onPress={onPoll} />
+          </>
+        ) : null}
+        <ActionTile icon="chats" paint="pool" title={copy.common.partyChat} onPress={() => openChat.run(eventId)} />
+      </View>
       {error ? (
         <LoadError
           error={error}
@@ -100,13 +127,7 @@ export function TonightFeed({
           ) : null}
         </>
       )}
-      <ListRow
-        icon="chats"
-        title={copy.common.partyChat}
-        subtitle={copy.tonightFeed.everyoneWhosInIs}
-        className="px-0"
-        onPress={() => openChat.run(eventId)}
-      />
+      {isEnding ? null : ending}
     </ScrollView>
   );
 }

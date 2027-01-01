@@ -10,8 +10,8 @@ import { deriveEventState } from "@/utils/eventState";
 import { copy } from "@/copy";
 import { PartyPhoto } from "./PartyPhoto";
 
-const WIDTH = 148;
-const PHOTO = 112;
+const WIDTH = 152;
+const PHOTO = 168;
 /** With larger text the name needs more of the wall. */
 const useTileWidth = () => WIDTH * Math.min(1.4, Math.max(1, useWindowDimensions().fontScale));
 /** More than this is a list, and there is one. */
@@ -50,7 +50,7 @@ function NightTile({ night, asked }: { night: MyNight; asked: boolean }) {
       className="gap-2"
     >
       <View className="overflow-hidden rounded-lg">
-        <PartyPhoto category={event.category} coverUrl={event.coverUrl} width={width} height={PHOTO} />
+        <PartyPhoto seed={event.id} category={event.category} coverUrl={event.coverUrl} width={width} height={PHOTO} />
         <View className="absolute inset-x-2 bottom-2">
           <Badge label={words} tone={tone} icon={icon} />
         </View>

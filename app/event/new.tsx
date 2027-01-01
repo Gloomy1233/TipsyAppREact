@@ -16,7 +16,7 @@ import { WhenWhereStep } from "@/components/create/WhenWhereStep";
 import { firstUnfinished, STEP_TITLES, STEPS, stepProblem, toEventInput } from "@/utils/eventDraft";
 import { deriveEventState } from "@/utils/eventState";
 import { goBack } from "@/utils/goBack";
-import { duration } from "@/theme/motion";
+import { arrive } from "@/theme/motion";
 import {
   AppText,
   BottomBar,
@@ -139,7 +139,7 @@ function Wizard({ from }: { from?: TipsyEvent }) {
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="px-5 pb-8 pt-1"
       >
-        <Animated.View key={stepName} entering={FadeIn.duration(duration.quick)} className="gap-7">
+        <Animated.View key={stepName} entering={arrive.next} className="gap-7">
           {stepName === "party" ? (
             <PartyStep draft={draft} set={set} from={from} />
           ) : stepName === "place" ? (

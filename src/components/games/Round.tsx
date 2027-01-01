@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View } from "react-native";
-import Animated, { FadeIn, FlipInEasyY, ZoomIn } from "react-native-reanimated";
+import Animated, { FlipInEasyY } from "react-native-reanimated";
 import { Icon } from "@/components/icons/Icon";
 import { AnimatedPressable, AppText, Avatar, Button } from "@/components/ui";
 import { copy } from "@/copy";
@@ -8,7 +8,7 @@ import { useAction } from "@/hooks/useAction";
 import type { Player } from "@/hooks/useGame";
 import { getApi } from "@/services/api";
 import { useTheme } from "@/theme/ThemeProvider";
-import { duration } from "@/theme/motion";
+import { duration, arrive } from "@/theme/motion";
 import type { Game } from "@/types/models";
 import { cn } from "@/utils/cn";
 import { fewerSide, gameOf, kingsCard, mostVoted, pairOf, promptOf } from "@/utils/games";
@@ -85,7 +85,7 @@ function Side({
       className={cn("min-h-[76px] flex-row items-center gap-3 overflow-hidden rounded-lg border-2 bg-surface px-5 py-4", picked ? "border-brand-mark" : "border-edge")}
     >
       {shown ? (
-        <Animated.View entering={FadeIn} className="absolute inset-y-0 left-0 bg-brand-soft" style={{ width: `${share * 100}%` }} />
+        <Animated.View entering={arrive.side} className="absolute inset-y-0 left-0 bg-brand-soft" style={{ width: `${share * 100}%` }} />
       ) : null}
       {picked ? <Icon name="check" size={22} /> : null}
       <AppText variant="heading" className="flex-1">
@@ -119,7 +119,7 @@ function TruthRound({ eventId, game, players, userId }: RoundProps) {
         <Animated.View
           // Once the bottle has come to rest.
           key={game.round}
-          entering={FadeIn.delay(1900)}
+          entering={arrive.late}
           className="gap-4"
         >
           <AppText variant="title" className="text-center" accessibilityLiveRegion="polite">
@@ -149,7 +149,7 @@ function NeverRound(props: RoundProps) {
         {promptOf(game) ?? ""}
       </PromptCard>
       {game.phase === "show" ? (
-        <Animated.View entering={ZoomIn.duration(duration.room)} className="items-center gap-3 rounded-xl border border-edge bg-surface p-6" accessible>
+        <Animated.View entering={arrive.pop} className="items-center gap-3 rounded-xl border border-edge bg-surface p-6" accessible>
           <View className="flex-row flex-wrap justify-center gap-2">
             {Array.from({ length: n }, (_, i) => (
               <View key={i} className={cn("h-5 w-5 rounded-full", i < a ? "bg-brand-mark" : "bg-sunken")} />
@@ -196,7 +196,7 @@ function LikelyRound(props: RoundProps) {
     <>
       <PromptCard game={game}>{promptOf(game) ?? ""}</PromptCard>
       {game.phase === "show" ? (
-        <Animated.View entering={ZoomIn.duration(duration.room)} className="items-center gap-3 rounded-xl border border-edge bg-surface p-6" accessible>
+        <Animated.View entering={arrive.pop} className="items-center gap-3 rounded-xl border border-edge bg-surface p-6" accessible>
           {winners.length ? (
             <>
               <View className="flex-row flex-wrap justify-center gap-3">
@@ -344,7 +344,7 @@ function PhoneRound({ eventId, game, players, userId }: RoundProps) {
   const boom = useAction(() => getApi().showRound(eventId, {}), { title: copy.games.couldntDoThat });
   if (game.phase === "show") {
     return (
-      <Animated.View entering={ZoomIn.duration(duration.room)} className="items-center gap-3 rounded-xl border border-edge bg-surface p-8" accessible accessibilityLiveRegion="assertive">
+      <Animated.View entering={arrive.pop} className="items-center gap-3 rounded-xl border border-edge bg-surface p-8" accessible accessibilityLiveRegion="assertive">
         <Icon name="hot" size={72} strokeWidth={1.5} />
         <AppText variant="title" className="text-center">
           {copy.games.boom}

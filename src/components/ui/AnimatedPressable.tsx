@@ -9,10 +9,11 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
-import { duration, ease } from "@/theme/motion";
+import { duration, ease, spring } from "@/theme/motion";
 import { alpha } from "@/theme/palette";
 import { useMaterial, useTheme } from "@/theme/ThemeProvider";
 
@@ -33,8 +34,8 @@ export interface AnimatedPressableProps extends PressableProps {
 
 /**
  * Base of everything you can tap: it gives a little under the finger, and can
- * answer with a tap of its own. In the Material look it ripples instead of
- * giving. A button for screen readers unless told otherwise.
+ * answer with a tap of its own. In the Material look it ripples
+ * too. A button for screen readers unless told otherwise.
  */
 export function AnimatedPressable({
   pressScale = 0.97,
@@ -52,7 +53,7 @@ export function AnimatedPressable({
   const reduced = useReducedMotion();
   const { palette } = useTheme();
   const material = useMaterial();
-  const scale = material ? 1 : pressScale;
+  const scale = pressScale;
   const dimmed = !!rest.disabled && !isStatus;
   // Without movement the press must still show.
   const down = material ? 1 : reduced ? Math.min(pressOpacity, 0.7) : pressOpacity;
@@ -90,7 +91,7 @@ export function AnimatedPressable({
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        pressed.set(withTiming(0, { duration: duration.quick, easing: ease.out }));
+        pressed.set(reduced ? 0 : withSpring(0, spring.pop));
         onPressOut?.(e);
       }}
       onPress={handlePress}

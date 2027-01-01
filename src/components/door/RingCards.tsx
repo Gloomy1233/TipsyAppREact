@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
-import Animated, { FadeInDown, FadeOut, LinearTransition } from "react-native-reanimated";
+import Animated, { LinearTransition } from "react-native-reanimated";
 import { AppText, Avatar, Button, Card, LoadError, useToast } from "@/components/ui";
 import { copy } from "@/copy";
 import { useAction } from "@/hooks/useAction";
@@ -8,7 +8,7 @@ import type { useRings } from "@/hooks/useDoor";
 import { useKnockPlayer } from "@/hooks/useKnock";
 import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
-import { duration } from "@/theme/motion";
+import { duration, arrive, leave } from "@/theme/motion";
 import type { EventMember, Ring } from "@/types/models";
 import { fromNow, shortTime } from "@/utils/datetime";
 import { knockKnock } from "@/utils/haptics";
@@ -103,7 +103,7 @@ export function RingCards({ eventId, members, door }: { eventId: string; members
   return (
     <View className="gap-3">
       {open.map((ring) => (
-        <Animated.View key={`${ring.userId} ${ring.at}`} entering={FadeInDown.duration(duration.room)} exiting={FadeOut.duration(duration.quick)} layout={LinearTransition.duration(duration.room)}>
+        <Animated.View key={`${ring.userId} ${ring.at}`} entering={arrive.rise} exiting={leave.pop} layout={LinearTransition.duration(duration.room)}>
           <RingCard
             ring={ring}
             member={members.find((m) => m.userId === ring.userId) ?? unnamed(eventId, ring)}

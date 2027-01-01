@@ -7,13 +7,12 @@ import { vars } from "nativewind";
  * The app comes in three looks, and each has a day and a night:
  * - **pastel**: soft paint on white cards.
  * - **neon**: signs over a dark street, so what matters glows.
- * - **material**: Google's Material Design 3, by the book. Its own components,
- *   icons and type too: whatever asks `useMaterial()`.
+ * - **material**: Material 3 Expressive, warm: heavy type, round shapes, raspberry and
+ *   apricot. Its own components, icons and type too: whatever asks `useMaterial()`.
  *
- * In pastel and neon **the paint stays, the light changes**: the six paints and
- * the ink on them are the same by day and by night, only the walls turn.
- * Material has its own rule, tonal containers that turn with the light. The
- * names stand for the same job in all three: `coral` is the way in.
+ * **The paint stays, the light changes**: the six paints and the ink on them are
+ * the same by day and by night, only the walls turn. The names stand for the
+ * same job in all three looks: `coral` is the way in.
  *
  * A color has up to four uses, and mixing them up is what makes text
  * unreadable:
@@ -57,22 +56,23 @@ const neon: Paints = {
 };
 
 /**
- * Material 3 tonal palettes, from Google's own color tool (HCT). Light uses tone
- * 90 as the container and 40 as the mark, dark 30 and 80. Seed: #4758A9.
+ * Material 3 tonal palettes, from Google's own color tool (HCT), warmed up for a
+ * party: raspberry leads, apricot is what is chosen, and there is no blue.
+ * 95 to 20 are its tones. `day` is between 80 and 90, where paint is still paint.
  */
-const tones: Record<PaintName, Record<95 | 90 | 80 | 40 | 30 | 20, string>> = {
-  lilac: { 95: "#F5EEFF", 90: "#E8DDFF", 80: "#CEBDFF", 40: "#65529D", 30: "#4D3A83", 20: "#36226B" },
-  honey: { 95: "#FFEEDB", 90: "#FFDDAF", 80: "#FFBA42", 40: "#805600", 30: "#614000", 20: "#432C00" },
-  coral: { 95: "#FFEDE9", 90: "#FFDAD3", 80: "#FFB4A5", 40: "#9E412F", 30: "#7F2A1B", 20: "#601407" },
-  pistachio: { 95: "#C4FFCB", 90: "#A6F4B3", 80: "#8BD899", 40: "#1F6C39", 30: "#005225", 20: "#003917" },
-  pool: { 95: "#E1F4FF", 90: "#BFE9FF", 80: "#86D0F3", 40: "#006685", 30: "#004D65", 20: "#003547" },
-  rose: { 95: "#FFECF1", 90: "#FFD9E5", 80: "#FFB0CE", 40: "#954267", 30: "#782B4F", 20: "#5B1338" },
+const tones: Record<PaintName, Record<95 | "day" | 80 | 40 | 30 | 20, string>> = {
+  lilac: { 95: "#FFEBF7", day: "#F9C6F0", 80: "#FBADEE", 40: "#874780", 30: "#6C2F67", 20: "#52184F" },
+  honey: { 95: "#FFEEDD", day: "#FFC873", 80: "#FFB95A", 40: "#845400", 30: "#643F00", 20: "#462A00" },
+  coral: { 95: "#FFEDE8", day: "#FFBBA7", 80: "#FFB59F", 40: "#A53B19", 30: "#852402", 20: "#5F1600" },
+  pistachio: { 95: "#E3F8D3", day: "#BFE8A2", 80: "#A1D48A", 40: "#3C692B", 30: "#245015", 20: "#163A08" },
+  pool: { 95: "#D5F7F4", day: "#A3E4E0", 80: "#86D4D1", 40: "#096968", 30: "#00504F", 20: "#003736" },
+  rose: { 95: "#FFECEF", day: "#FFBFCE", 80: "#FFB1C5", 40: "#A1395E", 30: "#822046", 20: "#640330" },
 };
 const toned = (tone: keyof (typeof tones)["lilac"]) =>
   Object.fromEntries(PAINT_NAMES.map((n) => [n, tones[n][tone]])) as Paints;
 
-/** Ink on any paint of a look, day and night. Material's turns, see its walls. */
-const inks = { pastel: "#1E1926", neon: "#0B0B12" };
+/** Ink on any paint of a look, day and night. */
+const inks = { pastel: "#1E1926", neon: "#0B0B12", material: "#261818" };
 
 /** What a paint means when it isn't the color of a party. */
 export const roles = {
@@ -310,17 +310,17 @@ const neonNight: Walls = {
 
 /** Material's surface roles in light: surface, surface container, container low, container highest. */
 const materialDay: Walls = {
-  app: "#FBF8FF",
-  surface: "#EFEDF4",
-  elevated: "#F5F2FA",
-  sunken: "#E3E1E9",
-  ink: "#1B1B21",
-  inkDim: "#45464F",
-  inkFaint: "#5B5C66",
+  app: "#FFF8F6",
+  surface: "#FCEAE6",
+  elevated: "#FFF1EE",
+  sunken: "#F4DDD9",
+  ink: "#261818",
+  inkDim: "#584140",
+  inkFaint: "#70555A",
   edge: NONE,
-  lineRgb: "198 197 208",
+  lineRgb: "223 191 189",
   lineAlpha: 1,
-  lineStrongRgb: "118 118 128",
+  lineStrongRgb: "139 113 111",
   lineStrongAlpha: 1,
   mark: toned(40),
   wash: toned(95),
@@ -328,33 +328,33 @@ const materialDay: Walls = {
   dangerWash: "#FFDAD6",
   onDanger: "#FFFFFF",
   scrim: "rgba(0,0,0,0.32)",
-  shadow: "#000000",
+  shadow: "#3A0A18",
   shadowOpacity: 0.18,
   map: {
-    ground: "#F5F2FA",
-    building: "#E9E7EF",
+    ground: "#FFF3EF",
+    building: "#F8E3E2",
     road: "#FFFFFF",
-    lane: "#FBF8FF",
-    park: "#CDEBD0",
-    water: "#BFE9FF",
-    label: "#45464F",
-    waterLabel: "#006685",
+    lane: "#FFF8F6",
+    park: "#D6ECC2",
+    water: "#BDEBE8",
+    label: "#584140",
+    waterLabel: "#00504F",
     shade: "rgba(0,0,0,0.24)",
   },
 };
 
 const materialNight: Walls = {
-  app: "#121318",
-  surface: "#1F1F25",
-  elevated: "#1B1B21",
-  sunken: "#34343A",
-  ink: "#E3E1E9",
-  inkDim: "#C6C5D0",
-  inkFaint: "#ABAAB6",
+  app: "#1D1013",
+  surface: "#321F24",
+  elevated: "#29171B",
+  sunken: "#4A3137",
+  ink: "#FCE4E3",
+  inkDim: "#DFC3C3",
+  inkFaint: "#BC9EA0",
   edge: NONE,
-  lineRgb: "69 70 79",
+  lineRgb: "88 65 69",
   lineAlpha: 1,
-  lineStrongRgb: "144 144 154",
+  lineStrongRgb: "166 138 142",
   lineStrongAlpha: 1,
   mark: toned(80),
   wash: toned(20),
@@ -365,16 +365,44 @@ const materialNight: Walls = {
   shadow: "#000000",
   shadowOpacity: 0.4,
   map: {
-    ground: "#17181D",
-    building: "#1F1F25",
-    road: "#3A3B44",
-    lane: "#292A2F",
-    park: "#14301D",
-    water: "#0B2F3E",
-    label: "#C6C5D0",
-    waterLabel: "#86D0F3",
+    ground: "#23151A",
+    building: "#321F24",
+    road: "#573C43",
+    lane: "#3D272D",
+    park: "#22381A",
+    water: "#0C3A39",
+    label: "#DFC3C3",
+    waterLabel: "#86D4D1",
     shade: "rgba(0,0,0,0.3)",
   },
+};
+
+/** Five colors a poster is drawn with. The same by day and by night, like a photo. */
+export interface Poster {
+  wall: string;
+  big: string;
+  pop: string;
+  pale: string;
+  deep: string;
+  /** Words on the wall. */
+  on: string;
+}
+const posters: Record<LookName, Poster[]> = {
+  pastel: [
+    { wall: "#FF9C8C", big: "#FFD88C", pop: "#D8CAFF", pale: "#FFF7F0", deep: "#5B2A54", on: "#3A1838" },
+    { wall: "#CDBBFF", big: "#FF9C8C", pop: "#FFD88C", pale: "#FFF7F0", deep: "#3D2A66", on: "#2A1C4C" },
+    { wall: "#FFD07A", big: "#FFC0D2", pop: "#FF8A78", pale: "#FFF9EC", deep: "#6A2E3E", on: "#4A1E2B" },
+  ],
+  neon: [
+    { wall: "#2A0A22", big: "#FF4D8D", pop: "#FFC247", pale: "#FFE8F1", deep: "#0E0510", on: "#FFFFFF" },
+    { wall: "#1B1240", big: "#A78BFF", pop: "#FF4D8D", pale: "#EFEAFF", deep: "#0A0718", on: "#FFFFFF" },
+    { wall: "#30110A", big: "#FFC247", pop: "#F07BFF", pale: "#FFF3DA", deep: "#120604", on: "#FFFFFF" },
+  ],
+  material: [
+    { wall: "#D13261", big: "#FF8F5A", pop: "#FFC873", pale: "#FFEBDD", deep: "#4A0B2B", on: "#FFFFFF" },
+    { wall: "#FF8552", big: "#FFC873", pop: "#C2205A", pale: "#FFF1E4", deep: "#5C1330", on: "#3A0A1E" },
+    { wall: "#74285C", big: "#EA4572", pop: "#FFB15C", pale: "#FFE6EC", deep: "#2E0A24", on: "#FFFFFF" },
+  ],
 };
 
 interface Job {
@@ -390,12 +418,12 @@ interface Job {
  */
 const materialJobs: Record<ThemeName, Partial<Record<Role, Job>>> = {
   light: {
-    brand: { fill: "#DFE1F9", on: "#1B1B21", mark: "#4758A9", wash: "#F0EFFF" },
-    action: { fill: "#4758A9", on: "#FFFFFF", mark: "#4758A9", wash: "#DEE1FF" },
+    brand: { fill: "#FFC08C", on: "#3B1C00", mark: "#904D00", wash: "#FFEDE3" },
+    action: { fill: "#D13261", on: "#FFFFFF", mark: "#B61A4E", wash: "#FFD9DE" },
   },
   dark: {
-    brand: { fill: "#434659", on: "#E3E1E9", mark: "#B9C3FF", wash: "#262C4D" },
-    action: { fill: "#B9C3FF", on: "#142778", mark: "#B9C3FF", wash: "#2E4090" },
+    brand: { fill: "#FFB77D", on: "#3B1C00", mark: "#FFB77D", wash: "#54300F" },
+    action: { fill: "#FF7F9A", on: "#3A0015", mark: "#FFB2BE", wash: "#6A1230" },
   },
 };
 
@@ -405,7 +433,7 @@ export const alpha = (hex: string, strength: number) =>
 
 const build = (look: LookName, name: ThemeName, paint: Paints, w: Walls) => {
   const isDark = name === "dark";
-  const onPaint = look === "material" ? w.ink : inks[look];
+  const onPaint = inks[look];
   const job = (role: Role): Job => {
     const hue = roles[role];
     const own = look === "material" ? materialJobs[name][role] : undefined;
@@ -424,6 +452,8 @@ const build = (look: LookName, name: ThemeName, paint: Paints, w: Walls) => {
     onPhoto: "#FFFFFF",
     /** Playing cards are white with black and red, in every look. */
     card: { paper: "#FDFCFA", black: "#1B1B21", red: "#C4213C" },
+    /** For a party without a photo. */
+    posters: posters[look],
     /** A wall in a party's own color, and the words on it. */
     stage: w.wash,
     onStage: w.ink,
@@ -460,8 +490,8 @@ export const palettes: Record<LookName, Record<ThemeName, Palette>> = {
     dark: build("neon", "dark", neon, neonNight),
   },
   material: {
-    light: build("material", "light", toned(90), materialDay),
-    dark: build("material", "dark", toned(30), materialNight),
+    light: build("material", "light", toned("day"), materialDay),
+    dark: build("material", "dark", toned("day"), materialNight),
   },
 };
 
@@ -480,7 +510,7 @@ const isIos = Platform.OS === "ios";
 const fonts = (look: LookName) =>
   look === "material"
     ? {
-        display: isIos ? "System" : "sans-serif",
+        display: isIos ? "HelveticaNeue-Bold" : "sans-serif-black",
         sans: isIos ? "System" : "sans-serif",
         "sans-medium": isIos ? "HelveticaNeue-Medium" : "sans-serif-medium",
         "sans-semibold": isIos ? "HelveticaNeue-Medium" : "sans-serif-medium",
