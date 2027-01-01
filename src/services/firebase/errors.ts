@@ -1,9 +1,8 @@
 /** Firebase's codes, in words the user understands. */
-import { AppError } from "../errors";
+import { AppError, offlineError } from "../errors";
 import { refusal } from "../api/checks";
 import { copy } from "@/copy";
 
-const OFFLINE = copy.errors.youreOfflineTryAgain;
 const WRONG_LOGIN = copy.errors.thatEmailAndPassword;
 
 const MESSAGES: Record<string, string> = {
@@ -38,12 +37,10 @@ export function toAppError(error: unknown): Error {
   const no = refusal(reason, left);
   if (no) return no;
   if (code === "storage/canceled") return new AppError(copy.errors.uploadCancelled, "cancelled");
-  if (OFFLINE_CODES.includes(code)) return new AppError(OFFLINE, "offline");
+  if (OFFLINE_CODES.includes(code)) return offlineError();
   const message = MESSAGES[code];
   if (message) {
     return new AppError(message, /permission-denied|unauthorized/.test(code) ? "forbidden" : "other");
   }
   return error as Error;
 }
-
-export const offlineError = () => new AppError(OFFLINE, "offline");

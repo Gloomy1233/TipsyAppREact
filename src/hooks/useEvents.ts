@@ -120,12 +120,12 @@ export function useRefreshOnAnswer() {
 
 /** My request for one event (derived from the realtime list). */
 export function useMyRequestFor(eventId: string | undefined) {
-  const { requests, loading } = useMyRequests();
+  const { requests, ...rest } = useMyRequests();
   return {
     request: eventId
       ? (requests.find((r) => r.eventId === eventId) ?? null)
       : null,
-    loading,
+    ...rest,
   };
 }
 

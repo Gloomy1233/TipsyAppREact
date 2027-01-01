@@ -1,6 +1,6 @@
 import { ClockBar } from "@/components/ui/ClockBar";
 import { useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { InfoButton } from "@/components/explain/Explain";
 import { GameShelf } from "@/components/games/GameShelf";
@@ -20,6 +20,8 @@ import type { Game } from "@/types/models";
 import { deriveEventState, isEventHost } from "@/utils/eventState";
 import { gameOf, isAsked, isQuiet, isWaterRound, nextTurn, QUIET_MS, SEATS } from "@/utils/games";
 
+const DOUBLE_TAP_MS = 400;
+
 /** Dark like live mode, unless somebody has asked for day. */
 export default function GamesScreen() {
   const name = useNightTheme();
@@ -34,7 +36,7 @@ export default function GamesScreen() {
 function Games() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const userId = useMyUserId();
-  const { membership, loading: memberLoading } = useMyMembership(id);
+  const { membership, loading: memberLoading, error: memberError, retry: retryMember } = useMyMembership(id);
   const { event, loading, error, retry } = useEvent(id, !!membership);
   const now = useNow(event?.startsAt ?? 0, event?.endsAt ?? 0);
   const isHost = isEventHost(event, userId);
@@ -44,7 +46,7 @@ function Games() {
   const players = usePlayers(table.data, guests.members);
 
   if (event && !memberLoading && !inside) {
-    return <NotAvailable title={copy.games.title} message={copy.live.liveModeIsFor} />;
+    return <NotAvailable title={copy.games.title} message={copy.live.liveModeIsFor} error={memberError} onRetry={retryMember} />;
   }
   if (!event && !loading && !memberLoading) {
     return <NotAvailable title={copy.live.thisPartyIsntHere} message={copy.live.itWasRemovedOr} error={error} onRetry={retry} />;
@@ -88,6 +90,13 @@ function AtTheTable({ eventId, userId, game, players, isHost }: { eventId: strin
   const now = useNow(game.roundAt + QUIET_MS);
   const [ending, setEnding] = useState(false);
   const title = copy.games.couldntDoThat;
+  /** The dealer's button does the next thing as soon as the last one shows, and not when the server has heard of it. */
+  const until = `${game.round} ${game.phase}`;
+  /** Then it does something else, and the second tap of a double tap wasn't meant for that. */
+  const changed = useRef({ until, at: 0 });
+  useEffect(() => {
+    if (changed.current.until !== until) changed.current = { until, at: Date.now() };
+  }, [until]);
 
   const sit = useAction(() => getApi().sitDown(eventId, userId), { title });
   const leave = useAction(() => getApi().leaveTable(eventId, userId), { title });
@@ -100,9 +109,9 @@ function AtTheTable({ eventId, userId, game, players, isHost }: { eventId: strin
   );
   const next = useAction(
     () => getApi().nextRound(eventId, game.round + 1, nextTurn(game, players.map((p) => p.id))),
-    { title },
+    { title, until },
   );
-  const show = useAction(() => getApi().showRound(eventId, tally), { title });
+  const show = useAction(() => getApi().showRound(eventId, tally), { title, until });
 
   const missing = gameOf(game.kind).from - players.length;
   const dealer = players.find((p) => p.id === game.dealerId)?.name ?? copy.games.someone;
@@ -198,7 +207,11 @@ function AtTheTable({ eventId, userId, game, players, isHost }: { eventId: strin
             className="flex-1"
             disabled={game.round === 0 && missing > 0}
             loading={counting ? show.busy : next.busy}
-            onPress={() => (counting ? show.run() : next.run())}
+            onPress={() => {
+              if (Date.now() - changed.current.at < DOUBLE_TAP_MS) return;
+              if (counting) show.run();
+              else next.run();
+            }}
           />
         </BottomBar>
       ) : asked && game.phase === "ask" && game.round > 0 ? (

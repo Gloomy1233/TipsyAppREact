@@ -35,4 +35,5 @@ export * from "./StepBar";
 export * from "./Stepper";
 export * from "./TabBar";
 export * from "./Toast";
+export * from "./Waiting";
 export * from "./WallFade";

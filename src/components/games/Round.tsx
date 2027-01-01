@@ -51,9 +51,11 @@ function PromptCard({ game, above, children }: { game: Game; above?: string; chi
   );
 }
 
-function useAnswer({ eventId, userId, game }: RoundProps) {
+function useAnswer({ eventId, userId, game, mine }: RoundProps) {
   return useAction((choice: string) => getApi().answerRound(eventId, userId, game.round, choice), {
     title: copy.games.couldntDoThat,
+    // Free again once my choice shows, to change my mind or for the next card.
+    until: `${game.round} ${mine}`,
   });
 }
 
@@ -82,10 +84,13 @@ function Side({
       haptic="light"
       pressScale={0.98}
       onPress={onPress}
-      className={cn("min-h-[76px] flex-row items-center gap-3 overflow-hidden rounded-lg border-2 bg-surface px-5 py-4", picked ? "border-brand-mark" : "border-edge")}
+      className={cn("min-h-[76px] flex-row items-center gap-3 overflow-hidden rounded-lg border-2 bg-surface px-5 py-4", picked ? "border-brand" : "border-edge")}
     >
       {shown ? (
-        <Animated.View entering={arrive.side} className="absolute inset-y-0 left-0 bg-brand-soft" style={{ width: `${share * 100}%` }} />
+        // In a box of its own: Android takes the padding off a percentage, a browser doesn't.
+        <View className="absolute inset-0">
+          <Animated.View entering={arrive.side} className="h-full bg-brand-soft" style={{ width: `${share * 100}%` }} />
+        </View>
       ) : null}
       {picked ? <Icon name="check" size={22} /> : null}
       <AppText variant="heading" className="flex-1">
@@ -100,7 +105,7 @@ function TruthRound({ eventId, game, players, userId }: RoundProps) {
   const mine = game.turnId === userId;
   const name = nameOf(players, game.turnId);
   const prompt = promptOf(game);
-  const choose = useAction((choice: "truth" | "dare") => getApi().chooseTruth(eventId, choice), { title: copy.games.couldntDoThat });
+  const choose = useAction((choice: "truth" | "dare") => getApi().chooseTruth(eventId, choice), { title: copy.games.couldntDoThat, until: `${game.round} ${game.choice}` });
   return (
     <>
       <Table players={players} turnId={game.turnId} round={game.round} bottle />
@@ -233,7 +238,7 @@ function LikelyRound(props: RoundProps) {
                 onPress={() => answer.run(p.id)}
                 className="w-[84px] items-center gap-1"
               >
-                <View className={cn("rounded-full border-[3px] p-0.5", mine === p.id ? "border-brand-mark" : "border-transparent")}>
+                <View className={cn("rounded-full border-[3px] p-0.5", mine === p.id ? "border-brand" : "border-transparent")}>
                   <Avatar uri={p.avatarUrl} name={p.name} size="lg" />
                 </View>
                 <AppText variant={mine === p.id ? "captionMedium" : "caption"} numberOfLines={1}>
@@ -276,9 +281,11 @@ function RatherRound(props: RoundProps) {
         <AppText variant="bodySemibold" className="text-center" accessibilityLiveRegion="polite">
           {a + b === 0
             ? copy.games.nobodyAnswered
-            : fewer.length > 1
-              ? copy.games.tie(oneOf(game))
-              : `${pair[fewer[0] === "a" ? 0 : 1]}: ${copy.games.fewerTakes(oneOf(game))}`}
+            : !fewer.length
+              ? copy.games.allAgree
+              : fewer.length > 1
+                ? copy.games.tie(oneOf(game))
+                : `${pair[fewer[0] === "a" ? 0 : 1]}: ${copy.games.fewerTakes(oneOf(game))}`}
         </AppText>
       ) : plays ? (
         <AppText variant="caption" className="text-center">
@@ -353,7 +360,7 @@ function PhoneRound({ eventId, game, players, userId }: RoundProps) {
       </Animated.View>
     );
   }
-  if (deals && lit) return <HotPhone prompt={prompt} onBoom={() => boom.run()} />;
+  if (deals && lit) return <HotPhone prompt={prompt} failed={!!boom.error} onBoom={() => boom.run()} />;
   return (
     <>
       <PromptCard game={game} above={copy.games.nameOne}>

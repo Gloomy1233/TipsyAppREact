@@ -7,9 +7,9 @@
  * that started and takes too long isn't called failed, because it still goes
  * through: a second try would do it twice.
  */
-import { AppError } from "../errors";
+import { AppError, offlineError } from "../errors";
 import { isOnline } from "../connection";
-import { offlineError, toAppError } from "../firebase/errors";
+import { toAppError } from "../firebase/errors";
 import type { TipsyApi } from "./types";
 import { copy } from "@/copy";
 

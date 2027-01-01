@@ -25,7 +25,7 @@ function SlipOut() {
   const toast = useToast();
   const online = useOnline();
   const userId = useMyUserId();
-  const { membership, loading } = useMyMembership(id);
+  const { membership, loading, error, retry } = useMyMembership(id);
   const { event, loading: eventLoading } = useEvent(id, !!membership);
   const { info } = useEntryInfo(id, event && membership ? !!event.location.address : null, event);
   const [note, setNote] = useState("");
@@ -67,7 +67,7 @@ function SlipOut() {
     { title: copy.ending.couldntSave },
   );
 
-  if (!loading && !membership && !eventLoading) return <NotAvailable title={copy.live.guestsOnly} message={copy.live.liveModeIsFor} />;
+  if (!loading && !membership && !eventLoading) return <NotAvailable title={copy.live.guestsOnly} message={copy.live.liveModeIsFor} error={error} onRetry={retry} />;
   return (
     <KeyboardSpace>
       <Screen scroll contentClassName="gap-8 pb-10 pt-6">

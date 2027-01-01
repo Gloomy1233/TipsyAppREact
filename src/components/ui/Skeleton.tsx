@@ -22,7 +22,7 @@ export function Skeleton({ className, style: shape }: { className?: string; styl
   return (
     <Animated.View
       importantForAccessibility="no"
-      className={cn("rounded-md bg-sunken", className)}
+      className={cn("rounded-md bg-line", className)}
       style={[shape, style]}
     />
   );

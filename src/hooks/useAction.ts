@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/ui/Toast";
 import { AppError, messageOf, reportError } from "@/services/errors";
 import { copy } from "@/copy";
@@ -29,33 +29,47 @@ export function useFail(title = copy.action.couldntDoThat) {
  *
  * `run` answers whether it worked. `error` stays until the next try, for
  * sheets, which cover toasts.
+ *
+ * `until` is for a button that is needed again at once, as in a game: what the
+ * action changes. Firestore shows a change before the server has it, and on a
+ * weak signal long before. Once it shows, the button is free for the next tap.
  */
 export function useAction<A extends unknown[]>(
   action: (...args: A) => unknown,
-  { title }: { title?: string } = {},
+  { title, until }: { title?: string; until?: string | number | null } = {},
 ) {
   const fail = useFail(title);
   const latest = useRef(action);
   latest.current = action;
-  const running = useRef(false);
+  /** The run that the button waits for. */
+  const running = useRef<object | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    running.current = null;
+    setBusy(false);
+  }, [until]);
 
   const run = useCallback(
     async (...args: A): Promise<boolean> => {
       if (running.current) return false;
-      running.current = true;
+      const mine = {};
+      running.current = mine;
       setBusy(true);
       setError(null);
       try {
         await latest.current(...args);
         return true;
       } catch (e) {
-        setError(fail(e));
+        const message = fail(e);
+        if (running.current === mine) setError(message);
         return false;
       } finally {
-        running.current = false;
-        setBusy(false);
+        if (running.current === mine) {
+          running.current = null;
+          setBusy(false);
+        }
       }
     },
     [fail],

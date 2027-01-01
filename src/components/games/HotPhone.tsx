@@ -3,7 +3,7 @@ import { View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 import { useAwake } from "@/hooks/useAwake";
 import { Icon } from "@/components/icons/Icon";
-import { AppText } from "@/components/ui";
+import { AppText, Button } from "@/components/ui";
 import { copy } from "@/copy";
 import { useTheme } from "@/theme/ThemeProvider";
 import { goOff, tick as buzz } from "@/utils/haptics";
@@ -13,7 +13,7 @@ const SHORTEST = 10_000;
 const LONGEST = 28_000;
 
 /** The phone that goes round. It ticks faster and faster, and then it goes off. */
-export function HotPhone({ prompt, onBoom }: { prompt: string; onBoom: () => void }) {
+export function HotPhone({ prompt, failed, onBoom }: { prompt: string; /** It went off, and the others weren't told. */ failed: boolean; onBoom: () => void }) {
   useAwake();
   const { palette } = useTheme();
   const boom = useRef(onBoom);
@@ -47,8 +47,9 @@ export function HotPhone({ prompt, onBoom }: { prompt: string; onBoom: () => voi
         {prompt}
       </AppText>
       <AppText variant="bodySemibold" className="text-on-paint">
-        {copy.games.passItOn}
+        {failed ? copy.games.boom : copy.games.passItOn}
       </AppText>
+      {failed ? <Button title={copy.common.tryAgain} variant="secondary" onPress={onBoom} /> : null}
     </View>
   );
 }

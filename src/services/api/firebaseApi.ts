@@ -48,6 +48,7 @@ import { approximateLocation, boundingBox, circleStillFits, distanceKm } from "@
 import { isRemoteMediaUrl } from "@/utils/mediaUrl";
 import { nextTurnOfKey } from "@/utils/night";
 import { matchesPerson, plain, wordsOf } from "@/utils/search";
+import { listenToServer } from "../connection";
 import { AppError, reportError } from "../errors";
 import { forgetDb, getDb, getFbFunctions, getFirebaseAuth } from "../firebase/app";
 import { AVATAR_PX, THUMB_PX, uploadFile, uploadPhoto } from "../firebase/upload";
@@ -234,7 +235,14 @@ export const firebaseApi: TipsyApi = {
   },
 
   subscribeProfile(userId, cb, onError) {
-    return watchDoc(doc(getDb(), "users", userId), userModel, cb, onError);
+    const profile = doc(getDb(), "users", userId);
+    if (userId !== getFirebaseAuth().currentUser?.uid) return watchDoc(profile, userModel, cb, onError);
+    const server = listenToServer();
+    const stop = watchDoc(profile, userModel, cb, onError, server.heard);
+    return () => {
+      stop();
+      server.stop();
+    };
   },
 
   async updateProfile(userId, patch) {

@@ -115,7 +115,7 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
       `${spots === 1 ? "One spot is" : `${spots} spots are`} free again at ${event.title}.`,
       user,
     );
-    notify("requests", "members", "events", "chats", "keys", "door", "invites");
+    notify("requests", "members", "events", "chats", "keys", "door", "invites", "games");
   };
 
   /** "I'm coming." */

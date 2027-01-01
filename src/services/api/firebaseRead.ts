@@ -42,12 +42,15 @@ export const watchDoc = <T>(
   model: Model<T>,
   cb: (value: T | null) => void,
   onError?: OnError,
+  /** Told with every answer whether the server gave it. */
+  origin?: (fromServer: boolean) => void,
 ) => {
   const sure = firstAnswer();
   return onSnapshot(
     ref,
     { includeMetadataChanges: true },
     (snap) => {
+      origin?.(!snap.metadata.fromCache);
       if (sure(snap, !snap.exists())) cb(readDoc(model, snap));
     },
     onListenError(ref.path, onError),

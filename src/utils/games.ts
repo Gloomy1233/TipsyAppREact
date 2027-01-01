@@ -92,12 +92,18 @@ export function nextTurn(game: Game, present: string[], random = Math.random): s
   return seated[(seated.indexOf(game.turnId ?? "") + 1) % seated.length]!;
 }
 
-/** Only answers to this round count, and only votes for somebody who is still there. */
+/** Answers of an earlier game stay behind, and its rounds had the same numbers. */
+export const isForThisRound = (game: Game, answer: GameAnswer): boolean =>
+  answer.round === game.round && answer.at >= game.startedAt;
+
+/** Only answers to this round count, and only votes for somebody who is still there. The rules refuse anything else. */
 export function gameTally(game: Game, answers: GameAnswer[]): Record<string, number> {
+  const choices = game.kind === "likely" ? game.players : ["a", "b"];
   const tally: Record<string, number> = {};
-  for (const { userId, round, choice } of answers) {
-    const counts = game.players.includes(userId) && round === game.round;
-    if (counts && (game.kind !== "likely" || game.players.includes(choice))) tally[choice] = (tally[choice] ?? 0) + 1;
+  for (const answer of answers) {
+    const { userId, choice } = answer;
+    if (!game.players.includes(userId) || !isForThisRound(game, answer) || !choices.includes(choice)) continue;
+    tally[choice] = (tally[choice] ?? 0) + 1;
   }
   return tally;
 }
@@ -108,8 +114,9 @@ export function mostVoted(tally: Record<string, number>): string[] {
   return top ? Object.keys(tally).filter((id) => tally[id] === top) : [];
 }
 
-/** Would you rather: the side with fewer people takes one. In a tie, both. */
+/** Would you rather: the side with fewer people takes one. In a tie, both. If all agree, nobody is on that side. */
 export function fewerSide(tally: Record<string, number>): ("a" | "b")[] {
   const { a = 0, b = 0 } = tally;
+  if (!a || !b) return [];
   return a === b ? ["a", "b"] : a < b ? ["a"] : ["b"];
 }

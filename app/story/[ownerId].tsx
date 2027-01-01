@@ -27,6 +27,7 @@ import {
   Loader,
   Menu,
   NotAvailable,
+  Waiting,
   useToast,
 } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
@@ -62,9 +63,9 @@ export default function StoryScreen() {
   }
   if (loading) {
     return (
-      <View className="flex-1 items-center justify-center bg-app">
+      <Waiting label={copy.skeleton.loading} className="items-center justify-center">
         <Loader />
-      </View>
+      </Waiting>
     );
   }
   return (

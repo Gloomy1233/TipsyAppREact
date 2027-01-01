@@ -73,7 +73,7 @@ test("the bottle points at me: water first, then truth or dare", async () => {
   expect(screen.getByText("Water round. Everybody has some before this one.")).toBeOnTheScreen();
   expect(screen.getByText("It's you. Truth or dare?")).toBeOnTheScreen();
   await press("Dare");
-  expect(screen.getByText("Dare for You")).toBeOnTheScreen();
+  expect(screen.getByText("Dare for you")).toBeOnTheScreen();
 });
 
 test("the hot phone ticks on the dealer's phone until it goes off", async () => {
@@ -121,4 +121,68 @@ test("the demo refuses what the rules refuse", async () => {
   expect(game.dealerId).toBe(game.players[0]);
   await as("babis");
   expect(() => gameAt("e_ending")).toThrow();
+});
+
+test("whoever comes off the guest list gets up from the table too", async () => {
+  const api = getApi();
+  await as("maria.k");
+  await settle(api.endGame("e_rooftop_live"));
+  await as("alexp");
+  await settle(api.startGame("e_rooftop_live", "u_me", "never", false));
+  await as("maria.k");
+  await settle(api.sitDown("e_rooftop_live", "u_maria"));
+  // I deal, and the host takes me off the list. Without this nobody could go on.
+  await settle(api.respondToRequest("e_rooftop_live_u_me", "blocked"));
+  expect(gameAt("e_rooftop_live")).toMatchObject({ dealerId: "u_maria", players: ["u_maria"] });
+});
+
+/** What a party without a signal does: everybody sees the change, and the server never says that it arrived. */
+function silentServer(...names: ("showRound" | "nextRound" | "answerRound")[]) {
+  const api = getApi();
+  for (const name of names) {
+    const real = api[name] as (...args: unknown[]) => Promise<void>;
+    jest.spyOn(api, name).mockImplementation(async (...args: unknown[]) => {
+      await real(...args);
+      return new Promise<void>(() => {});
+    });
+  }
+}
+
+test("a game goes on round after round while the server is silent", async () => {
+  await openApp("/event/e_host_live/games", "alexp");
+  await press("Would you rather");
+  await press("Open the table");
+  await pass(3000);
+  await press("Start");
+  silentServer("showRound", "nextRound", "answerRound");
+  for (const round of [1, 2, 3]) {
+    expect(screen.getByText(`Round ${round}`)).toBeOnTheScreen();
+    const [first, second] = screen.getAllByRole("radio");
+    fireEvent.press(first!);
+    await pass(300);
+    expect(screen.getAllByRole("radio")[0]).toBeChecked();
+    // You may still change your mind.
+    fireEvent.press(second!);
+    await pass(300);
+    expect(screen.getAllByRole("radio")[1]).toBeChecked();
+    expect(screen.getByRole("button", { name: "Show the answers" })).toBeEnabled();
+    await press("Show the answers");
+    expect(screen.getByRole("button", { name: "Next round" })).toBeEnabled();
+    await press("Next round");
+  }
+  expect(screen.getByText("Round 4")).toBeOnTheScreen();
+});
+
+test("a double tap on \"Next round\" doesn't show the answers of the round that just began", async () => {
+  await openApp("/event/e_host_ending/games", "alexp");
+  fireEvent.press(await screen.findByRole("button", { name: "Next round" }));
+  await pass(120);
+  const show = screen.getByRole("button", { name: "Show the answers" });
+  fireEvent.press(show);
+  await pass(1000);
+  expect(gameAt("e_host_ending")).toMatchObject({ round: 5, phase: "ask" });
+  // A tap that is meant counts.
+  fireEvent.press(screen.getByRole("button", { name: "Show the answers" }));
+  await pass(1000);
+  expect(gameAt("e_host_ending")).toMatchObject({ round: 5, phase: "show" });
 });

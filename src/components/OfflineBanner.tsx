@@ -1,33 +1,34 @@
 import React from "react";
 import { View } from "react-native";
-import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/icons/Icon";
 import { AppText } from "@/components/ui";
 import { useOnline } from "@/hooks/useOnline";
-import { duration, ease } from "@/theme/motion";
 import { copy } from "@/copy";
 
-/** Above everything, for as long as there is no signal. */
-export function OfflineBanner() {
+/**
+ * A line above every page for as long as there is no signal. The pages move down
+ * for it: over them it would hide the way back.
+ */
+export function OfflineBanner({ children }: { children: React.ReactNode }) {
   const online = useOnline();
   const insets = useSafeAreaInsets();
-  if (online) return null;
   return (
-    <Animated.View
-      entering={FadeInUp.duration(duration.room).easing(ease.out)}
-      exiting={FadeOutUp.duration(duration.quick)}
-      pointerEvents="none"
-      accessibilityLiveRegion="polite"
-      className="absolute inset-x-4 items-center"
-      style={{ top: insets.top + 2 }}
-    >
-      <View className="flex-row items-center gap-2 rounded-sm border border-line-strong bg-elevated px-3 py-1.5">
-        <Icon name="noSignal" size={18} paint="honey" />
-        <AppText variant="captionMedium" className="shrink text-ink">
-          {copy.offlineBanner.noSignalYoureSeeing}
-        </AppText>
-      </View>
-    </Animated.View>
+    <>
+      {online ? null : (
+        <View
+          accessibilityLiveRegion="polite"
+          className="flex-row items-center justify-center gap-2 border-b border-line bg-elevated px-4 pb-1.5"
+          style={{ paddingTop: insets.top + 4 }}
+        >
+          <Icon name="noSignal" size={18} paint="honey" />
+          <AppText variant="captionMedium" className="shrink text-ink">
+            {copy.offlineBanner.noSignalYoureSeeing}
+          </AppText>
+        </View>
+      )}
+      {/* The clock is over the line now, so the pages needn't keep clear of it. */}
+      <SafeAreaInsetsContext.Provider value={online ? insets : { ...insets, top: 0 }}>{children}</SafeAreaInsetsContext.Provider>
+    </>
   );
 }

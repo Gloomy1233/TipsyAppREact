@@ -340,6 +340,17 @@ const addGuest = (
 };
 
 /** Off the list and out of the chat, with everything they had at this party. */
+/** Away from one table, or from all of them. A dealer hands on the cards. */
+const getUp = (userId: string, eventId?: string) => {
+  const from = (id: string) => !eventId || id === eventId;
+  db.games = db.games.flatMap((game) => {
+    if (!from(game.id) || !game.players.includes(userId)) return [game];
+    const left = withoutPlayer(game, userId);
+    return left ? [{ ...game, ...left }] : [];
+  });
+  db.gameAnswers = db.gameAnswers.filter((a) => a.userId !== userId || !from(a.eventId));
+};
+
 const removeGuest = (event: TipsyEvent, request: EventRequest) => {
   event.counts.approved -= 1 + request.plusOnes;
   if (request.jobGiven) event.jobsTaken = event.jobsTaken.filter((kind) => kind !== request.job);
@@ -349,6 +360,7 @@ const removeGuest = (event: TipsyEvent, request: EventRequest) => {
   db.members = db.members.filter((m) => !isTheirs(m));
   db.keys = db.keys.filter((k) => !isTheirs(k));
   db.rings = db.rings.filter((x) => !isTheirs(x));
+  getUp(request.userId, event.id);
   db.doors.forEach((d) => {
     if (d.id === event.id) d.people = d.people.filter((id) => id !== request.userId);
   });
@@ -685,12 +697,7 @@ export const demoApi: TipsyApi = {
     db.keys = others(db.keys);
     db.rings = others(db.rings);
     db.songVotes = others(db.songVotes);
-    db.games = db.games.flatMap((game) => {
-      if (!game.players.includes(userId)) return [game];
-      const left = withoutPlayer(game, userId);
-      return left ? [{ ...game, ...left }] : [];
-    });
-    db.gameAnswers = others(db.gameAnswers);
+    getUp(userId);
     db.farewells = others(db.farewells);
     db.farewellNotes = others(db.farewellNotes);
     db.invites = db.invites.filter((i) => i.fromId !== userId);
@@ -1080,7 +1087,7 @@ export const demoApi: TipsyApi = {
     } else if (removed) {
       tell("requestRejected", "You're off the guest list", `The host removed you from ${event.title}.`);
     }
-    notify("requests", "members", "events", "chats", "users", "keys", "door", "invites");
+    notify("requests", "members", "events", "chats", "users", "keys", "door", "invites", "games");
   },
 
   subscribeEventRequests(eventId, cb) {
@@ -1609,7 +1616,7 @@ export const demoApi: TipsyApi = {
     db.notifications = db.notifications.filter(
       (n) => !(n.userId === userId && n.data.userId === otherId),
     );
-    notify("blocks", "friendships", "requests", "events", "notifications", "members", "chats", "door");
+    notify("blocks", "friendships", "requests", "events", "notifications", "members", "chats", "door", "games");
   },
 
   async unblockUser(userId, otherId) {

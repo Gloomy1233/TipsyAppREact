@@ -17,6 +17,7 @@ import {
   RowSkeleton,
   SectionHeading,
   Skeleton,
+  Waiting,
   useToast,
 } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
@@ -154,18 +155,11 @@ export default function UserProfileScreen() {
 
   if (loading && !profile) {
     return (
-      <View
-        // Its own view: Android would keep the label on the loaded screen, and read out nothing else.
-        key="loading"
-        accessible
-        accessibilityLabel={copy.person.loadingAProfile}
-        className="flex-1 items-center bg-app px-5"
-        style={{ paddingTop: insets.top + 180 }}
-      >
-        <Skeleton className="h-[100px] w-[100px] rounded-full" />
+      <Waiting label={copy.person.loadingAProfile} className="items-center px-5">
+        <Skeleton className="rounded-full" style={{ width: 100, height: 100, marginTop: insets.top + 180 }} />
         <Skeleton className="mt-4 h-8 w-1/2" />
         <Skeleton className="mt-6 h-20 w-full" />
-      </View>
+      </Waiting>
     );
   }
   if (!profile) {

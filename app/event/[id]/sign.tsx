@@ -5,7 +5,7 @@ import { ClockBar } from "@/components/ui/ClockBar";
 import { useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { songsLeftText } from "@/components/live/EndingPanel";
-import { AppText, IconButton, NotAvailable } from "@/components/ui";
+import { AppText, IconButton, NotAvailable, Waiting } from "@/components/ui";
 import { copy } from "@/copy";
 import { useEnding } from "@/hooks/useEnding";
 import { useEvent, useMyMembership } from "@/hooks/useEvents";
@@ -20,11 +20,24 @@ function Sign() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const userId = useMyUserId();
-  const { membership } = useMyMembership(id);
-  const { event, loading } = useEvent(id, !!membership);
+  const { membership, loading: memberLoading, error: memberError, retry: retryMember } = useMyMembership(id);
+  const { event, loading, error, retry } = useEvent(id, !!membership);
   const inside = isEventHost(event, userId) || !!membership;
   const ending = useEnding(id, inside);
-  if (!ending) return loading || inside ? null : <NotAvailable title={copy.live.guestsOnly} message={copy.live.liveModeIsFor} />;
+  if (!ending) {
+    if (loading || memberLoading || inside) return <Waiting label={copy.live.loadingTheParty} />;
+    return (
+      <NotAvailable
+        title={copy.live.guestsOnly}
+        message={copy.live.liveModeIsFor}
+        error={error ?? memberError}
+        onRetry={() => {
+          retry();
+          retryMember();
+        }}
+      />
+    );
+  }
   const winner = ending.options.find((o) => o.id === ending.winnerId);
   return (
     <View className="flex-1 bg-warning px-6" style={{ paddingTop: insets.top + 6, paddingBottom: insets.bottom + 20 }}>

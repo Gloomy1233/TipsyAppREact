@@ -61,6 +61,7 @@ import {
   NotAvailable,
   Skeleton,
   Trait,
+  Waiting,
   WallFade,
   useToast,
 } from "@/components/ui";
@@ -80,13 +81,15 @@ export default function EventDetails() {
   const toast = useToast();
   const userId = useMyUserId();
 
-  const { membership, loading: memberLoading } = useMyMembership(id);
+  const member = useMyMembership(id);
+  const { membership } = member;
   const { event: found, loading, error, retry } = useEvent(id, !!membership);
   const guest = useGuestKey(found, membership);
   // Not before the key has turned, and not after it went back.
   const shut = guest?.stage === "turning" || guest?.stage === "back";
   const event = found && shut ? withoutAddress(found) : found;
-  const { request: myRequest, loading: requestLoading } = useMyRequestFor(id);
+  const mine = useMyRequestFor(id);
+  const { request: myRequest } = mine;
   const cancelRequest = useCancelJoinRequest(id ?? "");
   const openChat = useOpenEventChat();
 
@@ -141,14 +144,14 @@ export default function EventDetails() {
 
   if (loading && !event) {
     return (
-      <View className="flex-1 bg-app">
+      <Waiting label={copy.live.loadingTheParty}>
         <Skeleton className="w-full rounded-none" style={{ height: coverHeight }} />
         <View className="px-5">
           <Skeleton className="mt-6 h-10 w-3/4" />
           <Skeleton className="mt-3 h-5 w-1/2" />
           <Skeleton className="mt-8 h-14 w-full" />
         </View>
-      </View>
+      </Waiting>
     );
   }
   if (!event) {
@@ -161,6 +164,13 @@ export default function EventDetails() {
       />
     );
   }
+
+  /** Without a signal nobody can say whether I'm on the list. */
+  const unknown = !isHost && !membership && !myRequest && (member.error ?? mine.error);
+  const askAgain = () => {
+    member.retry();
+    mine.retry();
+  };
 
   const left = placesLeft(event);
   const zone = zoneNote(event.startsAt, event.timezone);
@@ -269,8 +279,12 @@ export default function EventDetails() {
         />
       );
     }
-    if (memberLoading || requestLoading) {
-      return <Skeleton className="h-12 flex-1 rounded-md" />;
+    if (member.loading || mine.loading) {
+      return <Skeleton className="h-12 flex-1 rounded-pill" />;
+    }
+    // Who is on the list may not be asked to join again.
+    if (unknown) {
+      return <Button title={copy.common.tryAgain} icon="again" variant="secondary" className="flex-1" onPress={askAgain} />;
     }
     if (myRequest?.status === "rejected" || myRequest?.status === "blocked") {
       return (
@@ -399,7 +413,9 @@ export default function EventDetails() {
   );
 
   const standing =
-    isHost || membership || over ? null : isPending ? (
+    isHost || membership || over ? null : unknown ? (
+      copy.party.couldntSeeYourSpot
+    ) : isPending ? (
       <SeenLine host={hostName} seen={!!myRequest?.seenAt} />
     ) : myRequest?.takenBack ? (
       copy.keyHour.tookYourSpotBack(hostName)

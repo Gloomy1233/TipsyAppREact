@@ -82,7 +82,7 @@ export function Table({
             className="absolute items-center"
             style={{ width: seat + 12, left: SIZE / 2 + Math.sin(a) * ring - seat / 2 - 6, top: SIZE / 2 - Math.cos(a) * ring - seat / 2 + 2 }}
           >
-            <View className={cn("rounded-full border-2", mine ? "border-brand-mark" : "border-transparent")}>
+            <View className={cn("rounded-full border-2", mine ? "border-brand" : "border-transparent")}>
               <Avatar uri={p.avatarUrl} name={p.name} size={small ? "sm" : "lg"} />
             </View>
             {small ? null : (

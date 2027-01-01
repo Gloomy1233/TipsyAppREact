@@ -19,6 +19,8 @@ export class AppError extends Error {
   }
 }
 
+export const offlineError = () => new AppError(copy.errors.youreOfflineTryAgain, "offline");
+
 /** What to show for any error. Never a code or a stack. */
 export const messageOf = (error: unknown): string =>
   error instanceof AppError ? error.message : copy.errors.thatDidntWorkGive;

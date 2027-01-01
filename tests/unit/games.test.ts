@@ -61,8 +61,18 @@ test("only answers to this round, from and for people at the table, count", () =
   expect(mostVoted({ ann: 2, bob: 2, cat: 1 })).toEqual(["ann", "bob"]);
   expect(mostVoted({})).toEqual([]);
   expect(fewerSide({ a: 3, b: 1 })).toEqual(["b"]);
-  expect(fewerSide({ b: 1 })).toEqual(["a"]);
+  // Nobody is on the other side, so nobody takes one.
+  expect(fewerSide({ b: 1 })).toEqual([]);
   expect(fewerSide({ a: 2, b: 2 })).toEqual(["a", "b"]);
+});
+
+test("what was answered in the game before doesn't count in this one", () => {
+  // Ending a game leaves the answers behind, and its rounds have the same numbers.
+  const before = { userId: "bob", round: 1, choice: "ann", at: 999 };
+  const since = { userId: "cat", round: 1, choice: "a", at: 1000 };
+  expect(gameTally(game({ kind: "never", startedAt: 1000 }), [before, since])).toEqual({ a: 1 });
+  // The rules only take "a" and "b" here. Anything else, and the dealer could never show the answers.
+  expect(gameTally(game({ kind: "rather" }), [{ userId: "bob", round: 1, choice: "ann", at: 5 }])).toEqual({});
 });
 
 test("water every sixth round, only with sips, and quiet after ten minutes", () => {

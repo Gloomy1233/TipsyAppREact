@@ -26,7 +26,7 @@ export default function EventAlbum() {
   /** `via` is a later party of the same host, whose guests may look too. */
   const { id, via } = useLocalSearchParams<{ id: string; via?: string }>();
   const userId = useMyUserId();
-  const { membership, loading: memberLoading } = useMyMembership(id);
+  const { membership, loading: memberLoading, error: memberError, retry: retryMember } = useMyMembership(id);
   const { event, loading: eventLoading, error: eventError, retry: retryEvent } = useEvent(id, !!membership);
   const wasThere = !!membership || isEventHost(event, userId);
   const later = useMyMembership(via);
@@ -50,8 +50,11 @@ export default function EventAlbum() {
       <NotAvailable
         title={copy.album.guestsOnly}
         message={copy.album.theAlbumIsFor}
-        error={eventError}
-        onRetry={retryEvent}
+        error={eventError ?? memberError}
+        onRetry={() => {
+          retryEvent();
+          retryMember();
+        }}
       />
     );
   }

@@ -166,7 +166,7 @@ function Watching({ event, isHost, info, reload, members }: { event: TipsyEvent;
 function AtTheDoor() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const userId = useMyUserId();
-  const { membership, loading: memberLoading } = useMyMembership(id);
+  const { membership, loading: memberLoading, error: memberError, retry: retryMember } = useMyMembership(id);
   const { event, loading, error, retry } = useEvent(id, !!membership);
   const isHost = isEventHost(event, userId);
   const inside = isHost || !!membership;
@@ -197,8 +197,11 @@ function AtTheDoor() {
       <NotAvailable
         title={over ? copy.live.thatsAWrap : copy.atTheDoor.thisDoorIsClosed}
         message={over ? copy.live.thePartyIsOver : copy.atTheDoor.onlyWithTheAddress}
-        error={error}
-        onRetry={retry}
+        error={error ?? memberError}
+        onRetry={() => {
+          retry();
+          retryMember();
+        }}
       />
     );
   }

@@ -3,7 +3,7 @@ import { copy } from "@/copy";
 import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
 import type { EventMember, Game, GameAnswer } from "@/types/models";
-import { gameTally } from "@/utils/games";
+import { gameTally, isForThisRound } from "@/utils/games";
 import { useSubscription } from "./useSubscription";
 
 const NOBODY: GameAnswer[] = [];
@@ -19,7 +19,7 @@ export function useMyAnswer(eventId: string, game: Game): string | null {
     seated ? (cb, onError) => getApi().subscribeMyAnswer(eventId, userId, cb, onError) : null,
     [eventId, seated, userId],
   );
-  return data && data.round === game.round && data.at >= game.startedAt ? data.choice : null;
+  return data && isForThisRound(game, data) ? data.choice : null;
 }
 
 /** The dealer's phone does the counting. */
