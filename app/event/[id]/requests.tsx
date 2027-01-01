@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { View } from "react-native";
+import { InfoButton } from "@/components/explain/Explain";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 import type { DoorTeam, EventRequest, TipsyEvent } from "@/types/models";
@@ -452,6 +453,7 @@ export default function EventRequests() {
             ? copy.door.inLeft(event.title, event.counts.approved, placesLeft(event))
             : undefined
         }
+        right={<InfoButton topic="knock" />}
       />
       <Screen safeTop={false} padded={false}>
         <View className="px-5 pb-3">

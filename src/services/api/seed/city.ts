@@ -8,6 +8,8 @@ import type {
   DoorAlert,
   DoorTeam,
   Ending,
+  Game,
+  GameAnswer,
   EntryInfo,
   EventAnnouncement,
   EventMember,
@@ -67,6 +69,8 @@ export interface DemoDb {
   invites: Row<Invite>[];
   endings: Row<Ending>[];
   songVotes: OfParty<SongVote>[];
+  games: Row<Game>[];
+  gameAnswers: OfParty<GameAnswer>[];
   farewells: OfParty<Farewell & { userId: string }>[];
   farewellNotes: OfParty<FarewellNote>[];
   liftNotes: OfParty<NeighbourNote>[];
@@ -196,6 +200,8 @@ export class City {
     invites: [],
     endings: [],
     songVotes: [],
+    games: [],
+    gameAnswers: [],
     farewells: [],
     farewellNotes: [],
     liftNotes: [],

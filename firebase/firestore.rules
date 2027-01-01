@@ -623,6 +623,111 @@ service cloud.firestore {
         }
       }
 
+      // ---- party games ------------------------------------------------------
+      // One table at a time: who plays, which round, and what came out of it.
+      // The cards are in the app, so nobody can send a text.
+      match /live/game {
+        function validGame(game) {
+          let fields = ['kind', 'sips', 'seed', 'round', 'phase', 'turnId', 'choice',
+                        'tally', 'players', 'dealerId', 'startedAt', 'roundAt'];
+          return game.keys().hasOnly(fields) && game.keys().hasAll(fields)
+            && game.kind in ['truth', 'never', 'likely', 'rather', 'kings', 'phone']
+            && game.sips is bool
+            && game.seed is int && game.seed >= 0 && game.seed < 1000000
+            && game.round is int && game.round >= 0 && game.round < 10000
+            && game.phase in ['ask', 'show']
+            && game.players is list && game.players.size() >= 1 && game.players.size() <= 14
+            && game.dealerId in game.players
+            && (game.turnId == null || game.turnId in game.players)
+            && (game.choice == null || (game.kind == 'truth' && game.choice in ['truth', 'dare']))
+            && validCount(game)
+            && game.startedAt is timestamp && game.roundAt is timestamp;
+        }
+
+        // Somebody who voted may have left since, so the keys are checked when the dealer counts.
+        function validCount(game) {
+          return game.tally is map && game.tally.size() <= 14
+            && game.tally.values().hasOnly([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+        }
+
+        function countOf(game) {
+          return game.kind == 'likely' ? game.players
+            : game.kind in ['never', 'rather'] ? ['a', 'b'] : [];
+        }
+
+        function sitsDown() {
+          return changed().hasOnly(['players'])
+            && !(me() in resource.data.players)
+            && next().players == resource.data.players.concat([me()]);
+        }
+
+        // Whoever leaves hands on the cards, and their turn is over.
+        function getsUp() {
+          let was = resource.data;
+          return changed().hasOnly(['players', 'dealerId', 'turnId'])
+            && me() in was.players
+            && next().players == was.players.removeAll([me()])
+            && (was.dealerId == me() || next().dealerId == was.dealerId)
+            && next().turnId == (was.turnId == me() ? null : was.turnId);
+        }
+
+        function goesOn() {
+          return resource.data.dealerId == me()
+            && changed().hasOnly(['round', 'phase', 'turnId', 'choice', 'tally', 'roundAt'])
+            && next().round == resource.data.round + 1
+            && next().phase == 'ask' && next().choice == null && next().tally == {}
+            && next().roundAt == request.time;
+        }
+
+        function shows() {
+          return resource.data.dealerId == me()
+            && changed().hasOnly(['phase', 'tally'])
+            && resource.data.round > 0
+            && resource.data.phase == 'ask' && next().phase == 'show'
+            && next().tally.keys().hasOnly(countOf(resource.data));
+        }
+
+        function chooses() {
+          return resource.data.turnId == me()
+            && changed().hasOnly(['choice'])
+            && resource.data.phase == 'ask'
+            && resource.data.choice == null && next().choice != null;
+        }
+
+        allow get: if isInside(eventId);
+        allow create: if isInside(eventId) && validGame(next())
+          && next().round == 0 && next().phase == 'ask'
+          && next().turnId == null && next().choice == null && next().tally == {}
+          && next().players == [me()] && next().dealerId == me()
+          && next().startedAt == request.time && next().roundAt == request.time
+          && get(eventPath(eventId)).data.startsAt <= request.time
+          && get(eventPath(eventId)).data.endsAt > request.time
+          && get(eventPath(eventId)).data.status in ['upcoming', 'live'];
+        allow update: if isInside(eventId) && validGame(next())
+          && (sitsDown() || getsUp() || goesOn() || shows() || chooses());
+        // A table that has been quiet for ten minutes is anybody's to clear.
+        allow delete: if isInside(eventId)
+          && (resource.data.dealerId == me() || isEventHost(eventId)
+              || request.time > resource.data.roundAt + duration.value(10, 'm'));
+
+        // Nobody sees who said what. The dealer's phone counts.
+        match /answers/{userId} {
+          function table() {
+            return get(/databases/$(database)/documents/events/$(eventId)/live/game).data;
+          }
+
+          allow get: if isUser(userId) || (isInside(eventId) && table().dealerId == me());
+          allow list: if isInside(eventId) && table().dealerId == me();
+          allow create, update: if isUser(userId) && isInside(eventId)
+            && next().keys().hasOnly(['round', 'choice', 'at'])
+            && next().at == request.time
+            && me() in table().players
+            && table().phase == 'ask' && table().round > 0
+            && next().round == table().round
+            && next().choice in countOf(table());
+        }
+      }
+
       // Thank-yous, delivered together the next morning by a function.
       match /notes/{userId} {
         allow read, delete: if isEventHost(eventId);

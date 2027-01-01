@@ -7,6 +7,7 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { getApi } from "@/services/api";
 import type { EventAnnouncement, EventPoll } from "@/types/models";
 import { fromNow } from "@/utils/datetime";
+import { GameBanner } from "@/components/games/GameBanner";
 import { PollCard } from "./PollCard";
 import { copy } from "@/copy";
 
@@ -61,6 +62,7 @@ export function TonightFeed({
       contentContainerClassName="gap-3 px-5 pb-8"
     >
       {top}
+      <GameBanner eventId={eventId} />
       {isHost ? (
         <View className="flex-row flex-wrap gap-2.5">
           <Button title={copy.tonightFeed.tellEveryone} variant="secondary" size="sm" icon="announce" onPress={onAnnounce} />

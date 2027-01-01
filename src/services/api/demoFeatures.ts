@@ -3,18 +3,23 @@
  * the neighbours. Refuses what the rules and functions refuse.
  */
 import { copy } from "@/copy";
-import type { AppNotification, EventRequest, JobKind, TipsyEvent, UserProfile } from "@/types/models";
+import type { AppNotification, EventRequest, Game, JobKind, TipsyEvent, UserProfile } from "@/types/models";
 import { deriveEventState, placesLeft } from "@/utils/eventState";
+import { gameTally, isAsked, isQuiet, nextTurn } from "@/utils/games";
 import { inKeyHour, jobTimes, morningAfter, signalSlot } from "@/utils/night";
 import { AppError } from "../errors";
 import {
   assertCanConfirm,
+  assertCanPlay,
   assertCanRing,
+  assertCanSit,
   assertCanStartEnding,
   assertCanThank,
   cleanCode,
+  newGame,
   refusal,
   UNDO_MS,
+  withoutPlayer,
 } from "./checks";
 import type { Topic } from "./demoApi";
 import type { FeatureApi } from "./featureTypes";
@@ -67,9 +72,12 @@ const ANSWER_EVERY_MS = 6000;
 const UNANSWERED = "e_door_silent";
 /** Here the guests vote for the last song, one a second. */
 const VOTING = "e_host_late";
+/** The dealer of this game went home with it. */
+const QUIET_TABLE = "e_job_now";
 
 export function createDemoFeatures(t: DemoTools): FeatureApi {
   const { on, notify, wait } = t;
+  let lastMove = 0;
   const rowId = (eventId: string, userId: string) => `${eventId}_${userId}`;
   const byId = <T extends { id: string }>(rows: T[], id: string) => rows.find((row) => row.id === id);
 
@@ -757,6 +765,92 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
         stop();
       };
     },
+    // -- party games: the same refusals as the rules ------------------------------------------
+    subscribeGame(eventId, cb, onError) {
+      const send = () => {
+        const game = byId(t.db().games, eventId);
+        cb(game ? { ...game, players: [...game.players], tally: { ...game.tally } } : null);
+      };
+      const stop = listen(["games"], inside(eventId), send, onError);
+      const others = setInterval(() => demoTable(eventId), 500);
+      return () => {
+        clearInterval(others);
+        stop();
+      };
+    },
+    async startGame(eventId, userId, kind, sips) {
+      await wait();
+      const event = party(eventId);
+      assertCanPlay(event);
+      if (!t.isInside(event, userId)) throw NO_ACCESS();
+      const db = t.db();
+      if (byId(db.games, eventId)) throw new AppError(copy.refused.aGameIsOn);
+      db.gameAnswers = db.gameAnswers.filter((a) => a.eventId !== eventId);
+      db.games.push({ id: eventId, ...newGame(userId, kind, sips), startedAt: Date.now(), roundAt: Date.now() });
+      notify("games");
+    },
+    async sitDown(eventId, userId) {
+      await wait();
+      if (!t.isInside(party(eventId), userId)) throw NO_ACCESS();
+      const game = byId(t.db().games, eventId) ?? null;
+      assertCanSit(game, userId);
+      if (!game.players.includes(userId)) game.players.push(userId);
+      notify("games");
+    },
+    async leaveTable(eventId, userId) {
+      await wait();
+      const db = t.db();
+      const game = byId(db.games, eventId);
+      if (!game?.players.includes(userId)) return;
+      const left = withoutPlayer(game, userId);
+      if (left) Object.assign(game, left);
+      else db.games = db.games.filter((g) => g.id !== eventId);
+      notify("games");
+    },
+    async nextRound(eventId, round, turnId) {
+      const game = dealt(eventId);
+      if (round !== game.round + 1) return;
+      deal(game, turnId);
+      notify("games");
+    },
+    async showRound(eventId, tally) {
+      Object.assign(dealt(eventId), { phase: "show", tally });
+      notify("games");
+    },
+    async chooseTruth(eventId, choice) {
+      const game = byId(t.db().games, eventId);
+      if (!game || game.turnId !== t.me() || game.choice) throw NO_ACCESS();
+      Object.assign(game, { choice });
+      notify("games");
+    },
+    async answerRound(eventId, userId, round, choice) {
+      const game = byId(t.db().games, eventId);
+      if (!game) throw new AppError(copy.refused.theGameIsOver);
+      if (!game.players.includes(userId)) throw NO_ACCESS();
+      if (game.phase !== "ask" || round !== game.round) throw new AppError(copy.refused.theRoundIsOver);
+      giveAnswer(game, userId, choice);
+      notify("games");
+    },
+    subscribeMyAnswer(eventId, userId, cb) {
+      return on("games", () => {
+        const answer = byId(t.db().gameAnswers, rowId(eventId, userId));
+        cb(answer ? { ...answer } : null);
+      });
+    },
+    subscribeAnswers(eventId, cb, onError) {
+      const deals = () => byId(t.db().games, eventId)?.dealerId === t.me();
+      const send = () => cb(t.db().gameAnswers.filter((a) => a.eventId === eventId).map((a) => ({ ...a })));
+      return listen(["games"], deals, send, onError);
+    },
+    async endGame(eventId) {
+      await wait();
+      const db = t.db();
+      const game = byId(db.games, eventId);
+      const mine = game?.dealerId === t.me() || t.isHost(party(eventId), t.me());
+      if (game && !mine && !isQuiet(game, Date.now())) throw NO_ACCESS();
+      db.games = db.games.filter((g) => g.id !== eventId);
+      notify("games");
+    },
     async closeNight(eventId) {
       await wait(300);
       const event = party(eventId);
@@ -904,6 +998,78 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
     const { id: optionId } = ending.options[(voted.length * 2) % ending.options.length]!;
     t.db().songVotes = [...songVotes.filter((v) => v.id !== id), { id, eventId, userId: next.userId, optionId, at: Date.now() }];
     notify("ending");
+  }
+
+  /** The game I deal. */
+  function dealt(eventId: string) {
+    const game = byId(t.db().games, eventId);
+    if (!game) throw new AppError(copy.refused.theGameIsOver);
+    if (game.dealerId !== t.me()) throw NO_ACCESS();
+    return game;
+  }
+  function deal(game: Game, turnId: string | null) {
+    Object.assign(game, { round: game.round + 1, turnId, phase: "ask", choice: null, tally: {}, roundAt: Date.now() });
+  }
+  function giveAnswer(game: Game & { id: string }, userId: string, choice: string) {
+    const db = t.db();
+    const answer = { id: rowId(game.id, userId), eventId: game.id, userId, round: game.round, choice, at: Date.now() };
+    db.gameAnswers = [...db.gameAnswers.filter((a) => a.id !== answer.id), answer];
+  }
+
+  /**
+   * Demo magic: the others at the table. They sit down, answer and choose, one
+   * thing a second, and go on by themselves when one of them deals.
+   */
+  function demoTable(eventId: string) {
+    const now = Date.now();
+    const game = byId(t.db().games, eventId);
+    // Two screens may be looking.
+    if (!game || eventId === QUIET_TABLE || Math.abs(now - lastMove) < 950) return;
+    lastMove = now;
+    const me = t.me();
+    const since = now - game.roundAt;
+    const iDeal = game.dealerId === me;
+    const here = t.db().members.filter((m) => m.eventId === eventId && m.checkedInAt).map((m) => m.userId);
+    const bots = game.players.filter((id) => id !== me);
+
+    if (game.round === 0) {
+      const next = here.find((id) => id !== me && !game.players.includes(id));
+      if (next && game.players.length < 6) game.players.push(next);
+      else if (!iDeal && game.players.includes(me ?? "")) deal(game, nextTurn(game, game.players));
+      else return;
+      return notify("games");
+    }
+    if (game.phase === "ask" && isAsked(game.kind)) {
+      const given = t.db().gameAnswers.filter((a) => a.eventId === eventId && a.round === game.round);
+      const waiting = bots.filter((id) => !given.some((a) => a.userId === id));
+      const i = given.length + game.round;
+      if (waiting.length) {
+        const choice = game.kind === "likely" ? game.players[(i * 3) % Math.min(3, game.players.length)]! : i % 3 ? "a" : "b";
+        giveAnswer(game, waiting[0]!, choice);
+        return notify("games");
+      }
+      const mine = !game.players.includes(me ?? "") || given.some((a) => a.userId === me);
+      if (iDeal || (!mine && since < 25_000)) return;
+      Object.assign(game, { phase: "show", tally: gameTally(game, given) });
+      // How long the answer stays up.
+      game.roundAt = now;
+      return notify("games");
+    }
+    if (game.kind === "truth" && !game.choice) {
+      if (game.turnId === me || since < 4000) return;
+      Object.assign(game, { choice: game.round % 2 ? "truth" : "dare", roundAt: iDeal ? game.roundAt : now });
+      return notify("games");
+    }
+    if (iDeal) return;
+    if (game.kind === "phone" && game.phase === "ask") {
+      if (since < 12_000) return;
+      Object.assign(game, { phase: "show", roundAt: now });
+      return notify("games");
+    }
+    if (since > 9000) {
+      deal(game, nextTurn(game, game.players));
+      notify("games");
+    }
   }
 
   /** Demo magic: at somebody else's party, the host comes down and opens. */

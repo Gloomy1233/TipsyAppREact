@@ -918,6 +918,114 @@ describe("the end of the night", () => {
   });
 });
 
+describe("party games", () => {
+  const game = (x = {}) => ({
+    kind: "likely", sips: true, seed: 7, round: 0, phase: "ask", turnId: null, choice: null, tally: {},
+    players: ["alice"], dealerId: "alice", startedAt: now(), roundAt: now(), ...x,
+  });
+  const PATH = "events/tonight/live/game";
+  const table = (uid) => at(uid, PATH);
+  const on = (x) => given({ [PATH]: game({ round: 2, players: ["alice", "host"], roundAt: Timestamp.now(), ...x }) });
+  const set = (uid, x) => updateDoc(table(uid), x);
+  const round = (x = {}) => ({ round: 3, phase: "ask", turnId: "host", choice: null, tally: {}, roundAt: now(), ...x });
+
+  test("a guest opens a table, with only themselves at it", async () => {
+    await assertFails(setDoc(table("mallory"), game({ players: ["mallory"], dealerId: "mallory" })));
+    for (const wrong of [
+      { kind: "poker" }, { players: ["alice", "host"] }, { players: [] }, { dealerId: "host" }, { round: 5 },
+      { seed: -1 }, { sips: "yes" }, { phase: "show" }, { tally: { alice: 3 } }, { text: "hello" }, { startedAt: inHours(-1) },
+    ]) await assertFails(setDoc(table("alice"), game(wrong)));
+    const { seed: _, ...missing } = game();
+    await assertFails(setDoc(table("alice"), missing));
+    await assertSucceeds(setDoc(table("alice"), game()));
+    await assertSucceeds(getDoc(table("host")));
+    await assertFails(getDoc(table("mallory")));
+  });
+  test("not before the party and not after it", async () => {
+    await given({ "events/tonight": { startsAt: inHours(1) } });
+    await assertFails(setDoc(table("alice"), game()));
+    await given({ "events/tonight": { startsAt: inHours(-5), endsAt: inHours(-1) } });
+    await assertFails(setDoc(table("alice"), game()));
+  });
+  test("you sit down and get up yourself, and nobody else", async () => {
+    await on({ players: ["host"], dealerId: "host", turnId: "host" });
+    await assertFails(set("mallory", { players: ["host", "mallory"] }));
+    await assertFails(set("alice", { players: ["host", "bob"] }));
+    await assertFails(set("alice", { players: ["alice"], dealerId: "alice" }));
+    await assertFails(set("alice", { players: ["host", "alice"], dealerId: "alice" }));
+    await assertSucceeds(set("alice", { players: ["host", "alice"] }));
+    await assertFails(set("alice", { players: ["host", "alice", "alice"] }));
+    await assertFails(set("host", { players: ["alice"] }));
+    await assertFails(set("host", { players: [], dealerId: null, turnId: null }));
+    await assertSucceeds(set("host", { players: ["alice"], dealerId: "alice", turnId: null }));
+    await on({ players: Array.from({ length: 14 }, (_, i) => `p${i}`), dealerId: "p0" });
+    await assertFails(set("alice", { players: [...Array.from({ length: 14 }, (_, i) => `p${i}`), "alice"] }));
+  });
+  test("the dealer goes on, one round at a time", async () => {
+    await on();
+    await assertFails(set("host", round()));
+    await assertFails(set("alice", round({ round: 4 })));
+    await assertFails(set("alice", round({ turnId: "bob" })));
+    await assertFails(set("alice", round({ tally: { alice: 1 } })));
+    await assertFails(set("alice", { ...round(), sips: false }));
+    await assertFails(set("alice", round({ roundAt: inHours(1) })));
+    await assertSucceeds(set("alice", round()));
+  });
+  test("the dealer shows what was counted, once", async () => {
+    await on();
+    await assertFails(set("host", { phase: "show", tally: { alice: 2 } }));
+    await assertFails(set("alice", { phase: "show", tally: { bob: 2 } }));
+    await assertFails(set("alice", { phase: "show", tally: { alice: 15 } }));
+    await assertFails(set("alice", { phase: "show", tally: { alice: "x".repeat(1000) } }));
+    await assertSucceeds(set("alice", { phase: "show", tally: { alice: 2 } }));
+    await assertFails(set("alice", { phase: "show", tally: { host: 2 } }));
+    await on({ kind: "phone" });
+    await assertFails(set("alice", { phase: "show", tally: { a: 1 } }));
+    await assertSucceeds(set("alice", { phase: "show", tally: {} }));
+  });
+  test("truth or dare is for whoever the bottle points at", async () => {
+    await on({ kind: "truth", turnId: "host" });
+    await assertFails(set("alice", { choice: "truth" }));
+    await assertFails(set("host", { choice: "both" }));
+    await assertSucceeds(set("host", { choice: "dare" }));
+    await assertFails(set("host", { choice: "truth" }));
+    await on({ kind: "kings", turnId: "host" });
+    await assertFails(set("host", { choice: "dare" }));
+  });
+  test("an answer is for this round, from the table, and secret", async () => {
+    const answer = (uid, x = {}, as = uid) => setDoc(at(uid, `${PATH}/answers/${as}`), { round: 2, choice: "host", at: now(), ...x });
+    await on();
+    await assertFails(answer("host", {}, "alice"));
+    await assertFails(answer("host", { round: 1 }));
+    await assertFails(answer("host", { choice: "bob" }));
+    await assertFails(answer("host", { choice: "a" }));
+    await assertFails(answer("host", { note: "hi" }));
+    await assertFails(answer("mallory"));
+    await assertSucceeds(answer("host"));
+    await assertSucceeds(answer("host", { choice: "alice" }));
+    const answers = (uid) => getDocs(collection(db(uid), `${PATH}/answers`));
+    await assertSucceeds(answers("alice"));
+    // The host of the party plays like everybody else.
+    await assertFails(answers("host"));
+    await assertSucceeds(getDoc(at("host", `${PATH}/answers/host`)));
+    await on({ phase: "show" });
+    await assertFails(answer("host"));
+    await on({ players: ["alice"] });
+    await assertFails(answer("host"));
+    await on({ kind: "never" });
+    await assertSucceeds(answer("host", { choice: "a" }));
+  });
+  test("a table is cleared by its dealer, a host, or anyone once it is quiet", async () => {
+    await on({ players: ["host"], dealerId: "host" });
+    await assertFails(deleteDoc(table("alice")));
+    await given({ [PATH]: { roundAt: inHours(-0.2) } });
+    await assertFails(deleteDoc(table("mallory")));
+    await assertSucceeds(deleteDoc(table("alice")));
+    await on({ players: ["alice"] });
+    await assertSucceeds(deleteDoc(table("host")));
+  });
+});
+
 describe("thank-yous", () => {
   const path = (uid, id = "tonight") => `farewells/${id}_${uid}`;
   const farewell = (uid, x = {}, id = "tonight") =>

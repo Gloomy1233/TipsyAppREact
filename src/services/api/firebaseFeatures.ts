@@ -1,6 +1,7 @@
 /** The live backend of the key, the door, codes, jobs, the end of the night and the neighbours. */
 import {
   arrayRemove,
+  arrayUnion,
   collection,
   deleteDoc,
   deleteField,
@@ -31,6 +32,8 @@ import {
   eventModel,
   farewellModel,
   farewellNoteModel,
+  gameAnswerModel,
+  gameModel,
   inviteModel,
   keyModel,
   liveNowModel,
@@ -43,7 +46,17 @@ import {
   songVoteModel,
 } from "../firebase/converters";
 import { secureRandom } from "../random";
-import { assertCanConfirm, assertCanRing, assertCanStartEnding, assertCanThank, cleanCode } from "./checks";
+import {
+  assertCanConfirm,
+  assertCanPlay,
+  assertCanRing,
+  assertCanSit,
+  assertCanStartEnding,
+  assertCanThank,
+  cleanCode,
+  newGame,
+  withoutPlayer,
+} from "./checks";
 import type { FeatureApi } from "./featureTypes";
 import { privateDoc, readPrivate, watchDoc, watchList } from "./firebaseRead";
 import type { Unsubscribe } from "./types";
@@ -52,6 +65,7 @@ const PHONES = 10;
 
 const eventDoc = (eventId: string) => doc(getDb(), "events", eventId);
 const inEvent = (eventId: string, ...path: [string, ...string[]]) => doc(getDb(), "events", eventId, ...path);
+const gameDoc = (eventId: string) => inEvent(eventId, "live", "game");
 const listIn = (eventId: string, name: string) => collection(getDb(), "events", eventId, name);
 const requestDoc = (eventId: string, userId: string) => doc(getDb(), "eventRequests", `${eventId}_${userId}`);
 const farewellDoc = (eventId: string, userId: string) => doc(getDb(), "farewells", `${eventId}_${userId}`);
@@ -332,6 +346,78 @@ export const firebaseFeatures: FeatureApi = {
 
   async closeNight(eventId) {
     await updateDoc(eventDoc(eventId), { endsAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  },
+
+  // -- party games ---------------------------------------------------------------------------------
+  subscribeGame(eventId, cb, onError) {
+    return watchDoc(gameDoc(eventId), gameModel, cb, onError);
+  },
+
+  async startGame(eventId, userId, kind, sips) {
+    assertCanPlay(await party(eventId));
+    if ((await getDoc(gameDoc(eventId))).exists()) throw new AppError(copy.refused.aGameIsOn);
+    await setDoc(gameDoc(eventId), {
+      ...newGame(userId, kind, sips),
+      startedAt: serverTimestamp(),
+      roundAt: serverTimestamp(),
+    });
+  },
+
+  async sitDown(eventId, userId) {
+    const game = readDoc(gameModel, await getDoc(gameDoc(eventId)));
+    assertCanSit(game, userId);
+    await updateDoc(gameDoc(eventId), { players: arrayUnion(userId) });
+  },
+
+  async leaveTable(eventId, userId) {
+    await runTransaction(getDb(), async (tx) => {
+      const game = readDoc(gameModel, await tx.get(gameDoc(eventId)));
+      if (!game?.players.includes(userId)) return;
+      const left = withoutPlayer(game, userId);
+      if (left) tx.update(gameDoc(eventId), left);
+      else tx.delete(gameDoc(eventId));
+    });
+  },
+
+  async nextRound(eventId, round, turnId) {
+    await updateDoc(gameDoc(eventId), {
+      round,
+      turnId,
+      phase: "ask",
+      choice: null,
+      tally: {},
+      roundAt: serverTimestamp(),
+    });
+  },
+
+  async showRound(eventId, tally) {
+    await updateDoc(gameDoc(eventId), { phase: "show", tally });
+  },
+
+  async chooseTruth(eventId, choice) {
+    await updateDoc(gameDoc(eventId), { choice });
+  },
+
+  async answerRound(eventId, userId, round, choice) {
+    await setDoc(inEvent(eventId, "live", "game", "answers", userId), { round, choice, at: serverTimestamp() });
+  },
+
+  subscribeMyAnswer(eventId, userId, cb, onError) {
+    return watchDoc(inEvent(eventId, "live", "game", "answers", userId), gameAnswerModel, cb, onError);
+  },
+
+  subscribeAnswers(eventId, cb, onError) {
+    return watchList(
+      "gameAnswers",
+      collection(getDb(), "events", eventId, "live", "game", "answers"),
+      gameAnswerModel,
+      cb,
+      onError,
+    );
+  },
+
+  async endGame(eventId) {
+    await deleteDoc(gameDoc(eventId));
   },
 
   // -- thank-yous ----------------------------------------------------------------------------------

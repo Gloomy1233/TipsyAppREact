@@ -7,6 +7,9 @@ import type {
   DoorAlert,
   DoorTeam,
   Ending,
+  Game,
+  GameAnswer,
+  GameKind,
   EntryInfo,
   Farewell,
   FarewellNote,
@@ -104,6 +107,26 @@ export interface FeatureApi {
   subscribeSongVotes(eventId: string, cb: Listen<SongVote[]>, onError?: OnError): Unsubscribe;
   /** Ends the party now. */
   closeNight(eventId: string): Promise<void>;
+
+  // -- party games ------------------------------------------------------------------------
+  subscribeGame(eventId: string, cb: Listen<Game | null>, onError?: OnError): Unsubscribe;
+  /** Opens the table with me at it, as the dealer. Refused while another game is on. */
+  startGame(eventId: string, userId: string, kind: GameKind, sips: boolean): Promise<void>;
+  sitDown(eventId: string, userId: string): Promise<void>;
+  /** If the dealer leaves, the next one deals. The last one to leave ends the game. */
+  leaveTable(eventId: string, userId: string): Promise<void>;
+  /** Dealer. `turnId` comes from `nextTurn` in src/utils/games.ts. */
+  nextRound(eventId: string, round: number, turnId: string | null): Promise<void>;
+  /** Dealer. What `gameTally` counted. */
+  showRound(eventId: string, tally: Record<string, number>): Promise<void>;
+  /** Whoever the bottle points at. */
+  chooseTruth(eventId: string, choice: "truth" | "dare"): Promise<void>;
+  answerRound(eventId: string, userId: string, round: number, choice: string): Promise<void>;
+  subscribeMyAnswer(eventId: string, userId: string, cb: Listen<GameAnswer | null>, onError?: OnError): Unsubscribe;
+  /** For the dealer's phone, which does the counting. */
+  subscribeAnswers(eventId: string, cb: Listen<GameAnswer[]>, onError?: OnError): Unsubscribe;
+  /** The dealer and the hosts, or anyone once it has been quiet for ten minutes. */
+  endGame(eventId: string): Promise<void>;
 
   // -- thank-yous ------------------------------------------------------------------------------
   getFarewell(eventId: string, userId: string): Promise<Farewell | null>;

@@ -126,6 +126,10 @@ export function demoDocuments(db: DemoDb, toTime: (ms: number) => unknown): Docu
   for (const { eventId, userId, optionId, at } of db.songVotes) {
     put(`events/${eventId}/live/ending/votes/${userId}`, { optionId, at });
   }
+  for (const { id, ...game } of db.games) put(`events/${id}/live/game`, game);
+  for (const { eventId, userId, round, choice, at } of db.gameAnswers) {
+    put(`events/${eventId}/live/game/answers/${userId}`, { round, choice, at });
+  }
   for (const { id, ...farewell } of db.farewells) put(`farewells/${id}`, farewell);
   for (const n of db.farewellNotes) put(`events/${n.eventId}/notes/${n.userId}`, without(n, "id", "eventId"));
   for (const n of db.liftNotes) {

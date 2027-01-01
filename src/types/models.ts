@@ -672,6 +672,42 @@ export interface SongVote {
   at: number;
 }
 
+// ---------------------------------------------------------------------------
+// Party games
+// ---------------------------------------------------------------------------
+
+export type GameKind = "truth" | "never" | "likely" | "rather" | "kings" | "phone";
+
+/** One table at a party at a time. The cards come from `seed` and `round`: `src/utils/games.ts`. */
+export interface Game {
+  kind: GameKind;
+  /** What "take one" means: a sip, or a point. */
+  sips: boolean;
+  seed: number;
+  /** 0 while people sit down. */
+  round: number;
+  /** "show" once the answers are counted, or the phone went off. */
+  phase: "ask" | "show";
+  turnId: string | null;
+  choice: "truth" | "dare" | null;
+  /** By answer, "a" and "b" or a player. */
+  tally: Record<string, number>;
+  players: string[];
+  /** Starts the rounds. Their phone counts. */
+  dealerId: string;
+  startedAt: number;
+  roundAt: number;
+}
+
+/** Secret: for whoever gave it and for the dealer's phone. */
+export interface GameAnswer {
+  userId: string;
+  round: number;
+  /** "a" is "I have". In "most likely to" it is a player. */
+  choice: string;
+  at: number;
+}
+
 /** A thank-you that waits for the morning. Only its writer sees it until then. */
 export interface Farewell {
   note: string;

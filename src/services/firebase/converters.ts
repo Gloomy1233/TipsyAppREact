@@ -21,6 +21,8 @@ import type {
   DoorAlert,
   DoorTeam,
   Ending,
+  Game,
+  GameAnswer,
   EntryInfo,
   EventAnnouncement,
   EventMember,
@@ -548,6 +550,27 @@ export const endingModel: Model<Ending> = z.object({
 export const songVoteModel: Model<SongVote> = z
   .object({ id, optionId: z.string(), at: time })
   .transform(({ id: userId, ...vote }) => ({ userId, ...vote }));
+
+/** `events/{id}/live/game` */
+export const gameModel: Model<Game> = z.object({
+  kind: z.enum(["truth", "never", "likely", "rather", "kings", "phone"]),
+  sips: flag(false),
+  seed: count,
+  round: count,
+  phase: z.enum(["ask", "show"]),
+  turnId: textOrNull,
+  choice: z.enum(["truth", "dare"]).nullable().catch(null),
+  tally: recordOf(count),
+  players: z.array(z.string()).catch([]),
+  dealerId: id,
+  startedAt: time,
+  roundAt: time,
+});
+
+/** `events/{id}/live/game/answers/{userId}` */
+export const gameAnswerModel: Model<GameAnswer> = z
+  .object({ id, round: count, choice: z.string(), at: time })
+  .transform(({ id: userId, ...answer }) => ({ userId, ...answer }));
 
 /** `farewells/{eventId_userId}` */
 export const farewellModel: Model<Farewell> = z.object({ note: z.string(), deliverAt: time });

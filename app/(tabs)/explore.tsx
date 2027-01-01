@@ -214,7 +214,7 @@ export default function Explore() {
               )
             }
           />
-          <View className="absolute right-5" style={{ bottom: TABS + 12 }}>
+          <View pointerEvents="box-none" className="absolute inset-x-0 items-center" style={{ bottom: TABS + 12 }}>
             {toggle}
           </View>
         </>

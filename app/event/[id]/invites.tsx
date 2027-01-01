@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Share, View } from "react-native";
+import { InfoButton } from "@/components/explain/Explain";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 import {
@@ -71,7 +72,7 @@ export default function Invites() {
 
   return (
     <KeyboardSpace>
-      <Header title={published ? copy.namedKeys.whosComing : copy.namedKeys.invites} subtitle={event?.title} />
+      <Header title={published ? copy.namedKeys.whosComing : copy.namedKeys.invites} subtitle={event?.title} right={<InfoButton topic="codes" />} />
       <FlashList
         data={invites.data ?? []}
         maintainVisibleContentPosition={{ disabled: true }}

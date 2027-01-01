@@ -84,7 +84,7 @@ function checkCity(now, label) {
     past(b.createdAt, b.id);
   }
   // Everything that hangs on a party: the key, the door, the end of the night.
-  for (const [name, inside] of [["keys"], ["rings", true], ["doorAlerts", true], ["songVotes", true], ["farewells", true], ["farewellNotes", true]]) {
+  for (const [name, inside] of [["keys"], ["rings", true], ["doorAlerts", true], ["songVotes", true], ["gameAnswers", true], ["farewells", true], ["farewellNotes", true]]) {
     for (const row of db[name]) {
       check(row.id === `${row.eventId}_${row.userId}`, at(`${name}/${row.id} has the wrong id`));
       ref("events", row.eventId, `${name}/${row.id}`);
@@ -98,7 +98,13 @@ function checkCity(now, label) {
     check(d.people.length <= 3, at(`${d.id} has too many on the door`));
     d.people.forEach((id) => ref("members", `${d.id}_${id}`, `doors/${d.id}`));
   }
-  for (const name of ["entries", "endings"]) db[name].forEach((row) => ref("events", row.id, name));
+  for (const g of db.games) {
+    check(g.players.includes(g.dealerId) && new Set(g.players).size === g.players.length && g.players.length <= 14, at(`games/${g.id} has an impossible table`));
+    check(g.turnId === null || g.players.includes(g.turnId), at(`games/${g.id}: nobody there has that turn`));
+    g.players.forEach((id) => ref("members", `${g.id}_${id}`, `games/${g.id}`));
+    past(g.roundAt, `games/${g.id}`);
+  }
+  for (const name of ["entries", "endings", "games"]) db[name].forEach((row) => ref("events", row.id, name));
   for (const i of db.invites) {
     ref("events", i.eventId, i.code);
     check(/^[A-Z0-9]{6}$/.test(i.code) && i.usedBy.length <= i.maxUses, at(`${i.code} is no code`));
@@ -244,6 +250,11 @@ function checkCity(now, label) {
   cover("an ending I started, one I can vote in, one that is sung", endings.some((e) => party(e.id).hostId === ME && e.songsLeft === 3) && endings.some((e) => e.songsLeft > 1 && party(e.id).hostId !== ME && iAmAt(e.id) && !e.votes.some((v) => v.userId === ME)) && endings.some((e) => e.songsLeft === 0 && e.winnerId));
   cover("an ending with 14 votes and a tie, the last song, and a night ready to end", endings.some((e) => e.songsLeft === 2 && e.votes.length === 14 && new Set(Object.values(tallyOf(e, e.votes))).size === 1) && endings.some((e) => e.songsLeft === 1 && e.winnerId) && hosted.some((e) => state(e) === "live" && e.startsAt < now - 3_600_000 && !ids.endings.has(e.id)));
   cover("votes from before an ending was taken back", endings.some((e) => e.votes.length > Object.values(tallyOf(e, e.votes)).reduce((a, b) => a + b, 0)));
+  const tables = db.games.filter((g) => iAmAt(g.id) || party(g.id).hostId === ME);
+  has(tables.map((g) => g.kind), ["truth", "never", "likely", "rather", "kings", "phone"], "game");
+  cover("a game I deal, one I play, one I can join, a full one, one without players yet", tables.some((g) => g.dealerId === ME) && tables.some((g) => g.dealerId !== ME && g.turnId === ME) && tables.some((g) => !g.players.includes(ME) && g.players.length < 14 && g.round > 0) && tables.some((g) => g.players.length === 14) && tables.some((g) => g.round === 0 && g.players.length === 1));
+  cover("a water round, a counted round, the last card, a table gone quiet", tables.some((g) => g.sips && g.round % 6 === 0) && tables.some((g) => g.phase === "show" && g.tally.a) && tables.some((g) => g.kind === "kings" && g.round === 52) && tables.some((g) => g.roundAt < now - 600_000));
+  cover("a live party I host where I can start a game", hosted.some((e) => state(e) === "live" && !ids.games.has(e.id)));
   cover("a live party without an ending", db.events.some((e) => state(e) === "live" && iAmAt(e.id) && !ids.endings.has(e.id)));
   cover("a thank-you waiting, notes answered and not, the longest", db.farewells.some((f) => f.userId === ME && f.deliverAt > now) && db.farewellNotes.some((n) => n.answeredAt) && db.farewellNotes.some((n) => !n.answeredAt) && db.farewellNotes.some((n) => n.note.length > 110));
   const lifts = db.liftNotes.filter((n) => party(n.eventId).hostId === ME);

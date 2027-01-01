@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { View } from "react-native";
+import { InfoButton } from "@/components/explain/Explain";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { Door, type DoorState } from "@/components/door/Door";
@@ -116,7 +117,12 @@ export function LocationPrivacyCard({
           <Icon name="place" size={32} paint="coral" onPaint style={{ marginBottom: 26 }} />
         </Door>
         <View className="flex-1 gap-1 self-center pb-5" accessibilityLiveRegion="polite">
-          <AppText variant="heading">{title}</AppText>
+          <View className="flex-row items-center gap-1">
+            <AppText variant="heading" className="flex-1">
+              {title}
+            </AppText>
+            <InfoButton topic="address" />
+          </View>
           {pending && knock ? <KnockDots knock={knock} label={copy.knock.yours(knock.length + 1)} /> : null}
           {unlocked ? (
             <AppText variant="subheading" selectable>

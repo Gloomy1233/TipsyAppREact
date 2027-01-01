@@ -140,6 +140,7 @@ export async function deleteAccount(db: Firestore, outside: Outside, userId: str
       event.collection("doorAlerts").doc(userId).delete(),
       event.collection("notes").doc(userId).delete(),
       event.collection("live").doc("ending").collection("votes").doc(userId).delete(),
+      event.collection("live").doc("game").collection("answers").doc(userId).delete(),
     ]);
     await d.ref.delete();
   });

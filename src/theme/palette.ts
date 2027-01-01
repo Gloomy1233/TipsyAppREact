@@ -422,6 +422,8 @@ const build = (look: LookName, name: ThemeName, paint: Paints, w: Walls) => {
     onPaint,
     /** On a photo, always over a dark scrim. */
     onPhoto: "#FFFFFF",
+    /** Playing cards are white with black and red, in every look. */
+    card: { paper: "#FDFCFA", black: "#1B1B21", red: "#C4213C" },
     /** A wall in a party's own color, and the words on it. */
     stage: w.wash,
     onStage: w.ink,

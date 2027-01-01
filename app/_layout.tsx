@@ -108,6 +108,7 @@ function ThemedShell() {
           <Stack.Screen name="event/[id]/album" />
           <Stack.Screen name="event/[id]/door" />
           <Stack.Screen name="event/[id]/edit" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="event/[id]/games" />
           <Stack.Screen name="event/[id]/invites" />
           <Stack.Screen name="event/[id]/live" />
           <Stack.Screen name="event/[id]/neighbours" />

@@ -19,3 +19,8 @@ export function knockOnce() {
   if (Platform.OS !== "android") return void tap(Haptics.ImpactFeedbackStyle.Rigid);
   Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Long_Press).catch((e) => reportError(e, "haptics"));
 }
+
+/** The hot phone: a tick, and going off. */
+export const tick = () => tap(Haptics.ImpactFeedbackStyle.Light);
+export const goOff = () =>
+  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch((e) => reportError(e, "haptics"));

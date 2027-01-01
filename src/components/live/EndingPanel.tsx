@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
+import { InfoButton } from "@/components/explain/Explain";
 import { useRouter } from "expo-router";
 import { AnimatedPressable, AppText, Button, Dialog } from "@/components/ui";
 import { Icon } from "@/components/icons/Icon";
@@ -56,8 +57,13 @@ function Countdown({ event, ending, isHost }: { event: TipsyEvent; ending: Endin
 
   return (
     <View className="gap-4 rounded-lg border border-edge bg-warning-soft p-4">
-      <View className="gap-1" accessible accessibilityLiveRegion="polite">
-        <AppText variant="title">{songsLeftText(ending.songsLeft)}</AppText>
+      <View className="gap-1" accessibilityLiveRegion="polite">
+        <View className="flex-row items-center gap-1">
+          <AppText variant="title" className="flex-1">
+            {songsLeftText(ending.songsLeft)}
+          </AppText>
+          <InfoButton topic="ending" />
+        </View>
         {ending.songsLeft === 1 && winner ? <AppText variant="heading">{winner.label}</AppText> : null}
         {ending.songsLeft < 3 && ending.line ? <AppText>{ending.line}</AppText> : null}
       </View>

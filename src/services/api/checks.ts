@@ -1,6 +1,7 @@
 /** Rules both backends share, with the words the user reads. Firestore rules enforce them too. */
-import type { Ring, TipsyEvent } from "@/types/models";
+import type { Game, GameKind, Ring, TipsyEvent } from "@/types/models";
 import { deriveEventState } from "@/utils/eventState";
+import { SEATS } from "@/utils/games";
 import { inKeyHour } from "@/utils/night";
 import { AppError } from "../errors";
 import { copy } from "@/copy";
@@ -82,6 +83,43 @@ export function assertCanStartEnding(event: Night): void {
 
 /** Taking "three songs left" back. */
 export const UNDO_MS = 2 * 60_000;
+
+/** Games are for the night itself. */
+export function assertCanPlay(event: Night): void {
+  if (isOver(event)) throw new AppError(refused.thisPartyIsOver);
+  if (Date.now() < event.startsAt) throw new AppError(refused.gamesWaitForTheParty);
+}
+
+export function assertCanSit(game: Game | null, userId: string): asserts game is Game {
+  if (!game) throw new AppError(refused.theGameIsOver);
+  if (game.players.includes(userId)) return;
+  if (game.players.length >= SEATS) throw new AppError(refused.theTableIsFull);
+}
+
+/** A new table, with its dealer at it. */
+export const newGame = (dealerId: string, kind: GameKind, sips: boolean): Omit<Game, "startedAt" | "roundAt"> => ({
+  kind,
+  sips,
+  seed: Math.floor(Math.random() * 1_000_000),
+  round: 0,
+  phase: "ask",
+  turnId: null,
+  choice: null,
+  tally: {},
+  players: [dealerId],
+  dealerId,
+});
+
+/** What changes when somebody gets up. Null when nobody is left. */
+export function withoutPlayer(game: Game, userId: string): Partial<Game> | null {
+  const players = game.players.filter((id) => id !== userId);
+  if (!players.length) return null;
+  return {
+    players,
+    ...(game.dealerId === userId && { dealerId: players[0]! }),
+    ...(game.turnId === userId && { turnId: null }),
+  };
+}
 
 /** From the start until two hours after the end: before the notes go out. */
 export function assertCanThank(event: Night): void {

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { View } from "react-native";
+import { InfoButton } from "@/components/explain/Explain";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -58,7 +59,7 @@ export default function Neighbours() {
 
   return (
     <View className="flex-1 bg-app">
-      <Header title={copy.liftNote.tellTheNeighbours} subtitle={event?.title} />
+      <Header title={copy.liftNote.tellTheNeighbours} subtitle={event?.title} right={<InfoButton topic="neighbours" />} />
       <Screen scroll safeTop={false} contentClassName="gap-6 pb-10 pt-1">
         {lift.error ? (
           <LoadError error={lift.error} onRetry={lift.retry} />

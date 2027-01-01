@@ -29,7 +29,7 @@ import { matchesPerson } from "@/utils/search";
 import { secureRandom } from "@/services/random";
 import { markYesSeen } from "@/services/yesSeen";
 import { storage, StorageKeys } from "@/services/storage";
-import { assertCanAsk } from "./checks";
+import { assertCanAsk, withoutPlayer } from "./checks";
 import { createDemoFeatures, refuse } from "./demoFeatures";
 import { createDemoTricks } from "./demoTricks";
 import { demoPing, messageFrom, takeBackPing, testPings } from "./demoPings";
@@ -154,6 +154,7 @@ export type Topic =
   | "door"
   | "invites"
   | "ending"
+  | "games"
   | "notes"
   | "neighbours";
 
@@ -684,6 +685,12 @@ export const demoApi: TipsyApi = {
     db.keys = others(db.keys);
     db.rings = others(db.rings);
     db.songVotes = others(db.songVotes);
+    db.games = db.games.flatMap((game) => {
+      if (!game.players.includes(userId)) return [game];
+      const left = withoutPlayer(game, userId);
+      return left ? [{ ...game, ...left }] : [];
+    });
+    db.gameAnswers = others(db.gameAnswers);
     db.farewells = others(db.farewells);
     db.farewellNotes = others(db.farewellNotes);
     db.invites = db.invites.filter((i) => i.fromId !== userId);

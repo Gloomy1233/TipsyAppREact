@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
+import { InfoButton } from "@/components/explain/Explain";
 import { useKeepAwake } from "expo-keep-awake";
 import { StatusBar } from "expo-status-bar";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -212,7 +213,7 @@ export default function DoorScreen() {
     <ForceTheme name="dark">
       <StatusBar style="light" />
       <View className="flex-1 bg-app">
-        <Header title={copy.atTheDoor.theDoor} onBack={goBack} />
+        <Header title={copy.atTheDoor.theDoor} onBack={goBack} right={<InfoButton topic="downstairs" />} />
         <AtTheDoor />
       </View>
     </ForceTheme>

@@ -32,6 +32,8 @@ const PLACES: [RegExp, models.Model<unknown> | null][] = [
   [/^events\/[^/]+\/live\/now$/, models.liveNowModel],
   [/^events\/[^/]+\/live\/ending$/, models.endingModel],
   [/^events\/[^/]+\/live\/ending\/votes\/[^/]+$/, models.songVoteModel],
+  [/^events\/[^/]+\/live\/game$/, models.gameModel],
+  [/^events\/[^/]+\/live\/game\/answers\/[^/]+$/, models.gameAnswerModel],
   [/^events\/[^/]+\/notes\/[^/]+$/, models.farewellNoteModel],
   [/^events\/[^/]+\/announcements\/[^/]+$/, models.announcementModel],
   [/^events\/[^/]+\/polls\/[^/]+$/, models.pollModel],
