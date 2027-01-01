@@ -6,7 +6,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { Appearance, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { Appearance, Platform, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { colorScheme as nwColorScheme } from "nativewind";
 import { storage, StorageKeys } from "@/services/storage";
 import {
@@ -156,6 +156,15 @@ export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
   if (!ctx) throw new Error("useTheme must be used inside ThemeProvider");
   return ctx;
+}
+
+/**
+ * For the outermost view of a `Modal`. In a browser that stands outside the
+ * page, where the page's colors don't reach. On a phone they do.
+ */
+export function useModalVars(): StyleProp<ViewStyle> {
+  const { look, theme } = useTheme();
+  return Platform.OS === "web" ? themeVars[look][theme] : undefined;
 }
 
 /** Text also stands on the error screen, which is outside every theme. */

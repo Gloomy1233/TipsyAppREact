@@ -1,8 +1,9 @@
 import React from "react";
-import { View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
+import { useFrame } from "@/hooks/useFrame";
 import { Icon } from "@/components/icons/Icon";
 import type { MediaItem } from "@/types/models";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -21,16 +22,20 @@ interface Props {
   paddingBottom?: number;
 }
 
-/** Two-column staggered photo wall. Scrolls by itself, and only draws what is on screen. */
+/** No tile gets narrower than half a phone, and no wall has more than five. */
+const columnsOf = (width: number) => Math.min(5, Math.max(2, Math.floor(width / 230)));
+
+/** Staggered photo wall, two columns on a phone. Scrolls by itself, and only draws what is on screen. */
 export function MediaGrid({ media, header, empty, onEndReached, paddingBottom = 60 }: Props) {
-  const { width } = useWindowDimensions();
-  const colWidth = (width - 2 * SIDE - GAP) / 2;
+  const { width } = useFrame();
+  const columns = columnsOf(width);
+  const colWidth = (width - 2 * SIDE - (columns - 1) * GAP) / columns;
 
   return (
     <FlashList
       data={media}
       masonry
-      numColumns={2}
+      numColumns={columns}
       keyExtractor={(m) => m.id}
       showsVerticalScrollIndicator={false}
       renderItem={({ item }) => <MediaTile item={item} width={colWidth} />}

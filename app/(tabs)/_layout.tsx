@@ -2,6 +2,7 @@ import React from "react";
 import { Tabs, useRouter } from "expo-router";
 import { TabBar, type TabItem } from "@/components/ui";
 import { useChats } from "@/hooks/useChats";
+import { useNav } from "@/hooks/useFrame";
 import { useRefreshOnAnswer } from "@/hooks/useEvents";
 import { screenBoundary } from "@/components/ErrorBoundary";
 import { copy } from "@/copy";
@@ -13,6 +14,7 @@ type NavigatorProps = Parameters<
 function TipsyTabBar({ state, navigation }: NavigatorProps) {
   const router = useRouter();
   const { totalUnread } = useChats();
+  const nav = useNav();
 
   const go = (name: string) => {
     const event = navigation.emit({
@@ -31,6 +33,9 @@ function TipsyTabBar({ state, navigation }: NavigatorProps) {
     { name: "chats", label: copy.tabs.chats, icon: "chats", count: totalUnread },
     { name: "profile", label: copy.tabs.profile, icon: "person" },
   ];
+
+  // A wide browser has them at its side: `SideNav`.
+  if (nav.kind !== "foot") return null;
 
   return (
     <TabBar

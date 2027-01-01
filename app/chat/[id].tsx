@@ -3,6 +3,8 @@ import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { ChatComposer } from "@/components/chat/ChatComposer";
+import { ChatList } from "@/components/chat/ChatList";
+import { ChatsBeside } from "@/components/chat/ChatsBeside";
 import { ChatFace } from "@/components/chat/ChatFace";
 import { PartyWall, PersonWall } from "@/components/chat/ChatWall";
 import { MessageBubble } from "@/components/chat/MessageBubble";
@@ -64,8 +66,18 @@ const toRows = (messages: Message[]): Row[] => {
   return out;
 };
 
+/** One chat, with the others beside it in a wide window. */
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  return (
+    <ChatsBeside list={<ChatList openId={id} />} alone="chat">
+      {/* Another chat starts afresh: its own draft, its own place in the list. */}
+      <OneChat key={id} id={id} />
+    </ChatsBeside>
+  );
+}
+
+function OneChat({ id }: { id: string }) {
   const router = useRouter();
   const toast = useToast();
   const userId = useMyUserId();

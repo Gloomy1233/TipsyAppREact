@@ -125,6 +125,8 @@ export const en = {
     you: "You: ",
     isTyping: (name: string) => `${name} is typing…`,
     nobodyWroteYet: "Nobody wrote yet",
+    pickAChat: "Who's first?",
+    itOpensHere: "Pick a chat and it opens right here.",
     muted: "Muted",
     countNewMessages: (unread: number) => pluralize(unread, "new message"),
     new: (unread: number) => `${unread} new`,

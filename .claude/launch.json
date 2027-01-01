@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "tipsy-demo",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set EXPO_PUBLIC_USE_DEMO=1&& npx expo start --offline --port 8081"],
+      "port": 8081
+    }
+  ]
+}

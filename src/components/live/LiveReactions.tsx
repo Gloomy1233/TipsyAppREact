@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   ReduceMotion,
@@ -8,6 +8,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { useFrame } from "@/hooks/useFrame";
 import { ease } from "@/theme/motion";
 import { getApi } from "@/services/api";
 import { reportError } from "@/services/errors";
@@ -71,7 +72,7 @@ function FloatingEmoji({
  */
 export function LiveReactions({ eventId }: { eventId: string }) {
   const userId = useMyUserId();
-  const { width } = useWindowDimensions();
+  const { width } = useFrame();
   const [floaters, setFloaters] = useState<Floater[]>([]);
   const counter = useRef(0);
 

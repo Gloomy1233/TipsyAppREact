@@ -1,7 +1,7 @@
 import "@/theme/global.css";
 import "@/theme/interop";
 import React, { useEffect, useRef, useState } from "react";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
@@ -17,6 +17,9 @@ import { Commissioner_500Medium } from "@expo-google-fonts/commissioner/500Mediu
 import { Commissioner_600SemiBold } from "@expo-google-fonts/commissioner/600SemiBold";
 import { SofiaSansExtraCondensed_800ExtraBold } from "@expo-google-fonts/sofia-sans-extra-condensed/800ExtraBold";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
+import { useBrowserFonts } from "@/theme/web";
+import { Page } from "@/components/shell/Page";
+import { SideNav } from "@/components/shell/SideNav";
 import { ToastProvider } from "@/components/ui";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { useWaitingYes } from "@/hooks/useKeys";
@@ -36,6 +39,10 @@ export { AppErrorScreen as ErrorBoundary };
 
 reportUncaughtErrors();
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+/** Every screen has its own last resort, and in a browser its own column. */
+const screenLayout = ({ children, route }: Parameters<typeof screenBoundary>[0]) =>
+  screenBoundary({ route, children: <Page name={route.name}>{children}</Page> });
 
 /** Shows nothing. Only there while someone is signed in, so nobody else's pings and answers are followed. */
 function Pings() {
@@ -74,72 +81,77 @@ function ThemedShell() {
   return (
     <>
       <StatusBar style={isDark ? "light" : "dark"} animated />
-      <Stack
-        screenLayout={screenBoundary}
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: palette.app },
-          animation: "slide_from_right",
-        }}
-      >
-        {/* A screen whose guard turns false closes, together with its history,
-            and `index` decides where to go. New routes must be listed here:
-            one that isn't can be opened without an account. */}
-        <Stack.Screen name="index" options={{ animation: "fade" }} />
-        {/* On purpose: a code can reach someone without an account. They sign up from there. */}
-        <Stack.Screen name="invite/index" />
-        <Stack.Screen name="invite/[code]" />
-        <Stack.Protected guard={!lookChosen}>
-          <Stack.Screen name="look" options={{ animation: "fade" }} />
-        </Stack.Protected>
-        <Stack.Protected guard={signedOut && lookChosen}>
-          <Stack.Screen name="(auth)" options={{ animation: "fade" }} />
-        </Stack.Protected>
-        <Stack.Protected guard={signedIn && profileMissing && lookChosen}>
-          <Stack.Screen name="(setup)" options={{ animation: "fade" }} />
-        </Stack.Protected>
-        <Stack.Protected guard={signedIn && !profileMissing && lookChosen}>
-          <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
-          <Stack.Screen
-            name="event/new"
-            options={{ animation: "slide_from_bottom", gestureEnabled: false }}
-          />
-          <Stack.Screen name="event/[id]/index" />
-          <Stack.Screen name="event/[id]/album" />
-          <Stack.Screen name="event/[id]/door" />
-          <Stack.Screen name="event/[id]/edit" options={{ gestureEnabled: false }} />
-          <Stack.Screen name="event/[id]/games" />
-          <Stack.Screen name="event/[id]/invites" />
-          <Stack.Screen name="event/[id]/live" />
-          <Stack.Screen name="event/[id]/neighbours" />
-          <Stack.Screen name="event/[id]/notes" />
-          <Stack.Screen name="event/[id]/requests" />
-          <Stack.Screen name="event/[id]/sign" options={{ animation: "fade" }} />
-          <Stack.Screen name="event/[id]/slip-out" options={{ animation: "fade" }} />
-          <Stack.Screen name="blocked" />
-          <Stack.Screen name="chat/[id]" />
-          <Stack.Screen name="user/[id]" />
-          <Stack.Screen
-            name="story/[ownerId]"
-            options={{ animation: "fade", presentation: "fullScreenModal" }}
-          />
-          <Stack.Screen name="story/new" options={{ animation: "slide_from_bottom" }} />
-          <Stack.Screen name="media/[id]" options={{ animation: "fade_from_bottom" }} />
-          <Stack.Screen name="dashboard" />
-          <Stack.Screen name="edit-profile" options={{ gestureEnabled: false }} />
-          <Stack.Screen name="friends" />
-          <Stack.Screen name="neighbour/[token]" />
-          <Stack.Screen name="notifications" />
-          <Stack.Screen name="requests" />
-          <Stack.Screen name="search" />
-          <Stack.Screen name="guide" />
-          <Stack.Screen name="settings" />
-        </Stack.Protected>
-        {/* Every component on one page. Not in a release build. */}
-        <Stack.Protected guard={__DEV__}>
-          <Stack.Screen name="gallery" options={{ animation: "none" }} />
-        </Stack.Protected>
-      </Stack>
+      <View className="flex-1 flex-row">
+        {signedIn && !profileMissing && lookChosen ? <SideNav /> : null}
+        <View className="min-w-0 flex-1">
+          <Stack
+            screenLayout={screenLayout}
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: palette.app },
+              animation: "slide_from_right",
+            }}
+          >
+            {/* A screen whose guard turns false closes, together with its history,
+                and `index` decides where to go. New routes must be listed here:
+                one that isn't can be opened without an account. */}
+            <Stack.Screen name="index" options={{ animation: "fade" }} />
+            {/* On purpose: a code can reach someone without an account. They sign up from there. */}
+            <Stack.Screen name="invite/index" />
+            <Stack.Screen name="invite/[code]" />
+            <Stack.Protected guard={!lookChosen}>
+              <Stack.Screen name="look" options={{ animation: "fade" }} />
+            </Stack.Protected>
+            <Stack.Protected guard={signedOut && lookChosen}>
+              <Stack.Screen name="(auth)" options={{ animation: "fade" }} />
+            </Stack.Protected>
+            <Stack.Protected guard={signedIn && profileMissing && lookChosen}>
+              <Stack.Screen name="(setup)" options={{ animation: "fade" }} />
+            </Stack.Protected>
+            <Stack.Protected guard={signedIn && !profileMissing && lookChosen}>
+              <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+              <Stack.Screen
+                name="event/new"
+                options={{ animation: "slide_from_bottom", gestureEnabled: false }}
+              />
+              <Stack.Screen name="event/[id]/index" />
+              <Stack.Screen name="event/[id]/album" />
+              <Stack.Screen name="event/[id]/door" />
+              <Stack.Screen name="event/[id]/edit" options={{ gestureEnabled: false }} />
+              <Stack.Screen name="event/[id]/games" />
+              <Stack.Screen name="event/[id]/invites" />
+              <Stack.Screen name="event/[id]/live" />
+              <Stack.Screen name="event/[id]/neighbours" />
+              <Stack.Screen name="event/[id]/notes" />
+              <Stack.Screen name="event/[id]/requests" />
+              <Stack.Screen name="event/[id]/sign" options={{ animation: "fade" }} />
+              <Stack.Screen name="event/[id]/slip-out" options={{ animation: "fade" }} />
+              <Stack.Screen name="blocked" />
+              <Stack.Screen name="chat/[id]" />
+              <Stack.Screen name="user/[id]" />
+              <Stack.Screen
+                name="story/[ownerId]"
+                options={{ animation: "fade", presentation: "fullScreenModal" }}
+              />
+              <Stack.Screen name="story/new" options={{ animation: "slide_from_bottom" }} />
+              <Stack.Screen name="media/[id]" options={{ animation: "fade_from_bottom" }} />
+              <Stack.Screen name="dashboard" />
+              <Stack.Screen name="edit-profile" options={{ gestureEnabled: false }} />
+              <Stack.Screen name="friends" />
+              <Stack.Screen name="neighbour/[token]" />
+              <Stack.Screen name="notifications" />
+              <Stack.Screen name="requests" />
+              <Stack.Screen name="search" />
+              <Stack.Screen name="guide" />
+              <Stack.Screen name="settings" />
+            </Stack.Protected>
+            {/* Every component on one page. Not in a release build. */}
+            <Stack.Protected guard={__DEV__}>
+              <Stack.Screen name="gallery" options={{ animation: "none" }} />
+            </Stack.Protected>
+          </Stack>
+        </View>
+      </View>
       {signedIn && !profileMissing ? <Pings /> : null}
       <OfflineBanner />
     </>
@@ -183,7 +195,8 @@ export default function RootLayout() {
 
   useEffect(watchAppAndConnection, []);
 
-  const fontsReady = fontsLoaded || Boolean(fontError);
+  const [browserFontsLoaded, browserFontError] = useBrowserFonts();
+  const fontsReady = (fontsLoaded || Boolean(fontError)) && (browserFontsLoaded || Boolean(browserFontError));
 
   useEffect(() => {
     if (ready && fontsReady) {

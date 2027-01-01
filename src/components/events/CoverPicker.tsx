@@ -1,6 +1,7 @@
 import React from "react";
-import { View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import { Image } from "expo-image";
+import { useFrame } from "@/hooks/useFrame";
 import { Icon } from "@/components/icons/Icon";
 import { ClipButtons, ClipView } from "@/components/media/Clip";
 import { AnimatedPressable, AppText, Button, IconButton } from "@/components/ui";
@@ -22,7 +23,7 @@ export interface Cover {
  * own for cards. The box has the shape cards have.
  */
 export function CoverPicker({ value, onChange }: { value: Cover; onChange: (cover: Cover) => void }) {
-  const { width } = useWindowDimensions();
+  const { width } = useFrame();
   const height = Math.round(Math.min(width - 40, 560) / 1.5);
   const { photo, video, photoFromVideo } = value;
   const clip = useClip(video);

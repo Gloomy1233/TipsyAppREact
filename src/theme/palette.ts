@@ -511,7 +511,7 @@ const fonts = (look: LookName) =>
   look === "material"
     ? {
         display: isIos ? "HelveticaNeue-Bold" : "sans-serif-black",
-        sans: isIos ? "System" : "sans-serif",
+        sans: isIos ? "System" : Platform.OS === "web" ? "Roboto" : "sans-serif",
         "sans-medium": isIos ? "HelveticaNeue-Medium" : "sans-serif-medium",
         "sans-semibold": isIos ? "HelveticaNeue-Medium" : "sans-serif-medium",
       }
@@ -559,7 +559,7 @@ const buildVars = (p: Palette) => {
     v[`--${role}-mark`] = rgb(p.jobs[role].mark);
     v[`--${role}-wash`] = rgb(p.jobs[role].wash);
   }
-  for (const [name, px] of Object.entries(corners(p.look))) v[`--r-${name}`] = px;
+  for (const [name, px] of Object.entries(corners(p.look))) v[`--r-${name}`] = Platform.OS === "web" ? `${px}px` : px;
   for (const [name, font] of Object.entries(fonts(p.look))) v[`--font-${name}`] = font;
   return vars(v);
 };

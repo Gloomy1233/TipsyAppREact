@@ -25,7 +25,8 @@ export function WallFade({ color, side = "bottom", strength = 1, style }: WallFa
       pointerEvents="none"
       colors={side === "top" ? ([...steps].reverse() as typeof steps) : steps}
       locations={side === "top" ? [0, 0.18, 0.45, 0.75, 1] : [0, 0.25, 0.55, 0.82, 1]}
-      style={[StyleSheet.absoluteFill, style]}
+      // Made one here: in a browser `bottom: undefined` wouldn't take the edge away.
+      style={StyleSheet.flatten([StyleSheet.absoluteFillObject, style])}
     />
   );
 }

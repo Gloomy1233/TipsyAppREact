@@ -3,6 +3,7 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FlashList } from "@shopify/flash-list";
 import { EVENT_CATEGORIES } from "@/constants/events";
+import { TWO_COLUMNS, useCards, useFrame } from "@/hooks/useFrame";
 import { useDiscoveryEvents } from "@/hooks/useEvents";
 import { usePull } from "@/hooks/usePull";
 import { messageOf } from "@/services/errors";
@@ -10,6 +11,7 @@ import { useDiscoveryStore } from "@/store/discoveryStore";
 import { useLocationStore } from "@/store/locationStore";
 import { WHEN_LABEL, type When } from "@/utils/when";
 import { EventCard } from "@/components/events/EventCard";
+import { PartyStreet } from "@/components/events/PartyStreet";
 import { FiltersSheet } from "@/components/events/FiltersSheet";
 import { PartyMap } from "@/components/events/PartyMap";
 import { PlaceChip } from "@/components/places/LocationNotice";
@@ -25,6 +27,7 @@ import {
   Loader,
 } from "@/components/ui";
 import { useShadow } from "@/theme/ThemeProvider";
+import type { TipsyEvent } from "@/types/models";
 import { copy } from "@/copy";
 
 /** What the tab bar covers. */
@@ -39,6 +42,9 @@ export default function Explore() {
   const [filtering, setFiltering] = useState(false);
   const [search, setSearch] = useState("");
   const [returns, setReturns] = useState(0);
+  const { width } = useFrame();
+  // Room for both: the list stays, and the map stands beside it.
+  const both = width >= TWO_COLUMNS;
 
   const all = useMemo(() => ({ ...filters, query: search || undefined }), [filters, search]);
   const { events, error, isLoading, refetch } = useDiscoveryEvents(all);
@@ -82,8 +88,38 @@ export default function Explore() {
     />
   );
 
+  const list = (bottom: number) => (
+    <Parties
+      events={events}
+      pull={pull}
+      bottom={bottom}
+      top={
+        events.length > 0 && narrowed ? (
+          <View className="flex-row items-center justify-between px-5 pb-2.5">
+            <AppText variant="captionMedium" accessibilityLiveRegion="polite">
+              {copy.explore.countParties(events.length)}
+            </AppText>
+            <Button title={copy.explore.clear} size="sm" variant="ghost" onPress={clear} />
+          </View>
+        ) : null
+      }
+      empty={
+        isLoading ? (
+          <View className="gap-4 px-5">
+            <EventCardSkeleton />
+            <EventCardSkeleton />
+          </View>
+        ) : failed ? (
+          <LoadError error={error} onRetry={refetch} />
+        ) : (
+          <EmptyState icon="explore" {...none} />
+        )
+      }
+    />
+  );
+
   return (
-    <View className="flex-1 bg-app" style={{ paddingTop: insets.top + 8 }}>
+    <View className="flex-1 bg-app" style={{ paddingTop: insets.top + (both ? 20 : 8) }}>
       <View className="flex-row items-center gap-2.5 px-5 pb-3">
         <View className="flex-1">
           <Input
@@ -141,7 +177,11 @@ export default function Explore() {
         </ScrollView>
       </View>
 
-      {view === "map" ? (
+      {both ? (
+        <PartyStreet events={events} center={coords} me={precise ? coords : null} width={width}>
+          {list(40)}
+        </PartyStreet>
+      ) : view === "map" ? (
         <PartyMap
           events={events}
           center={coords}
@@ -180,40 +220,7 @@ export default function Explore() {
         />
       ) : (
         <>
-          <FlashList
-            data={events}
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => (
-              <View className="px-5 pb-4">
-                <EventCard event={item} />
-              </View>
-            )}
-            {...pull}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingBottom: TABS + 80, paddingTop: 4 }}
-            ListHeaderComponent={
-              events.length > 0 && narrowed ? (
-                <View className="flex-row items-center justify-between px-5 pb-2.5">
-                  <AppText variant="captionMedium" accessibilityLiveRegion="polite">
-                    {copy.explore.countParties(events.length)}
-                  </AppText>
-                  <Button title={copy.explore.clear} size="sm" variant="ghost" onPress={clear} />
-                </View>
-              ) : null
-            }
-            ListEmptyComponent={
-              isLoading ? (
-                <View className="gap-4 px-5">
-                  <EventCardSkeleton />
-                  <EventCardSkeleton />
-                </View>
-              ) : failed ? (
-                <LoadError error={error} onRetry={refetch} />
-              ) : (
-                <EmptyState icon="explore" {...none} />
-              )
-            }
-          />
+          {list(TABS + 80)}
           <View pointerEvents="box-none" className="absolute inset-x-0 items-center" style={{ bottom: TABS + 12 }}>
             {toggle}
           </View>
@@ -222,6 +229,41 @@ export default function Explore() {
 
       <FiltersSheet visible={filtering} onClose={() => setFiltering(false)} found={events.length} />
     </View>
+  );
+}
+
+/** The parties as cards, side by side where they fit. */
+function Parties({
+  events,
+  pull,
+  bottom,
+  top,
+  empty,
+}: {
+  events: TipsyEvent[];
+  pull: ReturnType<typeof usePull>;
+  bottom: number;
+  top: React.ReactElement | null;
+  empty: React.ReactElement;
+}) {
+  const cards = useCards();
+  const grid = cards.columns > 1;
+  return (
+    <FlashList
+      data={events}
+      numColumns={cards.columns}
+      keyExtractor={(item) => item.id}
+      renderItem={({ item }) => (
+        <View className={grid ? "px-2.5 pb-5" : "px-5 pb-4"}>
+          <EventCard event={item} width={grid ? cards.width : undefined} />
+        </View>
+      )}
+      {...pull}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ paddingBottom: bottom, paddingTop: 4, paddingHorizontal: grid ? 10 : 0 }}
+      ListHeaderComponent={top}
+      ListEmptyComponent={empty}
+    />
   );
 }
 

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { View } from "react-native";
+import { useFrame } from "@/hooks/useFrame";
 import { PartyPhoto } from "@/components/events/PartyPhoto";
 import { paintOf } from "@/components/ui";
 import { ClockBar } from "@/components/ui/ClockBar";
@@ -9,7 +10,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 /** Behind the top of a party's chat: its photo, dark enough for white words. */
 export function PartyWall({ photoUrl, seed, children }: { photoUrl: string | null; seed?: string; children: React.ReactNode }) {
   const [height, setHeight] = useState(0);
-  const { width } = useWindowDimensions();
+  const { width } = useFrame();
   return (
     <View className="overflow-hidden rounded-b-xl" onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
       <ClockBar style="light" />

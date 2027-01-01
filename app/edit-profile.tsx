@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Image } from "expo-image";
+import { useFrame } from "@/hooks/useFrame";
 import { Icon } from "@/components/icons/Icon";
 import {
   AnimatedPressable,
@@ -43,7 +44,7 @@ type Draft = ReturnType<typeof draftOf>;
 
 /** The top of the profile as others see it. Tap either photo to change it. */
 function Photos({ me, draft, set }: { me: UserProfile; draft: Draft; set: (patch: Partial<Draft>) => void }) {
-  const { width } = useWindowDimensions();
+  const { width } = useFrame();
   const { palette } = useTheme();
   const height = Math.round(Math.min(width - 40, 480) / 2);
   const cover = draft.coverUrl;

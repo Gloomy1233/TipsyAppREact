@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, View, useWindowDimensions } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
@@ -8,6 +8,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useFrame } from "@/hooks/useFrame";
 import type { TipsyEvent } from "@/types/models";
 import { safeMediaUrl } from "@/utils/mediaUrl";
 import { ratioOf } from "@/utils/photoRatio";
@@ -21,15 +22,17 @@ import { copy } from "@/copy";
 export const COVER_OVERLAP = 28;
 
 /** As high as the photo needs to be whole, within reason. */
-export function useCoverHeight(event: Pick<TipsyEvent, "coverUrl"> | null) {
-  const { width, height } = useWindowDimensions();
+export function useCoverHeight(event: Pick<TipsyEvent, "coverUrl"> | null, room?: number) {
+  const frame = useFrame();
+  const { height } = frame;
+  const width = room ?? frame.width;
   const insets = useSafeAreaInsets();
   const [measured, setMeasured] = useState<number>();
   const url = safeMediaUrl(event?.coverUrl);
   const ratio = measured ?? ratioOf(url) ?? 1.5;
   const whole = url ? width / ratio : 200;
   return {
-    height: Math.round(Math.min(Math.max(whole, 210) + insets.top * 0.5, height * 0.6)),
+    height: Math.round(Math.min(Math.max(whole, 210) + insets.top * 0.5, height * (room ? 0.46 : 0.6))),
     onRatio: setMeasured,
   };
 }
@@ -50,7 +53,7 @@ export function EventCover({
   onRatio: (ratio: number) => void;
   scrolled: SharedValue<number>;
 }) {
-  const { width } = useWindowDimensions();
+  const { width } = useFrame();
   const reduced = useReducedMotion();
   const [open, setOpen] = useState(false);
   const photo = safeMediaUrl(event.coverUrl);

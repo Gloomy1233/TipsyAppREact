@@ -23,7 +23,7 @@ export function PingRows() {
   const { settings, error, retry, save } = usePingSettings();
   const ask = useAction(() => (userId ? usePingStore.getState().ask(userId) : undefined));
   const unblock = useAction(() => (userId ? usePingStore.getState().unblock(userId) : undefined));
-  if (!access) return null;
+  if (!access || access === "none") return null;
 
   return (
     <RowGroup

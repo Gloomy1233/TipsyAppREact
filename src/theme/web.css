@@ -1,0 +1,31 @@
+/* Loaded in browsers only. Colors come from the palette's variables. */
+
+html, body, #root { height: 100%; }
+body { overscroll-behavior: none; -webkit-font-smoothing: antialiased; }
+
+/* A mouse should feel what a finger feels. Words and pictures on it stay as they are. */
+@media (hover: hover) {
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="link"],
+  [role="switch"],
+  [role="radio"],
+  [role="checkbox"] { transition: filter 140ms ease-out; cursor: pointer; }
+  [role="button"]:not([aria-disabled="true"]):hover,
+  [role="radio"]:hover,
+  [role="link"]:hover { filter: brightness(0.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+/* Somebody with a keyboard sees where they are. */
+:focus { outline: none; }
+:focus-visible { outline: 3px solid rgb(var(--brand-mark)); outline-offset: 2px; }
+input:focus-visible, textarea:focus-visible { outline: none; }
+
+/* Thin, and in the color of the page. */
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+
+/* A message box grows with its words. */
+textarea { field-sizing: content; resize: none; }

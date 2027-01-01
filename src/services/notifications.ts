@@ -28,8 +28,8 @@ import { copy } from "@/copy";
 import { reportError } from "./errors";
 import { storage, StorageKeys } from "./storage";
 
-/** `ask`: nobody said no yet. `blocked`: somebody did, so we don't bring it up again. */
-export type PingAccess = "granted" | "ask" | "blocked";
+/** `ask`: nobody said no yet. `blocked`: somebody did, so we don't bring it up again. `none`: a browser, which gets no pings. */
+export type PingAccess = "granted" | "ask" | "blocked" | "none";
 /** What it is about, never where to go: `routeOf` decides that. */
 export type PingData = Record<string, unknown>;
 export interface PingText {

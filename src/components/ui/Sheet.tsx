@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   BackHandler,
   Modal,
+  Platform,
   Pressable,
   useWindowDimensions,
   View,
@@ -18,7 +19,8 @@ import { scheduleOnRN } from "react-native-worklets";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { duration, ease, spring } from "@/theme/motion";
 import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
-import { useTheme } from "@/theme/ThemeProvider";
+import { MEDIUM } from "@/hooks/useFrame";
+import { useModalVars, useTheme } from "@/theme/ThemeProvider";
 import { cn } from "@/utils/cn";
 import { copy } from "@/copy";
 
@@ -50,7 +52,10 @@ export function Sheet({
   label,
   locked = false,
 }: SheetProps) {
-  const { height: screenH } = useWindowDimensions();
+  const { width: screenW, height: screenH } = useWindowDimensions();
+  // In the middle of a wide browser window there is no floor to come up from.
+  const floats = Platform.OS === "web" && screenW >= MEDIUM;
+  const vars = useModalVars();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   const { palette } = useTheme();
@@ -129,7 +134,7 @@ export function Sheet({
       onRequestClose={onClose}
     >
       {/* A Modal is its own window: without a root of its own, Android sees no gestures. */}
-      <GestureHandlerRootView style={{ flex: 1, justifyContent: "flex-end" }}>
+      <GestureHandlerRootView style={[{ flex: 1, justifyContent: floats ? "center" : "flex-end" }, vars]}>
         <Animated.View
           className="absolute inset-0"
           style={[{ backgroundColor: palette.scrim }, backdropStyle]}
@@ -145,7 +150,7 @@ export function Sheet({
           accessibilityViewIsModal
           accessibilityLabel={label}
           className={cn(
-            "rounded-t-2xl bg-elevated px-5",
+            floats ? "w-full max-w-[520px] self-center rounded-2xl bg-elevated px-6 pt-6" : "rounded-t-2xl bg-elevated px-5",
             className,
           )}
           // The extra floor shows when a flick makes it bounce.
@@ -154,18 +159,20 @@ export function Sheet({
               // What is above it stays in sight, and long content scrolls inside.
               maxHeight: screenH - insets.top - 24,
               // A keyboard lies over a modal, so the content makes room for it.
-              paddingBottom: (keyboard || Math.max(insets.bottom, 16)) + 24 + (keyboard ? 12 : 0),
-              marginBottom: -24,
+              paddingBottom: floats ? 24 : (keyboard || Math.max(insets.bottom, 16)) + 24 + (keyboard ? 12 : 0),
+              marginBottom: floats ? 0 : -24,
             },
             sheetStyle,
           ]}
         >
           {/* Only the handle drags, so lists inside still scroll. */}
-          <GestureDetector gesture={pan}>
-            <View className="-mx-5 items-center pb-4 pt-3">
-              <View className="h-1 w-9 rounded-full bg-line-strong" />
-            </View>
-          </GestureDetector>
+          {floats ? null : (
+            <GestureDetector gesture={pan}>
+              <View className="-mx-5 items-center pb-4 pt-3">
+                <View className="h-1 w-9 rounded-full bg-line-strong" />
+              </View>
+            </GestureDetector>
+          )}
           {children}
         </Animated.View>
       </GestureHandlerRootView>

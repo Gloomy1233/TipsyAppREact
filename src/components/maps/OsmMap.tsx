@@ -1,6 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
-import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { AppText, Button, Loader } from "@/components/ui";
 import { GLYPHS } from "@/components/icons/glyphs";
 import { categoryMeta } from "@/constants/events";
@@ -8,7 +7,8 @@ import { MATERIAL } from "@/components/icons/material";
 import type { Palette } from "@/theme/palette";
 import { useMaterial, useTheme } from "@/theme/ThemeProvider";
 import type { EventCategory, GeoPointLite } from "@/types/models";
-import { MAP_CREDIT, MAP_PAGE, type MapScene } from "./mapPage";
+import { MapFrame, type MapFrameRef } from "./MapFrame";
+import { MAP_CREDIT, type MapScene } from "./mapPage";
 import { copy } from "@/copy";
 
 /** A party on the map: a door in its color. Close together, they become a building. */
@@ -96,30 +96,30 @@ export function sceneOf(
 }
 
 /**
- * Street map: MapLibre with OpenFreeMap's streets, in a WebView. Needs no key.
+ * Street map: MapLibre with OpenFreeMap's streets, on a page of its own (`MapFrame`). Needs no key.
  * Screen readers skip it. Wherever it is used, the same is there in words.
  */
 export function OsmMap(props: Props) {
   const { onPinChange, onMarkerPress } = props;
   const { palette } = useTheme();
   const material = useMaterial();
-  const web = useRef<WebView>(null);
+  const web = useRef<MapFrameRef>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
   const scene = JSON.stringify(sceneOf(props, palette, material));
 
   const draw = useCallback(
-    () => web.current?.injectJavaScript(`window.draw && window.draw(${scene}); true;`),
+    () => web.current?.draw(scene),
     [scene],
   );
   useEffect(() => {
     if (status === "ready") draw();
   }, [status, draw]);
 
-  const onMessage = (e: WebViewMessageEvent) => {
+  const onMessage = (data: string) => {
     let message: Message;
     try {
-      message = JSON.parse(e.nativeEvent.data) as Message;
+      message = JSON.parse(data) as Message;
     } catch {
       return; // Not from our page.
     }
@@ -130,27 +130,9 @@ export function OsmMap(props: Props) {
     else if (message.type === "marker") onMarkerPress?.(typeof message.id === "string" ? message.id : null);
   };
 
-  const source = useMemo(() => ({ html: MAP_PAGE }), []);
-
   return (
     <View className="flex-1 overflow-hidden bg-sunken" pointerEvents={props.still ? "none" : "auto"}>
-      <WebView
-        key={attempt}
-        ref={web}
-        source={source}
-        originWhitelist={["about:blank"]}
-        // The page never goes anywhere. Whatever tries to is not ours.
-        onShouldStartLoadWithRequest={({ url }) => url === "about:blank" || url.startsWith("data:")}
-        onMessage={onMessage}
-        onError={() => setStatus("failed")}
-        importantForAccessibility="no-hide-descendants"
-        accessibilityElementsHidden
-        style={{ flex: 1, backgroundColor: "transparent" }}
-        // Inside a page that scrolls, a finger on the map moves the map.
-        nestedScrollEnabled
-        setSupportMultipleWindows={false}
-        androidLayerType="hardware"
-      />
+      <MapFrame key={attempt} ref={web} onMessage={onMessage} onFail={() => setStatus("failed")} />
       {status === "failed" ? (
         <View className="absolute inset-0 items-center justify-center gap-3 bg-sunken px-6">
           <AppText variant="bodyMedium" className="text-center">

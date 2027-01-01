@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import { Image } from "expo-image";
 import { FlashList } from "@shopify/flash-list";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
+import { useFrame } from "@/hooks/useFrame";
 import { Icon } from "@/components/icons/Icon";
 import { ClipButtons, ClipView } from "@/components/media/Clip";
 import { ReportSheet } from "@/components/social/ReportSheet";
@@ -73,7 +74,7 @@ function CommentRow({ comment }: { comment: MediaComment }) {
 /** One photo or video from a party, whole, with what people say about it. */
 export default function MediaViewer() {
   const { id, eventId } = useLocalSearchParams<{ id: string; eventId?: string }>();
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useFrame();
   const router = useRouter();
   const toast = useToast();
   const userId = useMyUserId();

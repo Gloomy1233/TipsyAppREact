@@ -1,8 +1,9 @@
 import React from "react";
-import { Linking, View, useWindowDimensions } from "react-native";
+import { Linking, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
+import { useFrame } from "@/hooks/useFrame";
 import { PartyPhoto } from "@/components/events/PartyPhoto";
 import { Icon } from "@/components/icons/Icon";
 import { AppText, Avatar, Button, paintOf, Trait, WallFade } from "@/components/ui";
@@ -37,7 +38,7 @@ export function ProfileCover({
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width } = useFrame();
   const { palette } = useTheme();
   const long = profile.displayName.length > LONG_NAME;
   // Covers are three by two, like the photo of a party.

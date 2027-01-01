@@ -28,6 +28,8 @@ const marks = { ...each((h) => ({ [h]: color(`${h}-mark`) })), danger: color("da
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  // The theme sets itself, also on web, where "media" would refuse that.
+  darkMode: "class",
   content: ["./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
   presets: [require("nativewind/preset")],
   theme: {

@@ -19,6 +19,7 @@ import {
   SectionHeading,
 } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
+import { useCards } from "@/hooks/useFrame";
 import { useDiscoveryEvents } from "@/hooks/useEvents";
 import { usePull } from "@/hooks/usePull";
 import { useMyNights } from "@/hooks/useMyNights";
@@ -37,6 +38,20 @@ const NEARBY_KM = 100;
 type Row =
   | { type: "heading"; key: string; title: string; live: boolean }
   | { type: "event"; key: string; event: TipsyEvent };
+
+/** Side by side, a night with one party leaves a hole. So it shares its row with the next one. Two at most, or the heading says nothing. */
+function fillRows(nights: ReturnType<typeof byNight>, columns: number): ReturnType<typeof byNight> {
+  if (columns === 1) return nights;
+  const out: ReturnType<typeof byNight> = [];
+  for (const night of nights) {
+    const last = out[out.length - 1];
+    if (last && !last.title.includes(",") && last.events.length % columns !== 0) {
+      const title = `${last.title}, ${night.title[0]!.toLowerCase()}${night.title.slice(1)}`;
+      out[out.length - 1] = { ...last, title, events: [...last.events, ...night.events] };
+    } else out.push(night);
+  }
+  return out;
+}
 
 /** The way out of the demo city, once you've seen it. */
 function DemoEnd() {
@@ -63,6 +78,8 @@ export default function Home() {
   const mine = useMyNights();
   const hour = new Date(now).getHours();
   const wall = useHeroPaint(hour);
+  const cards = useCards();
+  const grid = cards.columns > 1;
 
   const nearby = useDiscoveryEvents({ maxDistanceKm: NEARBY_KM });
   // Nothing around: show what there is, and say it's further away.
@@ -82,14 +99,16 @@ export default function Home() {
   const rows = useMemo<Row[]>(() => {
     // Mine have their door above.
     const known = new Set(mine.nights.map((n) => n.event.id));
-    return byNight(shown.events.filter((e) => !known.has(e.id)), now).flatMap(({ key, title, events }) => [
+    const nights = fillRows(byNight(shown.events.filter((e) => !known.has(e.id)), now), cards.columns);
+    return nights.flatMap(({ key, title, events }) => [
       { type: "heading" as const, key, title, live: key === "live" },
       ...events.map((event) => ({ type: "event" as const, key: event.id, event })),
     ]);
-  }, [shown.events, mine.nights, now]);
+  }, [shown.events, mine.nights, now, cards.columns]);
 
+  // In a grid the list has an edge of its own, and the top reaches over it.
   const header = (
-    <View className="gap-6 pb-5">
+    <View className="gap-6 pb-5" style={grid && { marginHorizontal: -10 }}>
       <HomeHero
         hour={hour}
         name={me?.displayName.split(" ")[0] ?? copy.home.you}
@@ -121,15 +140,19 @@ export default function Home() {
         getItemType={(row) => row.type}
         renderItem={({ item }) =>
           item.type === "heading" ? (
-            <SectionHeading title={item.title} icon={item.live ? "live" : undefined} className="px-5 pb-3 pt-2" />
+            <SectionHeading title={item.title} icon={item.live ? "live" : undefined} className={grid ? "px-2.5 pb-3 pt-4" : "px-5 pb-3 pt-2"} />
           ) : (
-            <View className="px-5 pb-4">
-              <EventCard event={item.event} />
+            <View className={grid ? "px-2.5 pb-5" : "px-5 pb-4"}>
+              <EventCard event={item.event} width={grid ? cards.width : undefined} />
             </View>
           )
         }
+        numColumns={cards.columns}
+        overrideItemLayout={(layout, row) => {
+          if (row.type === "heading") layout.span = cards.columns;
+        }}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: grid ? 10 : 0 }}
         {...pull}
         // Below the clock.
         progressViewOffset={insets.top}

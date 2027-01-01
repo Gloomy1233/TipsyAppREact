@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 import { EventRow } from "@/components/events/EventRow";
 import { HostAgain } from "@/components/events/HostAgain";
 import { ClockFade, ProfileCover, StatRow, Traits } from "@/components/social/ProfileParts";
+import { FrameWidth, TWO_COLUMNS, useFrame } from "@/hooks/useFrame";
 import {
   Button,
   CountBadge,
@@ -103,6 +104,9 @@ function Top({ me, hasHosted }: { me: UserProfile; hasHosted: boolean }) {
   );
 }
 
+/** How wide the part about me is, next to my nights. */
+const BESIDE = 420;
+
 /** Me: who I am here, my people, and every night of mine. */
 export default function Profile() {
   const router = useRouter();
@@ -115,71 +119,92 @@ export default function Profile() {
   const rows = useMemo(() => toRows(shown.data ?? []), [shown.data]);
   const pull = usePull(() => Promise.all([hosted.refetch(), attending.refetch()]));
 
+  const { width } = useFrame();
+
   if (!me) return <View className="flex-1 bg-app" />;
+
+  // In a wide window who I am stays, beside my nights.
+  const beside = width >= TWO_COLUMNS;
+  const top = <Top me={me} hasHosted={(hosted.data ?? []).length > 0} />;
+
+  const nights = (
+    <FlashList
+      data={rows}
+      maintainVisibleContentPosition={{ disabled: true }}
+      keyExtractor={(row) => row.key}
+      getItemType={(row) => row.type}
+      renderItem={({ item }) =>
+        item.type === "heading" ? (
+          <SectionHeading title={item.title} className="px-5 pb-1 pt-4" />
+        ) : (
+          <View className="px-5 py-1">
+            <EventRow
+              event={item.event}
+              right={item.past && tab === "hosting" ? <HostAgain event={item.event} /> : undefined}
+            />
+          </View>
+        )
+      }
+      ListHeaderComponent={
+        <View>
+          {beside ? null : top}
+          <PageTabs
+            className="mt-6"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: "hosting", label: copy.profile.hosting, icon: "party" },
+              { value: "going", label: copy.profile.going, icon: "ticket" },
+            ]}
+          />
+        </View>
+      }
+      ListEmptyComponent={
+        shown.error ? (
+          <LoadError error={shown.error} onRetry={shown.refetch} />
+        ) : shown.isLoading ? (
+          <View className="px-5">
+            <RowSkeleton />
+            <RowSkeleton />
+          </View>
+        ) : tab === "hosting" ? (
+          <EmptyState
+            icon="door"
+            title={copy.profile.noPartiesOfYours}
+            message={copy.profile.pickANightAnd}
+            actionTitle={copy.common.hostAParty}
+            onAction={() => router.push("/event/new")}
+          />
+        ) : (
+          <EmptyState
+            icon="ticket"
+            title={copy.profile.noPlansYet}
+            message={copy.profile.knockOnADoor}
+            actionTitle={copy.common.findAParty}
+            onAction={() => router.push("/(tabs)/explore")}
+          />
+        )
+      }
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ paddingBottom: 130 }}
+      {...pull}
+    />
+  );
 
   return (
     <View className="flex-1 bg-app">
-      <FlashList
-        data={rows}
-        maintainVisibleContentPosition={{ disabled: true }}
-        keyExtractor={(row) => row.key}
-        getItemType={(row) => row.type}
-        renderItem={({ item }) =>
-          item.type === "heading" ? (
-            <SectionHeading title={item.title} className="px-5 pb-1 pt-4" />
-          ) : (
-            <View className="px-5 py-1">
-              <EventRow
-                event={item.event}
-                right={item.past && tab === "hosting" ? <HostAgain event={item.event} /> : undefined}
-              />
-            </View>
-          )
-        }
-        ListHeaderComponent={
-          <View>
-            <Top me={me} hasHosted={(hosted.data ?? []).length > 0} />
-            <PageTabs
-              className="mt-6"
-              value={tab}
-              onChange={setTab}
-              options={[
-                { value: "hosting", label: copy.profile.hosting, icon: "party" },
-                { value: "going", label: copy.profile.going, icon: "ticket" },
-              ]}
-            />
+      {beside ? (
+        <View className="flex-1 flex-row">
+          <ScrollView className="grow-0 border-r border-line" style={{ width: BESIDE }} contentContainerStyle={{ paddingBottom: 40 }}>
+            <FrameWidth width={BESIDE}>{top}</FrameWidth>
+          </ScrollView>
+          <View className="min-w-0 flex-1 items-center">
+            <View className="w-full max-w-[820px] flex-1">{nights}</View>
           </View>
-        }
-        ListEmptyComponent={
-          shown.error ? (
-            <LoadError error={shown.error} onRetry={shown.refetch} />
-          ) : shown.isLoading ? (
-            <View className="px-5">
-              <RowSkeleton />
-              <RowSkeleton />
-            </View>
-          ) : tab === "hosting" ? (
-            <EmptyState
-              icon="door"
-              title={copy.profile.noPartiesOfYours}
-              message={copy.profile.pickANightAnd}
-              actionTitle={copy.common.hostAParty}
-              onAction={() => router.push("/event/new")}
-            />
-          ) : (
-            <EmptyState
-              icon="ticket"
-              title={copy.profile.noPlansYet}
-              message={copy.profile.knockOnADoor}
-              actionTitle={copy.common.findAParty}
-              onAction={() => router.push("/(tabs)/explore")}
-            />
-          )
-        }
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 130 }}
-        {...pull}
-      />
+        </View>
+      ) : (
+        nights
+      )}
       <ClockFade />
     </View>
   );

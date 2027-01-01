@@ -1,7 +1,8 @@
 import React from "react";
-import { View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
+import { useFrame } from "@/hooks/useFrame";
 import type { TipsyEvent } from "@/types/models";
 import { Icon } from "@/components/icons/Icon";
 import { useMyMembership } from "@/hooks/useEvents";
@@ -18,7 +19,7 @@ const GAP = 8;
 export function LastTime({ event, isInside }: { event: TipsyEvent; isInside: boolean }) {
   const { previous } = event;
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useFrame();
   const { palette } = useTheme();
   // Whoever was there may look, new list or not.
   const { membership } = useMyMembership(previous?.id);

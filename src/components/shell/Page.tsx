@@ -1,0 +1,54 @@
+import React from "react";
+import { Platform, useWindowDimensions, View } from "react-native";
+import { FrameWidth, useNav } from "@/hooks/useFrame";
+import { palettes } from "@/theme/palette";
+import { useNightTheme, useTheme } from "@/theme/ThemeProvider";
+
+/** How wide each page gets in a browser. What isn't here is for reading and filling in, and gets a column. */
+const COLUMN = 720;
+const ROOM: Record<string, number> = {
+  // These have columns of their own.
+  "(tabs)": Infinity,
+  "(auth)": Infinity,
+  "chat/[id]": Infinity,
+  "event/[id]/index": Infinity,
+  welcome: Infinity,
+  gallery: Infinity,
+  // Pictures and numbers use the space.
+  "event/[id]/album": 1120,
+  "media/[id]": 880,
+  dashboard: 880,
+  // A few fields, and one button.
+  login: 480,
+  register: 480,
+};
+/** Without the places at the side: for the party itself, on a wall as dark as the page. */
+const ALONE = /^(event\/\[id\]\/(live|games|sign|slip-out)|story\/)/;
+const isStory = (name: string) => name === "story/[ownerId]";
+
+/** In a browser, the column a page stands in. On a phone, nothing. */
+export function Page({ name, children }: { name: string; children: React.ReactNode }) {
+  const { width, height } = useWindowDimensions();
+  const nav = useNav();
+  const { look, palette } = useTheme();
+  const night = useNightTheme();
+  if (Platform.OS !== "web") return <>{children}</>;
+
+  const alone = ALONE.test(name);
+  const stage = alone ? width : width - nav.width;
+  const room = isStory(name) ? Math.max(360, Math.round(height * 0.6)) : (ROOM[name] ?? COLUMN);
+  const wide = Math.min(stage, room);
+  const wall = name.startsWith("story/") ? "black" : alone ? palettes[look][night].app : palette.app;
+  return (
+    <FrameWidth width={wide}>
+      <View className="flex-1 items-center" style={{ backgroundColor: wall }}>
+        <View className="w-full flex-1" style={{ maxWidth: wide }}>
+          {children}
+        </View>
+      </View>
+    </FrameWidth>
+  );
+}
+
+/** Whether the page in front has the browser to itself. */
+export const standsAlone = (path: string) => /^\/(event\/[^/]+\/(live|games|sign|slip-out)|story\/)/.test(path);

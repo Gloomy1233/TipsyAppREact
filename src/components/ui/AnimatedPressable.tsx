@@ -1,5 +1,6 @@
 import React, { useCallback } from "react";
 import {
+  Platform,
   Pressable,
   type PressableProps,
   type StyleProp,
@@ -13,11 +14,14 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import { cssInterop } from "nativewind";
 import { duration, ease, spring } from "@/theme/motion";
 import { alpha } from "@/theme/palette";
 import { useMaterial, useTheme } from "@/theme/ThemeProvider";
 
 const AnimatedPressableBase = Animated.createAnimatedComponent(Pressable);
+// As in `interop.ts`.
+if (Platform.OS === "web") cssInterop(AnimatedPressableBase, { className: "style" });
 
 export interface AnimatedPressableProps extends PressableProps {
   /** Scale applied while pressed. */

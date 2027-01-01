@@ -1,6 +1,7 @@
 import React, { memo } from "react";
-import { View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import { useRouter } from "expo-router";
+import { useFrame } from "@/hooks/useFrame";
 import type { TipsyEvent } from "@/types/models";
 import { Icon } from "@/components/icons/Icon";
 import { categoryMeta } from "@/constants/events";
@@ -21,6 +22,8 @@ export interface EventCardProps {
   event: TipsyEvent;
   /** Not a party yet: shows the photo from this phone, and leads nowhere. */
   preview?: boolean;
+  /** In a grid. Otherwise as wide as the page. */
+  width?: number;
 }
 
 const SIDE = 20;
@@ -29,13 +32,13 @@ const SIDE = 20;
  * A party in a list: its whole photo, and under it, on the card itself, what it
  * is, when, where, who asks you in and how full it is.
  */
-export const EventCard = memo(function EventCard({ event, preview = false }: EventCardProps) {
+export const EventCard = memo(function EventCard({ event, preview = false, width: given }: EventCardProps) {
   const router = useRouter();
   const { palette } = useTheme();
   const material = useMaterial();
   const glow = useGlow();
   const coords = useLocationStore((s) => (s.precise ? s.coords : null));
-  const screen = useWindowDimensions();
+  const screen = useFrame();
   const state = deriveEventState(event);
   const cat = categoryMeta(event.category);
   const { areaLabel } = event.location.approx;
@@ -43,7 +46,7 @@ export const EventCard = memo(function EventCard({ event, preview = false }: Eve
     ? `${areaLabel}, ${formatDistance(distanceKm(coords, event.location.approx))}`
     : areaLabel;
 
-  const width = Math.min(screen.width - 2 * SIDE, 560);
+  const width = given ?? Math.min(screen.width - 2 * SIDE, 560);
   const live = state === "live";
   // Photos are three by two, less the rim of the card.
   const inner = width - 2;

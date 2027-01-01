@@ -8,6 +8,7 @@ import { cn } from "@/utils/cn";
 import { AnimatedPressable } from "./AnimatedPressable";
 import { AppText } from "./AppText";
 import { FieldNote } from "./FieldNote";
+import { TypedWhen } from "./TypedWhen";
 import { copy } from "@/copy";
 
 export interface BirthDateFieldProps {
@@ -27,20 +28,39 @@ export function BirthDateField({ value, onChange, error, hint }: BirthDateFieldP
   return (
     <View className="gap-1.5">
       <AppText variant="label">{copy.birthDateField.birthday}</AppText>
-      <AnimatedPressable
-        accessibilityLabel={copy.birthDateField.birthday}
-        accessibilityValue={day ? { text: day.format("D MMMM YYYY") } : undefined}
-        onPress={() => setOpen(true)}
-        className={cn(
-          "min-h-[52px] flex-row items-center gap-2.5 rounded-md border-[1.5px] bg-surface px-4",
-          error ? "border-danger" : "border-line-strong",
-        )}
-      >
-        <Icon name="cake" size={20} />
-        <AppText variant="body" className={day ? "text-ink" : "text-ink-faint"}>
-          {day ? copy.birthDateField.yearsOld(day.format("D MMMM YYYY"), ageOn(value!)) : copy.birthDateField.pickTheDay}
-        </AppText>
-      </AnimatedPressable>
+      {TypedWhen ? (
+        <View
+          className={cn(
+            "min-h-[52px] flex-row items-center gap-2.5 rounded-md border-[1.5px] bg-surface px-4",
+            error ? "border-danger" : "border-line-strong",
+          )}
+        >
+          <Icon name="cake" size={20} />
+          <TypedWhen
+            label={copy.birthDateField.birthday}
+            mode="date"
+            value={day?.format("YYYY-MM-DD") ?? ""}
+            min={dayjs().subtract(110, "year").format("YYYY-MM-DD")}
+            max={dayjs().subtract(MIN_AGE, "year").format("YYYY-MM-DD")}
+            onChange={(typed) => onChange(birthDateOf(dayjs(typed).toDate()))}
+          />
+        </View>
+      ) : (
+        <AnimatedPressable
+          accessibilityLabel={copy.birthDateField.birthday}
+          accessibilityValue={day ? { text: day.format("D MMMM YYYY") } : undefined}
+          onPress={() => setOpen(true)}
+          className={cn(
+            "min-h-[52px] flex-row items-center gap-2.5 rounded-md border-[1.5px] bg-surface px-4",
+            error ? "border-danger" : "border-line-strong",
+          )}
+        >
+          <Icon name="cake" size={20} />
+          <AppText variant="body" className={day ? "text-ink" : "text-ink-faint"}>
+            {day ? copy.birthDateField.yearsOld(day.format("D MMMM YYYY"), ageOn(value!)) : copy.birthDateField.pickTheDay}
+          </AppText>
+        </AnimatedPressable>
+      )}
       {open && (
         <DateTimePicker
           value={day?.toDate() ?? dayjs().subtract(21, "year").toDate()}

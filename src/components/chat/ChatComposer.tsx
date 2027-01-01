@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { TextInput, View } from "react-native";
+import { Platform, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { SendMessageInput } from "@/services/api";
 import type { Message } from "@/types/models";
@@ -121,7 +121,15 @@ export function ChatComposer({
             placeholderTextColor={palette.inkFaint}
             value={text}
             multiline
+            {...(Platform.OS === "web" && { rows: 1 })}
             maxLength={MESSAGE_MAX}
+            // On a real keyboard Enter sends, and Shift with it starts a line.
+            onKeyPress={(e) => {
+              const key = e.nativeEvent as { key: string; shiftKey?: boolean; isComposing?: boolean };
+              if (Platform.OS !== "web" || key.key !== "Enter" || key.shiftKey || key.isComposing) return;
+              e.preventDefault();
+              send();
+            }}
             onChangeText={(t) => {
               setText(t);
               onTyping();

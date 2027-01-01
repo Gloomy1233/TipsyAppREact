@@ -4,7 +4,7 @@ import Animated, { FadeIn, ZoomIn, useReducedMotion } from "react-native-reanima
 import type { PaintName } from "@/theme/palette";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { duration, ease } from "@/theme/motion";
-import { useMaterial, useShadow, useTheme } from "@/theme/ThemeProvider";
+import { useMaterial, useModalVars, useShadow, useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 
@@ -48,6 +48,7 @@ export function Dialog({
   const material = useMaterial();
   const reduced = useReducedMotion();
   const close = loading ? undefined : onClose;
+  const vars = useModalVars();
   return (
     <Modal
       transparent
@@ -57,7 +58,7 @@ export function Dialog({
       navigationBarTranslucent
       onRequestClose={close}
     >
-      <View className="flex-1 justify-center px-6" style={{ backgroundColor: palette.scrim }}>
+      <View className="flex-1 justify-center px-6" style={[{ backgroundColor: palette.scrim }, vars]}>
         <Pressable
           // The quiet button says the same to a screen reader.
           accessible={false}

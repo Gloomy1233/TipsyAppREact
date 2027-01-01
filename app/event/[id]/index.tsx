@@ -16,6 +16,7 @@ import {
   useMyMembership,
   useMyRequestFor,
 } from "@/hooks/useEvents";
+import { FrameWidth, TWO_COLUMNS, useFrame } from "@/hooks/useFrame";
 import { useAction } from "@/hooks/useAction";
 import { useGuestKey } from "@/hooks/useKeys";
 import { useNewYes } from "@/hooks/useKnock";
@@ -121,7 +122,11 @@ export default function EventDetails() {
   );
   const playlist = useAction((url: string) => Linking.openURL(url), { title: copy.party.couldntOpenThePlaylist });
 
-  const { height: coverHeight, onRatio } = useCoverHeight(event);
+  // A wide window has room for what matters most beside the rest: when, where, and the way in.
+  const frame = useFrame();
+  const two = frame.width >= TWO_COLUMNS;
+  const room = Math.min(frame.width - 64, 1160);
+  const { height: coverHeight, onRatio } = useCoverHeight(event, two ? room : undefined);
 
   const scrolled = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => scrolled.set(e.contentOffset.y));
@@ -382,6 +387,34 @@ export default function EventDetails() {
     </View>
   );
 
+  const standing =
+    isHost || membership || over ? null : isPending ? (
+      <SeenLine host={hostName} seen={!!myRequest?.seenAt} />
+    ) : myRequest?.takenBack ? (
+      copy.keyHour.tookYourSpotBack(hostName)
+    ) : myRequest?.left ? (
+      copy.keyHour.youToldThem(hostName)
+    ) : null;
+
+  const aside = (
+    <View className="w-[360px] gap-6">
+      <View className="gap-5 rounded-xl border border-edge bg-surface p-5" style={palette.lift}>
+        {facts}
+        <View className="gap-2.5 border-t border-line pt-5">
+          {typeof standing === "string" ? (
+            <AppText variant="caption" accessibilityLiveRegion="polite">
+              {standing}
+            </AppText>
+          ) : (
+            standing
+          )}
+          <View className="flex-row items-center gap-2.5">{primaryAction()}</View>
+        </View>
+      </View>
+      {where}
+    </View>
+  );
+
   const page = (
     <View
       className="flex-1"
@@ -392,148 +425,157 @@ export default function EventDetails() {
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}
+        contentContainerStyle={two ? { paddingBottom: 64, paddingTop: 68 } : { paddingBottom: 120 + insets.bottom }}
       >
-        <EventCover event={event} height={coverHeight} onRatio={onRatio} scrolled={scrolled} />
+        <View className={two ? "self-center overflow-hidden rounded-xl" : undefined} style={two && { width: room }}>
+          <FrameWidth width={two ? room : frame.width}>
+            <EventCover event={event} height={coverHeight} onRatio={onRatio} scrolled={scrolled} />
+          </FrameWidth>
+        </View>
 
-        <View className="gap-9 rounded-t-2xl bg-app px-5 pt-6" style={{ marginTop: -COVER_OVERLAP }}>
-          <View className="gap-3">
-            <View className="flex-row flex-wrap items-center gap-2">
-              <Badge label={cat.label} icon={cat.icon} paint={cat.paint} />
-              <EventStateBadge event={event} />
-              <Badge {...VISIBILITY[event.visibility]} />
-            </View>
-            {/* A long name still has to leave room for the rest. */}
-            <AppText
-              variant={event.title.length > 40 ? "title" : "hero"}
-              glow={cat.paint}
-              onLayout={({ nativeEvent: { layout } }) =>
-                // From the top of the page to the end of the name, less the bar it goes to.
-                setNameEnd(coverHeight - COVER_OVERLAP + 24 + layout.y + layout.height - insets.top - 60)
-              }
-            >
-              {event.title}
-            </AppText>
-            <ListRow
-              left={
-                <Avatar
-                  uri={event.host.avatarUrl}
-                  name={event.host.displayName}
-                  verified={event.host.isVerified}
-                />
-              }
-              title={event.host.displayName}
-              subtitle={
-                event.host.rating > 0
-                  ? copy.party.yourHostRated(event.host.rating.toFixed(1))
-                  : copy.party.yourHost(event.host.handle)
-              }
-              chevron
-              className="-mb-3 px-0"
-              onPress={() => router.push(`/user/${event.hostId}`)}
-            />
-          </View>
-
-          {addressFirst ? where : null}
-
-          {facts}
-
-          {(state === "upcoming" || state === "startingSoon" || state === "full") && (
-            <Countdown startsAt={event.startsAt} paint={cat.paint} />
-          )}
-
-          <GuestHouse
-            event={event}
-            guests={guests}
-            over={over}
-            note={
-              state === "live" && isInside
-                ? copy.party.checkedIn(checkedInCount)
-                : event.counts.pending > 0 && isHost
-                  ? copy.party.waitingForYou(event.counts.pending)
-                  : undefined
-            }
-          />
-
-          {event.previous ? <LastTime event={event} isInside={isInside} /> : null}
-
-          {event.detailsHidden || event.description ? (
-            <View className="gap-2">
-              <AppText variant="heading">{copy.party.about}</AppText>
-              <LongText>
-                {event.detailsHidden
-                  ? copy.party.thisOnesPrivateThe
-                  : event.description}
-              </LongText>
-            </View>
-          ) : null}
-
-          {addressFirst ? null : where}
-
-          {(event.music.length > 0 || event.playlistUrl) && (
-            <View className="gap-3">
-              <AppText variant="heading">{copy.party.sound}</AppText>
-              <View className="flex-row flex-wrap gap-x-5 gap-y-3">
-                {event.music.map((m) => (
-                  <Trait key={m} icon={musicMeta(m).icon} label={musicMeta(m).label} />
-                ))}
-              </View>
-              {event.playlistUrl ? (
+        <View className={two ? "flex-row items-start gap-12 self-center pt-8" : undefined} style={two && { width: room }}>
+          <FrameWidth width={two ? room - 408 : frame.width}>
+            <View className={two ? "min-w-0 flex-1 gap-9" : "gap-9 rounded-t-2xl bg-app px-5 pt-6"} style={!two && { marginTop: -COVER_OVERLAP }}>
+              <View className="gap-3">
+                <View className="flex-row flex-wrap items-center gap-2">
+                  <Badge label={cat.label} icon={cat.icon} paint={cat.paint} />
+                  <EventStateBadge event={event} />
+                  <Badge {...VISIBILITY[event.visibility]} />
+                </View>
+                {/* A long name still has to leave room for the rest. */}
+                <AppText
+                  variant={event.title.length > 40 ? "title" : "hero"}
+                  glow={cat.paint}
+                  onLayout={({ nativeEvent: { layout } }) =>
+                    // From the top of the page to the end of the name, less the bar it goes to.
+                    setNameEnd(coverHeight - COVER_OVERLAP + 24 + layout.y + layout.height - insets.top - 60)
+                  }
+                >
+                  {event.title}
+                </AppText>
                 <ListRow
-                  icon="music"
-                  title={copy.party.thePlaylist}
-                  subtitle={event.playlistUrl.replace(/^https?:\/\/(www\.)?/i, "").split("/")[0]}
+                  left={
+                    <Avatar
+                      uri={event.host.avatarUrl}
+                      name={event.host.displayName}
+                      verified={event.host.isVerified}
+                    />
+                  }
+                  title={event.host.displayName}
+                  subtitle={
+                    event.host.rating > 0
+                      ? copy.party.yourHostRated(event.host.rating.toFixed(1))
+                      : copy.party.yourHost(event.host.handle)
+                  }
+                  chevron
+                  className="-mb-3 px-0"
+                  onPress={() => router.push(`/user/${event.hostId}`)}
+                />
+              </View>
+
+              {addressFirst && !two ? where : null}
+
+              {two ? null : facts}
+
+              {(state === "upcoming" || state === "startingSoon" || state === "full") && (
+                <Countdown startsAt={event.startsAt} paint={cat.paint} />
+              )}
+
+              <GuestHouse
+                event={event}
+                guests={guests}
+                over={over}
+                note={
+                  state === "live" && isInside
+                    ? copy.party.checkedIn(checkedInCount)
+                    : event.counts.pending > 0 && isHost
+                      ? copy.party.waitingForYou(event.counts.pending)
+                      : undefined
+                }
+              />
+
+              {event.previous ? <LastTime event={event} isInside={isInside} /> : null}
+
+              {event.detailsHidden || event.description ? (
+                <View className="gap-2">
+                  <AppText variant="heading">{copy.party.about}</AppText>
+                  <LongText>
+                    {event.detailsHidden
+                      ? copy.party.thisOnesPrivateThe
+                      : event.description}
+                  </LongText>
+                </View>
+              ) : null}
+
+              {addressFirst || two ? null : where}
+
+              {(event.music.length > 0 || event.playlistUrl) && (
+                <View className="gap-3">
+                  <AppText variant="heading">{copy.party.sound}</AppText>
+                  <View className="flex-row flex-wrap gap-x-5 gap-y-3">
+                    {event.music.map((m) => (
+                      <Trait key={m} icon={musicMeta(m).icon} label={musicMeta(m).label} />
+                    ))}
+                  </View>
+                  {event.playlistUrl ? (
+                    <ListRow
+                      icon="music"
+                      title={copy.party.thePlaylist}
+                      subtitle={event.playlistUrl.replace(/^https?:\/\/(www\.)?/i, "").split("/")[0]}
+                      chevron
+                      className="px-0"
+                      onPress={() => playlist.run(event.playlistUrl!)}
+                    />
+                  ) : null}
+                </View>
+              )}
+
+              {event.amenities.length > 0 && (
+                <View className="gap-3">
+                  <AppText variant="heading">{copy.party.whatsThere}</AppText>
+                  <View className="flex-row flex-wrap gap-x-5 gap-y-3">
+                    {event.amenities.map((a) => (
+                      <Trait key={a} icon={amenityMeta(a).icon} label={amenityMeta(a).label} />
+                    ))}
+                  </View>
+                </View>
+              )}
+
+              {event.rules.length > 0 && (
+                <View className="gap-3">
+                  <AppText variant="heading">{copy.party.houseRules}</AppText>
+                  {event.rules.map((r, i) => (
+                    <View key={i} className="flex-row items-start gap-2.5">
+                      <Icon name="check" size={20} style={{ marginTop: 2 }} />
+                      <AppText className="flex-1">{r}</AppText>
+                    </View>
+                  ))}
+                </View>
+              )}
+
+              {isHost && state === "ended" ? (
+                <ListRow
+                  icon="heart"
+                  title={copy.ending.thankYous}
+                  subtitle={copy.ending.whatGuestsWrote}
                   chevron
                   className="px-0"
-                  onPress={() => playlist.run(event.playlistUrl!)}
+                  onPress={() => router.push(`/event/${event.id}/notes`)}
                 />
               ) : null}
+              {isInside && state !== "upcoming" && (
+                <ListRow
+                  icon="photo"
+                  title={copy.party.album(event.counts.media)}
+                  subtitle={copy.party.photosAndVideosFrom}
+                  chevron
+                  className="px-0"
+                  onPress={() => router.push(`/event/${event.id}/album`)}
+                />
+              )}
             </View>
-          )}
-
-          {event.amenities.length > 0 && (
-            <View className="gap-3">
-              <AppText variant="heading">{copy.party.whatsThere}</AppText>
-              <View className="flex-row flex-wrap gap-x-5 gap-y-3">
-                {event.amenities.map((a) => (
-                  <Trait key={a} icon={amenityMeta(a).icon} label={amenityMeta(a).label} />
-                ))}
-              </View>
-            </View>
-          )}
-
-          {event.rules.length > 0 && (
-            <View className="gap-3">
-              <AppText variant="heading">{copy.party.houseRules}</AppText>
-              {event.rules.map((r, i) => (
-                <View key={i} className="flex-row items-start gap-2.5">
-                  <Icon name="check" size={20} style={{ marginTop: 2 }} />
-                  <AppText className="flex-1">{r}</AppText>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {isHost && state === "ended" ? (
-            <ListRow
-              icon="heart"
-              title={copy.ending.thankYous}
-              subtitle={copy.ending.whatGuestsWrote}
-              chevron
-              className="px-0"
-              onPress={() => router.push(`/event/${event.id}/notes`)}
-            />
-          ) : null}
-          {isInside && state !== "upcoming" && (
-            <ListRow
-              icon="photo"
-              title={copy.party.album(event.counts.media)}
-              subtitle={copy.party.photosAndVideosFrom}
-              chevron
-              className="px-0"
-              onPress={() => router.push(`/event/${event.id}/album`)}
-            />
-          )}
+          </FrameWidth>
+          {two ? aside : null}
         </View>
       </Animated.ScrollView>
 
@@ -556,7 +598,7 @@ export default function EventDetails() {
       <View
         pointerEvents="box-none"
         className="absolute inset-x-4 flex-row justify-between"
-        style={{ top: insets.top + 6 }}
+        style={[{ top: insets.top + 6 }, two && { left: (frame.width - room) / 2, right: (frame.width - room) / 2 }]}
       >
         <IconButton icon="back" label={copy.common.back} onPress={goBack} />
         {isHost ? null : (
@@ -564,20 +606,11 @@ export default function EventDetails() {
         )}
       </View>
 
-      <BottomBar
-        floating
-        note={
-          isHost || membership || over ? null : isPending ? (
-            <SeenLine host={hostName} seen={!!myRequest?.seenAt} />
-          ) : myRequest?.takenBack ? (
-            copy.keyHour.tookYourSpotBack(hostName)
-          ) : myRequest?.left ? (
-            copy.keyHour.youToldThem(hostName)
-          ) : null
-        }
-      >
-        {primaryAction()}
-      </BottomBar>
+      {two ? null : (
+        <BottomBar floating note={standing}>
+          {primaryAction()}
+        </BottomBar>
+      )}
 
       <ReportSheet target="event" id={event.id} visible={reporting} onClose={() => setReporting(false)} />
       <JoinSheet
