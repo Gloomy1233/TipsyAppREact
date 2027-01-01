@@ -748,7 +748,7 @@ export const en = {
       games: {
         title: "Party games",
         short: "Everyone plays on their own phone",
-        what: "Six games for the room. Someone starts one, and it everybody at the party can sit down, up to 14 at a table.",
+        what: "Six games for the room. Someone starts one, and everybody at the party can sit down, up to 14 at a table.",
         steps: [
           "Pick a game, and whether \"take one\" means a sip or a point.",
           "Answer, vote or take your turn on your own phone.",
