@@ -25,7 +25,7 @@ const letIn = () => screen.queryByLabelText("Rania let you in");
 
 const openSheet = async () => {
   fireEvent.press(await screen.findByText(/^Ask for a spot/));
-  await screen.findByText("Knock, if you like");
+  await screen.findByText("Add a knock");
 };
 
 /** Taps on the door, each this long after the one before. */
@@ -102,7 +102,7 @@ test("the ninth tap does nothing, and a knock can be cleared", async () => {
   expect(knocks).toHaveBeenCalledTimes(8);
   expect(dots()).toHaveLength(8);
   fireEvent.press(await screen.findByLabelText("Clear your knock", {}, slow));
-  expect(screen.getByText("Knock, if you like")).toBeOnTheScreen();
+  expect(screen.getByText("Add a knock")).toBeOnTheScreen();
   // The playback ends with it.
   knocks.mockClear();
   await wait(3000);
@@ -119,7 +119,7 @@ test("asking without a knock looks the same to the host", async () => {
   screen.unmount();
   await openApp(`${PARTY}/requests`, "rania");
   expect(await screen.findByText("Alex Papadopoulos")).toBeOnTheScreen();
-  expect(screen.queryByLabelText(/knock/)).toBeNull();
+  expect(screen.queryByLabelText(/'s knock/)).toBeNull();
 });
 
 test("when sending fails, knock and message are still there", async () => {

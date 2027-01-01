@@ -568,6 +568,8 @@ export const en = {
     takeOne: "\"Take one\" means",
     points: "A point",
     sips: "A sip",
+    forPoints: "For points",
+    forSips: "For sips",
     pointsNote: "No drinks needed. Count out loud, and most points makes breakfast.",
     sipsNote: "Anything you drink counts, water too. There's a water round every six. Skip whenever you want.",
     open: "Open the table",

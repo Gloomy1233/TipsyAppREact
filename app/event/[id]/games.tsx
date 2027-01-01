@@ -127,7 +127,7 @@ function AtTheTable({ eventId, userId, game, players, isHost }: { eventId: strin
         <View className="flex-row flex-wrap items-center gap-2">
           {game.round > 0 ? <Badge label={copy.games.round(game.round)} tone="neutral" /> : null}
           <Badge label={deals ? copy.games.youDeal : copy.games.deals(dealer)} tone="neutral" />
-          <Badge label={game.sips ? copy.games.sips : copy.games.points} tone="neutral" />
+          <Badge label={game.sips ? copy.games.forSips : copy.games.forPoints} tone="neutral" />
         </View>
         {isWaterRound(game) && game.phase === "ask" ? (
           <View className="flex-row items-center gap-3 rounded-lg bg-info-soft p-4" accessible>

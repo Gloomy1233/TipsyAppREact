@@ -175,9 +175,9 @@ test("a tap opens the place, also when it starts the app, and nobody is pinged a
 
 test("a host is asked after publishing", async () => {
   await openApp("/event/e_host_empty?published=1", "alexp");
-  expect(await screen.findByText("Want to know when someone knocks?", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("Want to know when someone asks to come?", {}, slow)).toBeOnTheScreen();
   fireEvent.press(screen.getByText("Tell me"));
   await pass(1000);
   expect(phone.asked).toBe(1);
-  expect(screen.queryByText("Want to know when someone knocks?")).toBeNull();
+  expect(screen.queryByText("Want to know when someone asks to come?")).toBeNull();
 });

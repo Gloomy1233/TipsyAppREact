@@ -23,7 +23,7 @@ it("says so when nobody watches, and refuses a second ring within a minute", asy
   expect(await screen.findByText("Nobody is watching the door right now. Ring the bell.", {}, slow)).toBeOnTheScreen();
   await expect(settle(getApi().ringDoor("e_door_silent", "u_me", { plusOnes: 0, knock: null }))).rejects.toThrow(/Give them a minute/);
   await wait(95_000);
-  expect(await screen.findByText("Nobody felt it. Knock again, or ring the bell.")).toBeOnTheScreen();
+  expect(await screen.findByText("Nobody saw it. Try again, or ring the bell.")).toBeOnTheScreen();
 });
 
 it("lets the first who taps go down, and checks the guest in", async () => {

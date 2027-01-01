@@ -56,10 +56,10 @@ test("a city can be chosen instead of sharing a location, and stays", async () =
   expect(screen.queryByText(/^Showing Athens/)).toBeNull();
 });
 
-test("my own parties stand at the top of Home, with who knocks", async () => {
+test("my own parties stand at the top of Home, with who is asking", async () => {
   await openApp("/home", "alexp");
   expect(await screen.findByText("Your nights", {}, slow)).toBeOnTheScreen();
-  fireEvent.press((await screen.findAllByLabelText(/Yours\. \d+ knocking$/, {}, slow))[0]!);
+  fireEvent.press((await screen.findAllByLabelText(/Yours\. \d+ asking\./, {}, slow))[0]!);
   await act(() => jest.advanceTimersByTimeAsync(1000));
   expect(currentPath()).toMatch(/^\/event\/.+\/requests$/);
 });

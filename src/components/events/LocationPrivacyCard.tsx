@@ -18,6 +18,7 @@ import type { GuestKeyState, KeyStage } from "@/hooks/useKeys";
 import { useWillPing } from "@/hooks/usePings";
 import { openDirections } from "@/utils/directions";
 import { AppText, Button, IconButton, useToast } from "@/components/ui";
+import { useMaterial } from "@/theme/ThemeProvider";
 import { cn } from "@/utils/cn";
 import { copy } from "@/copy";
 import { GuestKeyPanel } from "./GuestKeyPanel";
@@ -103,10 +104,12 @@ export function LocationPrivacyCard({
   }, [door, quiet]);
 
   const { icon, paint } = categoryMeta(event.category);
+  const material = useMaterial();
 
   return (
     <View className={cn("overflow-hidden rounded-lg", door === "dark" ? "bg-sunken" : paintClass[paint].wash)}>
-      <View className="flex-row items-end gap-5 pl-5 pr-4 pt-5">
+      {/* A door stands on the floor of the card. A tile hangs beside the words. */}
+      <View className={cn("flex-row gap-5 pl-5 pr-4 pt-5", material ? "items-start" : "items-end")}>
         <Door
           size={76}
           state={door}

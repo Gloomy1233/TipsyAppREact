@@ -1,8 +1,10 @@
 import React from "react";
 import { View } from "react-native";
+import Animated, { ZoomIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { useGlow, useMaterial, useShadow, useTheme } from "@/theme/ThemeProvider";
+import { duration } from "@/theme/motion";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
 import { AnimatedPressable } from "./AnimatedPressable";
@@ -126,7 +128,9 @@ function NavigationBar({ items, active, onSelect, onCreate }: TabBarProps) {
               className="flex-1 items-center justify-center gap-1"
               style={{ height: NAV_HEIGHT }}
             >
-              <View className={cn("h-8 w-16 items-center justify-center rounded-full", here && "bg-brand")}>
+              <View className="h-8 w-16 items-center justify-center">
+                {/* Its own view: Android forgets the corners of one that only later gets a color. */}
+                {here ? <Animated.View entering={ZoomIn.duration(duration.quick)} className="absolute inset-0 rounded-full bg-brand" /> : null}
                 <Icon name={icon} size={24} active={here} />
                 <CountBadge count={count} className="absolute right-2 top-0" />
               </View>
