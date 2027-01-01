@@ -2,14 +2,14 @@
 
 Only you can do these. Go from top to bottom: each part needs the one before. Tick as you go. Commands are for PowerShell in the project folder, on the branch `renewal/14-material-and-games`.
 
-**Until part 3 is done, no party at a real home address.** The live project most likely still has the holes P0-1 to P0-6 of `ISSUES.md`: hidden addresses can be calculated, private photos opened, chats entered by strangers. The fixes are written and tested on local emulators only. You said on 2026-12-30 that only testers use the app. If others start using it first, close it: "Closing the app", at the end.
+**Until part 3 is done, no party at a real home address.** Indexes, functions and the database rules are live since 2027-01-01. Still open: the photo rules, without which anyone signed in can open private photos, and the repair of old parties, whose hidden address can be calculated. You said on 2026-12-30 that only testers use the app. If others start using it first, close it: "Closing the app", at the end.
 
 ## 1. Decide and get accounts
 - [ ] **18 and over.** Step 13 raised the lowest age from 13 to 18, because strangers meet in homes, and because both stores ask much more of apps for minors. The lowest limit a host can set is 18 too. If you disagree, change `MIN_AGE` in `src/utils/age.ts`, the same number in `firebase/firestore.rules`, and the web pages, before you go on.
 - [ ] **Google Play developer account**: https://play.google.com/console. It costs a fee once and checks who you are, which can take days, so start here. A new **personal** account must first run a closed test with **12 testers for 14 days in a row**. An organization's account doesn't.
 - [ ] **Expo account** (free): https://expo.dev. The project already has its id in `app.json`; sign in with the account that owns it.
-- [ ] **Blaze plan** for the Firebase project `tipsyreact`. Cloud Functions need it. It has a free allowance but asks for a card. Set a budget alert. Without functions nobody can be let in.
-  - **Blocked here since 2027-01-01:** the project hangs on a billing account that Google has closed. Until that is opened again, or another one is linked, no function can be uploaded, the old ones don't run and photos can't be stored: https://console.cloud.google.com/billing/linkedaccount?project=tipsyreact
+- [x] **Blaze plan** for the Firebase project `tipsyreact`. On again since 2027-01-01. If the billing account closes, all functions and photos stop: https://console.cloud.google.com/billing/linkedaccount?project=tipsyreact
+- [ ] **A budget alert** there, so that a bill can't surprise you.
 - [ ] **An email address for the public**, for the store page and the legal pages. Not your private one.
 
 ## 2. Keys, for notifications
@@ -26,32 +26,32 @@ Without this part everything works except pings from the server.
 - [ ] Then delete the file on your computer. **Leave the key itself alive in the console**: Expo sends every ping with it.
 
 ## 3. Put the backend live
-**Looked at on 2027-01-01, nothing changed:**
-- The seven settings in `src/services/firebase/config.ts` are those of the web app `TipsyWeb`. Nothing to enter.
-- The live rules are word for word those on `master`: `git show master:firebase/firestore.rules` is the copy to go back to.
-- 11 old functions are there (Node 20). Nine have no trigger and the state "unknown". If that stays after billing works again, delete them before uploading: Firebase refuses to turn them into database functions.
-- Live has 12 indexes, 15 are missing. Two are only on live (`events` by `isFeatured`, and by `location.approx.latitude`).
-- `firebase deploy --only functions --dry-run` passes. It doesn't notice that billing is closed.
+**Done on 2027-01-01, with the owner's word:** indexes, all 32 functions (Node 22) and the database rules. `onRequestCreated` and `onRequestDecided` are deleted.
+- The settings in `src/services/firebase/config.ts` are those of the web app `TipsyWeb`. Nothing to enter.
+- The rules from before are word for word those on `master`: `git show master:firebase/firestore.rules` is the copy to go back to.
+- Two indexes exist only live (`events` by `isFeatured`, and by `location.approx.latitude`). They were kept. Whoever uploads indexes again: answer no to deleting them.
+- Without a global `firebase`, the one from the tests does it: `node firebase/tests/node_modules/firebase-tools/lib/bin/firebase.js`.
+- Old build files couldn't be cleaned up and may cost a few cents a month. `functions:artifacts:setpolicy` deletes them after some days.
 
 **This comes before any new app version:** the app offers blocking and deleting an account everywhere, and both need these functions. Plan an hour in which testers don't use the app.
 
-- [ ] **Look first.** In the Firebase console, open Firestore Database, Rules, and Storage, Rules. Save a copy of both texts, so you can go back. Under Indexes, note any index that is not in `firebase/firestore.indexes.json`.
-- [ ] **The Firebase tool**, in the version used for the tests:
+- [x] **Look first.** In the Firebase console, open Firestore Database, Rules, and Storage, Rules. Save a copy of both texts, so you can go back. Under Indexes, note any index that is not in `firebase/firestore.indexes.json`.
+- [x] **The Firebase tool**, in the version used for the tests:
   ```powershell
   npm i -g firebase-tools@13.35.1
   ```
   ```powershell
   firebase login
   ```
-- [ ] **Indexes.** They are harmless, and both the functions and the app ask for them. If it asks to delete indexes that are not in the file, answer no. Wait until every index in the console says "Enabled".
+- [x] **Indexes.** They are harmless, and both the functions and the app ask for them. If it asks to delete indexes that are not in the file, answer no. Wait until every index in the console says "Enabled".
   ```powershell
   firebase deploy --only firestore:indexes --project tipsyreact
   ```
-- [ ] **Functions.** It asks whether to delete `onRequestCreated` and `onRequestDecided`. Answer yes: `onRequestWritten` and `decideRequest` replace them, and leaving them would count and notify twice.
+- [x] **Functions.** It asks whether to delete `onRequestCreated` and `onRequestDecided`. Answer yes: `onRequestWritten` and `decideRequest` replace them, and leaving them would count and notify twice.
   ```powershell
   npm run deploy:functions
   ```
-- [ ] **Rules.** If it asks to let Storage rules read Firestore, answer yes: without that nobody can open photos from parties and chats. If it asks to delete indexes, answer no.
+- [ ] **Rules.** The database rules are done. The photo rules are not: they wait for your yes to the question below. If it asks to let Storage rules read Firestore, answer yes: without that nobody can open photos from parties and chats. If it asks to delete indexes, answer no.
   ```powershell
   npm run deploy:rules
   ```
@@ -128,7 +128,7 @@ Texts and pictures: `docs/release/listing.md`. Answers to the forms, and what a 
   ```
 
 ## Later, in any order
-- [ ] **The games need the new rules.** Until part 3 is done, starting a game on the live project is refused. They work in the demo.
+- [x] **The games need the new rules.** They are live. Nobody has played on the live project yet.
 - [ ] **The app as a website.** It runs on this computer (`WEB.md`). To put it online, first do part 3, then decide its address (for example `app.` in front of your own domain) and ask Claude for step W6 in `WEB.md`. The publishing itself is yours.
 - [ ] **Look at the three appearances on your own phone** and read the cards in `src/copy/decks.en.ts`. They are written to be fit for people who met an hour ago; change any you don't like.
 - **Update Node** to 22 LTS (22.13 or newer, https://nodejs.org), then run `npm run setup`. Then ask Claude in a new session: "Upgrade Expo from SDK 54 to the newest, following the notes in `docs/renewal/PROGRESS.md`, step 05." Each month makes the jump bigger, and Google raises the Android version it asks for every August.

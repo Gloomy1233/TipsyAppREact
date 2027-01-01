@@ -613,3 +613,11 @@ Build in this order. Tick a feature only when its checks were run and its cases 
 - **Seen in the browser** (built-in Chromium, demo): look, welcome, home, explore with map and filters, chats with an open chat, profile, a party, live mode, games, new party and settings at 1440; home and a party at 900 and 390. Pastel mostly, Material by day and neon by night on a few.
 - **Two people in one game** (local Firebase, browser and `Medium_Phone_API_34`): "Would you rather", sitting down, two rounds, the reveal with both answers, and the dealer leaving, so the other one deals. The games and the switcher on the emulator in all three looks.
 - **Not checked:** sending photos and videos from the browser, dates typed by hand, sending with Enter, printing the neighbour's note, Firefox and Safari, a real phone's browser, and the pages in step W2.
+
+## 14f The backend goes live, 2027-01-01
+- The owner asked for it in the session and signed in themself. Order: indexes, functions, database rules, photo rules.
+- **Live:** 27 indexes, all ready. 32 functions, all active on Node 22. The database rules.
+- **Found:** billing was closed, so the old functions stood still and looked broken. They came back with it. Only the two that are replaced were deleted, after the new ones ran.
+- **Open:** the photo rules. They need a permission for Storage to read the database, which the owner gives. Until then the old photo rules apply.
+- **Checked on live, without an account:** the functions the app calls answer and refuse, a stranger can read nothing but whether a name is free, the five-minute job ran without an error, and the app in a browser asked the live database.
+- **Not checked on live:** anything signed in. No test accounts were made there.

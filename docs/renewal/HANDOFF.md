@@ -41,7 +41,7 @@ Checked on 2027-01-01, by running them: `npm run check`, and `npm run emulators:
 
 ## Not checked
 - Two real phones in one game. Browser and emulator did it.
-- The real Firebase project. Games are refused there until the owner deploys the new rules (`NEEDS-YOU.md`, part 3).
+- The real Firebase project with two accounts. Since 2027-01-01 its indexes, functions and database rules are those of this branch (`PROGRESS.md`, "14f"); the photo rules and the repair of old data are open (`NEEDS-YOU.md`, part 3).
 - The last edits after the pictures: only the gallery's switch for Material and two unused imports.
 - A real phone, iOS, TalkBack by ear, the largest text on the new screens.
 - In Material: the offer for friends (`NameKey`).
@@ -67,7 +67,7 @@ Emulator: `emulator.exe -avd Medium_Phone_API_34 -gpu angle_indirect` (the map n
 - To switch looks on the emulator open `/--/settings`: `/--/look` only exists on a phone that hasn't chosen yet. Wait about 4 seconds after each link, or the picture shows the page before. Don't take pictures while `npm run check` runs: the app lags, and the emulator went down once.
 - Don't run `npx prettier`: the project doesn't have it and the command waits for an answer.
 - The plugin's agent `firebase:firestore-rules-author` can't start here. Use the skill `firebase:firestore-rules-creation` and the rules tests.
-- Never deploy, never touch `master`. The owner does the live steps in `NEEDS-YOU.md`.
+- Never deploy unless the owner asks for it in that session, never touch `master`. Since the backend is live, a change to rules, indexes or functions here reaches nobody until it is uploaded: say so in the handoff.
 
 ## Prompt for the next session, also on another account
 ```text

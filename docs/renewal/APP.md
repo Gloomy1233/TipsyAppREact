@@ -1,6 +1,6 @@
 # Tipsy: what the app is and where everything lives
 
-Updated in step 10. Written in step 02 (2026-12-29). The **live** code runs against local emulators since step 05; the live project itself was never touched. Screenshots: `before/` as it was, `after/` rebuilt.
+Updated in step 10. Written in step 02 (2026-12-29). The **live** code runs against local emulators since step 05; the live project got this backend on 2027-01-01 (`NEEDS-YOU.md`, part 3). Screenshots: `before/` as it was, `after/` rebuilt.
 
 Marks: **[seen]** seen on the emulator. **[tested]** reproduced offline with the installed library. **[code]** read in the code only, so step 04 must confirm it.
 
