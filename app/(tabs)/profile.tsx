@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 import { EventRow } from "@/components/events/EventRow";
 import { HostAgain } from "@/components/events/HostAgain";
-import { ProfileCover, StatRow, Traits } from "@/components/social/ProfileParts";
+import { ClockFade, ProfileCover, StatRow, Traits } from "@/components/social/ProfileParts";
 import {
   Button,
   CountBadge,
@@ -12,10 +12,10 @@ import {
   IconButton,
   ListRow,
   LoadError,
+  PageTabs,
   RowGroup,
   RowSkeleton,
   SectionHeading,
-  SegmentedControl,
 } from "@/components/ui";
 import { useAttendingEvents, useHostedEvents, useMyRequests } from "@/hooks/useEvents";
 import { usePull } from "@/hooks/usePull";
@@ -63,7 +63,7 @@ function Top({ me, hasHosted }: { me: UserProfile; hasHosted: boolean }) {
           stats={[
             { label: copy.profile.hosted, value: stats.hosted },
             { label: copy.profile.beenTo, value: stats.attended },
-            ...(stats.ratingCount > 0 ? [{ label: copy.profile.asAHost, value: copy.common.rating(stats.rating.toFixed(1)) }] : []),
+            ...(stats.ratingCount > 0 ? [{ label: copy.profile.asAHost, value: stats.rating, rating: true }] : []),
           ]}
         />
         <RowGroup>
@@ -139,16 +139,15 @@ export default function Profile() {
         ListHeaderComponent={
           <View>
             <Top me={me} hasHosted={(hosted.data ?? []).length > 0} />
-            <View className="px-5 pb-1 pt-8">
-              <SegmentedControl
-                value={tab}
-                onChange={setTab}
-                options={[
-                  { value: "hosting", label: copy.profile.hosting },
-                  { value: "going", label: copy.profile.going },
-                ]}
-              />
-            </View>
+            <PageTabs
+              className="mt-6"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: "hosting", label: copy.profile.hosting, icon: "party" },
+                { value: "going", label: copy.profile.going, icon: "ticket" },
+              ]}
+            />
           </View>
         }
         ListEmptyComponent={
@@ -181,6 +180,7 @@ export default function Profile() {
         contentContainerStyle={{ paddingBottom: 130 }}
         {...pull}
       />
+      <ClockFade />
     </View>
   );
 }

@@ -44,6 +44,7 @@ export function EventRow({
       >
         <PartyPhoto
           category={event.category}
+          seed={event.id}
           coverUrl={event.coverUrl}
           width={96}
           height={72}

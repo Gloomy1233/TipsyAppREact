@@ -114,7 +114,7 @@ export default function HostDashboard() {
                   { label: nights === 1 ? copy.common.night : copy.hosting.nights, value: nights },
                   { label: guests === 1 ? copy.hosting.guest : copy.hosting.guests, value: guests },
                   ...(me && me.stats.ratingCount > 0
-                    ? [{ label: copy.hosting.ratedByGuests, value: copy.common.rating(me.stats.rating.toFixed(1)) }]
+                    ? [{ label: copy.hosting.ratedByGuests, value: me.stats.rating, rating: true }]
                     : []),
                 ]}
               />

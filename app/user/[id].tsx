@@ -4,7 +4,7 @@ import { FlashList } from "@shopify/flash-list";
 import { useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EventRow } from "@/components/events/EventRow";
-import { ProfileCover, StatRow, Traits } from "@/components/social/ProfileParts";
+import { ClockFade, ProfileCover, StatRow, Traits } from "@/components/social/ProfileParts";
 import { ReportSheet } from "@/components/social/ReportSheet";
 import {
   AppText,
@@ -219,7 +219,7 @@ export default function UserProfileScreen() {
                 { label: copy.person.hosted, value: stats.hosted },
                 { label: copy.person.beenTo, value: stats.attended },
                 ...(stats.ratingCount > 0
-                  ? [{ label: copy.person.asAHost, value: copy.common.rating(stats.rating.toFixed(1)) }]
+                  ? [{ label: copy.person.asAHost, value: stats.rating, rating: true }]
                   : []),
               ]}
             />
@@ -258,6 +258,7 @@ export default function UserProfileScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
       />
+      <ClockFade />
 
       <Menu
         visible={menu}
