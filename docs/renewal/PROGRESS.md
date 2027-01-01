@@ -592,3 +592,11 @@ Build in this order. Tick a feature only when its checks were run and its cases 
 - The screens that were still open in `AUDIT-14.md`, looked at on the emulator (`Medium_Phone_API_34`, demo) in all three looks, each by day or by night. Five flaws fixed, listed there.
 - **Decisions:** in Material the chosen part of a `SegmentedControl` is `brand`, as `DESIGN.md` says for what is chosen. The light on the door screen goes to 0.3, not 0.4: now that it is behind the words, they stay readable.
 - **Checked:** `npm run check`.
+
+## 14d Chats and profile, 2027-01-01
+- The list of chats, a chat, my profile, someone else's and "Your parties" got the character of Home and live mode. What changed: `AUDIT-14.md`, the last rows. `SEED_VERSION` is 19.
+- **Decisions:** the chats keep `SegmentedControl`, because it narrows a list; the profile has `PageTabs`. The top of the chats scrolls away, as on Home. One to three emoji alone are shown large, four or more stay in a bubble. Emoji are found by number (`src/utils/emoji.ts`), since not every engine knows `\p{Emoji}`.
+- **Seen on the emulator** (`Medium_Phone_API_34`, demo): all three looks by day and by night. Not every screen in each: the list of chats wasn't seen in neon by day.
+- **Checked:** `npm run check` (types, lint, tests, demo city, security rules). Backend code, rules and functions didn't change, so `npm run emulators:check` wasn't run.
+- **Not checked:** a real phone, iOS, TalkBack by ear, the largest text on these screens.
+- **Known:** a chat doesn't know the kind of its party, so without a photo it shows the general poster, in the party's colors. Twice, with the computer busy, a picture taken just after a chat opened showed its last message under the field. Ten openings after that, three of them under load, all ended at the last message, so it was taken for the moment of opening. If somebody sees it stay, look at `scrollToEnd` in `app/chat/[id].tsx`.

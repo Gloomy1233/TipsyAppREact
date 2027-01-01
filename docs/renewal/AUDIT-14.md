@@ -26,9 +26,13 @@ Every main screen looked at on the emulator. Material in full; pastel and neon o
 | `StatusTile` | Material by night | Pale icon on pale paint | Dark ink, as on every paint |
 | `SegmentedControl` | Material | What is chosen had the color of the main button, right above it in "Invites" | Apricot, like chips |
 | Parties you asked for | Material | "Got a code?" cut the title | A key icon with that name |
+| Chats | All | A small title, every row alike | `ChatsHero`: painted wall, two people talking, how many chats have something new. Those stand up as cards |
+| A chat | All | Bare top, names in one color, announcement like a note | The party's photo or the person's own color on top, a color for each sender, announcements as posters, large emoji without a bubble |
+| Profile | All | No cover photo was an empty box. Small name, grey numbers | A poster for what they're into, the name as large as a party's, a seal behind the face, numbers on paint, `PageTabs` |
+| Profile, scrolled | All | Words ran into the clock | `ClockFade` |
+| Parties without a photo, in lists | All | Another poster color than on their own page | `EventRow` and `ChatFace` pass the party's id |
 
 Looked at in all three looks, nothing else found: hosting a party, stories (watching and new), what's new, invites, door, sign, asked for, friends, search. Each look by day or by night, not every screen in both.
 
 ## Open
-- The chat and the profile are tidy but plain.
 - Party kinds on the map keep their small icons.

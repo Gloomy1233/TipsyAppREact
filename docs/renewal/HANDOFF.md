@@ -20,7 +20,8 @@ In the owner's words, in short:
 - [x] Bottom bar with "oomf", no floating plus.
 - [x] Warm party colors in Material, no blues.
 - [x] Motion: springs instead of fades.
-- [x] Audit of the whole app: every screen looked at. Two wishes are left under "Open" in `AUDIT-14.md`.
+- [x] Audit of the whole app: every screen looked at. One wish is left under "Open" in `AUDIT-14.md`.
+- [x] Chats and profile with the character of Home and live mode: `PROGRESS.md`, "14d".
 
 Checked: types, lint, all tests, demo city and security rules pass. Backend code, rules and functions didn't change in this round, so `npm run emulators:check` wasn't run again. The last pass over the audit changed five small things and `npm run check` passed again. Looked at on the emulator: see `AUDIT-14.md`. Not seen by eye: the light behind "You're in", and how the springs feel on a real phone.
 
@@ -37,9 +38,8 @@ Checked on 2027-01-01, by running them: `npm run check`, and `npm run emulators:
 - In Material: the offer for friends (`NameKey`).
 
 ## Good next steps, smallest first
-1. Chat and profile: give them the same character as Home and live mode.
-2. Play one game with two people: `npm run emulators`, then two emulators with `EXPO_PUBLIC_EMULATOR_HOST`.
-3. More cards: `src/copy/decks.en.ts`. Keep them fit for people who met an hour ago.
+1. Play one game with two people: `npm run emulators`, then two emulators with `EXPO_PUBLIC_EMULATOR_HOST`.
+2. More cards: `src/copy/decks.en.ts`. Keep them fit for people who met an hour ago.
 
 ## How to run it
 ```powershell
@@ -53,6 +53,7 @@ Emulator: `emulator.exe -avd Medium_Phone_API_34 -gpu angle_indirect` (the map n
 - Every link opened with `adb` adds a screen to the stack, and after about ten the app lags. For a round of screenshots, `am force-stop host.exp.exponent` in between, and count the taps in `event/new`: one too many publishes the party.
 - If `adb devices` hangs, the shared server is stuck. Without stopping it: `adb -P 5038 start-server`, then `-P 5038` on every command.
 - Android forgets the corners of a view that only gets its background later. Mount the coloured view instead (see `NavigationBar` in `TabBar.tsx`).
+- To switch looks on the emulator open `/--/settings`: `/--/look` only exists on a phone that hasn't chosen yet. Wait about 4 seconds after each link, or the picture shows the page before. Don't take pictures while `npm run check` runs: the app lags, and the emulator went down once.
 - Don't run `npx prettier`: the project doesn't have it and the command waits for an answer.
 - The plugin's agent `firebase:firestore-rules-author` can't start here. Use the skill `firebase:firestore-rules-creation` and the rules tests.
 - Never deploy, never touch `master`. The owner does the live steps in `NEEDS-YOU.md`.

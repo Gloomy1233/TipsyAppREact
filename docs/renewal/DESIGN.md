@@ -37,6 +37,9 @@ People choose at the first start (`app/look.tsx`) and in Settings. All three are
 
 - **Posters** (`PartyPoster`): what hangs where a party has no photo. A drawing for each kind, in `palette.posters`, the same by day and night. The party's id picks the colors. **Never a door or an icon on a flat color.** A new kind of party needs a drawing.
 - **Home** opens with `HomeHero`: a painted wall, the largest words on the page, and "Surprise me".
+- **Chats** open with `ChatsHero`, always on the second poster wall. A chat with something new is a card, the others are plain rows. Inside, `PartyWall` or `PersonWall` is behind the top.
+- **A person has one paint** (`paintOf(name)`): their circle, the seal behind it, their name in a group and the wall of our chat.
+- **Profile**: `ProfileCover` and `StatRow`. Without a cover photo `interestArt` picks the poster.
 - **The bar** (`TabBar`) is one for all looks: the mark jumps to where you are, the plus is in it. Nothing floats over the content.
 - **`PageTabs`** for the parts of one page, `SegmentedControl` for a choice.
 - **Shapes** (`src/utils/shapes.ts`): cookie, burst, beams, waves. For posters, the plus, empty pages and big moments.
