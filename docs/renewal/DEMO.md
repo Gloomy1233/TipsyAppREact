@@ -9,7 +9,7 @@ Every state of the app, ready to open. It runs on the phone alone and never touc
 **Check it:** `npm run demo:check` (references, counters, and that every case below exists).
 
 ## The design gallery
-`gallery`, or Settings, "Design gallery". Every component with its pressed, off, loading, error, empty and longest cases. Straight to a page, theme and look: `gallery?page=doors&theme=dark&look=neon`. Pages: `color`, `type`, `buttons`, `fields`, `rows`, `states`, `icons`, `doors`, `parties`. Largest text: `adb shell settings put system font_scale 2.0`, and `delete` it afterwards.
+`gallery`, or Settings, "Design gallery". Every component with its pressed, off, loading, error, empty and longest cases. Straight to a page, theme and look: `gallery?page=doors&theme=dark&look=neon` (or `pastel`, `material`). Pages: `color`, `type`, `buttons`, `fields`, `rows`, `states`, `icons`, `doors`, `parties`. Largest text: `adb shell settings put system font_scale 2.0`, and `delete` it afterwards.
 
 ## Parties where Alex is a guest
 | Case | Id |
@@ -151,6 +151,19 @@ Key Hour (02) and The Knock (03) work: `event/<id>` as guest, `event/<id>/reques
 | `event/e_host_live/live` | Too young: no button |
 | `event/e_ending/live` | As guest: two left, no vote yet, and a note already written ("Slip out") |
 | `event/e_house_past/notes` | Four notes, one answered, one long, one Greek. `event/e_host_past_empty/notes` has none |
+
+## Party games
+The others sit down, answer and choose by themselves, one thing a second, and go on when one of them deals.
+
+| Open | To see |
+|---|---|
+| `event/e_host_live/games` | Nothing on: the six games. Start one and two guests sit down |
+| `event/e_rooftop_live/games` | As guest: "Most likely to", Maria deals, there is room. Sit down and vote |
+| `event/e_ending/games` | Truth or dare, and it's my turn. A water round |
+| `event/e_host_ending/games` | I deal: never have I ever, counted, four of nine |
+| `event/e_host_late/games` | One person waits for players. Sit down and the others come |
+| `event/e_host_tie/games` | Full, 14 players, the last card of the pack |
+| `event/e_job_now/games` | Gone quiet 50 minutes ago: "Clear the table" |
 
 ## Lift Note
 | Open | To see |

@@ -4,8 +4,9 @@ import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { AppText, Button, Loader } from "@/components/ui";
 import { GLYPHS } from "@/components/icons/glyphs";
 import { categoryMeta } from "@/constants/events";
+import { MATERIAL } from "@/components/icons/material";
 import type { Palette } from "@/theme/palette";
-import { useTheme } from "@/theme/ThemeProvider";
+import { useMaterial, useTheme } from "@/theme/ThemeProvider";
 import type { EventCategory, GeoPointLite } from "@/types/models";
 import { MAP_CREDIT, MAP_PAGE, type MapScene } from "./mapPage";
 import { copy } from "@/copy";
@@ -52,6 +53,7 @@ const point = (p: { latitude?: unknown; longitude?: unknown } | undefined): [num
 export function sceneOf(
   { center, pin, onPinChange, markers = [], selectedId, circleRadiusM, me, returns = 0, below = 0 }: Props,
   palette: Palette,
+  flat = false,
 ): MapScene {
   return {
     look: {
@@ -63,6 +65,7 @@ export function sceneOf(
       pin: palette.paint.coral,
       circle: palette.mark.lilac,
       me: palette.mark.pool,
+      flat,
     },
     center: point(center) ?? [0, 0],
     zoom: onPinChange ? 14.5 : 12.5,
@@ -82,7 +85,7 @@ export function sceneOf(
           at,
           name: String(m.name),
           paint: palette.paint[paint],
-          sign: (glyph.still ?? "") + glyph.moving,
+          sign: flat ? (MATERIAL[icon][1] ?? MATERIAL[icon][0]) : (glyph.still ?? "") + glyph.moving,
           live: !!m.live,
         },
       ];
@@ -99,10 +102,11 @@ export function sceneOf(
 export function OsmMap(props: Props) {
   const { onPinChange, onMarkerPress } = props;
   const { palette } = useTheme();
+  const material = useMaterial();
   const web = useRef<WebView>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
-  const scene = JSON.stringify(sceneOf(props, palette));
+  const scene = JSON.stringify(sceneOf(props, palette, material));
 
   const draw = useCallback(
     () => web.current?.injectJavaScript(`window.draw && window.draw(${scene}); true;`),

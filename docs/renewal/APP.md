@@ -44,6 +44,8 @@ State is for the demo backend unless it says live. "Data" names hooks from `src/
 | `/event/[id]/door` | `app/event/[id]/door.tsx` | Guest: which bell, and who comes down. Host and door people: a screen that stays on and lights up | `useMyRing`, `useRings`, `useEntryInfo` | Works |
 | `/event/[id]/invites` | `app/event/[id]/invites.tsx` | Host: codes, and what became of them | `subscribeInvites`, `createInvite`, `closeInvite` | Works |
 | `/invite`, `/invite/[code]` | `src/components/invite/InviteScreen.tsx` | "Got a code?": whose party it opens, and "Take my key" | `lookUpInvite`, `takeKey` | Works, also signed out |
+| `/event/[id]/games` | `app/event/[id]/games.tsx` | Six party games, everybody on their own phone | `useGame`, `useMyAnswer`, `useCount` | Works |
+| `/guide` | `app/guide.tsx` | What every feature is for, and whether you need it. From Settings | `copy.explain` | Works |
 | `/event/[id]/sign` | `app/event/[id]/sign.tsx` | "3 songs left" as large as it gets, stays on | `useEnding` | Works |
 | `/event/[id]/slip-out` | `app/event/[id]/slip-out.tsx` | Guest: out without goodbyes, how to open the street door, a thank-you | `leaveFarewell`, `useEntryInfo` | Works |
 | `/event/[id]/notes` | `app/event/[id]/notes.tsx` | Host: the thank-yous. Answer, report, block | `subscribeFarewellNotes` | Works |
@@ -140,6 +142,13 @@ Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard
 3. `/event/[id]/sign` fills the host's phone. "Close the night" ends the party, and live mode turns into the album.
 4. `/event/[id]/slip-out`: the way out, and a note. Without a signal it waits in `laterStore`.
 5. `/event/[id]/notes`: the host reads them the morning after. Only "Glad you came" opens a chat.
+
+### Party games
+1. `GameBanner` in live mode, "Tonight", opens `/event/[id]/games`. Nothing on: `GameShelf`, six games. Something on: the table.
+2. One document, `events/{id}/live/game`: kind, sips or points, seed, round, phase, whose turn, players, dealer. Cards are decks in `src/copy/decks.en.ts`; every phone works out the same card from seed and round (`src/utils/games.ts`), so no text travels.
+3. Whoever opens the table deals. Only the dealer's phone goes on and counts. If the dealer gets up, the next player deals. After ten quiet minutes anyone may clear the table.
+4. Truth or dare: the bottle picks, and they choose. Never have I ever, most likely to, would you rather: everybody answers in secret, then the count. Kings: a pack of 52, one rule per rank. Hot phone: one phone goes round and goes off after 10 to 28 seconds.
+5. "Take one" is a point or a sip. Passing is free. With sips every sixth round is water first.
 
 ### Lift Note
 1. The host: `/event/[id]/neighbours` makes the note (`LiftPaper`), prints it or shares it as a PDF. `src/utils/liftNote.ts` writes the page, the QR code and the address behind it.

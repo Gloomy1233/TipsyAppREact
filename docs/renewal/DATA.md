@@ -47,6 +47,8 @@ Types: `src/types/models.ts`. Methods: `src/services/api/types.ts` and `featureT
 | `…/doorAlerts/{uid}` | by, at | Hosts | The door |
 | `…/live/now` | checkedIn, newHere | In | **F** |
 | `…/live/ending` | songsLeft, options, line, tally, winnerId, startedAt | In | Hosts, one step at a time |
+| `…/live/game` | kind, sips, seed, round, phase, turnId, choice, tally, players (14 at most), dealerId, startedAt, roundAt | In | Anyone in opens one and sits down or gets up themselves. The dealer: next round, count. Whose turn it is: truth or dare. Ends: dealer, hosts, or anyone after 10 quiet minutes |
+| `…/live/game/answers/{uid}` | round, choice, at | Own, and the dealer | Own, at the table, in this round |
 | `…/live/ending/votes/{uid}` | optionId, at | Own, hosts | Own |
 | `farewells/{event_user}` | note, deliverAt | Own. **Not the host:** its time says when somebody left | Own, until delivered |
 | `…/notes/{uid}` | the delivered note, answeredAt | Hosts | **F**; hosts answer or delete |
@@ -62,7 +64,7 @@ Chats, messages, media, comments and stories are unchanged. Blocked people can't
 | Home, Explore | `events` by state and start, own requests, `private/hidden`, stories |
 | Event page | the event, own request, own member row, own key, location and entry once open, members |
 | Requests, "Still coming?" | requests, keys, invites of one party |
-| Live, guest | `live/now`, `live/ending`, own vote, own ring, door, polls, announcements, wall |
+| Live, guest | `live/now`, `live/ending`, `live/game`, own vote, own ring, door, polls, announcements, wall |
 | Live, door | also rings. Hosts also: doorAlerts, votes while counting, signals |
 | Morning after | notes (host), own farewell (guest) |
 | Lift page (web, step 11) | one `neighbourNotes` document, own signal |
@@ -96,7 +98,7 @@ Counted from the end of the party, or from calling it off. `KEPT` in `cleanup.ts
 | After | Gone |
 |---|---|
 | 12 hours | Rings, alerts, door, which pings were sent |
-| 24 hours | Everything in `live`, with the votes |
+| 24 hours | Everything in `live`, with the votes and the answers in games |
 | 48 hours | The lift note and its signals |
 | 7 days | Jobs |
 | 30 days | Names of friends, knocks, keys, notes, codes, bell and floor, thank-yous that never arrived |

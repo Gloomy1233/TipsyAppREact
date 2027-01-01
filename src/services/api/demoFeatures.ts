@@ -1027,6 +1027,11 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
     if (!game || eventId === QUIET_TABLE || Math.abs(now - lastMove) < 950) return;
     lastMove = now;
     const me = t.me();
+    // The demo city is hours old when somebody opens this. Only one table in it has gone quiet.
+    if (isQuiet(game, now)) {
+      game.roundAt = now;
+      return notify("games");
+    }
     const since = now - game.roundAt;
     const iDeal = game.dealerId === me;
     const here = t.db().members.filter((m) => m.eventId === eventId && m.checkedInAt).map((m) => m.userId);

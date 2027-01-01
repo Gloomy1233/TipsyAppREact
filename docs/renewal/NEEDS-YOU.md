@@ -1,6 +1,6 @@
 # From this branch to a published app
 
-Only you can do these. Go from top to bottom: each part needs the one before. Tick as you go. Commands are for PowerShell in the project folder, on the branch `renewal/13-release`.
+Only you can do these. Go from top to bottom: each part needs the one before. Tick as you go. Commands are for PowerShell in the project folder, on the branch `renewal/14-material-and-games`.
 
 **Until part 3 is done, no party at a real home address.** The live project most likely still has the holes P0-1 to P0-6 of `ISSUES.md`: hidden addresses can be calculated, private photos opened, chats entered by strangers. The fixes are written and tested on local emulators only. You said on 2026-12-30 that only testers use the app. If others start using it first, close it: "Closing the app", at the end.
 
@@ -120,6 +120,8 @@ Texts and pictures: `docs/release/listing.md`. Answers to the forms, and what a 
   ```
 
 ## Later, in any order
+- [ ] **The games need the new rules.** Until part 3 is done, starting a game on the live project is refused. They work in the demo.
+- [ ] **Look at the three appearances on your own phone** and read the cards in `src/copy/decks.en.ts`. They are written to be fit for people who met an hour ago; change any you don't like.
 - **Update Node** to 22 LTS (22.13 or newer, https://nodejs.org), then run `npm run setup`. Then ask Claude in a new session: "Upgrade Expo from SDK 54 to the newest, following the notes in `docs/renewal/PROGRESS.md`, step 05." Each month makes the jump bigger, and Google raises the Android version it asks for every August.
 - **iPhone.** Needs a paid Apple developer account. Nothing was ever built or tried there. Texts are in `listing.md`.
 - **App Check**, so that only your app may talk to the backend. It needs a native library: ask Claude for it. Don't press "Enforce" in the console before: it would lock everybody out.

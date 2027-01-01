@@ -13,32 +13,33 @@ Dark rooms, bright streets, one hand, a glance of two seconds, 8% battery. So: l
 **Why the door:** it is the product's one promise, an address that opens for the right people. It answers "may I come in?" without words, it survives sunlight because it is a flat shape in a strong color, and later features (The Knock, At the Door, Named Keys) already need it.
 
 ## Principles
-1. **The paint stays, the light changes.** One design, two looks, each by day and by night. Inside a look the six paints and the ink on them never change; only walls and the ink on walls turn.
+1. **The paint stays, the light changes.** Three looks, each by day and by night. Inside a look the six paints and the ink on them never change; only walls and the ink on walls turn.
 2. **Shape says what it is.** Arch: a door or a window of a party's house (its pin, its guests, its hours). Circle: a person. Rounded square: information, a photo or an action. Never mixed. (Dots, counts and knobs are round too, but too small to be taken for anyone.)
 3. **One way in.** One coral button per screen.
 4. **Facts are plain.** Date, price, age: icon and words, no box, no pill. A pill can be tapped or says how things stand.
 5. **A photo is shown whole.** Never cut into a shape. It melts into the party's color at the bottom, and the words stand there.
 6. **Boldness in one place.** The photo or the door is loud. Everything around it is quiet.
 
-## Two looks
-People choose at the first start (`app/look.tsx`) and in Settings. Same layout, shapes, icons and words; only paint and light differ.
+## Three looks
+People choose at the first start (`app/look.tsx`) and in Settings. Pastel and Neon share everything but paint and light. **Material is its own design**: other icons, type, shapes and components on the same screens.
 
-| | Pastel | Neon |
-|---|---|---|
-| Idea | Soft paint, warm rooms | The signs over the bars |
-| `coral`, the way in | Coral | Hot pink `#FF1F84` |
-| `lilac`, chosen and mine | Lilac | Electric cyan `#00E5FF` |
-| `honey`, live | Honey | Acid yellow `#F5FF00` |
-| `pistachio`, you're in | Pistachio | Laser green `#2BFF2B` |
-| `pool`, where | Pool | Electric blue `#2E7DFF` |
-| `rose`, people | Rose | Ultraviolet `#D93DFF` |
-| Night walls | Aubergine | Blue-black, so signs shine |
-| Glow | None | `useGlow()(paint, reach)` for things, `useTextGlow()` or `<AppText glow>` for names. Weaker by day |
+| | Pastel | Neon | Material |
+|---|---|---|---|
+| Idea | Soft paint on clean white cards | A few bright signs on black | Strict Material Design 3, like Google's own apps |
+| Main button | Coral | Hot pink `#FF4D8D` | Indigo `#4758A9`, by night `#B9C3FF` |
+| The other paints | Lilac, honey, pistachio, pool, rose | Violet `#A78BFF`, amber `#FFC247`, mint `#3DEBA0`, cyan `#3FD8FF`, orchid `#F07BFF` | Tones 90 (day) and 30 (night) from Google's HCT |
+| Night walls | Aubergine | Black `#0A0A10` | `#121318` |
+| Glow | None | Main button, chosen, live. Soft: 0.6 by night, 0.25 by day | None |
+| Icons | Ink line and a patch of paint | The same | Material Symbols Rounded, filled when selected |
+| Type | Sofia Sans, Commissioner | The same | The system's own (Roboto), on the M3 scale |
+| A party's state | The door | The door | `StatusTile`: color, icon and shape |
+| Map | Doors and houses | The same | Round pins and numbered circles |
+| Going places | Tab bar with the plus in the middle | The same | Navigation bar, and a floating plus on Home and Profile |
 
-- **Neon has its own colors.** A paint's name is its job, not its hue. Never a warm or milky tone in neon, and no paler version for text: the paint itself, or one step brighter where it couldn't be read.
-- `palettes[look][theme]` in `palette.ts`. A component asks for `palette.glow` or uses the hooks, never for the look's name.
-- What glows: the main button, what is chosen, what is live, a party's name, open doors, icons a little. Nothing that is only information.
-- `stage` is what a party's photo melts into: its paint by day, its wash by night. Text on it: `text-on-stage`, `text-on-stage-dim`.
+- `palettes[look][theme]` in `palette.ts`. Corners and fonts are CSS variables (`--r-*`, `--font-*`), so `rounded-lg` and `font-display` follow the look by themselves.
+- A component that is different in Material asks `useMaterial()` and lives in the same file (`Button`, `Chip`, `Input`, `SegmentedControl`, `TabBar`, ...). Screens never ask, except `welcome.tsx`.
+- `jobs.brand` and `jobs.action` in the palette: `action` is the one main button, `brand` is what is chosen.
+- A card is white (or one step lighter by night) with the hairline `border-edge`, and `palette.lift` under it by day. The photo is on top of the card and the words are below it, never on it.
 
 ## Color
 The hex values here are pastel. Values only in `src/theme/palette.ts`; class names in `tailwind.config.js`.
@@ -93,7 +94,7 @@ Neon and every `stage` are in the same test, with the same limits.
 |---|---|---|
 | `hero` | 46/46 | 1.3× |
 | `title` | 36/38 | 1.4× |
-| `heading` | 26/29 | 1.6× |
+| `heading` | 20/26 semibold | 1.6× |
 | `subheading` | 17/23 semibold | no limit |
 | `body`, `bodyMedium`, `bodySemibold` | 16/23 | no limit |
 | `caption`, `captionMedium`, `label` | 14/19 | no limit |
@@ -109,12 +110,12 @@ Heights are minimums and rows wrap, so nothing is cut at 200%.
 - Touch targets at least 48 dp, with `hitSlop` where the drawing is smaller.
 
 ## Icons
-102 icons in one style: **an ink line and one patch of paint.** Lines from Lucide (ISC license); the patch and the movement are ours. `<Icon name="bell" />`.
+114 icons in one style: **an ink line and one patch of paint.** Lines from Lucide (ISC license); the patch and the movement are ours. `<Icon name="bell" />`.
 
 - Named by meaning (`knock`, `place`, `addPerson`), not by drawing.
 - The patch has the icon's usual paint. `paint={null}` gives the line alone, `onPaint` is for painted surfaces, `active` paints what is on.
 - `play={value}` makes it move once when the value changes. Six movements for everything: `swing`, `turn`, `knock`, `light`, `travel`, `draw`.
-- A new one: add it to `scripts/make-icons.cjs`, run `npm run icons`.
+- A new one: add it to `scripts/make-icons.cjs`, run `npm run icons`. Then give it a Material Symbol in `scripts/make-material-icons.cjs` and run that with the folder of `@material-symbols/svg-400` (not a dependency: unpack it anywhere). Apache License 2.0.
 
 ## The app's own icon
 The door, ajar, with light in it, on the lilac wash. Drawn by `scripts/make-brand.cjs` (`npm run brand`): app icon, Android's adaptive and one-color versions, splash, notification icon, store graphics. Never edit the PNG files. The splash has the wall of the day or the night.
@@ -154,9 +155,10 @@ One per action, in the same moment as the picture, never the only sign.
 - `Countdown`: days, hours, minutes, seconds in four arches, until the doors open.
 
 ## The signature
+In Pastel and Neon. Doors stand only where somebody asks, waits or is let in; lists and cards show photos.
 1. **The door that answers** (`src/components/door/Door.tsx`). Closed: not asked. Ajar, with light in the gap: you knocked. Open, the leaf swung out and light on the floor: you're in. Dark: over. The same door is the map pin, the address card, the empty state and the raised plus in the tab bar.
-2. **Knocking.** "Ask for a spot" opens a sheet with the party's door. Sending knocks twice, in the hand and on the wood, and the door opens a crack.
-3. **Your own knock.** Tap that door and it takes your rhythm: a small shake, and a ring from the finger. Everywhere else it is a row of dots, spaced like the rhythm. The host plays it, and your photo moves with every beat.
+2. **Asking.** "Ask for a spot" opens a sheet with the party, a message and friends. Sending knocks twice, in the hand and on the wood, and the door opens a crack.
+3. **Your own knock.** A card at the end of that sheet, marked "Optional". Tap its door and it takes your rhythm: a small shake, and a ring from the finger. Everywhere else it is a row of dots, spaced like the rhythm. The host plays it, and your photo moves with every beat.
 4. **The yes.** Once, the door fills the screen: your rhythm, a breath, two knocks from inside, and it swings open into "You're in". About 3 seconds, and a tap skips it. A no has no door and no sound.
 
 On the map: a door is a party, honey around it means live, a small house with a number is several. Tap a door and its card slides in; tap again and you are inside.
@@ -165,6 +167,8 @@ On the map: a door is a party, honey around it means live, a small house with a 
 OpenFreeMap streets repainted from `palette.map`: walls of the app, pale roads, green parks, the sea in pool. No shop names or road numbers. Only doors have paint. A private address is a dashed circle, never a door.
 
 ## Words
+- **A knock is only the optional rhythm.** You *ask for a spot*, and downstairs you *ring*. One word for three things was why nobody understood it.
+- Every feature is explained in `copy.explain`: what it is, whether you need it, how it goes, why. `<InfoButton topic="knock" />` opens it, and `/guide` lists them all. A new feature gets a topic.
 All in `src/copy/en.ts`. One word for each thing:
 
 | We say | Never |

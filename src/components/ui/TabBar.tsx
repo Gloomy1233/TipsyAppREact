@@ -101,15 +101,18 @@ function NavigationBar({ items, active, onSelect, onCreate }: TabBarProps) {
   const bottom = Math.max(insets.bottom, 6);
   return (
     <>
-      <AnimatedPressable
-        accessibilityLabel={copy.common.hostAParty}
-        onPress={onCreate}
-        haptic="medium"
-        className="absolute right-4 h-14 w-14 items-center justify-center overflow-hidden rounded-lg bg-action-soft"
-        style={[shadow, { elevation: 6, bottom: NAV_HEIGHT + bottom + 16 }]}
-      >
-        <Icon name="plus" size={24} color={palette.ink} />
-      </AnimatedPressable>
+      {/* Material floats one button, for the main thing to do on a page. On the map and in chats that is something else. */}
+      {active === "explore" || active === "chats" ? null : (
+        <AnimatedPressable
+          accessibilityLabel={copy.common.hostAParty}
+          onPress={onCreate}
+          haptic="medium"
+          className="absolute right-4 h-14 w-14 items-center justify-center overflow-hidden rounded-lg bg-action-soft"
+          style={[shadow, { elevation: 6, bottom: NAV_HEIGHT + bottom + 16 }]}
+        >
+          <Icon name="plus" size={24} color={palette.ink} />
+        </AnimatedPressable>
+      )}
       <View
         accessibilityRole="tablist"
         className="absolute inset-x-0 bottom-0 flex-row bg-surface"

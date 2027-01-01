@@ -564,3 +564,21 @@ Build in this order. Tick a feature only when its checks were run and its cases 
   - Category Social. The web pages need `public: web` in `firebase.json`; the neighbour's page keeps its address.
 - **Building on this computer:** Android Studio's own Java is incomplete, the one in `Android Studio1` works. The Android tools for native code (NDK 27.1, CMake 3.22.1, build tools 36) were installed for this. The script keeps the native build in `~/.gradle/tipsy`, because Windows' limit of 260 characters stopped it inside the project. The first build takes over 20 minutes, the next ones 2 to 4. The `.aab` took 12.
 - **Maps on the emulator** need `-gpu angle_indirect`. With `host` the map says it needs a connection, with `swiftshader_indirect` everything crawls.
+
+## 14 Material look, explanations, games
+- Branch: `renewal/14-material-and-games`, asked for directly by the owner, without a step file.
+- **New:**
+  - A third look, strict Material Design 3: own colors from Google's HCT, Material Symbols, Roboto, M3 buttons, fields, chips, segmented buttons, navigation bar, floating button, status tiles in place of doors, round map pins.
+  - Pastel and neon calmer: white or black cards with hairlines, photo on top and words below, smaller headings, less glow, doors only where somebody asks, waits or is let in.
+  - "i" buttons and `/guide`: what each of 12 features is for and whether it is needed. "Knock" now only means the optional rhythm.
+  - Six live games (`APP.md`, "Party games"). `SEED_VERSION` is 18.
+- **Found:** "knock" stood for asking, for a rhythm and for ringing. That is why it made no sense. The ask sheet began with the rhythm; it is now last and marked "Optional".
+- **Decisions:**
+  - `FEATURES.md` says never to reward drinking, and the owner asked for drinking games. So: points unless somebody chooses sips, any drink counts, passing is free, water every sixth round, no score of who drank how much.
+  - One table per party, 14 seats: more faces don't fit around it, and it keeps the rules short.
+  - The dealer's phone counts, as the host's phone does for the last song. The app shows nobody else's answer, but the dealer's phone receives them.
+  - The plus floats only on Home and Profile in Material. On Explore it covered the map.
+  - The rules were written without the Firebase rules agent: its tools don't exist on this computer. They are a tested prototype. Have someone review them before many strangers use the app.
+CHECKED
+- **Seen on the emulator** (`Medium_Phone_API_34`, demo): Material by day on Home, Explore, map, party, ask sheet, requests, chats, guide, settings, and by night on Home, live mode and the games; pastel by day and night, neon by night on Home, a party and Settings. Opening a table.
+- **Not checked:** a real phone, two phones in one game, iOS, TalkBack by ear, the largest text, the live backend (`npm run emulators:check`), the hot phone's vibration in the hand, Material on the map picker, doors and sign screens.

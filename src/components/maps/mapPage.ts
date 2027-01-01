@@ -41,6 +41,8 @@ export type MapLook = Palette["map"] & {
   pin: string;
   circle: string;
   me: string;
+  /** The Material look: round pins in place of doors, and filled signs on its own grid. */
+  flat: boolean;
 };
 
 export interface MapScene {
@@ -111,6 +113,16 @@ html, body, #map { margin: 0; height: 100%; background: transparent; }
 .windows i.lit { background: var(--pin); opacity: 1; }
 .on .block { border-color: var(--light); }
 .pin .leaf { background: var(--pin); }
+/* Material: round pins with a point, and circles with a number. */
+.flat .door { width: 44px; height: 52px; }
+.flat .door::before, .flat .room, .flat .windows { display: none; }
+.flat .leaf { inset: 0 0 8px; border-radius: 50%; border: 2px solid var(--edge); box-shadow: 0 2px 5px var(--shade); align-items: center; }
+.flat .leaf::after { right: auto; left: 50%; top: auto; bottom: -7px; width: 0; height: 0; margin-left: -7px; border-radius: 0; background: none; border: 7px solid transparent; border-bottom: 0; border-top-color: var(--edge); }
+.flat .door svg { width: 24px; height: 24px; margin: 0; fill: var(--ink); stroke: none; }
+.flat .on .leaf { transform: none; border-color: var(--me); }
+.flat .live .leaf { border-color: var(--me); }
+.flat .block { width: 44px; height: 44px; border-radius: 50%; border-width: 2px; justify-content: center; font-weight: 500; box-shadow: 0 2px 5px var(--shade); }
+.flat .on .block { border-color: var(--me); }
 @media (prefers-reduced-motion: reduce) { .door, .leaf { transition: none; } .come { animation: none; } }
 </style>
 </head>
@@ -179,7 +191,7 @@ html, body, #map { margin: 0; height: 100%; background: transparent; }
 
   function sign(d, parent) {
     var svg = document.createElementNS(SVG, 'svg'), line = document.createElementNS(SVG, 'path');
-    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('viewBox', scene.look.flat ? '0 -960 960 960' : '0 0 24 24');
     line.setAttribute('d', d);
     svg.appendChild(line);
     parent.appendChild(svg);
@@ -270,6 +282,9 @@ html, body, #map { margin: 0; height: 100%; background: transparent; }
       var root = document.documentElement.style;
       ['ink', 'edge', 'light', 'block', 'pin', 'shade', 'me'].forEach(function (k) { root.setProperty('--' + k, s.look[k]); });
       document.body.style.background = s.look.ground;
+      document.body.className = s.look.flat ? 'flat' : '';
+      // The signs are drawn again with the new look.
+      last.markers = null;
       last.streets = null;
     }
     if (!same('center', [s.center, s.zoom, s.returns])) {

@@ -38,7 +38,7 @@ Category: social or communication app. Expect a high rating. The questions chang
 | About | Fact |
 |---|---|
 | Violence, gambling, sex as content of the app | None |
-| Alcohol | Parties can name cocktails or a bar as something they offer. Nothing is sold, and nobody is urged to drink |
+| Alcohol | Parties can name cocktails or a bar as something they offer. **Party games can be played for sips**: off unless chosen, any drink counts, passing is free, every sixth round is water. Adults only. Nothing is sold. Answer **yes** to references to alcohol |
 | People talk to each other, share photos and videos | Yes, with reporting and blocking |
 | Shares where someone is with others | A host's address goes to the guests they choose. Nobody's live position |
 | Buying things | No. A price on a party is only a label |
@@ -60,7 +60,7 @@ Category: social or communication app. Expect a high rating. The questions chang
 | Risk | What there is | What you do |
 |---|---|---|
 | Posts by users need rules, reporting, blocking and somebody who acts | Terms at sign-up, reporting, blocking | **Look at `reports` in the Firebase console every day.** There is no screen for it, and Google asks for action, not only a button |
-| The name "Tipsy" and alcohol | No text urges anyone to drink | Keep it that way in every text and picture |
+| The name "Tipsy" and alcohol | Games can be played for sips, never by default, and water rounds are built in. No other text urges anyone to drink | Don't show the sips setting in store pictures. If a store objects, remove that one choice in `GameShelf.tsx` |
 | Strangers in homes | Hidden address, approval, 18+ | Say so if they ask |
 
 ## Where this comes from
