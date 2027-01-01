@@ -147,7 +147,7 @@ export function MessageBubble({
           pressScale={0.98}
           className={cn(
             "overflow-hidden rounded-lg",
-            mine ? "rounded-br-[4px] bg-brand" : "rounded-bl-[4px] border border-line bg-surface",
+            mine ? "rounded-br-[4px] bg-brand" : "rounded-bl-[4px] border border-edge bg-surface",
           )}
         >
           {message.replyTo ? (

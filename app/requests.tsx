@@ -3,8 +3,7 @@ import { View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { Door, type DoorState } from "@/components/door/Door";
-import { Icon } from "@/components/icons/Icon";
+import { PartyPhoto } from "@/components/events/PartyPhoto";
 import {
   AnimatedPressable,
   AppText,
@@ -16,7 +15,6 @@ import {
   SectionHeading,
   useToast,
 } from "@/components/ui";
-import { categoryMeta } from "@/constants/events";
 import { SeenLine } from "@/components/pings/SeenLine";
 import { useAction } from "@/hooks/useAction";
 import { useCancelJoinRequest, useMyRequests } from "@/hooks/useEvents";
@@ -26,13 +24,13 @@ import { eventDate, fromNow } from "@/utils/datetime";
 import { deriveEventState } from "@/utils/eventState";
 import { copy } from "@/copy";
 
-/** How the door stands, and what that means. */
-const STANDING: Record<RequestStatus, { door: DoorState; words: string }> = {
-  pending: { door: "ajar", words: copy.knocked.waitingForTheHost },
-  approved: { door: "open", words: copy.common.youreIn },
-  rejected: { door: "closed", words: copy.knocked.noSpotForYou },
-  blocked: { door: "closed", words: copy.knocked.theHostClosedThis },
-  cancelled: { door: "dark", words: copy.knocked.youTookItBack },
+/** What an answer means. */
+const STANDING: Record<RequestStatus, string> = {
+  pending: copy.knocked.waitingForTheHost,
+  approved: copy.common.youreIn,
+  rejected: copy.knocked.noSpotForYou,
+  blocked: copy.knocked.theHostClosedThis,
+  cancelled: copy.knocked.youTookItBack,
 };
 
 function RequestRow({ request }: { request: EventRequest }) {
@@ -55,8 +53,7 @@ function RequestRow({ request }: { request: EventRequest }) {
   const state = event ? deriveEventState(event) : null;
   const over = state === "ended" || state === "cancelled";
   const waiting = request.status === "pending" && !over;
-  const { door, words } = STANDING[request.status];
-  const { icon, paint } = categoryMeta(event?.category ?? "house");
+  const words = STANDING[request.status];
   const gone = !event && !isPending;
   const left = request.takenBack ? copy.knocked.theHostTookItBack : request.left ? copy.knocked.youCouldntMakeIt : words;
   const said =
@@ -72,11 +69,12 @@ function RequestRow({ request }: { request: EventRequest }) {
         onPress={() => router.push(`/event/${request.eventId}`)}
         className="flex-1 flex-row items-center gap-4 py-2"
       >
-        <Door
-          size={52}
-          paint={paint}
-          state={gone || state === "cancelled" ? "dark" : door}
-          sign={event ? <Icon name={icon} size={22} onPaint /> : undefined}
+        <PartyPhoto
+          category={event?.category}
+          coverUrl={event?.coverUrl}
+          width={72}
+          height={72}
+          style={{ borderRadius: 14, opacity: gone || state === "cancelled" ? 0.5 : 1 }}
         />
         <View className="flex-1 gap-0.5">
           <AppText variant="subheading" numberOfLines={2}>

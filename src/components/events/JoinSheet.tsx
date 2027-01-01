@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AppState, ScrollView, View } from "react-native";
 import { JobPicker } from "@/components/jobs/JobPicker";
+import { Door } from "@/components/door/Door";
 import { KnockDoor } from "@/components/door/KnockDoor";
 import { KnockDots } from "@/components/door/KnockDots";
+import { InfoButton } from "@/components/explain/Explain";
 import { Icon } from "@/components/icons/Icon";
 import { categoryMeta } from "@/constants/events";
 import { useAction } from "@/hooks/useAction";
@@ -17,18 +19,19 @@ import { formatPrice } from "@/utils/format";
 import { knockKnock } from "@/utils/haptics";
 import { squeeze } from "@/utils/knock";
 import { freeJobs, opensWhen } from "@/utils/night";
-import { cn } from "@/utils/cn";
 import { FRIEND_NAME_MAX } from "@/utils/invite";
-import { AppText, BirthDateField, Button, Input, ListRow, Sheet, Stepper } from "@/components/ui";
+import { useMaterial } from "@/theme/ThemeProvider";
+import { AppText, Badge, BirthDateField, Button, Input, ListRow, Sheet, Stepper } from "@/components/ui";
 import { copy } from "@/copy";
+import { PartyPhoto } from "./PartyPhoto";
 
 /** Sending knocks, but nobody waits four seconds for it. */
 const SENT_WITHIN = 1500;
 
 /**
- * Asking for a spot. You stand in front of the party's door and may knock on it
- * your own way. Sending knocks like that, or twice, in the hand and on the
- * screen, and it opens a crack.
+ * Asking for a spot: a message, friends, a job, and last an extra nobody needs,
+ * a knock of your own. Sending plays it, or knocks twice, in the hand and on the
+ * party's door, which opens a crack.
  */
 export function JoinSheet({
   event,
@@ -59,6 +62,7 @@ export function JoinSheet({
   const asksBirthDate = !!event.minAge && me?.age === null;
   const left = placesLeft(event);
   const { icon, paint } = categoryMeta(event.category);
+  const material = useMaterial();
   const knocking = useKnocking();
   const { knock } = knocking;
   const host = event.host.displayName.split(" ")[0]!;
@@ -135,54 +139,29 @@ export function JoinSheet({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {sent ? null : (
-          <View className="mb-4 gap-1">
-            <AppText variant="heading">{title}</AppText>
-            <AppText variant="caption">{line}</AppText>
+        {sent ? (
+          <View className="mb-5 flex-row items-center gap-5 pt-3" accessibilityLiveRegion="polite">
+            {/* An open door stands a little higher than its frame. */}
+            <Door size={92} paint={paint} state="ajar" knock={!knock} push={knocking.push} plate={event.title} sign={<Icon name={icon} size={32} onPaint />} />
+            <View className="flex-1 gap-1 pb-4">
+              <AppText variant="heading">{title}</AppText>
+              <AppText variant="caption">{line}</AppText>
+            </View>
+          </View>
+        ) : (
+          <View className="mb-5 flex-row items-start gap-3">
+            <PartyPhoto category={event.category} coverUrl={event.coverUrl} width={64} height={64} style={{ borderRadius: 14 }} />
+            <View className="flex-1 gap-0.5">
+              <View className="flex-row items-center gap-1">
+                <AppText variant="heading" className="shrink">
+                  {title}
+                </AppText>
+                <InfoButton topic="ask" />
+              </View>
+              <AppText variant="caption">{line}</AppText>
+            </View>
           </View>
         )}
-        {/* An open door stands a little higher than its frame. */}
-        <View className={cn("mb-5 flex-row items-center gap-5", sent && "pt-3")}>
-          <KnockDoor
-            knocking={knocking}
-            sent={sent}
-            size={104}
-            paint={paint}
-            state={sent ? "ajar" : "closed"}
-            knock={sent && !knock}
-            plate={event.title}
-            sign={<Icon name={icon} size={36} onPaint />}
-          />
-          <View className="flex-1 gap-1 pb-6" accessibilityLiveRegion="polite">
-            {sent ? (
-              <>
-                <AppText variant="heading">{title}</AppText>
-                <AppText variant="caption">{line}</AppText>
-              </>
-            ) : knock ? (
-              <>
-                {knocking.done ? <AppText variant="subheading">{copy.knock.thatsYours}</AppText> : null}
-                <KnockDots knock={knock} at={knocking.at} width={180} />
-                <AppText variant="caption">{knocking.done ? copy.knock.goesAlong(host) : copy.knock.stopWhen}</AppText>
-                {knocking.done ? (
-                  <Button
-                    title={copy.knock.clearIt}
-                    accessibilityLabel={copy.knock.clearYours}
-                    variant="secondary"
-                    size="sm"
-                    className="mt-2 self-start"
-                    onPress={knocking.clear}
-                  />
-                ) : null}
-              </>
-            ) : (
-              <>
-                <AppText variant="subheading">{copy.knock.ifYouLike}</AppText>
-                <AppText variant="caption">{copy.knock.feelsItAs(host)}</AppText>
-              </>
-            )}
-          </View>
-        </View>
 
         {sent && offer.open && !answered ? (
           <View className="gap-2.5">
@@ -238,7 +217,10 @@ export function JoinSheet({
             {free.length > 0 ? (
               <View className="mb-6 gap-3">
                 <View>
-                  <AppText variant="bodyMedium">{copy.jobs.takeAJob}</AppText>
+                  <View className="flex-row items-center gap-1">
+                    <AppText variant="bodyMedium">{copy.jobs.takeAJob}</AppText>
+                    <InfoButton topic="jobs" />
+                  </View>
                   <AppText variant="caption">{copy.jobs.anEasyWayIn}</AppText>
                 </View>
                 <JobPicker event={event} value={job} onChange={setJob} />
@@ -279,6 +261,35 @@ export function JoinSheet({
                 />
               </View>
             )}
+            <View className="mb-6 gap-3 rounded-lg border border-line p-4">
+              <View className="flex-row items-center gap-2">
+                <AppText variant="subheading" className="shrink">
+                  {knocking.done ? copy.knock.thatsYours : copy.knock.addAKnock}
+                </AppText>
+                <Badge label={copy.explain.need.optional} />
+                <View className="flex-1" />
+                <InfoButton topic="knock" />
+              </View>
+              <View className={material ? "gap-3" : "flex-row items-center gap-4"}>
+                <KnockDoor knocking={knocking} sent={false} size={76} paint={paint} sign={<Icon name="knock" size={28} onPaint />} />
+                <View className="flex-1 gap-1.5" accessibilityLiveRegion="polite">
+                  {knock ? <KnockDots knock={knock} at={knocking.at} width={170} /> : null}
+                  <AppText variant="caption">
+                    {!knock ? copy.knock.feelsItAs(host) : knocking.done ? copy.knock.goesAlong(host) : copy.knock.stopWhen}
+                  </AppText>
+                  {knocking.done ? (
+                    <Button
+                      title={copy.knock.clearIt}
+                      accessibilityLabel={copy.knock.clearYours}
+                      variant="secondary"
+                      size="sm"
+                      className="self-start"
+                      onPress={knocking.clear}
+                    />
+                  ) : null}
+                </View>
+              </View>
+            </View>
             {event.entry.type === "paid" ? (
               <AppText variant="caption" className="mb-3">
                 {copy.joinSheet.entryIsAPerson(formatPrice(event.entry.price, event.entry.currency))}
@@ -292,7 +303,7 @@ export function JoinSheet({
             <Button
               title={copy.joinSheet.sendRequest}
               size="lg"
-              icon="knock"
+              icon="send"
               fullWidth
               loading={join.busy}
               onPress={() => join.run()}

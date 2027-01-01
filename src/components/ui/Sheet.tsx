@@ -163,7 +163,7 @@ export function Sheet({
           {/* Only the handle drags, so lists inside still scroll. */}
           <GestureDetector gesture={pan}>
             <View className="-mx-5 items-center pb-4 pt-3">
-              <View className="h-1.5 w-12 rounded-full bg-ink-faint" />
+              <View className="h-1 w-9 rounded-full bg-line-strong" />
             </View>
           </GestureDetector>
           {children}

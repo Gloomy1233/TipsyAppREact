@@ -38,7 +38,7 @@ export default function ChooseLook() {
           <AppText variant="caption">{copy.look.autoFollowsYourPhone}</AppText>
         </View>
         <Button
-          title={look === "neon" ? copy.look.goWithNeon : copy.look.goWithPastel}
+          title={{ pastel: copy.look.goWithPastel, neon: copy.look.goWithNeon, material: copy.look.goWithMaterial }[look]}
           size="lg"
           fullWidth
           iconRight="forward"

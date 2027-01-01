@@ -1,41 +1,31 @@
 import React from "react";
 import { View } from "react-native";
 import type { TipsyEvent } from "@/types/models";
-import { arch } from "@/components/door/Door";
 import { AppText } from "@/components/ui/AppText";
-import { useGlow, useTheme } from "@/theme/ThemeProvider";
+import { useTheme } from "@/theme/ThemeProvider";
 import { compactNumber } from "@/utils/format";
-import { litWindows, placesLeft } from "@/utils/eventState";
+import { placesLeft } from "@/utils/eventState";
 import { cn } from "@/utils/cn";
 import { copy } from "@/copy";
 
 type Seats = Pick<TipsyEvent, "capacity" | "counts">;
 
-/** The house from the street: a window lights up as people say they're coming. */
-export function Windows({ event, count = 8, size = 8 }: { event: Seats; count?: number; size?: number }) {
+/** How full it is, as a bar. The last places go in another color. */
+export function Windows({ event, width = 84, size = 6 }: { event: Seats; width?: number | `${number}%`; size?: number }) {
   const { palette } = useTheme();
-  const glow = useGlow();
-  const lit = litWindows(event, count);
-  // The last places go in another color.
+  const full = Math.min(1, event.counts.approved / Math.max(1, event.capacity));
   const paint = placesLeft(event) / event.capacity <= 0.15 ? "coral" : "honey";
   return (
-    <View className="flex-row" style={{ gap: Math.max(2, size * 0.3) }} importantForAccessibility="no-hide-descendants">
-      {Array.from({ length: count }, (_, i) => (
-        <View
-          key={i}
-          style={[
-            arch(size, 1.5),
-            {
-              width: size,
-              height: size * 1.4,
-              backgroundColor: i < lit ? palette.paint[paint] : palette.sunken,
-              borderWidth: 1,
-              borderColor: i < lit ? palette.mark[paint] : palette.lineStrong,
-            },
-            i < lit && glow(paint, size * 0.5),
-          ]}
-        />
-      ))}
+    <View
+      className="overflow-hidden rounded-full"
+      style={{ width, height: size, backgroundColor: palette.sunken }}
+      importantForAccessibility="no-hide-descendants"
+    >
+      <View
+        className="h-full rounded-full"
+        // One guest is a dot, not nothing.
+        style={{ width: `${Math.round(full * 100)}%`, minWidth: full > 0 ? size : 0, backgroundColor: palette.isDark ? palette.mark[paint] : paint === "honey" ? palette.mark.lilac : palette.mark[paint] }}
+      />
     </View>
   );
 }

@@ -11,6 +11,7 @@ import { colorScheme as nwColorScheme } from "nativewind";
 import { storage, StorageKeys } from "@/services/storage";
 import {
   alpha,
+  LOOK_NAMES,
   type LookName,
   type PaintName,
   type Palette,
@@ -26,7 +27,7 @@ interface ThemeContextValue {
   theme: ThemeName;
   /** User preference (may be "system") */
   preference: ThemePreference;
-  /** Painted or lit. Works with both themes. */
+  /** Pastel, neon or Material. Works with both themes. */
   look: LookName;
   /** False until someone has chosen, on a phone that never ran the app. */
   lookChosen: boolean;
@@ -55,8 +56,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       : "system";
   });
   const [theme, setTheme] = useState<ThemeName>(() => resolve(preference));
-  const [look, showLook] = useState<LookName>(() =>
-    storage.getString(StorageKeys.look) === "neon" ? "neon" : "pastel",
+  const [look, showLook] = useState<LookName>(
+    () => LOOK_NAMES.find((l) => l === storage.getString(StorageKeys.look)) ?? "pastel",
   );
   const [lookChosen, setLookChosen] = useState(() => !!storage.getString(StorageKeys.look));
 
@@ -154,6 +155,12 @@ export function useTheme(): ThemeContextValue {
   return ctx;
 }
 
+/** Text also stands on the error screen, which is outside every theme. */
+export const useLookName = (): LookName => useContext(ThemeContext)?.look ?? "pastel";
+
+/** Material has its own components, icons and type. Everything else asks the palette. */
+export const useMaterial = () => useTheme().look === "material";
+
 /** For what floats above the page: sheets, messages, a card on the map. Nothing else has a shadow. */
 export function useShadow() {
   const { palette } = useTheme();
@@ -170,8 +177,7 @@ export function useShadow() {
 }
 
 /**
- * The light around something lit, in its own color. In pastel there is none:
- * paint doesn't glow. `reach` is how far it goes, about half the size of what
+ * The light around something lit, in its own color. Only in neon: paint doesn't glow. `reach` is how far it goes, about half the size of what
  * is lit.
  */
 export function useGlow() {
@@ -181,7 +187,7 @@ export function useGlow() {
       if (!palette.glow) return undefined;
       const color = palette.paint[paint];
       return {
-        boxShadow: `0 0 ${reach}px ${alpha(color, 0.75 * palette.glow)}, 0 0 ${reach * 2.4}px ${alpha(color, 0.35 * palette.glow)}`,
+        boxShadow: `0 0 ${reach}px ${alpha(color, 0.7 * palette.glow)}, 0 0 ${reach * 2.4}px ${alpha(color, 0.35 * palette.glow)}`,
       };
     },
     [palette],
@@ -194,9 +200,9 @@ export function useTextGlow() {
   const palette = useContext(ThemeContext)?.palette;
   return useCallback(
     (paint: PaintName, reach = 14): TextStyle | undefined =>
-      palette?.glow === 1
+      palette?.glow && palette.isDark
         ? {
-            textShadowColor: alpha(palette.paint[paint], 0.85),
+            textShadowColor: alpha(palette.paint[paint], 0.45),
             textShadowRadius: reach,
             textShadowOffset: { width: 0, height: 0 },
           }

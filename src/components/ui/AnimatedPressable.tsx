@@ -13,6 +13,8 @@ import Animated, {
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import { duration, ease } from "@/theme/motion";
+import { alpha } from "@/theme/palette";
+import { useMaterial, useTheme } from "@/theme/ThemeProvider";
 
 const AnimatedPressableBase = Animated.createAnimatedComponent(Pressable);
 
@@ -31,7 +33,8 @@ export interface AnimatedPressableProps extends PressableProps {
 
 /**
  * Base of everything you can tap: it gives a little under the finger, and can
- * answer with a tap of its own. A button for screen readers unless told otherwise.
+ * answer with a tap of its own. In the Material look it ripples instead of
+ * giving. A button for screen readers unless told otherwise.
  */
 export function AnimatedPressable({
   pressScale = 0.97,
@@ -47,13 +50,16 @@ export function AnimatedPressable({
 }: AnimatedPressableProps) {
   const pressed = useSharedValue(0);
   const reduced = useReducedMotion();
+  const { palette } = useTheme();
+  const material = useMaterial();
+  const scale = material ? 1 : pressScale;
   const dimmed = !!rest.disabled && !isStatus;
   // Without movement the press must still show.
-  const down = reduced ? Math.min(pressOpacity, 0.7) : pressOpacity;
+  const down = material ? 1 : reduced ? Math.min(pressOpacity, 0.7) : pressOpacity;
 
   // Here and not in a class: this opacity would win from it.
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 - pressed.get() * (reduced ? 0 : 1 - pressScale) }],
+    transform: [{ scale: 1 - pressed.get() * (reduced ? 0 : 1 - scale) }],
     opacity: withTiming(dimmed ? 0.45 : 1 - pressed.get() * (1 - down), { duration: 90 }),
   }));
 
@@ -77,6 +83,7 @@ export function AnimatedPressable({
     <AnimatedPressableBase
       accessibilityRole="button"
       pressRetentionOffset={16}
+      android_ripple={material ? { color: alpha(palette.ink, 0.12), foreground: true } : undefined}
       style={[animatedStyle, style]}
       onPressIn={(e) => {
         pressed.set(withTiming(1, { duration: duration.press, easing: ease.out }));

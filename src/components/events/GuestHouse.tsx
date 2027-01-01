@@ -54,7 +54,7 @@ export function GuestHouse({
         </View>
         <AvatarGroup people={guests} total={approved} max={3} />
       </View>
-      {over ? null : <Windows event={event} count={12} size={16} />}
+      {over ? null : <Windows event={event} width="100%" size={8} />}
     </Card>
   );
 }

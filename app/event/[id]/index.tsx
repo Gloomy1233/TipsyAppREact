@@ -395,7 +395,7 @@ export default function EventDetails() {
       >
         <EventCover event={event} height={coverHeight} onRatio={onRatio} scrolled={scrolled} />
 
-        <View className="gap-9 px-5" style={{ marginTop: -COVER_OVERLAP }}>
+        <View className="gap-9 rounded-t-2xl bg-app px-5 pt-6" style={{ marginTop: -COVER_OVERLAP }}>
           <View className="gap-3">
             <View className="flex-row flex-wrap items-center gap-2">
               <Badge label={cat.label} icon={cat.icon} paint={cat.paint} />
@@ -408,7 +408,7 @@ export default function EventDetails() {
               glow={cat.paint}
               onLayout={({ nativeEvent: { layout } }) =>
                 // From the top of the page to the end of the name, less the bar it goes to.
-                setNameEnd(coverHeight - COVER_OVERLAP + layout.y + layout.height - insets.top - 60)
+                setNameEnd(coverHeight - COVER_OVERLAP + 24 + layout.y + layout.height - insets.top - 60)
               }
             >
               {event.title}
@@ -538,7 +538,7 @@ export default function EventDetails() {
 
       {/* Nothing slides under the clock, and the way back is always there. */}
       <View pointerEvents="none" className="absolute inset-x-0 top-0" style={{ height: insets.top + 26 }}>
-        <WallFade color={palette.app} side="top" strength={0.88} />
+        <WallFade color={palette.app} side="top" strength={0.5} />
       </View>
       <Animated.View
         pointerEvents="none"

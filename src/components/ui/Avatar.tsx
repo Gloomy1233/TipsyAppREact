@@ -69,7 +69,7 @@ export function Avatar({
         height: outer,
         borderRadius: outer / 2,
         borderWidth: ringWidth,
-        borderColor: ringSeen ? palette.lineStrong : palette.isDark ? palette.paint.honey : palette.mark.coral,
+        borderColor: ringSeen ? palette.lineStrong : palette.mark[palette.isDark ? "honey" : "coral"],
       }}
     >
       {/* Under the photo too: it shows while the photo loads, and if it never does. */}

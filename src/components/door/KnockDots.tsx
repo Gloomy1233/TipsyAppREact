@@ -2,11 +2,12 @@ import React from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { SILENT } from "@/hooks/useKnock";
-import { useTheme } from "@/theme/ThemeProvider";
+import { useMaterial, useTheme } from "@/theme/ThemeProvider";
 import { cleanKnock, spacesOf } from "@/utils/knock";
 
 function Dot({ i, at, size, space }: { i: number; at: SharedValue<number>; size: number; space: number }) {
   const { palette } = useTheme();
+  const material = useMaterial();
   const style = useAnimatedStyle(() => ({
     opacity: at.get() === SILENT || i <= at.get() ? 1 : 0.25,
     transform: [{ scale: i === at.get() ? 1.4 : 1 }],
@@ -14,7 +15,10 @@ function Dot({ i, at, size, space }: { i: number; at: SharedValue<number>; size:
   return (
     <Animated.View
       testID="knock-dot"
-      style={[{ marginLeft: space, width: size, height: size, borderRadius: size, backgroundColor: palette.ink }, style]}
+      style={[
+        { marginLeft: space, width: size, height: material ? size * 2 : size, borderRadius: size, backgroundColor: material ? palette.brand : palette.ink },
+        style,
+      ]}
     />
   );
 }

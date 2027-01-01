@@ -8,6 +8,8 @@ import { Icon } from "@/components/icons/Icon";
 import { useAction } from "@/hooks/useAction";
 import { useAuthStore } from "@/store/authStore";
 import { AppText, Button } from "@/components/ui";
+import { PartyPhoto } from "@/components/events/PartyPhoto";
+import { useMaterial } from "@/theme/ThemeProvider";
 import { copy } from "@/copy";
 
 const HERO =
@@ -20,6 +22,7 @@ export default function Welcome() {
   const { width, height } = useWindowDimensions();
   const demo = useAction(useAuthStore.getState().signInAsDemo, { title: copy.welcome.theDemoWontOpen });
 
+  const material = useMaterial();
   const middle = Math.min(width * 0.52, height * 0.28);
   const side = middle * 0.62;
 
@@ -29,6 +32,11 @@ export default function Welcome() {
       bounces={false}
       contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 20 }}
     >
+      {material ? (
+        <View className="flex-1 overflow-hidden rounded-b-2xl" style={{ minHeight: height * 0.4 }}>
+          <PartyPhoto category="house" coverUrl={HERO} width={width} height={height * 0.5} />
+        </View>
+      ) : (
       <View
         className="flex-1 flex-row items-end justify-center gap-4 overflow-hidden bg-brand-soft"
         style={{ paddingTop: insets.top + 32, minHeight: middle * 1.5 + insets.top + 32 }}
@@ -42,10 +50,11 @@ export default function Welcome() {
           style={{ marginBottom: -side * 0.2 }}
         />
       </View>
+      )}
 
       <View className="gap-7 px-6 pt-7">
         <View className="gap-2">
-          <AppText variant="hero" className="text-[60px] leading-[58px]">
+          <AppText variant="hero" className={material ? "text-[45px] leading-[52px]" : "text-[60px] leading-[58px]"}>
             {copy.welcome.tipsy}
           </AppText>
           <AppText variant="heading">{copy.welcome.behindOneOfThese}</AppText>

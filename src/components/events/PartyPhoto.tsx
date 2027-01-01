@@ -41,6 +41,8 @@ export function PartyPhoto({
 }: PartyPhotoProps) {
   const { palette } = useTheme();
   const { icon, paint } = category ? categoryMeta(category) : ANY_PARTY;
+  // At night a whole wall of paint shouts.
+  const soft = palette.isDark;
   const url = local ? coverUrl : safeMediaUrl(coverUrl);
   // Which one, not whether: rows in a list are used again for another party.
   const [failed, setFailed] = useState<string | null>(null);
@@ -49,9 +51,9 @@ export function PartyPhoto({
   return (
     <View
       className="items-center justify-center overflow-hidden"
-      style={[{ width, height, backgroundColor: palette.paint[paint] }, style]}
+      style={[{ width, height, backgroundColor: soft ? palette.wash[paint] : palette.paint[paint] }, style]}
     >
-      <Icon name={icon} size={sign} strokeWidth={sign > 40 ? 1.5 : 2} onPaint />
+      <Icon name={icon} size={sign} strokeWidth={sign > 40 ? 1.5 : 2} onPaint={!soft} color={soft ? palette.mark[paint] : undefined} />
       {photo ? (
         <Image
           source={{ uri: photo }}

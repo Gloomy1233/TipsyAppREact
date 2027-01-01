@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { View } from "react-native";
+import Svg, { Circle } from "react-native-svg";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -9,7 +10,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import { useTheme } from "@/theme/ThemeProvider";
+import { useMaterial, useTheme } from "@/theme/ThemeProvider";
 import { copy } from "@/copy";
 
 const WINDOWS = [0, 1, 2];
@@ -38,9 +39,34 @@ function Window({ i, t, color, size }: { i: number; t: SharedValue<number>; colo
   );
 }
 
+/** Material's circular indicator. */
+function Ring({ t, color, size }: { t: SharedValue<number>; color: string; size: number }) {
+  const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${t.get() * 360}deg` }] }));
+  const width = Math.max(2, size * 0.12);
+  const r = (size - width) / 2;
+  const round = 2 * Math.PI * r;
+  return (
+    <Animated.View style={[{ width: size, height: size }, turn]}>
+      <Svg width={size} height={size}>
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={color}
+          strokeWidth={width}
+          strokeLinecap="round"
+          strokeDasharray={[round * 0.7, round]}
+          fill="none"
+        />
+      </Svg>
+    </Animated.View>
+  );
+}
+
 /** Someone's coming: three windows light up in turn. In place of every spinner. */
 export function Loader({ size = 18, color, label = copy.loader.loading }: { size?: number; color?: string; label?: string }) {
   const { palette } = useTheme();
+  const material = useMaterial();
   const reduced = useReducedMotion();
   const t = useSharedValue(0);
   useEffect(() => {
@@ -55,9 +81,11 @@ export function Loader({ size = 18, color, label = copy.loader.loading }: { size
       className="flex-row items-end"
       style={{ gap: size * 0.16 }}
     >
-      {WINDOWS.map((i) => (
-        <Window key={i} i={i} t={t} color={color ?? palette.brand} size={size} />
-      ))}
+      {material ? (
+        <Ring t={t} color={color ?? palette.brand} size={size} />
+      ) : (
+        WINDOWS.map((i) => <Window key={i} i={i} t={t} color={color ?? palette.brand} size={size} />)
+      )}
     </View>
   );
 }

@@ -60,7 +60,7 @@ const MediaTile = React.memo(function MediaTile({
         accessibilityLabel={copy.mediaGrid.by(item.kind === "video", item.owner.displayName)}
         pressScale={0.97}
         onPress={() => router.push(`/media/${item.id}?eventId=${item.eventId}`)}
-        className="overflow-hidden rounded-md border border-line bg-surface"
+        className="overflow-hidden rounded-md border border-edge bg-surface"
       >
         <View style={{ width: "100%", height }}>
           <Image

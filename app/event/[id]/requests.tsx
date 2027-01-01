@@ -226,7 +226,6 @@ function RequestCard({
         <KnockButton
           knock={request.knock}
           name={request.user.displayName.split(" ")[0]!}
-          paint={event ? categoryMeta(event.category).paint : undefined}
           player={player}
         />
       ) : null}

@@ -78,7 +78,7 @@ export function AddressSearchField({ onSelect }: Props) {
       />
 
       {results.length > 0 && (
-        <View className="mt-1.5 overflow-hidden rounded-lg border border-line bg-elevated">
+        <View className="mt-1.5 overflow-hidden rounded-lg border border-edge bg-elevated">
           {results.map((item) => (
             <AnimatedPressable
               key={item.id}

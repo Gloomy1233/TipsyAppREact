@@ -51,7 +51,7 @@ export function CoverPicker({ value, onChange }: { value: Cover; onChange: (cove
   return (
     <View className="gap-2.5">
       {photo || video ? (
-        <View className="overflow-hidden rounded-lg border border-line bg-surface" style={{ height }}>
+        <View className="overflow-hidden rounded-lg border border-edge bg-surface" style={{ height }}>
           <Image source={{ uri: photo ?? undefined }} style={{ flex: 1 }} contentFit="cover" />
           {video ? (
             <>

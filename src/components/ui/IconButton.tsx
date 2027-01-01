@@ -1,6 +1,7 @@
 import React from "react";
 import { View } from "react-native";
-import { useGlow, useTheme } from "@/theme/ThemeProvider";
+import { useGlow, useMaterial, useTheme } from "@/theme/ThemeProvider";
+import { alpha } from "@/theme/palette";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { cn } from "@/utils/cn";
 import { AnimatedPressable, type AnimatedPressableProps } from "./AnimatedPressable";
@@ -25,7 +26,7 @@ export interface IconButtonProps extends Omit<AnimatedPressableProps, "children"
   iconSize?: number;
 }
 
-/** A square to tap, 48 wide. Not a circle: circles are people. */
+/** Something to tap, 48 wide. Round only in the Material look: elsewhere circles are people. */
 export function IconButton({
   icon,
   label,
@@ -43,6 +44,7 @@ export function IconButton({
 }: IconButtonProps) {
   const { palette } = useTheme();
   const glow = useGlow();
+  const material = useMaterial();
   const slop = Math.max(0, (48 - size) / 2);
   return (
     <AnimatedPressable
@@ -54,12 +56,13 @@ export function IconButton({
       haptic="light"
       hitSlop={slop}
       className={cn(
-        "items-center justify-center rounded-md",
-        look === "tile" && "border border-line bg-surface",
+        "items-center justify-center rounded-pill",
+        look === "tile" && "border border-edge bg-surface",
         look === "glass" && "border border-white/30 bg-black/55",
         look === "paint" && "bg-action",
         className,
       )}
+      android_ripple={material ? { color: alpha(look === "glass" ? palette.onPhoto : palette.ink, 0.14), borderless: true, radius: size / 2 } : undefined}
       style={[{ width: size, height: size }, look === "paint" && glow("coral", 8), style]}
       {...rest}
     >
@@ -71,7 +74,7 @@ export function IconButton({
           size={iconSize}
           active={active}
           onPaint={look === "paint"}
-          color={look === "glass" ? palette.onPhoto : undefined}
+          color={look === "glass" ? palette.onPhoto : look === "paint" ? palette.jobs.action.on : undefined}
           paint={look === "glass" ? null : undefined}
         />
       )}
@@ -83,19 +86,22 @@ export function IconButton({
 /** How many are new. Nothing at all when none are. */
 export function CountBadge({ count, className }: { count: number; className?: string }) {
   const glow = useGlow();
+  const material = useMaterial();
   if (count <= 0) return null;
   return (
     <View
       style={glow("coral", 5)}
       className={cn(
-        "min-h-[20px] min-w-[20px] items-center justify-center rounded-full bg-action px-1",
+        "min-h-[20px] min-w-[20px] items-center justify-center rounded-full px-1",
+        // Material keeps red for this.
+        material ? "bg-danger" : "bg-action",
         className,
       )}
     >
       <AppText
         variant="micro"
         maxFontSizeMultiplier={1.3}
-        className="font-sans-semibold text-[11px] leading-[14px] text-on-paint"
+        className={cn("font-sans-semibold text-[11px] leading-[14px] tracking-normal", material ? "text-on-danger" : "text-on-action")}
       >
         {count > 99 ? "99+" : count}
       </AppText>

@@ -13,7 +13,7 @@ export function StepBar({ step, of, name, className }: { step: number; of: numbe
       className={cn("flex-row gap-1.5", className)}
     >
       {Array.from({ length: of }, (_, i) => (
-        <View key={i} className={cn("h-1.5 flex-1 rounded-full", i <= step ? "bg-brand" : "bg-sunken")} />
+        <View key={i} className={cn("h-1.5 flex-1 rounded-full", i <= step ? "bg-brand-mark" : "bg-sunken")} />
       ))}
     </View>
   );

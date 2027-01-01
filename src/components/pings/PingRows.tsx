@@ -6,6 +6,7 @@ import { usePingSettings } from "@/hooks/usePings";
 import { useMyUserId } from "@/store/authStore";
 import { usePingStore } from "@/store/pingStore";
 import type { PingSettings } from "@/types/models";
+import { InfoButton } from "@/components/explain/Explain";
 import { copy } from "@/copy";
 
 const KINDS: { kind: keyof PingSettings; icon: IconName; title: string; subtitle: string }[] = [
@@ -26,6 +27,7 @@ export function PingRows() {
 
   return (
     <RowGroup
+      aside={<InfoButton topic="pings" />}
       title={copy.pings.whatPingsYou}
       note={access === "granted" && !reachable ? copy.pings.onlyRemindersArrive : copy.pings.aLockedScreenNever}
     >

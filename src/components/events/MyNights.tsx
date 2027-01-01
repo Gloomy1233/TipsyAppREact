@@ -1,77 +1,75 @@
 import React, { useMemo } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
-import { Door, type DoorState } from "@/components/door/Door";
-import { Icon } from "@/components/icons/Icon";
-import { AnimatedPressable, AppText, Button, CountBadge, SectionHeading, Skeleton } from "@/components/ui";
-import { categoryMeta } from "@/constants/events";
+import type { IconName } from "@/components/icons/Icon";
+import { AnimatedPressable, AppText, Badge, Button, SectionHeading, Skeleton } from "@/components/ui";
 import { useUnanswered } from "@/hooks/useKeys";
 import type { MyNight, useMyNights } from "@/hooks/useMyNights";
 import { eventDate } from "@/utils/datetime";
 import { deriveEventState } from "@/utils/eventState";
 import { copy } from "@/copy";
+import { PartyPhoto } from "./PartyPhoto";
 
-const WIDTH = 112;
+const WIDTH = 148;
+const PHOTO = 112;
 /** With larger text the name needs more of the wall. */
-const useDoorWidth = () => WIDTH * Math.min(1.5, Math.max(1, useWindowDimensions().fontScale));
+const useTileWidth = () => WIDTH * Math.min(1.4, Math.max(1, useWindowDimensions().fontScale));
 /** More than this is a list, and there is one. */
 const MOST = 10;
 
-/** How my door stands, what to say about it, and where it leads. */
-function standing({ event, as }: MyNight, asked: boolean): { door: DoorState; words: string; to: Href; loud: boolean } {
+type Tone = "live" | "success" | "warning" | "brand" | "neutral";
+
+/** How things stand, in two words on the photo, and where it leads. */
+function standing({ event, as }: MyNight, asked: boolean): { words: string; tone: Tone; icon: IconName; to: Href } {
   const live = deriveEventState(event) === "live";
   const { pending } = event.counts;
-  const when = eventDate(event.startsAt, event.timezone);
   const page: Href = `/event/${event.id}`;
-  if (as === "waiting") return { door: "ajar", words: copy.common.youKnocked, to: page, loud: false };
-  if (asked) return { door: "ajar", words: copy.myNights.stillComing, to: page, loud: true };
+  if (as === "waiting") return { words: copy.myNights.waiting, tone: "neutral", icon: "clock", to: page };
+  if (asked) return { words: copy.myNights.stillComing, tone: "warning", icon: "calendar", to: page };
   if (as === "host" && pending > 0)
-    return { door: live ? "open" : "closed", words: copy.myNights.knocking(pending), to: `/event/${event.id}/requests`, loud: true };
-  if (live) return { door: "open", words: copy.common.onNow, to: `/event/${event.id}/live`, loud: true };
-  return { door: as === "guest" ? "open" : "closed", words: when, to: page, loud: false };
+    return { words: copy.myNights.knocking(pending), tone: "brand", icon: "addPerson", to: `/event/${event.id}/requests` };
+  if (live) return { words: copy.common.onNow, tone: "live", icon: "live", to: `/event/${event.id}/live` };
+  if (as === "guest") return { words: copy.common.youreIn, tone: "success", icon: "check", to: page };
+  return { words: copy.myNights.yours, tone: "brand", icon: "star", to: page };
 }
 
-function NightDoor({ night, asked }: { night: MyNight; asked: boolean }) {
+function NightTile({ night, asked }: { night: MyNight; asked: boolean }) {
   const router = useRouter();
-  const width = useDoorWidth();
+  const width = useTileWidth();
   const { event, as } = night;
-  const { icon, paint } = categoryMeta(event.category);
-  const { door, words, to, loud } = standing(night, asked);
+  const { words, tone, icon, to } = standing(night, asked);
   const role = { host: copy.myNights.yours, guest: copy.common.youreIn, waiting: copy.myNights.waitingForTheHost }[as];
+  const when = eventDate(event.startsAt, event.timezone);
   return (
     <AnimatedPressable
-      accessibilityLabel={`${event.title}. ${role}. ${words}`}
+      accessibilityLabel={`${event.title}. ${role}. ${words}. ${when}`}
       haptic="light"
-      pressScale={0.95}
+      pressScale={0.96}
       onPress={() => router.push(to)}
       style={{ width }}
-      className="gap-1"
+      className="gap-2"
     >
-      <View style={{ width: 72 }}>
-        <Door
-          size={64}
-          paint={paint}
-          state={door}
-          knock={as === "host" ? event.counts.pending : undefined}
-          sign={<Icon name={icon} size={26} onPaint />}
-        />
-        {as === "host" ? (
-          <CountBadge count={event.counts.pending} className="absolute -right-0.5 -top-1.5 border-2 border-app" />
-        ) : null}
+      <View className="overflow-hidden rounded-lg">
+        <PartyPhoto category={event.category} coverUrl={event.coverUrl} width={width} height={PHOTO} />
+        <View className="absolute inset-x-2 bottom-2">
+          <Badge label={words} tone={tone} icon={icon} />
+        </View>
       </View>
-      <AppText variant="captionMedium" className="text-ink" numberOfLines={2}>
-        {event.title}
-      </AppText>
-      <AppText variant="micro" className={loud ? "font-sans-semibold text-action" : "text-ink-dim"} numberOfLines={2}>
-        {words}
-      </AppText>
+      <View>
+        <AppText variant="captionMedium" className="text-ink" numberOfLines={2}>
+          {event.title}
+        </AppText>
+        <AppText variant="micro" className="text-ink-dim" numberOfLines={1}>
+          {when}
+        </AppText>
+      </View>
     </AnimatedPressable>
   );
 }
 
 /**
- * My own parties, as the doors they are: ajar where I knocked, open where I'm
- * in, and at my own the number of people outside. This is where a yes shows.
+ * My own parties: where I asked, where I'm in, and at my own how many people
+ * are asking. This is where a yes shows.
  */
 export function MyNights({ nights, hasAsked, loading, error, retry }: ReturnType<typeof useMyNights>) {
   const router = useRouter();
@@ -94,15 +92,15 @@ export function MyNights({ nights, hasAsked, loading, error, retry }: ReturnType
       {nights.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3 px-5 pt-1.5">
           {wall.map((n) => (
-            <NightDoor key={n.event.id} night={n} asked={asked.has(n.event.id)} />
+            <NightTile key={n.event.id} night={n} asked={asked.has(n.event.id)} />
           ))}
         </ScrollView>
       ) : loading ? (
         <View key="loading" accessible accessibilityLabel={copy.myNights.loadingYourNights} className="flex-row gap-3 px-5 pt-1.5">
           {[0, 1, 2].map((i) => (
             <View key={i} style={{ width: WIDTH }} className="gap-2">
-              <Skeleton style={{ width: 64, height: 96, borderTopLeftRadius: 32, borderTopRightRadius: 32 }} />
-              <Skeleton className="mt-3 h-4 w-24 rounded-sm" />
+              <Skeleton className="w-full" style={{ height: PHOTO }} />
+              <Skeleton className="h-4 w-24 rounded-sm" />
               <Skeleton className="h-3 w-16 rounded-sm" />
             </View>
           ))}

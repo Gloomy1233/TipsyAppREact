@@ -116,7 +116,7 @@ function Color() {
       </Block>
       <Block title="Walls" note="Only these turn from day to night.">
         {(["bg-app", "bg-surface", "bg-elevated", "bg-sunken"] as const).map((wall) => (
-          <View key={wall} className={cn("rounded-sm border border-line p-3", wall)}>
+          <View key={wall} className={cn("rounded-sm border border-edge p-3", wall)}>
             <AppText variant="bodyMedium">{wall.slice(3)}</AppText>
             <AppText variant="caption">Dim: what goes with it</AppText>
             <AppText variant="micro">Faint: a hint</AppText>
@@ -496,7 +496,7 @@ const KNOCKS = {
 };
 
 const OneKnock = ({ name, knock }: { name: string; knock: number[] }) => (
-  <KnockButton knock={knock} name={name} paint="pool" player={useKnockPlayer()} />
+  <KnockButton knock={knock} name={name} player={useKnockPlayer()} />
 );
 
 function Knocks() {

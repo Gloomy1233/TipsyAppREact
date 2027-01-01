@@ -1,6 +1,6 @@
 import React, { forwardRef, useState } from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
-import { useTheme } from "@/theme/ThemeProvider";
+import { useMaterial, useTheme } from "@/theme/ThemeProvider";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
@@ -43,19 +43,36 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
   ref,
 ) {
   const { palette } = useTheme();
+  const material = useMaterial();
+  /** Material: the label is in the field, and a search field is a pill. */
+  const inside = material && !!label;
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(!!password);
 
   return (
     <View className={cn("gap-1.5", !editable && "opacity-50", containerClassName)}>
-      {label ? <AppText variant="label">{label}</AppText> : null}
+      {label && !inside ? <AppText variant="label">{label}</AppText> : null}
       <View
         className={cn(
-          "flex-row items-center gap-2.5 rounded-md border-[1.5px] bg-surface px-4",
-          multiline ? "items-start py-3" : "min-h-[52px]",
-          error ? "border-danger" : focused ? "border-brand" : "border-line-strong",
+          "flex-row items-center gap-2.5 px-4",
+          material
+            ? cn("bg-sunken", inside ? "rounded-t-field border-b-2" : multiline ? "rounded-field" : "rounded-pill", inside && "min-h-[56px] pb-1 pt-6")
+            : cn("rounded-field border-[1.5px] bg-surface", multiline ? "py-3" : "min-h-[52px]"),
+          multiline && "items-start",
+          error ? "border-danger" : focused ? "border-brand" : material ? "border-line-strong" : "border-line",
+          !material && !error && !focused && "border-line-strong",
         )}
       >
+        {inside ? (
+          <AppText
+            variant="micro"
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.3}
+            className={cn("absolute left-4 right-4 top-2", error ? "text-danger" : focused ? "text-brand" : "text-ink-dim")}
+          >
+            {label}
+          </AppText>
+        ) : null}
         {icon ? <Icon name={icon} size={20} active={focused} /> : null}
         <TextInput
           ref={ref}
@@ -64,7 +81,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
           editable={editable}
           {...rest}
           // Full height: Android opens the keyboard only for a tap on the text itself.
-          className={cn("flex-1 p-0 font-sans text-[16px] text-ink", !multiline && "min-h-[49px]")}
+          className={cn("flex-1 p-0 font-sans text-[16px] text-ink", !multiline && (inside ? "min-h-[28px]" : "min-h-[49px]"))}
           placeholderTextColor={palette.inkFaint}
           cursorColor={palette.brand}
           selectionColor={palette.paint.lilac}

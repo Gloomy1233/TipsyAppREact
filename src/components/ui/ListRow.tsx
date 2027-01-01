@@ -1,11 +1,12 @@
 import React from "react";
-import { Switch, View } from "react-native";
+import { View } from "react-native";
 import { useTheme } from "@/theme/ThemeProvider";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
 import { AnimatedPressable } from "./AnimatedPressable";
 import { Loader } from "./Loader";
+import { Toggle } from "./Toggle";
 
 export interface ListRowProps {
   icon?: IconName;
@@ -69,11 +70,7 @@ export function ListRow({
       ) : isSwitch ? (
         // The row is what you tap and what is read out. This shows how it stands.
         <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
-          <Switch
-            value={switchValue}
-            trackColor={{ false: palette.lineStrong, true: palette.paint.pistachio }}
-            thumbColor={palette.isDark ? palette.ink : switchValue ? palette.onPaint : palette.surface}
-          />
+          <Toggle value={!!switchValue} />
         </View>
       ) : (
         right

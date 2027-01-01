@@ -1000,7 +1000,7 @@ export const demoApi: TipsyApi = {
     pushNotification({
       userId: event.hostId,
       type: "newRequest",
-      title: `${user.displayName} is knocking`,
+      title: `${user.displayName} wants to come`,
       body: `They want to come to ${event.title}${plusOnes ? ` (+${plusOnes})` : ""}.`,
       imageUrl: user.avatarUrl,
       data: { eventId, requestId: id },

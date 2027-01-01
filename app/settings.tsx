@@ -191,6 +191,16 @@ export default function Settings() {
           />
         </RowGroup>
 
+        <RowGroup>
+          <ListRow
+            icon="help"
+            title={copy.explain.howTipsyWorks}
+            subtitle={copy.explain.everyFeature}
+            chevron
+            onPress={() => router.push("/guide")}
+          />
+        </RowGroup>
+
         {me ? <Choices me={me} /> : null}
         <PingRows />
         <WhereYouAre />

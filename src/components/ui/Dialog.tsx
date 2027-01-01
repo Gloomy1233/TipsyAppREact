@@ -4,7 +4,7 @@ import Animated, { FadeIn, ZoomIn, useReducedMotion } from "react-native-reanima
 import type { PaintName } from "@/theme/palette";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { duration, ease } from "@/theme/motion";
-import { useShadow, useTheme } from "@/theme/ThemeProvider";
+import { useMaterial, useShadow, useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 
@@ -45,6 +45,7 @@ export function Dialog({
 }: DialogProps) {
   const { palette } = useTheme();
   const shadow = useShadow();
+  const material = useMaterial();
   const reduced = useReducedMotion();
   const close = loading ? undefined : onClose;
   return (
@@ -76,22 +77,23 @@ export function Dialog({
           style={shadow}
         >
           <ScrollView bounces={false} contentContainerClassName="gap-2">
-            {icon ? <Icon name={icon} paint={paint} size={36} playOnMount style={{ marginBottom: 4 }} /> : null}
-            <AppText variant="heading">{title}</AppText>
+            {icon ? <Icon name={icon} paint={paint} size={material ? 24 : 36} playOnMount style={{ marginBottom: 4, alignSelf: material ? "center" : undefined }} /> : null}
+            <AppText variant="heading" className={material && icon ? "text-center" : undefined}>{title}</AppText>
             {message ? <AppText className="text-ink-dim">{message}</AppText> : null}
             {error ? (
               <AppText variant="caption" accessibilityLiveRegion="polite" className="text-danger">
                 {error}
               </AppText>
             ) : null}
-            <View className="mt-4 gap-2.5">
+            <View className={material ? "mt-4 flex-row-reverse flex-wrap gap-2" : "mt-4 gap-2.5"}>
               <Button
                 title={confirmTitle}
                 variant={danger ? "danger" : "primary"}
+                size={material ? "sm" : "md"}
                 loading={loading}
                 onPress={onConfirm}
               />
-              <Button title={closeTitle} variant="secondary" disabled={loading} onPress={onClose} />
+              <Button title={closeTitle} size={material ? "sm" : "md"} variant={material ? "text" : "secondary"} disabled={loading} onPress={onClose} />
             </View>
           </ScrollView>
         </Animated.View>

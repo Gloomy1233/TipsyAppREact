@@ -100,7 +100,7 @@ export function WhenWhereStep({ draft, set, now, typeAddress, chooseAddress, pla
 
       <View className="gap-3">
         <AddressSearchField onSelect={chooseAddress} />
-        <View className="h-64 overflow-hidden rounded-lg border border-line bg-sunken">
+        <View className="h-64 overflow-hidden rounded-lg border border-edge bg-sunken">
           <OsmMap center={draft.pin ?? coords} pin={draft.pin ?? undefined} onPinChange={placePin} />
           <View
             className="absolute bottom-2 left-2 flex-row items-center gap-1.5 rounded-sm bg-elevated px-3 py-1.5"

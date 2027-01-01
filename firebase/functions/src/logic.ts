@@ -138,7 +138,7 @@ export async function requestChanged(
     const friends = after.plusOnes ? ` (+${after.plusOnes})` : "";
     const isNews = await tellHosts(
       "newRequest",
-      `${after.user.displayName} is knocking`,
+      `${after.user.displayName} wants to come`,
       `They want to come to ${event.title}${friends}.`,
       { requestId },
     );

@@ -55,7 +55,7 @@ function Countdown({ event, ending, isHost }: { event: TipsyEvent; ending: Endin
   );
 
   return (
-    <View className="gap-4 rounded-lg border border-line bg-warning-soft p-4">
+    <View className="gap-4 rounded-lg border border-edge bg-warning-soft p-4">
       <View className="gap-1" accessible accessibilityLiveRegion="polite">
         <AppText variant="title">{songsLeftText(ending.songsLeft)}</AppText>
         {ending.songsLeft === 1 && winner ? <AppText variant="heading">{winner.label}</AppText> : null}

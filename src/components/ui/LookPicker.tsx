@@ -2,7 +2,6 @@ import React from "react";
 import { View } from "react-native";
 import type { LookName } from "@/theme/palette";
 import { ForceTheme, useGlow, useTheme } from "@/theme/ThemeProvider";
-import { Door } from "@/components/door/Door";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { cn } from "@/utils/cn";
 import { AnimatedPressable } from "./AnimatedPressable";
@@ -12,55 +11,53 @@ import { copy } from "@/copy";
 export const LOOKS: { look: LookName; name: string; words: string; icon: IconName }[] = [
   { look: "pastel", name: "Pastel", words: copy.lookPicker.softPaintWarmRooms, icon: "brush" },
   { look: "neon", name: "Neon", words: copy.lookPicker.crispSignsThatGlow, icon: "neon" },
+  { look: "material", name: "Material", words: copy.lookPicker.cleanAndFamiliar, icon: "material" },
 ];
 
-/** A piece of the app in one look, so you choose with your eyes. */
+/** A small party card in one look, so you choose with your eyes. */
 function Sample({ selected, name, words, icon, tall }: { selected: boolean; name: string; words: string; icon: IconName; tall: boolean }) {
   const { palette } = useTheme();
   const glow = useGlow();
   return (
-    <View className="flex-1 items-center gap-3 px-3 pb-4 pt-6">
-      <Door
-        state={selected ? "open" : "closed"}
-        paint="coral"
-        size={tall ? 92 : 58}
-        sign={<Icon name="disco" size={tall ? 36 : 24} onPaint />}
-        style={{ marginLeft: selected ? 12 : 0 }}
-      />
-      {tall ? (
-        <View className="flex-row gap-2">
-          {(["pool", "disco", "cocktail"] as const).map((n) => (
-            <Icon key={n} name={n} size={26} />
-          ))}
+    <View className="flex-row items-center gap-4 p-3.5">
+      <View className="overflow-hidden rounded-lg border border-edge bg-surface" style={[{ width: tall ? 116 : 92 }, palette.lift]}>
+        <View className="items-center justify-center" style={{ height: tall ? 52 : 36, backgroundColor: palette.paint.rose }}>
+          <Icon name="disco" size={tall ? 28 : 20} onPaint />
         </View>
-      ) : null}
-      <View className="items-center">
+        <View className="gap-1.5 p-2">
+          <View className="h-1.5 w-4/5 rounded-full bg-ink" />
+          <View className="h-1.5 w-1/2 rounded-full bg-line-strong" />
+          <View className={cn("mt-0.5 items-center justify-center rounded-pill bg-action", tall ? "h-5" : "h-4")} style={glow("coral", 5)}>
+            <View className="h-1 w-6 rounded-full bg-on-action" />
+          </View>
+        </View>
+      </View>
+      <View className="flex-1 gap-0.5">
         <View className="flex-row items-center gap-1.5">
           <Icon name={icon} size={20} play={selected} />
-          <AppText variant="heading" glow={palette.glow ? "coral" : null} accessibilityRole="none">
+          <AppText variant="heading" accessibilityRole="none">
             {name}
           </AppText>
         </View>
-        <AppText variant="caption" className="text-center">
-          {words}
-        </AppText>
+        <AppText variant="caption">{words}</AppText>
       </View>
-      {tall ? (
-        <View className="h-9 w-full items-center justify-center rounded-sm bg-action" style={glow("coral", 9)}>
-          <AppText variant="captionMedium" className="text-on-paint" maxFontSizeMultiplier={1.3}>
-            {selected ? copy.common.youreIn : copy.lookPicker.knock}
-          </AppText>
-        </View>
-      ) : null}
+      <View
+        className={cn(
+          "h-6 w-6 items-center justify-center rounded-full border-2",
+          selected ? "border-action bg-action" : "border-line-strong",
+        )}
+      >
+        {selected ? <Icon name="check" size={14} strokeWidth={3} paint={null} color={palette.jobs.action.on} /> : null}
+      </View>
     </View>
   );
 }
 
-/** Pastel or neon, each shown in its own light. Goes with day, night and auto. */
+/** Pastel, neon or Material, each shown in its own light. Goes with day, night and auto. */
 export function LookPicker({ tall = false, className }: { tall?: boolean; className?: string }) {
   const { look, setLook } = useTheme();
   return (
-    <View accessibilityRole="radiogroup" className={cn("flex-row gap-3", className)}>
+    <View accessibilityRole="radiogroup" className={cn("gap-3", className)}>
       {LOOKS.map((l) => {
         const selected = l.look === look;
         return (
@@ -71,9 +68,9 @@ export function LookPicker({ tall = false, className }: { tall?: boolean; classN
             accessibilityState={{ checked: selected }}
             haptic="light"
             onPress={() => setLook(l.look)}
-            className={cn("flex-1 overflow-hidden rounded-xl border-[3px]", selected ? "border-brand" : "border-line")}
+            className={cn("overflow-hidden rounded-lg border-2", selected ? "border-action" : "border-line")}
           >
-            <ForceTheme look={l.look}>
+            <ForceTheme look={l.look} style={{}}>
               <Sample {...l} selected={selected} tall={tall} />
             </ForceTheme>
           </AnimatedPressable>

@@ -118,7 +118,7 @@ export function PlaceSheet({ visible, onClose }: { visible: boolean; onClose: ()
           }
         />
         {hits.length > 0 ? (
-          <View className="-mt-2 overflow-hidden rounded-lg border border-line">
+          <View className="-mt-2 overflow-hidden rounded-lg border border-edge">
             {hits.map((hit) => (
               <ListRow
                 key={hit.id}

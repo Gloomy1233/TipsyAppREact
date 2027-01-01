@@ -59,7 +59,7 @@ export function EventRow({
           <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
             <EventStateBadge event={event} />
             <AppText variant="caption">{crowd}</AppText>
-            {over || note ? null : <Windows event={event} count={5} size={7} />}
+            {over || note ? null : <Windows event={event} width={48} size={5} />}
           </View>
         </View>
       </AnimatedPressable>

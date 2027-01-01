@@ -8,12 +8,15 @@ import { Card } from "./Card";
 export function RowGroup({
   title,
   note,
+  aside,
   children,
   className,
 }: {
   title?: string;
   /** What to know about all of them. */
   note?: string;
+  /** Beside the title, such as an "i". */
+  aside?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }) {
@@ -22,7 +25,12 @@ export function RowGroup({
     <View className={cn("gap-3", className)}>
       {title ? (
         <View className="gap-1">
-          <AppText variant="heading">{title}</AppText>
+          <View className="flex-row items-center gap-1">
+            <AppText variant="heading" className="shrink">
+              {title}
+            </AppText>
+            {aside}
+          </View>
           {note ? <AppText variant="caption">{note}</AppText> : null}
         </View>
       ) : null}

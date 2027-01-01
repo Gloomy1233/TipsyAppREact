@@ -2,11 +2,13 @@ import React, { useEffect } from "react";
 import { View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { Door, type DoorProps } from "@/components/door/Door";
-import { AnimatedPressable } from "@/components/ui";
+import { Nudge } from "@/components/door/Nudge";
+import { Icon } from "@/components/icons/Icon";
+import { AnimatedPressable, AppText } from "@/components/ui";
 import { copy } from "@/copy";
 import type { Ring, useKnocking } from "@/hooks/useKnock";
 import { useScreenReader } from "@/hooks/useScreenReader";
-import { useTheme } from "@/theme/ThemeProvider";
+import { useMaterial, useTheme } from "@/theme/ThemeProvider";
 
 const RING = 72;
 
@@ -39,7 +41,7 @@ function Ripple({ x, y }: Ring) {
   );
 }
 
-/** A door you can knock on, with as many fingers as you like. */
+/** A door you can knock on, with as many fingers as you like. In the Material look a pad. */
 export function KnockDoor({
   knocking,
   sent,
@@ -47,12 +49,15 @@ export function KnockDoor({
 }: { knocking: ReturnType<typeof useKnocking>; sent: boolean } & DoorProps) {
   const reduced = useReducedMotion();
   const spoken = useScreenReader();
+  const material = useMaterial();
   const { knock, done, rings, push, tap } = knocking;
   const middle = (door.size ?? 64) / 2;
   const count = knock ? knock.length + 1 : 0;
   return (
     <AnimatedPressable
       pressScale={1}
+      android_ripple={null}
+      className={material ? "overflow-hidden rounded-lg" : undefined}
       disabled={sent}
       isStatus
       accessible={!sent}
@@ -68,7 +73,18 @@ export function KnockDoor({
       onPress={spoken ? () => tap(Date.now(), middle, middle) : undefined}
     >
       <View pointerEvents="none">
-        <Door {...door} push={push} />
+        {material && !sent ? (
+          <View className="h-24 items-center justify-center gap-2 rounded-lg bg-action-soft">
+            <Nudge push={push}>
+              <Icon name="knock" size={28} active={count > 0} />
+            </Nudge>
+            <AppText variant="captionMedium" className="text-ink">
+              {copy.knock.tapHere}
+            </AppText>
+          </View>
+        ) : (
+          <Door {...door} push={push} />
+        )}
       </View>
       {reduced ? null : rings.map((ring) => <Ripple {...ring} key={ring.key} />)}
     </AnimatedPressable>

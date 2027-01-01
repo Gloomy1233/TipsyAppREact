@@ -60,7 +60,7 @@ function Photos({ me, draft, set }: { me: UserProfile; draft: Draft; set: (patch
         accessibilityLabel={cover ? copy.editProfile.changeYourCoverPhoto : copy.editProfile.addACoverPhoto}
         pressScale={0.98}
         onPress={() => pick.run("coverUrl")}
-        className="w-full items-center justify-center overflow-hidden rounded-lg border border-line bg-brand-soft"
+        className="w-full items-center justify-center overflow-hidden rounded-lg border border-edge bg-brand-soft"
         style={{ height }}
       >
         {cover ? (

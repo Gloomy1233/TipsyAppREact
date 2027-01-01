@@ -21,7 +21,7 @@ export function UploadTray({
       {uploads.map((u) => (
         <View
           key={u.id}
-          className="flex-row items-center gap-3 rounded-lg border border-line bg-surface p-2.5"
+          className="flex-row items-center gap-3 rounded-lg border border-edge bg-surface p-2.5"
         >
           <View className="h-11 w-11 overflow-hidden rounded-md bg-sunken">
             <Image source={{ uri: u.media.uri }} style={{ flex: 1 }} contentFit="cover" />
@@ -32,7 +32,7 @@ export function UploadTray({
             </AppText>
             {!u.error && (
               <View className="h-1.5 overflow-hidden rounded-full bg-sunken">
-                <View className="h-full bg-brand" style={{ width: `${u.progress * 100}%` }} />
+                <View className="h-full bg-brand-mark" style={{ width: `${u.progress * 100}%` }} />
               </View>
             )}
           </View>

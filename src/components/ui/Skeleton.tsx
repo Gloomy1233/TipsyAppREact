@@ -22,7 +22,7 @@ export function Skeleton({ className, style: shape }: { className?: string; styl
   return (
     <Animated.View
       importantForAccessibility="no"
-      className={cn("rounded-md bg-brand-soft", className)}
+      className={cn("rounded-md bg-sunken", className)}
       style={[shape, style]}
     />
   );
@@ -33,7 +33,7 @@ export function EventCardSkeleton() {
     <View
       accessible
       accessibilityLabel={copy.skeleton.loadingAParty}
-      className="overflow-hidden rounded-lg border border-line bg-surface"
+      className="overflow-hidden rounded-lg border border-edge bg-surface"
     >
       <Skeleton className="h-[232px] w-full rounded-none" />
       <View className="gap-3 p-4">

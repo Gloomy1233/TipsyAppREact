@@ -44,6 +44,11 @@ function pairs(look: LookName, theme: ThemeName): { what: string; value: number;
     add(`words on the ${paint} stage`, contrast(p.onStage, p.stage[paint]));
     add(`small words on the ${paint} stage`, contrast(p.onStageDim, p.stage[paint]));
   }
+  for (const [role, job] of Object.entries(p.jobs)) {
+    add(`ink on ${role}`, contrast(job.on, job.fill));
+    add(`${role} mark on its wash`, contrast(job.mark, job.wash));
+    for (const [wall, color] of Object.entries(walls)) add(`${role} mark on ${wall}`, contrast(job.mark, color));
+  }
   add("danger on its wash", contrast(p.danger, p.dangerWash));
   add("text on solid danger", contrast(p.onDanger, p.danger));
   // The time inside my own message: `text-on-paint/75`.
@@ -54,7 +59,7 @@ function pairs(look: LookName, theme: ThemeName): { what: string; value: number;
   add("street names", contrast(p.map.label, p.map.ground));
   add("water names", contrast(p.map.waterLabel, p.map.water));
   // The leaf of every door against its own ink, and an avatar ring against the wall.
-  add("story ring", contrast(theme === "dark" ? p.paint.honey : p.mark.coral, p.app), SHAPE);
+  add("story ring", contrast(p.mark[theme === "dark" ? "honey" : "coral"], p.app), SHAPE);
   return out;
 }
 
@@ -63,6 +68,8 @@ test.each([
   ["pastel", "dark"],
   ["neon", "light"],
   ["neon", "dark"],
+  ["material", "light"],
+  ["material", "dark"],
 ] as const)("everything in %s %s can be read", (look, theme) => {
   const all = pairs(look, theme);
   const short = all.filter((x) => x.value < x.least).map((x) => `${x.what}: ${x.value.toFixed(2)}`);

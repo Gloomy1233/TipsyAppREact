@@ -131,6 +131,7 @@ function ThemedShell() {
           <Stack.Screen name="notifications" />
           <Stack.Screen name="requests" />
           <Stack.Screen name="search" />
+          <Stack.Screen name="guide" />
           <Stack.Screen name="settings" />
         </Stack.Protected>
         {/* Every component on one page. Not in a release build. */}

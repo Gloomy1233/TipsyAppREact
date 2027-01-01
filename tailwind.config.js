@@ -19,6 +19,8 @@ const fills = {
   // What a party's photo melts into.
   ...Object.assign({}, ...PAINTS.map((h) => ({ [`${h}-stage`]: color(`${h}-stage`) }))),
   ...each((h) => ({ [h]: color(h), [`${h}-soft`]: color(`${h}-wash`) })),
+  // For what shows how far something is: a line has to be seen, a fill only read.
+  "brand-mark": color("brand-mark"),
   danger: color("danger"),
   "danger-soft": color("danger-wash"),
 };
@@ -35,6 +37,7 @@ module.exports = {
         surface: color("surface"),
         elevated: color("elevated"),
         sunken: color("sunken"),
+        edge: "var(--edge)", // around cards
         line: { DEFAULT: "var(--line)", strong: "var(--line-strong)" },
         ink: {
           DEFAULT: color("ink"),
@@ -43,20 +46,25 @@ module.exports = {
           inverse: color("ink-inverse"),
         },
         "on-paint": color("on-paint"),
+        "on-action": color("on-action"),
         "on-stage": { DEFAULT: color("on-stage"), dim: color("on-stage-dim") },
         "on-danger": color("on-danger"),
       },
       backgroundColor: { ...fills, "on-paint": color("on-paint") },
       textColor: marks,
       borderColor: marks,
+      // Outside every theme (the last error screen) there are no variables, hence the second name.
       fontFamily: {
-        display: ["SofiaSansExtraCondensed_800ExtraBold"],
-        sans: ["Commissioner_400Regular"],
-        "sans-medium": ["Commissioner_500Medium"],
-        "sans-semibold": ["Commissioner_600SemiBold"],
+        display: ["var(--font-display, SofiaSansExtraCondensed_800ExtraBold)"],
+        sans: ["var(--font-sans, Commissioner_400Regular)"],
+        "sans-medium": ["var(--font-sans-medium, Commissioner_500Medium)"],
+        "sans-semibold": ["var(--font-sans-semibold, Commissioner_600SemiBold)"],
       },
-      // Three corners: a sill, a room, a door. `xs` and `inner` are what is left of `sm` and `lg` inside a rim of 2 or 4.
-      borderRadius: { xs: "8px", inner: "14px", sm: "10px", md: "18px", lg: "18px", xl: "36px", "2xl": "36px" },
+      // By what they are for, each look has its own size. `inner` is what is left of a field inside a rim of 4.
+      borderRadius: {
+        xs: "var(--r-xs)", sm: "var(--r-sm)", inner: "var(--r-inner)", md: "var(--r-lg)", lg: "var(--r-lg)",
+        xl: "var(--r-xl)", "2xl": "var(--r-xl)", pill: "var(--r-pill)", field: "var(--r-field)", chip: "var(--r-chip)",
+      },
     },
   },
   plugins: [],

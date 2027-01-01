@@ -40,15 +40,15 @@ export function DistanceSlider({ valueKm, onChange, className }: DistanceSliderP
           >
             {/* The street, from this stop to the one before and the one after. */}
             {i > 0 && (
-              <View className={cn("absolute left-0 right-1/2 top-[17px] h-1", i <= at ? "bg-brand" : "bg-sunken")} />
+              <View className={cn("absolute left-0 right-1/2 top-[17px] h-1", i <= at ? "bg-brand-mark" : "bg-sunken")} />
             )}
             {i < DISTANCE_STEPS_KM.length - 1 && (
-              <View className={cn("absolute left-1/2 right-0 top-[17px] h-1", i < at ? "bg-brand" : "bg-sunken")} />
+              <View className={cn("absolute left-1/2 right-0 top-[17px] h-1", i < at ? "bg-brand-mark" : "bg-sunken")} />
             )}
             <View
               className={cn(
                 "h-[22px] w-[22px] rounded-full border-2",
-                i === at ? "border-ink bg-brand" : i < at ? "border-brand bg-brand" : "border-line-strong bg-surface",
+                i === at ? "border-ink bg-brand-mark" : i < at ? "border-brand bg-brand-mark" : "border-line-strong bg-surface",
               )}
             />
             <AppText variant="micro" maxFontSizeMultiplier={1.4} className={i === at ? "text-ink" : "text-ink-dim"}>

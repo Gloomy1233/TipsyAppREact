@@ -10,9 +10,10 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import type { PaintName } from "@/theme/palette";
-import { useTheme } from "@/theme/ThemeProvider";
+import { useMaterial, useTheme } from "@/theme/ThemeProvider";
 import { duration, ease } from "@/theme/motion";
 import { GLYPHS, type Glyph, type IconName, type Move } from "./glyphs";
+import { MATERIAL } from "./material";
 
 export type { IconName } from "./glyphs";
 
@@ -82,7 +83,7 @@ function useLook({ color, paint, onPaint, active }: IconProps, glyph: Glyph) {
   const { palette } = useTheme();
   const hue = paint === null ? null : (paint ?? glyph.paint ?? null);
   if (onPaint) {
-    return { line: color ?? palette.onPaint, patch: hue ? palette.onPhoto : null, strength: 0.45, halo: null };
+    return { line: color ?? palette.onPaint, patch: hue ? palette.onPhoto : null, strength: 0.45 };
   }
   // By day, ink over paint. By night the line itself is lit and the patch is its glow.
   const lit = palette.isDark && hue && active !== false ? palette.mark[hue] : palette.ink;
@@ -90,8 +91,6 @@ function useLook({ color, paint, onPaint, active }: IconProps, glyph: Glyph) {
     line: color ?? (active === false ? palette.inkDim : lit),
     patch: hue ? palette.paint[hue] : null,
     strength: palette.isDark ? 0.3 : 1,
-    // A neon tube: a pale line with its color hanging in the air around it.
-    halo: palette.glow === 1 && !color && hue && active !== false ? palette.paint[hue] : null,
   };
 }
 
@@ -105,19 +104,29 @@ const stroke = (color: string, width: number) =>
   }) as const;
 
 function Line({ d, look, width }: { d: string; look: ReturnType<typeof useLook>; width: number }) {
-  return (
-    <>
-      {look.halo ? <Path d={d} {...stroke(look.halo, width * 3.2)} opacity={0.3} /> : null}
-      <Path d={d} {...stroke(look.line, width)} />
-    </>
-  );
+  return <Path d={d} {...stroke(look.line, width)} />;
 }
 
 /** Printed a little off the line, like a hand-painted sign. */
 const OFF = "translate(1.4 1.4)";
 
+/** Material's own symbol: an outline, filled once it is chosen. It stands still. */
+function Symbol({ name, size = 22, color, onPaint, active }: IconProps) {
+  const { palette } = useTheme();
+  const [line, fill] = MATERIAL[name];
+  return (
+    <Svg width={size} height={size} viewBox="0 -960 960 960">
+      <Path
+        d={active ? (fill ?? line) : line}
+        fill={color ?? (onPaint || active ? palette.ink : palette.inkDim)}
+      />
+    </Svg>
+  );
+}
+
 /**
- * The app's icons. One style everywhere: an ink line and one patch of paint.
+ * The app's icons. In pastel and neon an ink line and one patch of paint, in
+ * the Material look Google's own symbols.
  *
  * Decorative by default. The button or row around it carries the words, for
  * the eye and for screen readers.
@@ -126,6 +135,7 @@ export const Icon = memo(function Icon(props: IconProps) {
   const glyph = GLYPHS[props.name];
   const { size = 22, strokeWidth = 2, style } = props;
   const look = useLook(props, glyph);
+  const material = useMaterial();
   const moves = props.play !== undefined || props.active !== undefined || props.playOnMount;
   const box = { width: size, height: size };
   const hidden = {
@@ -135,6 +145,13 @@ export const Icon = memo(function Icon(props: IconProps) {
     pointerEvents: "none",
   } as const;
 
+  if (material) {
+    return (
+      <View {...hidden} style={[box, style]}>
+        <Symbol {...props} size={size} />
+      </View>
+    );
+  }
   if (moves) {
     return (
       <View {...hidden} style={[box, style]}>

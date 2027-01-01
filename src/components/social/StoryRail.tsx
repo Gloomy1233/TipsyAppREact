@@ -84,7 +84,7 @@ export function StoryRail() {
         <AnimatedPressable
           accessibilityRole="button"
           onPress={retry}
-          className="justify-center rounded-lg border border-line bg-surface px-4"
+          className="justify-center rounded-lg border border-edge bg-surface px-4"
         >
           <AppText variant="captionMedium">{copy.storyRail.storiesDidntLoad}</AppText>
           <AppText variant="micro" className="text-brand">

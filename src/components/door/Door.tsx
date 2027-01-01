@@ -12,8 +12,9 @@ import Animated, {
 } from "react-native-reanimated";
 import { AppText } from "@/components/ui/AppText";
 import type { PaintName } from "@/theme/palette";
-import { useGlow, useTheme } from "@/theme/ThemeProvider";
+import { useGlow, useMaterial, useTheme } from "@/theme/ThemeProvider";
 import { duration, ease } from "@/theme/motion";
+import { StatusTile } from "./StatusTile";
 
 /**
  * - `closed`: not asked yet, or not opened.
@@ -99,9 +100,14 @@ function Room({ size, height, ball }: { size: number; height: number; ball: bool
 
 /**
  * The front door, Tipsy's sign for "may I come in?". It swings towards you on
- * its left hinge and lets the light out on the floor.
+ * its left hinge and lets the light out on the floor. In the Material look it is
+ * a `StatusTile`.
  */
-export function Door({
+export function Door(props: DoorProps) {
+  return useMaterial() ? <StatusTile {...props} /> : <WoodenDoor {...props} />;
+}
+
+function WoodenDoor({
   state = "closed",
   paint = "coral",
   size = 64,

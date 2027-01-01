@@ -76,7 +76,7 @@ export function ProfileCover({
 /** A few numbers in the middle of the page, read out one by one. */
 export function StatRow({ stats }: { stats: { label: string; value: number | string }[] }) {
   return (
-    <View className="flex-row rounded-lg border border-line bg-surface py-3.5">
+    <View className="flex-row rounded-lg border border-edge bg-surface py-3.5">
       {stats.map((s, i) => (
         <View
           key={s.label}

@@ -1,17 +1,15 @@
 import React from "react";
 import { View } from "react-native";
 import type { PaintName } from "@/theme/palette";
-import { useGlow, useTheme } from "@/theme/ThemeProvider";
+import { useTheme } from "@/theme/ThemeProvider";
 import { useCountdown } from "@/hooks/useCountdown";
 import { AppText } from "@/components/ui";
-import { arch } from "@/components/door/Door";
 import { cn } from "@/utils/cn";
 import { copy } from "@/copy";
 
-/** Four windows over the door that light up one by one as the night comes closer. */
+/** Four tiles that light up one by one as the night comes closer. */
 export function Countdown({ startsAt, paint, className }: { startsAt: number; paint: PaintName; className?: string }) {
   const { palette } = useTheme();
-  const glow = useGlow();
   const { days, hours, minutes, seconds, done } = useCountdown(startsAt);
   if (done) return null;
   const parts = [
@@ -41,22 +39,13 @@ export function Countdown({ startsAt, paint, className }: { startsAt: number; pa
           return (
             <View
               key={i}
-              className="flex-1 items-center pb-2.5 pt-5"
-              style={[
-                arch(76, 10),
-                {
-                  backgroundColor: lit ? palette.stage[paint] : palette.sunken,
-                  borderWidth: palette.glow ? 1.5 : 0,
-                  borderColor: lit ? palette.paint[paint] : palette.line,
-                },
-                lit && glow(paint, 7),
-              ]}
+              className="flex-1 items-center rounded-lg py-3.5"
+              style={{ backgroundColor: lit ? palette.stage[paint] : palette.sunken }}
             >
               <AppText
                 variant="title"
                 accessibilityRole="none"
                 maxFontSizeMultiplier={1.15}
-                glow={lit ? paint : null}
                 className={lit ? "text-on-stage" : "text-ink-faint"}
                 // Every digit as wide as the next, or the row trembles each second.
                 style={{ fontVariant: ["tabular-nums"] }}

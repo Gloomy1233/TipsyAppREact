@@ -42,6 +42,7 @@ const ICONS = {
   video: ["clapperboard", { patch: [3], paint: "rose", move: "swing", parts: [0, 1, 2], at: [3, 11] }],
   brush: ["paintbrush", { patch: [2], paint: "lilac", move: "swing", at: [20, 4] }],
   neon: ["zap", { patch: [0], paint: "honey", move: "light" }],
+  material: ["shapes", { patch: [0], paint: "pool", move: "turn", by: 90, at: [12, 12] }],
   knock: ["hand-fist", { patch: "M4 8h16v5a8 8 0 0 1-16 0z", paint: "coral", move: "knock" }],
 
   // Finding your way
@@ -152,6 +153,18 @@ const ICONS = {
   flower: ["flower-2", { patch: "M18 8a6 6 0 1 1-12 0 6 6 0 0 1 12 0z", paint: "rose", move: "swing", at: [12, 22] }],
   greek: ["landmark", { patch: [1], paint: "pool", move: "knock" }],
   mixed: ["sliders-vertical", { move: "travel", parts: [0, 3, 6], by: [0, 3] }],
+
+  // Games for the live party
+  cards: ["spade", { patch: [0], paint: "rose", move: "knock" }],
+  hot: ["bomb", { patch: [0], paint: "coral", move: "swing", at: [11, 13] }],
+  vote: ["vote", { patch: [1], paint: "pool", move: "draw", parts: [0] }],
+  split: ["split", { move: "travel", by: [0, -2] }],
+  timer: ["timer", { patch: [2], paint: "honey", move: "swing", at: [12, 14] }],
+  water: ["droplet", { patch: [0], paint: "pool", move: "travel", by: [0, 2] }],
+  trophy: ["trophy", { patch: [5], paint: "honey", move: "knock" }],
+  sparkle: ["sparkles", { patch: [0], paint: "lilac", move: "light" }],
+  mask: ["drama", { patch: [], paint: "rose", move: "swing" }],
+  help: ["circle-question-mark", { patch: [0], paint: "pool", move: "knock" }],
 };
 
 /** Any SVG shape as a path, so the app needs only one kind. */
