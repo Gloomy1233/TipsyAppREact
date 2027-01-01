@@ -10,5 +10,5 @@ export function ChatFace({ chat, large = false }: { chat: Chat; large?: boolean 
   const other = partnerOf(chat, useMyUserId());
   if (other) return <Avatar uri={other.avatarUrl} name={other.displayName} size={large ? "lg" : "md"} />;
   const px = large ? 60 : 44;
-  return <PartyPhoto coverUrl={chat.photoUrl} width={px} height={px} style={{ borderRadius: large ? 14 : 10 }} />;
+  return <PartyPhoto seed={chat.eventId ?? undefined} coverUrl={chat.photoUrl} width={px} height={px} style={{ borderRadius: large ? 14 : 10 }} />;
 }

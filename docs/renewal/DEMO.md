@@ -209,7 +209,7 @@ In `e_past_in`, except where noted.
 | No messages yet | `c_dm_petros` |
 | Always typing | `c_dm_katerina` |
 | Sent, not read by her | `c_dm_sofia` |
-| Emoji only | `c_dm_dimitris` |
+| Emoji only, from both sides. In a party's chat: `c_event_e_house_next` | `c_dm_dimitris` |
 | Party chats | `c_event_<event id>`. Busy: `c_event_e_rooftop_live`. 260 messages, 128 unread: `c_event_e_past_in`. Muted: `c_event_e_cancelled_in`. Silent: `c_event_e_host_empty` |
 
 ## Stories, friends, inbox, live mode

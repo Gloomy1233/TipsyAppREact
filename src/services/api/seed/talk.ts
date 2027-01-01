@@ -71,6 +71,8 @@ export function addTalk(c: City) {
   c.say(neon, "u_maria", "I can co-host the door for the first hour", 4 * HOUR);
   c.say(neon, "u_zoe", "Do we have enough UV paint for 30 people though 😅", 3 * HOUR);
 
+  c.say(neon, "u_maria", "💜💜", 2.9 * HOUR);
+
   c.chat(neon).readAt = { u_maria: c.now - 4 * HOUR, u_zoe: c.now - 3 * HOUR };
 
   // -- a cancelled party still has its chat, muted by Alex
@@ -124,4 +126,5 @@ export function addTalk(c: City) {
   }
   c.addDm("c_dm_dimitris", ME, "u_dimitris");
   c.say("c_dm_dimitris", "u_dimitris", "⛵⛵⛵", 6 * DAY);
+  c.say("c_dm_dimitris", ME, "🌊", 6 * DAY - 5 * MIN, { reactions: { "😂": ["u_dimitris"] } });
 }

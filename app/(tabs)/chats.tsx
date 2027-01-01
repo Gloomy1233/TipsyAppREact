@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FlashList } from "@shopify/flash-list";
 import { ChatFace } from "@/components/chat/ChatFace";
+import { ChatsHero, useChatsPaint } from "@/components/chat/ChatsHero";
 import { Icon } from "@/components/icons/Icon";
 import {
   AnimatedPressable,
@@ -15,19 +16,25 @@ import {
   RowSkeleton,
   SegmentedControl,
 } from "@/components/ui";
+import { ClockBar } from "@/components/ui/ClockBar";
 import { isMuted, titleOf, useChats, useTypingUsers } from "@/hooks/useChats";
 import { useMyUserId } from "@/store/authStore";
+import { useTheme } from "@/theme/ThemeProvider";
 import type { Chat } from "@/types/models";
+import { cn } from "@/utils/cn";
 import { chatTimestamp } from "@/utils/datetime";
 import { copy } from "@/copy";
 
 const firstName = (name: string) => name.split(" ")[0];
 
+/** One chat. With something new in it, it stands up from the page. */
 function ChatRow({ chat }: { chat: Chat }) {
   const router = useRouter();
+  const { palette } = useTheme();
   const userId = useMyUserId();
   const unread = userId ? (chat.unread[userId] ?? 0) : 0;
   const muted = isMuted(chat, userId);
+  const calls = unread > 0 && !muted;
   const title = titleOf(chat, userId);
   const typing = useTypingUsers(chat).map(firstName)[0];
   const last = chat.lastMessage;
@@ -58,7 +65,11 @@ function ChatRow({ chat }: { chat: Chat }) {
       pressScale={1}
       pressOpacity={0.6}
       onPress={() => router.push(`/chat/${chat.id}`)}
-      className="flex-row items-center gap-3.5 px-5 py-2.5"
+      className={cn(
+        "flex-row items-center gap-3.5",
+        calls ? "mx-3 my-1 rounded-xl border border-edge bg-surface px-[7px] py-3" : "px-5 py-2.5",
+      )}
+      style={calls ? palette.lift : undefined}
     >
       <ChatFace chat={chat} large />
       <View className="flex-1 gap-0.5">
@@ -71,9 +82,9 @@ function ChatRow({ chat }: { chat: Chat }) {
         </View>
         <View className="flex-row items-center gap-2">
           <AppText
-            variant={typing || (unread > 0 && !muted) ? "captionMedium" : "caption"}
-            className={typing ? "flex-1 text-brand" : unread > 0 && !muted ? "flex-1 text-ink" : "flex-1"}
-            numberOfLines={1}
+            variant={typing || calls ? "captionMedium" : "caption"}
+            className={typing ? "flex-1 text-brand" : calls ? "flex-1 text-ink" : "flex-1"}
+            numberOfLines={calls ? 2 : 1}
           >
             {preview}
           </AppText>
@@ -99,6 +110,12 @@ export default function Chats() {
   const router = useRouter();
   const { chats, loading, error, retry } = useChats();
   const [tab, setTab] = useState<keyof typeof EMPTY>("all");
+  const userId = useMyUserId();
+  const wall = useChatsPaint();
+  const waiting = useMemo(
+    () => chats.filter((c) => !isMuted(c, userId) && !!userId && (c.unread[userId] ?? 0) > 0).length,
+    [chats, userId],
+  );
 
   const shown = useMemo(
     () => (tab === "all" ? chats : chats.filter((c) => (c.type === "dm") === (tab === "people"))),
@@ -106,24 +123,7 @@ export default function Chats() {
   );
 
   return (
-    <View className="flex-1 bg-app" style={{ paddingTop: insets.top + 10 }}>
-      <View className="flex-row items-center gap-3 px-5 pb-3">
-        <AppText variant="title" className="flex-1">
-          {copy.chats.chats}
-        </AppText>
-        <IconButton icon="edit" label={copy.chats.writeToSomeone} onPress={() => router.push("/search")} />
-      </View>
-      <View className="px-5 pb-2">
-        <SegmentedControl
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "all", label: copy.chats.all },
-            { value: "people", label: copy.common.people },
-            { value: "parties", label: copy.chats.parties },
-          ]}
-        />
-      </View>
+    <View className="flex-1 bg-app">
       <FlashList
         data={shown}
         keyExtractor={(c) => c.id}
@@ -132,6 +132,23 @@ export default function Chats() {
         renderItem={({ item }) => <ChatRow chat={item} />}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 130 }}
+        ListHeaderComponent={
+          <View className="gap-4 pb-2">
+            <ChatsHero waiting={chats.length > 0 ? waiting : null}>
+              <IconButton icon="edit" label={copy.chats.writeToSomeone} look="glass" onPress={() => router.push("/search")} />
+            </ChatsHero>
+            <SegmentedControl
+              className="mx-5"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: "all", label: copy.chats.all },
+                { value: "people", label: copy.common.people },
+                { value: "parties", label: copy.chats.parties },
+              ]}
+            />
+          </View>
+        }
         ListEmptyComponent={
           error ? (
             <LoadError error={error} onRetry={retry} />
@@ -151,6 +168,9 @@ export default function Chats() {
           )
         }
       />
+      {/* The clock stands on the same wall when the page has gone up under it. */}
+      <View pointerEvents="none" className="absolute inset-x-0 top-0" style={{ height: insets.top, backgroundColor: wall.wall }} />
+      <ClockBar style={wall.on === "#FFFFFF" ? "light" : "dark"} animated />
     </View>
   );
 }

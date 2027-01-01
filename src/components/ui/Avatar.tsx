@@ -15,7 +15,7 @@ type Size = "xs" | "sm" | "md" | "lg" | "xl" | "hero";
 const sizePx: Record<Size, number> = { xs: 28, sm: 36, md: 44, lg: 60, xl: 76, hero: 100 };
 
 /** Always the same paint for the same person. */
-const paintOf = (name: string): PaintName => {
+export const paintOf = (name: string): PaintName => {
   let sum = 0;
   for (const c of name) sum += c.codePointAt(0) ?? 0;
   return PAINT_NAMES[sum % PAINT_NAMES.length];

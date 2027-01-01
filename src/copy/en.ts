@@ -136,6 +136,8 @@ export const en = {
     theGroupChatOpens: "The group chat opens once a host lets you in.",
     chats: "Chats",
     writeToSomeone: "Write to someone",
+    waitingForYou: (count: number) => `${pluralize(count, "chat has", "chats have")} something new`,
+    allRead: "All read. Your move.",
     all: "All",
     parties: "Parties",
     findPeople: "Find people",

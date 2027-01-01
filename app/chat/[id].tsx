@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { ChatComposer } from "@/components/chat/ChatComposer";
 import { ChatFace } from "@/components/chat/ChatFace";
+import { PartyWall, PersonWall } from "@/components/chat/ChatWall";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { MessageMenu } from "@/components/chat/MessageMenu";
 import { ReportSheet } from "@/components/social/ReportSheet";
@@ -147,18 +148,33 @@ export default function ChatScreen() {
         .filter(Boolean)
         .join(", ");
 
+  const top = chat ? (
+    <Header
+      title={title}
+      subtitle={subtitle || undefined}
+      // A party's photo is behind it all already.
+      face={other ? <ChatFace chat={chat} /> : undefined}
+      onTitlePress={seeSubject}
+      titleHint={other ? copy.common.opensTheirProfile : copy.chat.opensTheParty}
+      transparent={!other}
+      className={other ? "bg-transparent" : undefined}
+      right={
+        <IconButton icon="more" label={copy.chat.moreAboutThisChat} look={other ? "plain" : "glass"} onPress={() => setOpen("chat")} />
+      }
+    />
+  ) : null;
+
   return (
     <KeyboardSpace>
-      <Header
-        title={title}
-        subtitle={subtitle || undefined}
-        face={chat ? <ChatFace chat={chat} /> : undefined}
-        onTitlePress={chat ? seeSubject : undefined}
-        titleHint={other ? copy.common.opensTheirProfile : copy.chat.opensTheParty}
-        right={
-          chat ? <IconButton icon="more" label={copy.chat.moreAboutThisChat} look="plain" onPress={() => setOpen("chat")} /> : null
-        }
-      />
+      {!chat ? (
+        <Header />
+      ) : other ? (
+        <PersonWall name={title}>{top}</PersonWall>
+      ) : (
+        <PartyWall photoUrl={chat.photoUrl} seed={chat.eventId ?? undefined}>
+          {top}
+        </PartyWall>
+      )}
 
       <FlashList
         ref={listRef}

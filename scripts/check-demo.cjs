@@ -12,6 +12,7 @@ const { buildDemoCity, DEMO_USER_ID: ME, HALFWAY_USER_ID } = require("../src/ser
 const { deriveEventState } = require("../src/utils/eventState");
 const { countHeads, inKeyHour, keyLocksAt, keyOpensAt, tallyOf, freeJobs, jobTimes } = require("../src/utils/night");
 const constants = require("../src/constants/events");
+const { isOnlyEmoji } = require("../src/utils/emoji");
 
 const problems = [];
 const check = (ok, message) => ok || problems.push(message);
@@ -175,6 +176,8 @@ function checkCity(now, label) {
   has(db.messages.map((m) => m.type), ["text", "image", "system", "announcement"], "message type");
   cover("a chat longer than 200 messages", db.chats.some((c) => messages(c.id).length > 200));
   cover("a chat nobody wrote in", db.chats.some((c) => c.participantIds.includes(ME) && !messages(c.id).length));
+  cover("only emoji, mine and theirs, in a party's chat too", db.messages.some((m) => m.senderId === ME && isOnlyEmoji(m.text)) && db.messages.some((m) => m.chatId.startsWith("c_event_") && m.senderId !== ME && isOnlyEmoji(m.text)));
+  cover("a profile without a cover photo, with interests and without", db.users.some((u) => !u.coverUrl && constants.interestArt(u.interests)) && db.users.some((u) => !u.coverUrl && !constants.interestArt(u.interests)));
   cover("more than 99 unread", db.chats.some((c) => c.unread[ME] > 99));
   cover("an empty poll, a closed poll, one I voted in", db.polls.some((p) => !Object.keys(p.votedBy).length) && db.polls.some((p) => p.closesAt && p.closesAt < now) && db.polls.some((p) => p.votedBy[ME]));
   cover("a party on another clock", db.events.some((e) => e.timezone !== "Europe/Athens"));

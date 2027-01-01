@@ -109,6 +109,28 @@ const INTEREST_SIGNS: [RegExp, IconName][] = [
   [/camping/i, "festival"],
 ];
 
+const INTEREST_ART: [RegExp, EventCategory][] = [
+  [/house|techno|vinyl|synth|sound|production/i, "house"],
+  [/disco|neon|salsa|latin|danc/i, "clubbing"],
+  [/wine|whisky|mixology|cocktail/i, "cocktail"],
+  [/pool|diving/i, "pool"],
+  [/sail/i, "boat"],
+  [/bbq|beer/i, "bbq"],
+  [/board|poker|games/i, "games"],
+  [/rooftop/i, "rooftop"],
+  [/festival|indie|rock/i, "festival"],
+  [/camping|travel|hik/i, "outdoor"],
+];
+
+/** What hangs on someone's wall when they have no photo there: the first thing they're into that we can draw. */
+export const interestArt = (interests: string[]): EventCategory | undefined => {
+  for (const interest of interests) {
+    const art = INTEREST_ART.find(([sign]) => sign.test(interest));
+    if (art) return art[1];
+  }
+  return undefined;
+};
+
 /** Interests are saved as words. Null when nothing we have fits: a sign that says nothing is worse than none. */
 export const interestIcon = (interest: string): IconName | null => {
   const known = [...MUSIC_GENRES, ...EVENT_CATEGORIES];
