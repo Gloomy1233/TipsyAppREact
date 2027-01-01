@@ -2,6 +2,7 @@
  * Lazy Firebase SDK bootstrap. Import ONLY from the firebaseApi module so the
  * demo backend never pulls firebase into memory unnecessarily.
  */
+import { Platform } from "react-native";
 import { getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import {
   connectAuthEmulator,
@@ -46,7 +47,9 @@ export function getFirebaseApp(): FirebaseApp {
 export function getFirebaseAuth(): Auth {
   if (!auth) {
     try {
-      auth = initializeAuth(getFirebaseApp(), {
+      // A browser keeps the session itself, and has no `getReactNativePersistence`.
+      if (Platform.OS === "web") auth = getAuth(getFirebaseApp());
+      else auth = initializeAuth(getFirebaseApp(), {
         persistence: getReactNativePersistence(AsyncStorage),
       });
     } catch {

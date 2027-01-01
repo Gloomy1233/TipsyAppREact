@@ -1,11 +1,10 @@
 /** Putting photos and videos in Storage. */
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
-import { File, Paths } from "expo-file-system";
 import { getDownloadURL, ref, uploadBytesResumable } from "firebase/storage";
-import { hidePlace } from "@/utils/videoPlace";
 import type { UploadOptions } from "../api/types";
 import { AppError } from "../errors";
 import { getFbStorage } from "./app";
+import { cleanVideo } from "./cleanVideo";
 import { copy } from "@/copy";
 
 export const PHOTO_PX = 1600;
@@ -30,33 +29,6 @@ export async function preparePhoto(uri: string, maxPx: number): Promise<string> 
           .resize(width >= height ? { width: maxPx } : { height: maxPx })
           .renderAsync();
   return (await image.saveAsync({ compress: 0.8, format: SaveFormat.JPEG })).uri;
-}
-
-/**
- * A copy of the video that doesn't say where it was filmed. Reads only the
- * index of the file, so a long video doesn't have to fit in memory.
- */
-export function prepareVideo(uri: string): File {
-  const local = new File(Paths.cache, `upload_${Date.now()}.mp4`);
-  new File(uri).copy(local);
-  const handle = local.open();
-  try {
-    const patches = hidePlace((offset, length) => {
-      handle.offset = offset;
-      return handle.readBytes(length);
-    }, local.size);
-    if (!patches) throw new AppError(copy.errors.thatVideoCantBe);
-    for (const { offset, bytes } of patches) {
-      handle.offset = offset;
-      handle.writeBytes(bytes);
-    }
-  } catch (e) {
-    handle.close();
-    local.delete();
-    throw e;
-  }
-  handle.close();
-  return local;
 }
 
 /** Reads a file on the phone. `fetch` can't do this for every kind of address on Android. */
@@ -87,11 +59,11 @@ interface UploadInput {
 /** Uploads a file and returns its address. Gives up when the signal is gone for a while. */
 export async function uploadFile(input: UploadInput, options?: UploadOptions): Promise<string> {
   if (input.kind !== "video") return send(input, options);
-  const clean = prepareVideo(input.uri);
+  const clean = await cleanVideo(input.uri);
   try {
     return await send({ ...input, uri: clean.uri }, options);
   } finally {
-    clean.delete();
+    clean.drop();
   }
 }
 
