@@ -9,6 +9,7 @@ Only you can do these. Go from top to bottom: each part needs the one before. Ti
 - [ ] **Google Play developer account**: https://play.google.com/console. It costs a fee once and checks who you are, which can take days, so start here. A new **personal** account must first run a closed test with **12 testers for 14 days in a row**. An organization's account doesn't.
 - [ ] **Expo account** (free): https://expo.dev. The project already has its id in `app.json`; sign in with the account that owns it.
 - [ ] **Blaze plan** for the Firebase project `tipsyreact`. Cloud Functions need it. It has a free allowance but asks for a card. Set a budget alert. Without functions nobody can be let in.
+  - **Blocked here since 2027-01-01:** the project hangs on a billing account that Google has closed. Until that is opened again, or another one is linked, no function can be uploaded, the old ones don't run and photos can't be stored: https://console.cloud.google.com/billing/linkedaccount?project=tipsyreact
 - [ ] **An email address for the public**, for the store page and the legal pages. Not your private one.
 
 ## 2. Keys, for notifications
@@ -25,6 +26,13 @@ Without this part everything works except pings from the server.
 - [ ] Then delete the file on your computer. **Leave the key itself alive in the console**: Expo sends every ping with it.
 
 ## 3. Put the backend live
+**Looked at on 2027-01-01, nothing changed:**
+- The seven settings in `src/services/firebase/config.ts` are those of the web app `TipsyWeb`. Nothing to enter.
+- The live rules are word for word those on `master`: `git show master:firebase/firestore.rules` is the copy to go back to.
+- 11 old functions are there (Node 20). Nine have no trigger and the state "unknown". If that stays after billing works again, delete them before uploading: Firebase refuses to turn them into database functions.
+- Live has 12 indexes, 15 are missing. Two are only on live (`events` by `isFeatured`, and by `location.approx.latitude`).
+- `firebase deploy --only functions --dry-run` passes. It doesn't notice that billing is closed.
+
 **This comes before any new app version:** the app offers blocking and deleting an account everywhere, and both need these functions. Plan an hour in which testers don't use the app.
 
 - [ ] **Look first.** In the Firebase console, open Firestore Database, Rules, and Storage, Rules. Save a copy of both texts, so you can go back. Under Indexes, note any index that is not in `firebase/firestore.indexes.json`.
