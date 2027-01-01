@@ -1,20 +1,50 @@
 # Handoff: Material look, better colours, explanations, live games (2027-01-01)
 
-**New session? Read this file first, then `RULES.md`. Branch: `renewal/14-material-and-games`.**
+**New session? Read this file, then `RULES.md`. Branch: `renewal/14-material-and-games`.**
 The owner switches Claude accounts when credits run out, so this file is kept current after every piece.
 
 ## What the owner asked for, in short
 1. Desktop shortcuts for Claude and Android Studio.
-2. A third appearance: **strict Material Design 3**, professional, free to differ from the other two. It must not use the painted icons or the doors. Knocks may look different there too.
+2. A third appearance: **strict Material Design 3**, professional, free to differ from the other two. No painted icons and no doors there.
 3. Better colours for pastel and neon, "a bit more like other apps", above all cards.
 4. An "i" that explains knocks and the other features: what it is, what it is for, is it mandatory.
 5. New games for the live party (drinking games, truth or dare), interactive in the app.
-6. Fix what looks off in the app itself: "I like the idea but the execution is weird". Be creative, use the design skills.
-7. This handoff.
+6. Fix what looks off in the app itself: "I like the idea but the execution is weird".
+7. This handoff, also for when the limits run out.
 
 ## Status
-- DONE: 1 (both open the right app).
-- NOT STARTED: 2 to 6.
+All seven are DONE. What was built, seen and decided: `PROGRESS.md`, "14 Material look, explanations, games". The three looks: `DESIGN.md`. The games: `APP.md`, and where each case is: `DEMO.md`.
 
-## Next action
-Read `src/theme/palette.ts` and `src/components/ui/`, then add `material` to `LookName`.
+Checked on 2027-01-01, by running them: `npm run check`, and `npm run emulators:check` (the live backend code against local Firebase, with a game played by two accounts). Looked at on the emulator: see `PROGRESS.md`.
+
+## Not checked
+- Two phones in one game. The games were looked at on one emulator, with demo players.
+- The real Firebase project. Games are refused there until the owner deploys the new rules (`NEEDS-YOU.md`, part 3).
+- The last edits after the pictures: only the gallery's switch for Material and two unused imports.
+- A real phone, iOS, TalkBack by ear, the largest text on the new screens.
+- In Material: the map when picking a place, the door screens (`event/[id]/door`, `sign`), the full-screen "yes" (`YesDoor`, still a wooden door), and the offer for friends (`NameKey`).
+
+## Good next steps, smallest first
+1. Look at `YesDoor.tsx`, `PartyDoor.tsx` and `NameKey.tsx` in Material and give them the `StatusTile` treatment.
+2. Play one game with two people: `npm run emulators`, then two emulators with `EXPO_PUBLIC_EMULATOR_HOST`.
+3. More cards: `src/copy/decks.en.ts`. Keep them fit for people who met an hour ago.
+4. More than one table at a party (today one table, 14 seats).
+
+## How to run it
+```powershell
+$env:EXPO_PUBLIC_USE_DEMO = "1"; npx expo start --offline
+```
+Emulator: `emulator.exe -avd Medium_Phone_API_34 -gpu angle_indirect` (the map needs that `-gpu`), then `adb reverse tcp:8081 tcp:8081`. Open a screen with `exp://127.0.0.1:8081/--/event/e_host_live/games`. With `CI=1` the server doesn't see changes: restart it. The first bundle takes about half a minute.
+
+`npm run check` before every commit. It needs Java 11+ for the rules: put `C:\Program Files\Android\Android Studio1\jbr\bin` first on PATH.
+
+## Traps
+- Android forgets the corners of a view that only gets its background later. Mount the coloured view instead (see `NavigationBar` in `TabBar.tsx`).
+- Don't run `npx prettier`: the project doesn't have it and the command waits for an answer.
+- The plugin's agent `firebase:firestore-rules-author` can't start here. Use the skill `firebase:firestore-rules-creation` and the rules tests.
+- Never deploy, never touch `master`. The owner does the live steps in `NEEDS-YOU.md`.
+
+## Prompt for the next session, also on another account
+```text
+Run git fetch, check out renewal/14-material-and-games, and read docs/renewal/HANDOFF.md and docs/renewal/RULES.md. Then do the first "Good next step" that isn't done, check it on the emulator in all three looks, update the handoff, commit and push to that branch. Be economical: my weekly limit is small.
+```
