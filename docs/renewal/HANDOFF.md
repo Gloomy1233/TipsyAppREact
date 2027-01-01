@@ -4,7 +4,7 @@
 The owner switches Claude accounts when credits run out, so this file is kept current after every piece.
 
 ## Still to upload to Firebase
-**The functions, once.** `firebase/functions/src/guests.ts` changed on 2027-01-01, after the upload of that day: whoever comes off a guest list gets up from the game too. Until it is uploaded, a dealer who leaves the party keeps the table, and nobody can go on or start a new game for 10 minutes. The app works with the old functions as well. Rules and indexes didn't change. Only when the owner asks for it: `npm run deploy:functions`.
+**Nothing.** The functions were uploaded again on 2027-01-01 at 23:20, with the owner's word, and are those of commit `31d1371`. Rules and indexes are those of this branch too. Whoever changes `firebase/` next writes here what is waiting.
 
 ## What the owner asked for, in short
 1. Desktop shortcuts for Claude and Android Studio.
@@ -49,13 +49,12 @@ Checked on 2027-01-01, by running them: `npm run check`, and `npm run emulators:
 
 ## Not checked
 - Two real phones in one game. Browser and emulator did it.
-- On the real Firebase project: video, album, stories, polls, songs, key codes, deleting an account, and a phone. Two accounts did the rest in a browser (`PROGRESS.md`, "14g"). Its indexes and rules are those of this branch since 2027-01-01 ("14f"). The functions are one fix behind ("Still to upload"). The repair of old data is open (`NEEDS-YOU.md`, part 3).
+- On the real Firebase project: video, album, stories, polls, songs, key codes, deleting an account, and a phone. Two accounts did the rest in a browser (`PROGRESS.md`, "14g"). Its indexes, rules and functions are those of this branch since 2027-01-01 ("14f", "14h"). The repair of old data is open (`NEEDS-YOU.md`, part 3).
 - The last edits after the pictures: only the gallery's switch for Material and two unused imports.
 - A real phone, iOS, TalkBack by ear, the largest text on the new screens.
 - In Material: the offer for friends (`NameKey`).
 
 ## Good next steps, smallest first
-0. Upload the functions, when the owner says so ("Still to upload to Firebase").
 1. The date picker on Android has Expo's blue and follows the phone's day or night, not the app's. The plugin of `@react-native-community/datetimepicker` in `app.json` takes colours, but they only show in a release build.
 2. Steps W3 to W5 in `WEB.md`, one per session.
 3. The filled part of an answer bar in the games is very faint in Material by day.

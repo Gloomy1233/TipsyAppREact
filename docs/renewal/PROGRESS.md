@@ -641,7 +641,7 @@ Build in this order. Tick a feature only when its checks were run and its cases 
 - **The dealer's button that kept turning.** A tap waited for the server's word, and on a weak signal that takes long. The phone already shows the next round, so the button is free as soon as it does (`useAction`, `until`). Answers count by round, so an old one can't count in the next.
 - **The party without buttons.** The page knew the party but not whether you are on the list, and showed an empty bar. Every page that waits in silence now says "No signal" with "Try again" after a moment (`useSubscription`, `Waiting`).
 - **Found and fixed, each with a test unless noted:**
-  - Functions, **not uploaded yet**: whoever left, was removed or blocked stayed at the game's table, also as its dealer.
+  - Functions: whoever left, was removed or blocked stayed at the game's table, also as its dealer.
   - Web: "Your parties" and the page of a photo were empty. FlashList can't have a class in a browser.
   - Live mode: with people downstairs the host couldn't reach feed, wall or guests. Those cards now scroll in a place of their own.
   - Android: the bar behind "100%" stopped at 90%.
@@ -655,4 +655,5 @@ Build in this order. Tick a feature only when its checks were run and its cases 
 - **Seen on the emulator** (`alexp`, local Firebase): nearly every page in neon by night; the main ones in pastel and Material by day and night, and neon by day; a new party up to "Publish", signing out and in; three rounds of a game with the signal cut.
 - **Seen in the browser** (`sofia.laz`, local Firebase): every main page at 1440, 900 and 390 by a script that looks for empty pages and things that stick out, most of them by eye at 1440. Tab, Enter and Escape on a photo, its menu and the large view. Signing in, a comment and a chat message with the keyboard only. A photo sent to the album: 1600 pixels wide, a small one beside it, and no location left in either. A day and an hour typed by hand.
 - **Not checked:** sending a video from the browser, Firefox and Safari, a real phone, iOS, the live project.
+- **Uploaded afterwards, when the owner asked for it:** the functions, nothing else. All 32 were updated, none added or deleted. On live they are active, refuse a stranger, and the log has no errors. The fix itself was played on local Firebase, not on live.
 - **Known, left:** a co-host who deletes their account while dealing leaves the table for up to 10 minutes. The date picker's colours (`HANDOFF.md`).
