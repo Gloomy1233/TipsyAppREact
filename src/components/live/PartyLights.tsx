@@ -1,45 +1,34 @@
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import { View } from "react-native";
-import Animated, { useReducedMotion, type CSSAnimationKeyframes } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { sway, swayFor, useSways } from "@/hooks/useSway";
 import { alpha, type PaintName } from "@/theme/palette";
 import { useTheme } from "@/theme/ThemeProvider";
 
-const swing = (from: number, to: number): CSSAnimationKeyframes => ({
-  from: { transform: [{ rotate: `${from}deg` }] },
-  to: { transform: [{ rotate: `${to}deg` }] },
-});
+const turned = (degrees: number) => ({ transform: [{ rotate: `${degrees}deg` }] });
+const LAMPS_MS = 24_000;
 /** Where each lamp hangs, and how far it turns. Different times, so they never move together. */
-const LAMPS: { paint: PaintName; left: `${number}%`; still: number; ms: number; move: CSSAnimationKeyframes }[] = [
-  { paint: "rose", left: "4%", still: -18, ms: 5200, move: swing(-34, 6) },
-  { paint: "pool", left: "40%", still: 8, ms: 6700, move: swing(24, -20) },
-  { paint: "honey", left: "72%", still: 22, ms: 5900, move: swing(-4, 36) },
+const LAMPS: { paint: PaintName; left: `${number}%`; rest: number; swing: ReturnType<typeof swayFor> }[] = [
+  { paint: "rose", left: "4%", rest: -18, swing: swayFor(sway(-18, 6, -34, turned), 5200, LAMPS_MS) },
+  { paint: "pool", left: "40%", rest: 8, swing: swayFor(sway(8, -20, 24, turned), 6700, LAMPS_MS) },
+  { paint: "honey", left: "72%", rest: 22, swing: swayFor(sway(22, 36, -4, turned), 5900, LAMPS_MS) },
 ];
 
 /**
- * Three lamps over the party, while it is on. Only turned, so a slow phone
- * keeps up, and under the shade that the words stand on, so they stay readable.
+ * Three lamps over the party, while it is on. They swing when you come in, then
+ * rest. Only turned, so a slow phone keeps up, and under the shade that the
+ * words stand on, so they stay readable.
  */
 export function PartyLights() {
-  const reduced = useReducedMotion();
+  const sways = useSways();
   const { palette } = useTheme();
   return (
     <View pointerEvents="none" className="absolute inset-0 overflow-hidden">
-      {LAMPS.map(({ paint, left, still, ms, move }) => (
+      {LAMPS.map(({ paint, left, rest, swing }) => (
         <Animated.View
           key={paint}
-          style={[
-            { position: "absolute", top: -30, left, width: 110, height: 330, transformOrigin: "top" },
-            reduced
-              ? { transform: [{ rotate: `${still}deg` }] }
-              : {
-                  animationName: move,
-                  animationDuration: `${ms}ms`,
-                  animationIterationCount: "infinite",
-                  animationDirection: "alternate",
-                  animationTimingFunction: "ease-in-out",
-                },
-          ]}
+          style={[{ position: "absolute", top: -30, left, width: 110, height: 330, transformOrigin: "top" }, turned(rest), sways && swing]}
         >
           <LinearGradient colors={[alpha(palette.paint[paint], 0.75), alpha(palette.paint[paint], 0)]} style={{ flex: 1, borderRadius: 60 }} />
         </Animated.View>

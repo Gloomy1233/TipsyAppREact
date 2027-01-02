@@ -7,7 +7,8 @@ import { Easing, FadeInDown, FadeInRight, FadeInUp, SlideInLeft, ZoomIn, ZoomOut
  * Doors swing on a hinge, lights come on, and what needs you taps twice. Nothing
  * else in the app moves by itself, with one exception: a party that is on right now
  * and mine. `Beat` dances on it, and `PartyLights` swing over live mode until the
- * last songs. `Burst` is for what people did: let in, arrived, met, a row, a house.
+ * last songs: for a while each time you come to the page, then they rest (`useSway`).
+ * Nothing moves without an end. `Burst` is for what people did: let in, arrived, met, a row, a house.
  */
 export const duration = {
   /** A finger goes down. */
