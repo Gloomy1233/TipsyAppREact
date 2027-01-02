@@ -1,5 +1,6 @@
 /** Meeting people: joined, sent to somebody, met, and every way out of it. */
 import { act, fireEvent, screen } from "expo-router/testing-library";
+import { ScrollView } from "react-native";
 import { getApi } from "@/services/api";
 import type { Meet, MeetStreet } from "@/utils/meetRoom";
 import { freshPhone, openApp, settle } from "../app";
@@ -108,6 +109,34 @@ test("asked twice: that's me, and a duel that both must agree on", async () => {
   await pass(3000);
   expect(screen.getByText("Marcos won this one")).toBeOnTheScreen();
   expect(screen.getByText("One minute, two people")).toBeOnTheScreen();
+});
+
+test("who I'm sent to comes into view, also when others wait for an answer above", async () => {
+  await openApp("/event/e_rooftop_live/meet", "alexp");
+  await press("A man");
+  await press("Let's go");
+  // Somebody asks something first, so the tabs are further down.
+  for (let i = 0; i < 30 && !screen.queryByText("That's me"); i++) await pass(1000);
+  expect(screen.getByText("That's me")).toBeOnTheScreen();
+  fireEvent(screen.getByRole("tab", { name: "Meet" }), "layout", { nativeEvent: { layout: { x: 0, y: 640, width: 372, height: 60 } } });
+  const scrollTo = jest.spyOn(ScrollView.prototype as unknown as ScrollView, "scrollTo");
+  await press("Who should I talk to?");
+  expect(screen.getByText("Go and talk to")).toBeOnTheScreen();
+  expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 640 }));
+  scrollTo.mockRestore();
+});
+
+test("somebody wants a duel while I'm in one: they're told no, and nothing happens to me", async () => {
+  await openApp("/event/e_rooftop_live/meet", "alexp");
+  await press("A man");
+  await press("Let's go");
+  const them = street("e_rooftop_live")!.people.find((p) => p.userId !== "u_me")!;
+  await settle(getApi().meet("e_rooftop_live", "u_me", { do: "duel", userId: them.userId, card: 0 }));
+  // They say yes, then others come by: one with a question, and one for a duel.
+  for (let i = 0; i < 100; i++) await pass(1000);
+  const duels = mine("e_rooftop_live").filter((m) => m.kind === "duel");
+  expect(duels.map((m) => [m.state, m.userIds.includes(them.userId)])).toEqual([["open", true]]);
+  expect(screen.getByText("That's me")).toBeOnTheScreen();
 });
 
 test("the third square in a row", async () => {

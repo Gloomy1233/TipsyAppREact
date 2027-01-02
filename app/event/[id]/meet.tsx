@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, type RefObject } from "react";
 import { ScrollView, View } from "react-native";
 import { InfoButton } from "@/components/explain/Explain";
 import { useCheckIn } from "@/components/journey/GuestJourney";
@@ -49,11 +49,9 @@ function MeetPeople() {
   const here = isHost || !!membership?.checkedInAt;
   const room = useMeet(id, inside && here && !!event && hasExtra(event, "meet"));
   const checkIn = useCheckIn(id);
-  // Somebody new is at the top of the page, wherever the finger was.
   const page = useRef<ScrollView>(null);
-  const sentTo = pairWith(room.meets, room.now)?.id;
   const playing = !!room.me?.in;
-  useEffect(() => page.current?.scrollTo({ y: 0, animated: true }), [sentTo, playing]);
+  useEffect(() => page.current?.scrollTo({ y: 0, animated: true }), [playing]);
   const words = copy.meet;
 
   if (event && !memberLoading && !inside) {
@@ -78,7 +76,7 @@ function MeetPeople() {
         </View>
       ) : (
         <ScrollView ref={page} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerClassName="gap-6 px-5 pb-12 pt-1">
-          {room.me?.in ? <Playing event={event} userId={userId} room={room} me={room.me} /> : <NotYet eventId={id} room={room} />}
+          {room.me?.in ? <Playing event={event} userId={userId} room={room} me={room.me} page={page} /> : <NotYet eventId={id} room={room} />}
         </ScrollView>
       )}
     </View>
@@ -117,7 +115,7 @@ function NotYet({ eventId, room }: { eventId: string; room: Room }) {
   );
 }
 
-function Playing({ event, userId, room, me }: { event: TipsyEvent; userId: string; room: Room; me: MyMeeting }) {
+function Playing({ event, userId, room, me, page }: { event: TipsyEvent; userId: string; room: Room; me: MyMeeting; page: RefObject<ScrollView | null> }) {
   const words = copy.meet;
   const { meets, now } = room;
   const street = room.street ?? EMPTY;
@@ -129,6 +127,17 @@ function Playing({ event, userId, room, me }: { event: TipsyEvent; userId: strin
   const [sheet, setSheet] = useState<"answers" | "stop" | null>(null);
   const leave = useMeetMove(event.id);
   const isHost = isEventHost(event, userId);
+  // Who I'm sent to comes into view, whatever is above the tabs. What just happened is at the top.
+  const tabsAt = useRef(0);
+  const above = useRef(false);
+  above.current = asked.length > 0 || !!just;
+  const sentTo = pair?.id;
+  const before = useRef(sentTo);
+  useEffect(() => {
+    if (before.current === sentTo) return;
+    before.current = sentTo;
+    page.current?.scrollTo({ y: sentTo && above.current ? tabsAt.current : 0, animated: true });
+  }, [sentTo, page]);
   return (
     <>
       <House lights={street.lights} mine={me.lights} />
@@ -136,15 +145,17 @@ function Playing({ event, userId, room, me }: { event: TipsyEvent; userId: strin
       {asked.map((m) => (
         <Asked key={m.id} eventId={event.id} userId={userId} meet={m} />
       ))}
-      <SegmentedControl<MeetKind>
-        options={[
-          { value: "pair", label: words.tabs.pair, icon: "chats" },
-          { value: "face", label: words.tabs.face, icon: "search" },
-          { value: "duel", label: words.tabs.duel, icon: "trophy" },
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
+      <View onLayout={(e) => (tabsAt.current = e.nativeEvent.layout.y)}>
+        <SegmentedControl<MeetKind>
+          options={[
+            { value: "pair", label: words.tabs.pair, icon: "chats" },
+            { value: "face", label: words.tabs.face, icon: "search" },
+            { value: "duel", label: words.tabs.duel, icon: "trophy" },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      </View>
       {tab === "face" ? (
         <Squares eventId={event.id} userId={userId} meets={meets} people={street.people} now={now} />
       ) : tab === "duel" ? (
