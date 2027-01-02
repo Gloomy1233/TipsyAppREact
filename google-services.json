@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "352880572832",
+    "firebase_url": "https://tipsyreact-default-rtdb.firebaseio.com",
+    "project_id": "tipsyreact",
+    "storage_bucket": "tipsyreact.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:352880572832:android:e127ae20ea19d0c966ccc5",
+        "android_client_info": {
+          "package_name": "app.tipsy.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAWEf62Toy2RkKz_apGXlNBiunyOJ14lZ0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
