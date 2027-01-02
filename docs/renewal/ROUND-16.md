@@ -51,8 +51,19 @@ Needed for hosts: "is this host all right?" is a guest's first question. Not nee
 - **Review**: "Would you go to another party of Maria's?" yes, maybe, no, and up to three good things (felt safe, warm welcome, good music, met people, as described). No stars. Callable `reviewParty`, `reviews/{event_user}`, own read only.
 - Only guests who checked in, not hosts or co-hosts, from the end until 5 days after. Then `cleanups` kind `score` counts once, so the host can't tell who said what.
 - One voice for each guest and host, for ever: the newest replaces the older. A party counts from 5 different guests. Friends of the host from before the party don't count, nor accounts younger than 3 days at the start. Shown from 5 voices on: "23 of 25 would come again" and the top three things. Else "New host" or "Hosted 2 parties".
-- `users.hostScore {again, of, liked, parties}`, functions only. `rating` and `isVerified` leave the screens.
-- **Guests**: "Came to 6 of 6" on a request, for hosts only, from 3 parties on; who said "can't" before the start isn't counted. Kind words from hosts: one of four, one voice for each host, on the profile.
+- `users.hostScore {again, of, liked}`, functions only. `rating` and `isVerified` leave the screens (list of places: bottom of `SP/audit-backend.md` or grep `rating|isVerified` in app and src/components).
+- **Guests**: "Came to 6 of 6 parties" beside a request, for hosts only, from 3 parties on. Only parties where check-in was really used (3 or more, and half of the list) count; who said "can't" before the start isn't counted.
+- **Kind words from hosts: not built, on purpose.** A public count of compliments is a ranking by another name: whoever has none looks bad. The private thank-you already does this.
+
+How it is built:
+- Model: `ReviewAgain = "yes"|"maybe"|"no"`, `ReviewGood = "safe"|"warm"|"music"|"people"|"described"`, `HostReview {again, good, at}`, `UserProfile.hostScore: {again, of, liked: Record<ReviewGood, number>} | null`.
+- API (in `featureTypes.ts`, both backends): `getMyReview(eventId, userId)`, `reviewParty(eventId, userId, {again, good})`, `subscribeRecords(eventId, cb)` for hosts: who came to how many.
+- `firebase/functions/src/reviews.ts`: callable `reviewParty` writes `reviews/{event_user}`; cleanup kind `score` (5 days) checks each review again (checked in, no host, account 3 days old at the start, not friends since before the start), and with 5 or more good ones writes `hostVoices/{host_guest}` (functions only, newest wins), counts `users.hostScore` from them, and deletes the reviews. Under 5: only deletes.
+- `events/{id}/records/{userId} {came, of}`: written by `requestChanged` when somebody asks, readable by hosts. Not on the request itself: its rules know every field. Cleanup with `names`.
+- `deleteAccount`: their reviews, their voices (and the host scores counted again), `hostVoices` about them.
+- Screens: `src/components/reviews/ReviewCard.tsx` on a party's page after the end (only for who was there, isn't a friend, until 5 days after); `HostScore.tsx` on a profile, a party's page and the dashboard. Explain topic `reviews`.
+- Old backend: callable missing or read refused: the card isn't there.
+- Demo cases: host with many voices, exactly 5, under 5, none, mostly "no"; a party I can review, one I reviewed, one too late, one of a friend; a request with "6 of 6", "1 of 4" and one without.
 
 ## The task, in short
 The owner wants reasons for people **at** a party to interact through the app, not just a planner. Simple, cozy, lively, clear for people who aren't good with technology, the same on web and Android.
