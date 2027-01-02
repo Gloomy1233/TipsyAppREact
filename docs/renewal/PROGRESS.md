@@ -702,3 +702,8 @@ Branch `renewal/16-new-changes`, from `35bd268`. Asked for: a full check, better
   - Stories can't name an invite-only party anymore, and friends from before the party can't review its host.
   - Words for meeting people and reviews are in `src/copy/meet.en.ts` and `reviews.en.ts`, which are part of `copy`. `en.ts` had over 2000 lines.
 - **On the live backend of today** nothing breaks: "Meet people" says it comes with the next update, the question about a party isn't asked, no host has a number. The rules, functions and one index have to be uploaded: `NEEDS-YOU.md`, part 3.
+- **Checked:** `npm run check` (types, lint, all 400 or so app tests, demo city, all rules and functions tests). `npm run emulators:check`, now 16 steps: two new ones let two accounts meet, light a window, turn down a duel, review a party and see who shows up, all through the app's live code. On the web at 390, 900 and 1440, the three looks, day and night. The Android bundle builds (`expo export --platform android`).
+- **Not checked:**
+  - **The new screens on Android.** The emulator ran an old copy of the app that took all of its memory, and it didn't answer for over an hour. It is the owner's, so it wasn't restarted. What to do: `NEEDS-YOU.md`, part 3.
+  - How smooth the new motion is on a slow phone. It only moves position and opacity, on the phone's own drawing thread, and stands still for who asked for less motion.
+  - The live project: nothing was uploaded. A real phone, iOS, two people really playing at a party.

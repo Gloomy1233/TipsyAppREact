@@ -5,10 +5,10 @@ Branch `renewal/16-new-changes`, from `35bd268`. **A new session goes on with th
 ## Checklist
 - [x] Branch made and pushed, docs read
 - [x] 1. Understand: `WHY-TIPSY.md`, with sources
-- [ ] 2. Audit: `AUDIT-16.md` (34 findings, all but one fixed, each with a test)
+- [x] 2. Audit, but for Android: `AUDIT-16.md` (34 findings, all but one fixed, each with a test)
   - [x] As a guest who knows nobody, a first-time host, someone not good with phones
   - [x] Web at 390, 900, 1440. Three looks, day and night
-  - [ ] **Android: still to look at**, and `AUDIT-16.md` already says it was done. Take that out if it isn't
+  - [ ] **Android: not looked at.** The owner's emulator hung on an old copy of the app. The bundle builds. Steps in `NEEDS-YOU.md`, part 3
   - [x] Every finding confirmed, fixed, with a test for each bug
 - [x] 3. Colour: palettes judged and improved in `src/theme`, measured (contrast test passes). Before and after: `docs/renewal/pictures/16/`
 - [x] 4. Mingle: two people are brought together (`/event/[id]/meet`, "Meet people")
@@ -18,16 +18,16 @@ Branch `renewal/16-new-changes`, from `35bd268`. **A new session goes on with th
 - [x] 6. Reputation that can't be gamed: decision, reviews, "shows up" (`tests/*/reviews*`, `firebase/tests/reviews.test.mjs`)
 - [x] 7. Motion: `Beat`, `PartyLights`, `Burst`, `useGrew`. No sound: no audio library is installed, and a party is loud already
 - [x] 8. Off switches, `copy.explain`, `/guide`. Reviews have no switch on purpose: `PROGRESS.md`, section 16
-- [ ] 9. Finish
+- [x] 9. Finish
   - [x] `check-demo`, flow tests, rules tests, function tests
   - [x] `APP`, `DATA`, `DEMO`, `DESIGN`, `PROGRESS` 16, `HANDOFF`, `NEEDS-YOU`, `PARTY-GUIDE` with pictures
-  - [ ] `npm run check`, `npm run emulators:check`, a look on web and Android, pushed
+  - [x] `npm run check`, `npm run emulators:check` (16 steps, two of them new), a look on the web, pushed. Android: see 2
 
 ## Where I am
 Scratch folder `SP` = `C:/Users/NickSakellariou/AppData/Local/Temp/claude/s/049171288463/scratchpad`. Before-pictures of the old colours: `SP/n390`, `SP/{pastel,material,neon}-{light,dark}`, `SP/w1440`, `SP/w900`. Shots files `SP/a1.cjs`, `a2.cjs`, `b.cjs`, `w.cjs`; contact sheets with `SP/sheet.py`.
 Two reading agents wrote `SP/audit-screens.md` (15 findings) and `SP/audit-backend.md` (16): confirm, fix, test, and into `AUDIT-16.md`. `SP/jt.sh <test files>` runs Jest and prints only results. `SP/m1.cjs`, `m2.cjs`: pictures of Meet people. Type check quickly: `npx tsc --noEmit -p . --incremental --tsBuildInfoFile node_modules/.cache/tsb.json`.
 `SP/jf.sh <test files>`: only failures. **Don't edit code while the whole suite runs.**
-Next: Android (the emulator hung on an old copy of the app at 05:20; it belongs to the owner, so don't restart it), then `npm run check` and `npm run emulators:check` with nothing beside them, push. At the end: stop the dev server (preview `tipsy-demo`), delete the hourly reminder.
+**Finished on 2027-01-02, about 06:30.** Open: the look on Android, and the upload, which only the owner can allow (`NEEDS-YOU.md`, part 3).
 My own findings so far:
 - Neon's Home and games stood on brown, its posters were nearly black. Pastel's yellow wall blinds at night. Material's cards were skin-coloured, its green was moss. All changed in `palette.ts`: neon posters are pink, violet, purple; pastel has night posters; material rose, plum and emerald.
 - "Rated 4.9" and the blue tick (`isVerified`): nothing on live ever writes them. They go with piece 6.

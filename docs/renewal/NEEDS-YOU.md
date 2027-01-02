@@ -43,6 +43,11 @@ Without this part everything works except pings from the server.
      npm run deploy:rules
      ```
   Then try it: open a party of yours that is on, in live mode, and tap "Meet somebody new".
+- [ ] **Look at the new screens on Android.** In the night of 2027-01-02 the emulator was stuck. Close it, start it again from Android Studio, and start the demo:
+     ```powershell
+     $env:EXPO_PUBLIC_USE_DEMO = "1"; npx expo start --offline
+     ```
+     Press `a`. Then open "Golden Hour Rooftop Sessions" on Home, go to live mode, and tap "Meet somebody new". If something looks wrong, tell Claude what.
 - [ ] **Only if you want it: checking who people are.** Today everybody can type any name. Two steps, the first one is cheap:
   1. A phone number, checked by a text message. Firebase Authentication does it ("Phone" under Sign-in method). Each message costs a few cents, see https://firebase.google.com/pricing. Then tell Claude: "build the phone check".
   2. An identity document or a photo compared with a face. Only special companies may do this, it costs money for each person, and it needs a lawyer. I would not start with it.

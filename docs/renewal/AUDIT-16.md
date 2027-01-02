@@ -1,6 +1,6 @@
 # Audit for round 16 (2027-01-02)
 
-How: the demo city opened screen by screen as three people (a guest who knows nobody, somebody hosting for the first time, somebody who isn't good with phones), on the web at 390, 900 and 1440 and on the Android emulator, and the server side read rule by rule and function by function. Every finding was confirmed in the code or on a picture before it was fixed. Each bug has a test.
+How: the demo city opened screen by screen as three people (a guest who knows nobody, somebody hosting for the first time, somebody who isn't good with phones), on the web at 390, 900 and 1440, and the server side read rule by rule and function by function. Every finding was confirmed in the code or on a picture before it was fixed. Each bug has a test. **Not looked at on Android:** the emulator hung that night, see `PROGRESS.md`, section 16.
 
 ## Colours
 | Look | What was wrong | Now |
