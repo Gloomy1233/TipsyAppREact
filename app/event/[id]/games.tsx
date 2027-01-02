@@ -18,6 +18,7 @@ import { useMyUserId } from "@/store/authStore";
 import { ForceTheme, useNightTheme } from "@/theme/ThemeProvider";
 import type { Game } from "@/types/models";
 import { deriveEventState, isEventHost } from "@/utils/eventState";
+import { hasExtra } from "@/utils/extras";
 import { gameOf, isAsked, isQuiet, isWaterRound, nextTurn, QUIET_MS, SEATS } from "@/utils/games";
 
 const DOUBLE_TAP_MS = 400;
@@ -51,6 +52,7 @@ function Games() {
   if (!event && !loading && !memberLoading) {
     return <NotAvailable title={copy.live.thisPartyIsntHere} message={copy.live.itWasRemovedOr} error={error} onRetry={retry} />;
   }
+  if (event && !hasExtra(event, "games")) return <NotAvailable title={copy.games.title} message={copy.features.noGamesHere} />;
   const game = table.data;
   const failed = table.error ?? guests.error;
   return (

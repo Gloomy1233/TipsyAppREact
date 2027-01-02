@@ -34,15 +34,18 @@ function NewHere({ guests, now }: { guests: EventMember[]; now: number }) {
   );
 }
 
+/** Whoever runs the party is there. They don't check in at their own door. */
+const isHere = (m: EventMember) => m.role !== "guest" || !!m.checkedInAt;
+
 /** Who has arrived, my friends first, and who is still on the way. */
-export function WhoIsHere({ guests }: { guests: ReturnType<typeof useEventMembers> }) {
+export function WhoIsHere({ guests, top }: { guests: ReturnType<typeof useEventMembers>; /** What needs an answer now. */ top?: React.ReactNode }) {
   const myId = useMyUserId();
   const { accepted } = useFriendships();
   const jobs = guests.members.flatMap((m) => (m.job ? [m.job.startsAt, m.job.endsAt] : []));
   const now = useNow(...jobs);
   const rows = useMemo<Row[]>(() => {
     const friends = new Set(accepted.flatMap((f) => f.userIds));
-    const here = guests.members.filter((m) => m.checkedInAt);
+    const here = guests.members.filter(isHere);
     const isFriend = (m: EventMember) => m.userId !== myId && friends.has(m.userId);
     const part = (title: string, members: EventMember[]): Row[] =>
       members.length
@@ -54,7 +57,7 @@ export function WhoIsHere({ guests }: { guests: ReturnType<typeof useEventMember
     return [
       ...part(copy.whoIsHere.friendsWhoAreHere, here.filter(isFriend)),
       ...part(copy.whoIsHere.hereNow, here.filter((m) => !isFriend(m))),
-      ...part(copy.whoIsHere.notHereYet, guests.members.filter((m) => !m.checkedInAt)),
+      ...part(copy.whoIsHere.notHereYet, guests.members.filter((m) => !isHere(m))),
     ];
   }, [guests.members, accepted, myId]);
 
@@ -62,7 +65,12 @@ export function WhoIsHere({ guests }: { guests: ReturnType<typeof useEventMember
     <FlashList
       data={rows}
       extraData={now}
-      ListHeaderComponent={<NewHere guests={guests.members} now={now} />}
+      ListHeaderComponent={
+        <>
+          <View className="px-5">{top}</View>
+          <NewHere guests={guests.members} now={now} />
+        </>
+      }
       maintainVisibleContentPosition={{ disabled: true }}
       keyExtractor={(row) => row.key}
       getItemType={(row) => row.type}

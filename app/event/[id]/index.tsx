@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Linking, View } from "react-native";
 import Animated, {
+  useAnimatedRef,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
@@ -18,11 +19,13 @@ import {
 } from "@/hooks/useEvents";
 import { FrameWidth, TWO_COLUMNS, useFrame } from "@/hooks/useFrame";
 import { useAction } from "@/hooks/useAction";
+import { useJourney } from "@/hooks/useJourney";
 import { useGuestKey } from "@/hooks/useKeys";
 import { useNewYes } from "@/hooks/useKnock";
 import { useNow } from "@/hooks/useNow";
 import { useOpenEventChat } from "@/hooks/useOpenChat";
 import { useMyUserId } from "@/store/authStore";
+import { isDemoBackend } from "@/services/api";
 import { MIN_AGE } from "@/utils/age";
 import { goBack } from "@/utils/goBack";
 import { duration } from "@/theme/motion";
@@ -31,8 +34,9 @@ import { amenityMeta, categoryMeta, musicMeta } from "@/constants/events";
 import { deriveEventState, isEventHost, placesLeft } from "@/utils/eventState";
 import { eventHours, dayLabel, zoneNote } from "@/utils/datetime";
 import { formatPrice } from "@/utils/format";
+import { hasExtra } from "@/utils/extras";
+import { NEIGHBOUR_PAGE } from "@/utils/liftNote";
 import { withoutAddress } from "@/utils/night";
-import { Doorstep } from "@/components/door/Doorstep";
 import { YesDoor } from "@/components/door/YesDoor";
 import { OsmMap } from "@/components/maps/OsmMap";
 import { Countdown } from "@/components/events/Countdown";
@@ -42,10 +46,11 @@ import { EventStateBadge } from "@/components/events/EventStateBadge";
 import { LastTime } from "@/components/events/LastTime";
 import { JoinSheet } from "@/components/events/JoinSheet";
 import { LocationPrivacyCard } from "@/components/events/LocationPrivacyCard";
+import { GuestJourney, useCheckIn } from "@/components/journey/GuestJourney";
+import { HostNext } from "@/components/journey/HostNext";
 import { MyJob } from "@/components/jobs/MyJob";
 import { YourPeople } from "@/components/invite/YourPeople";
 import { HostPingOffer } from "@/components/pings/HostPingOffer";
-import { SeenLine } from "@/components/pings/SeenLine";
 import { ReportSheet } from "@/components/social/ReportSheet";
 import {
   AppText,
@@ -59,6 +64,7 @@ import {
   ListRow,
   LongText,
   NotAvailable,
+  ShowMore,
   Skeleton,
   Trait,
   Waiting,
@@ -103,6 +109,8 @@ export default function EventDetails() {
   const isHost = isEventHost(event, userId);
   const isInside = isHost || !!membership;
   const isPending = myRequest?.status === "pending";
+  const journey = useJourney(isHost ? null : event, myRequest, membership);
+  const checkIn = useCheckIn(id);
   const { members } = useEventMembers(id, isInside);
   // Not over the sheet, and not for a party there is nothing left of.
   const yes = useNewYes(
@@ -131,6 +139,8 @@ export default function EventDetails() {
   const room = Math.min(frame.width - 64, 1160);
   const { height: coverHeight, onRatio } = useCoverHeight(event, two ? room : undefined);
 
+  const scroller = useAnimatedRef<Animated.ScrollView>();
+  const [addressAt, setAddressAt] = useState(0);
   const scrolled = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => scrolled.set(e.contentOffset.y));
   // The name takes its place in the bar as it leaves the page.
@@ -239,32 +249,41 @@ export default function EventDetails() {
       );
     }
     if (membership) {
+      const live = state === "live";
+      const bell = hasExtra(event, "bell");
+      const { stage } = journey;
+      const toLive = () => router.push(`/event/${event.id}/live`);
+      const chat = (
+        <IconButton icon="chats" label={copy.common.partyChat} loading={openChat.busy} onPress={() => openChat.run(event.id)} />
+      );
+      // What comes next on the way is the button. Live mode stays beside it once the night has begun.
+      const main =
+        stage === "confirm" ? (
+          <Button
+            title={copy.journey.answerNow}
+            icon="key"
+            className="flex-1"
+            onPress={() => scroller.current?.scrollTo({ y: Math.max(0, addressAt - insets.top - 72), animated: true })}
+          />
+        ) : stage === "near" && bell ? (
+          <Button title={copy.atTheDoor.imDownstairs} icon="bell" className="flex-1" onPress={() => router.push(`/event/${event.id}/door?ring=1`)} />
+        ) : stage === "near" && live ? (
+          <Button title={copy.live.checkIn} icon="check" haptic="success" className="flex-1" loading={checkIn.busy} onPress={() => checkIn.run()} />
+        ) : stage === "told" || stage === "fetched" ? (
+          <Button title={copy.journey.whoIsComing} icon="door" className="flex-1" onPress={() => router.push(`/event/${event.id}/door`)} />
+        ) : live ? (
+          <Button title={copy.party.enterLiveMode} variant="live" className="flex-1" icon="live" onPress={toLive} />
+        ) : null;
+      if (!main) {
+        return (
+          <Button title={copy.common.partyChat} variant="secondary" icon="chats" className="flex-1" loading={openChat.busy} onPress={() => openChat.run(event.id)} />
+        );
+      }
       return (
         <View className="flex-1 flex-row gap-2.5">
-          {state === "live" ? (
-            <Button
-              title={copy.party.enterLiveMode}
-              variant="live"
-              className="flex-1"
-              icon="live"
-              onPress={() => router.push(`/event/${event.id}/live`)}
-            />
-          ) : (
-            <Button
-              title={copy.common.youreIn}
-              variant="success"
-              icon="doorOpen"
-              className="flex-1"
-              disabled
-              isStatus
-            />
-          )}
-          <IconButton
-            icon="chats"
-            label={copy.common.partyChat}
-            loading={openChat.busy}
-            onPress={() => openChat.run(event.id)}
-          />
+          {main}
+          {live && stage !== "here" && stage !== "loading" && stage !== null ? <IconButton icon="live" label={copy.party.enterLiveMode} onPress={toLive} /> : null}
+          {chat}
         </View>
       );
     }
@@ -347,6 +366,7 @@ export default function EventDetails() {
         event={event}
         isInside={isInside}
         pending={isPending}
+        declined={myRequest?.status === "rejected" || myRequest?.status === "blocked"}
         guest={guest}
         knock={myRequest?.knock}
         quiet={yes.due}
@@ -357,36 +377,36 @@ export default function EventDetails() {
         }
         onRetry={retry}
       />
-      {membership && !isHost && event.location.address && !over ? <Doorstep event={event} membership={membership} /> : null}
       {isHost && !over ? (
-        <ListRow
-          icon="door"
-          title={copy.atTheDoor.theDoor}
-          subtitle={copy.atTheDoor.whichBellAndWho}
-          chevron
-          className="px-0"
-          onPress={() => router.push(`/event/${event.id}/door`)}
-        />
-      ) : null}
-      {isHost && !over ? (
-        <ListRow
-          icon="key"
-          title={copy.namedKeys.invite}
-          subtitle={copy.namedKeys.withACode}
-          chevron
-          className="px-0"
-          onPress={() => router.push(`/event/${event.id}/invites`)}
-        />
-      ) : null}
-      {isHost && !over ? (
-        <ListRow
-          icon="speaker"
-          title={copy.liftNote.tellTheNeighbours}
-          subtitle={copy.liftNote.aNoteForTheLift}
-          chevron
-          className="px-0"
-          onPress={() => router.push(`/event/${event.id}/neighbours`)}
-        />
+        <View>
+          <ListRow
+            icon="send"
+            title={copy.namedKeys.invite}
+            subtitle={copy.namedKeys.withACode}
+            chevron
+            className="px-0"
+            onPress={() => router.push(`/event/${event.id}/invites`)}
+          />
+          <ListRow
+            icon="bell"
+            title={copy.atTheDoor.theDoor}
+            subtitle={copy.atTheDoor.whichBellAndWho}
+            chevron
+            className="px-0"
+            onPress={() => router.push(`/event/${event.id}/door`)}
+          />
+          {/* Without the page for neighbours there is nothing to hang up. */}
+          {NEIGHBOUR_PAGE || isDemoBackend() ? (
+            <ListRow
+              icon="speaker"
+              title={copy.liftNote.tellTheNeighbours}
+              subtitle={copy.liftNote.aNoteForTheLift}
+              chevron
+              className="px-0"
+              onPress={() => router.push(`/event/${event.id}/neighbours`)}
+            />
+          ) : null}
+        </View>
       ) : null}
       {/* Before the night the pen at the bottom does this; then live mode takes its place. */}
       {isHost && state === "live" ? (
@@ -415,26 +435,30 @@ export default function EventDetails() {
   const standing =
     isHost || membership || over ? null : unknown ? (
       copy.party.couldntSeeYourSpot
-    ) : isPending ? (
-      <SeenLine host={hostName} seen={!!myRequest?.seenAt} />
     ) : myRequest?.takenBack ? (
       copy.keyHour.tookYourSpotBack(hostName)
     ) : myRequest?.left ? (
       copy.keyHour.youToldThem(hostName)
     ) : null;
 
+  /** First of all: what I do now. Somebody who only looks around gets it further down. */
+  const path = isHost ? (
+    <HostNext event={event} state={state} arrived={members.filter((m) => m.checkedInAt && m.role === "guest").length} />
+  ) : journey.stage ? (
+    <GuestJourney event={event} stage={journey.stage} request={myRequest} ring={journey.ring} members={members} />
+  ) : null;
+  const looking = journey.stage === "ask";
+
   const aside = (
     <View className="w-[360px] gap-6">
       <View className="gap-5 rounded-xl border border-edge bg-surface p-5" style={palette.lift}>
         {facts}
         <View className="gap-2.5 border-t border-line pt-5">
-          {typeof standing === "string" ? (
+          {standing ? (
             <AppText variant="caption" accessibilityLiveRegion="polite">
               {standing}
             </AppText>
-          ) : (
-            standing
-          )}
+          ) : null}
           <View className="flex-row items-center gap-2.5">{primaryAction()}</View>
         </View>
       </View>
@@ -449,6 +473,7 @@ export default function EventDetails() {
       accessibilityElementsHidden={yes.show}
     >
       <Animated.ScrollView
+        ref={scroller}
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
@@ -490,7 +515,9 @@ export default function EventDetails() {
                   }
                   title={event.host.displayName}
                   subtitle={
-                    event.host.rating > 0
+                    isHost
+                      ? copy.party.youHostThis
+                      : event.host.rating > 0
                       ? copy.party.yourHostRated(event.host.rating.toFixed(1))
                       : copy.party.yourHost(event.host.handle)
                   }
@@ -500,9 +527,15 @@ export default function EventDetails() {
                 />
               </View>
 
-              {addressFirst && !two ? where : null}
+              {looking ? null : path}
+
+              {addressFirst && !two ? (
+                <View onLayout={({ nativeEvent: { layout } }) => setAddressAt(coverHeight - COVER_OVERLAP + layout.y)}>{where}</View>
+              ) : null}
 
               {two ? null : facts}
+
+              {looking ? path : null}
 
               {(state === "upcoming" || state === "startingSoon" || state === "full") && (
                 <Countdown startsAt={event.startsAt} paint={cat.paint} />
@@ -560,23 +593,31 @@ export default function EventDetails() {
               {event.amenities.length > 0 && (
                 <View className="gap-3">
                   <AppText variant="heading">{copy.party.whatsThere}</AppText>
-                  <View className="flex-row flex-wrap gap-x-5 gap-y-3">
-                    {event.amenities.map((a) => (
-                      <Trait key={a} icon={amenityMeta(a).icon} label={amenityMeta(a).label} />
-                    ))}
-                  </View>
+                  <ShowMore items={event.amenities} first={8}>
+                    {(amenities) => (
+                      <View className="flex-row flex-wrap gap-x-5 gap-y-3">
+                        {amenities.map((a) => (
+                          <Trait key={a} icon={amenityMeta(a).icon} label={amenityMeta(a).label} />
+                        ))}
+                      </View>
+                    )}
+                  </ShowMore>
                 </View>
               )}
 
               {event.rules.length > 0 && (
                 <View className="gap-3">
                   <AppText variant="heading">{copy.party.houseRules}</AppText>
-                  {event.rules.map((r, i) => (
-                    <View key={i} className="flex-row items-start gap-2.5">
-                      <Icon name="check" size={20} style={{ marginTop: 2 }} />
-                      <AppText className="flex-1">{r}</AppText>
-                    </View>
-                  ))}
+                  <ShowMore items={event.rules} first={4}>
+                    {(rules) =>
+                      rules.map((r, i) => (
+                        <View key={i} className="flex-row items-start gap-2.5">
+                          <Icon name="check" size={20} style={{ marginTop: 2 }} />
+                          <AppText className="flex-1">{r}</AppText>
+                        </View>
+                      ))
+                    }
+                  </ShowMore>
                 </View>
               )}
 
@@ -590,7 +631,7 @@ export default function EventDetails() {
                   onPress={() => router.push(`/event/${event.id}/notes`)}
                 />
               ) : null}
-              {isInside && state !== "upcoming" && (
+              {isInside && state !== "upcoming" && hasExtra(event, "wall") && (
                 <ListRow
                   icon="photo"
                   title={copy.party.album(event.counts.media)}

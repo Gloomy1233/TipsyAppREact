@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { InfoButton } from "@/components/explain/Explain";
 import { useRouter } from "expo-router";
-import { AnimatedPressable, AppText, Button, Dialog } from "@/components/ui";
+import { AnimatedPressable, AppText, Button, Dialog, ListRow } from "@/components/ui";
 import { Icon } from "@/components/icons/Icon";
 import { copy } from "@/copy";
 import { useAction } from "@/hooks/useAction";
@@ -22,6 +22,33 @@ const NOT_YET_MS = 60_000;
 const A_LONG_SONG = 6 * 60_000;
 
 export const songsLeftText = (n: number) => copy.ending.left[Math.min(3, Math.max(0, n)) as 0 | 1 | 2 | 3];
+
+/** Asks once, because nobody gets in after it. */
+function CloseDialog({ eventId, visible, onClose }: { eventId: string; visible: boolean; onClose: () => void }) {
+  const router = useRouter();
+  const close = useAction(
+    async () => {
+      await getApi().closeNight(eventId);
+      onClose();
+      router.replace(`/event/${eventId}/album`);
+    },
+    { title: copy.ending.couldntSave },
+  );
+  return (
+    <Dialog
+      visible={visible}
+      onClose={onClose}
+      icon="moon"
+      title={copy.ending.closeItNow}
+      message={copy.ending.whatClosingDoes}
+      confirmTitle={copy.ending.closeTheNight}
+      onConfirm={() => close.run()}
+      loading={close.busy}
+      error={close.error}
+      closeTitle={copy.ending.aBitLonger}
+    />
+  );
+}
 
 /** Three songs, two, the last one. The host counts down, the room picks. */
 function Countdown({ event, ending, isHost }: { event: TipsyEvent; ending: Ending; isHost: boolean }) {
@@ -46,14 +73,6 @@ function Countdown({ event, ending, isHost }: { event: TipsyEvent; ending: Endin
     { title: copy.ending.couldntSave },
   );
   const undo = useAction(() => getApi().undoEnding(event.id), { title: copy.ending.couldntSave });
-  const close = useAction(
-    async () => {
-      await getApi().closeNight(event.id);
-      setClosing(false);
-      router.replace(`/event/${event.id}/album`);
-    },
-    { title: copy.ending.couldntSave },
-  );
 
   return (
     <View className="gap-4 rounded-xl border-2 border-warning bg-surface p-4">
@@ -113,18 +132,7 @@ function Countdown({ event, ending, isHost }: { event: TipsyEvent; ending: Endin
         <Button title={copy.ending.toTheAlbum} icon="photo" variant="secondary" onPress={() => router.push(`/event/${event.id}/album`)} />
       ) : null}
 
-      <Dialog
-        visible={closing}
-        onClose={() => setClosing(false)}
-        icon="moon"
-        title={copy.ending.closeItNow}
-        message={copy.ending.whatClosingDoes}
-        confirmTitle={copy.ending.closeTheNight}
-        onConfirm={() => close.run()}
-        loading={close.busy}
-        error={close.error}
-        closeTitle={copy.ending.aBitLonger}
-      />
+      <CloseDialog eventId={event.id} visible={closing} onClose={() => setClosing(false)} />
     </View>
   );
 }
@@ -133,16 +141,30 @@ function Countdown({ event, ending, isHost }: { event: TipsyEvent; ending: Endin
 export function EndingPanel({ event, ending, isHost, checkedIn }: { event: TipsyEvent; ending: Ending | null; isHost: boolean; checkedIn: boolean }) {
   const router = useRouter();
   const [starting, setStarting] = useState(false);
+  const [closing, setClosing] = useState(false);
   const now = useNow(event.startsAt + HOUR);
   return (
     <>
       {!isHost && checkedIn ? (
-        <Button title={copy.ending.slipOut} icon="signOut" variant="secondary" size="sm" className="self-start" onPress={() => router.push(`/event/${event.id}/slip-out`)} />
+        <ListRow icon="signOut" title={copy.ending.slipOut} subtitle={copy.ending.whatLeavingDoes(event.host.displayName.split(" ")[0]!)} chevron className="px-0" onPress={() => router.push(`/event/${event.id}/slip-out`)} />
       ) : null}
       {ending ? <Countdown event={event} ending={ending} isHost={isHost} /> : null}
       {isHost && !ending && now >= event.startsAt + HOUR ? (
-        <HoldButton title={copy.ending.startTheEnding} hint={copy.ending.holdIt} onHeld={() => setStarting(true)} />
+        <View className="gap-3 rounded-lg border border-edge bg-surface p-4">
+          <View className="gap-0.5">
+            <View className="flex-row items-center gap-1">
+              <AppText variant="subheading" className="shrink">
+                {copy.ending.timeToWrapUp}
+              </AppText>
+              <InfoButton topic="ending" />
+            </View>
+            <AppText variant="caption">{copy.ending.whatTheEndingDoes}</AppText>
+          </View>
+          <HoldButton title={copy.ending.startTheEnding} hint={copy.ending.holdIt} onHeld={() => setStarting(true)} />
+          <Button title={copy.ending.endItNow} variant="ghost" size="sm" className="self-center" onPress={() => setClosing(true)} />
+        </View>
       ) : null}
+      {isHost && !ending ? <CloseDialog eventId={event.id} visible={closing} onClose={() => setClosing(false)} /> : null}
       {isHost ? <EndingSheet eventId={event.id} visible={starting} onClose={() => setStarting(false)} /> : null}
     </>
   );

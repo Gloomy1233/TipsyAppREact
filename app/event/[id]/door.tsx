@@ -33,7 +33,7 @@ function Bell({ info, host }: { info: EntryInfo | null; host: string }) {
   return (
     <View className="gap-1">
       <AppText variant="hero" accessibilityRole="header">
-        {info?.bell ? copy.atTheDoor.ring(info.bell) : copy.atTheDoor.noBell(host)}
+        {info?.bell ? copy.atTheDoor.theBellSays(info.bell) : copy.atTheDoor.noBell(host)}
       </AppText>
       {info?.floor ? <AppText variant="heading">{info.floor}</AppText> : null}
       {info?.hint ? <AppText>{info.hint}</AppText> : null}
@@ -81,11 +81,11 @@ function Downstairs({ event, membership, info, watched, known, members }: { even
         : unheard
           ? copy.atTheDoor.nobodyFeltIt
           : known && !watched
-            ? copy.atTheDoor.nobodyIsWatching
+            ? copy.atTheDoor.nobodyIsWatching(host)
             : ring || knock.busy
-              ? copy.atTheDoor.knockingUpstairs
+              ? copy.atTheDoor.tellingThem(host)
               : open
-                ? copy.atTheDoor.knockWhenYoureThere
+                ? copy.atTheDoor.knockWhenYoureThere(host)
                 : copy.atTheDoor.fromAnHourBefore;
 
   return (

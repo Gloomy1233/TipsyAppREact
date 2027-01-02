@@ -1,20 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { ClockBar } from "@/components/ui/ClockBar";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PartyPhoto } from "@/components/events/PartyPhoto";
 import { RingCards } from "@/components/door/RingCards";
-import { Icon } from "@/components/icons/Icon";
+import { Arrivals, CheckInCard } from "@/components/live/Arrivals";
 import { AnnounceSheet, PollSheet } from "@/components/live/HostSheets";
 import { EndingPanel, songsLeftText } from "@/components/live/EndingPanel";
 import { LiveReactions } from "@/components/live/LiveReactions";
 import { TonightFeed } from "@/components/live/TonightFeed";
 import { WhoIsHere } from "@/components/live/WhoIsHere";
 import { NeighbourCard } from "@/components/neighbours/NeighbourCard";
-import { MediaGrid } from "@/components/media/MediaGrid";
+import { MediaGrid, PlayAll } from "@/components/media/MediaGrid";
 import { UploadTray } from "@/components/media/UploadTray";
 import {
   AppText,
@@ -28,7 +28,6 @@ import {
   PageTabs,
   Skeleton,
   Waiting,
-  useToast,
 } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
 import { useDoorTeam, useIsOnDoor, useRings } from "@/hooks/useDoor";
@@ -38,12 +37,13 @@ import { captureWithCamera, pickFromLibrary } from "@/hooks/useMediaPicker";
 import { useNow } from "@/hooks/useNow";
 import { useEventMedia } from "@/hooks/useSocial";
 import { useUploads } from "@/hooks/useUploads";
-import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
-import { arrive, leave, duration, ease } from "@/theme/motion";
+import { duration } from "@/theme/motion";
 import { photoShade } from "@/theme/palette";
 import { ForceTheme, useNightTheme, useTheme } from "@/theme/ThemeProvider";
 import { deriveEventState, isEventHost } from "@/utils/eventState";
+import { hasExtra } from "@/utils/extras";
+import { shortTime } from "@/utils/datetime";
 import { goBack } from "@/utils/goBack";
 import { copy } from "@/copy";
 
@@ -64,7 +64,6 @@ function LiveMode() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { palette } = useTheme();
-  const toast = useToast();
   const userId = useMyUserId();
 
   const { membership, loading: memberLoading, error: memberError, retry: retryMember } = useMyMembership(id);
@@ -98,7 +97,7 @@ function LiveMode() {
   const [tab, setTab] = useState<LiveTab>("tonight");
   const [sheet, setSheet] = useState<"announce" | "poll" | null>(null);
   const { uploads, add, retry: retryUpload, remove } = useUploads(id, () => setTab("wall"));
-  const here = useMemo(() => guests.members.filter((m) => m.checkedInAt).length, [guests.members]);
+  const here = useMemo(() => guests.members.filter((m) => m.checkedInAt || m.role !== "guest").length, [guests.members]);
   const [barHeight, setBarHeight] = useState(0);
 
   const share = useAction(
@@ -110,14 +109,6 @@ function LiveMode() {
       if (picked) add(picked);
     },
     { title: copy.common.couldntOpenThat },
-  );
-  const checkIn = useAction(
-    async () => {
-      if (!userId) return;
-      await getApi().checkIn(id, userId);
-      toast.show("success", copy.live.youreIn, copy.live.friendsCanSeeYouve);
-    },
-    { title: copy.live.couldntCheckYouIn },
   );
 
   if ((loading || memberLoading) && !event) {
@@ -152,9 +143,20 @@ function LiveMode() {
   }
 
   const photos = Math.max(event.counts.media, wall.media.length);
+  const hasWall = hasExtra(event, "wall");
+  const guest = membership?.role === "guest" ? membership : null;
+  /** Who stands outside comes first, then whether I have arrived. It scrolls with the page, whichever part is open. */
+  const top = isHost || atTheDoor || (guest && !guest.checkedInAt) ? (
+    <View className="gap-3">
+      {atTheDoor ? <RingCards eventId={event.id} members={guests.members} door={door} /> : null}
+      {isHost ? <NeighbourCard eventId={event.id} /> : null}
+      {guest && !guest.checkedInAt ? <CheckInCard event={event} /> : null}
+      {isHost ? <Arrivals event={event} guests={guests} onShow={() => setTab("people")} /> : null}
+    </View>
+  ) : undefined;
   return (
     <View className="flex-1 bg-app">
-      <View style={{ minHeight: insets.top + 168 }} className="justify-end">
+      <View style={{ minHeight: insets.top + 148 }} className="justify-end">
         <View className="absolute inset-0 overflow-hidden" onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}>
           {barHeight ? (
             <PartyPhoto seed={event.id} category={event.category} coverUrl={event.coverUrl} width={1000} height={barHeight} style={{ width: "100%" }} />
@@ -189,53 +191,26 @@ function LiveMode() {
             onPress={() => router.dismissTo(`/event/${event.id}`)}
           />
         </View>
-        <View className="gap-1 px-5 pb-2 pt-6">
+        <View className="gap-1 px-5 pb-3 pt-4">
           <AppText variant="title" accessibilityRole="header" className="text-white" numberOfLines={2}>
             {event.title}
           </AppText>
           <AppText variant="captionMedium" className="text-white">
-            {copy.live.hereOnTheList(guests.loading ? null : here, event.counts.approved)}
+            {guest?.checkedInAt
+              ? copy.live.checkedInSince(shortTime(guest.checkedInAt), here)
+              : copy.live.hereOnTheList(guests.loading ? null : here, event.counts.approved)}
           </AppText>
         </View>
       </View>
 
-      {/* However much there is to answer, the night below keeps its room. Who stands outside comes first. */}
-      <ScrollView className="shrink grow-0" contentContainerClassName="px-5" showsVerticalScrollIndicator={false}>
-        {atTheDoor ? (
-          <View className="my-1.5">
-            <RingCards eventId={event.id} members={guests.members} door={door} />
-          </View>
-        ) : null}
-        {isHost ? <NeighbourCard eventId={event.id} /> : null}
-        {membership && !membership.checkedInAt ? (
-          <Animated.View
-            entering={arrive.rise}
-            exiting={leave.pop}
-            className="my-1.5 flex-row items-center gap-3 rounded-lg bg-brand py-2.5 pl-4 pr-2.5"
-          >
-            <Icon name="place" size={26} onPaint />
-            <AppText variant="bodySemibold" className="flex-1 text-on-paint">
-              {copy.live.arrivedLetYourFriends}
-            </AppText>
-            <Button
-              title={copy.live.checkIn}
-              size="sm"
-              haptic="success"
-              loading={checkIn.busy}
-              onPress={() => checkIn.run()}
-            />
-          </Animated.View>
-        ) : null}
-      </ScrollView>
-
-      <Animated.View layout={LinearTransition.duration(duration.room).easing(ease.inOut)} className="min-h-[36%] flex-1">
+      <View className="flex-1">
         <PageTabs
           className="mb-3 rounded-t-xl bg-surface"
           value={tab}
           onChange={setTab}
           options={[
             { value: "tonight", label: copy.live.tonight, icon: "live" },
-            { value: "wall", label: photos > 0 ? copy.live.wall(photos) : copy.live.wallEmpty, icon: "photo" },
+            ...(hasWall ? [{ value: "wall" as const, label: photos > 0 ? copy.live.wall(photos) : copy.live.wallEmpty, icon: "photo" as const }] : []),
             { value: "people", label: copy.common.people, icon: "people" },
           ]}
         />
@@ -247,7 +222,8 @@ function LiveMode() {
 
         {tab === "tonight" ? (
           <TonightFeed
-            eventId={event.id}
+            top={top}
+            event={event}
             isHost={isHost}
             onAnnounce={() => setSheet("announce")}
             onPoll={() => setSheet("poll")}
@@ -255,10 +231,16 @@ function LiveMode() {
             isEnding={!!ending}
           />
         ) : tab === "people" ? (
-          <WhoIsHere guests={guests} />
+          <WhoIsHere guests={guests} top={top} />
         ) : (
           <MediaGrid
             media={wall.media}
+            header={
+              <View className="gap-3">
+                {top}
+                <PlayAll eventId={event.id} count={wall.media.length} />
+              </View>
+            }
             onEndReached={wall.loadMore}
             paddingBottom={24}
             empty={
@@ -276,19 +258,16 @@ function LiveMode() {
             }
           />
         )}
-      </Animated.View>
+      </View>
 
       <BottomBar className="flex-col items-stretch gap-2">
         <LiveReactions eventId={event.id} />
-        <View className="flex-row items-center gap-3">
-          <IconButton icon="addPhoto" label={copy.live.addFromYourGallery} onPress={() => share.run("library")} />
-          <Button
-            title={copy.live.takeAPhoto}
-            icon="camera"
-            className="flex-1"
-            onPress={() => share.run("camera")}
-          />
-        </View>
+        {hasWall ? (
+          <View className="flex-row items-center gap-2.5">
+            <Button title={copy.live.takeAPhoto} icon="camera" className="flex-[3] px-3" onPress={() => share.run("camera")} />
+            <Button title={copy.live.gallery} accessibilityLabel={copy.live.addFromYourGallery} icon="addPhoto" variant="secondary" className="flex-[2] px-3" onPress={() => share.run("library")} />
+          </View>
+        ) : null}
       </BottomBar>
 
       <AnnounceSheet eventId={event.id} visible={sheet === "announce"} onClose={() => setSheet(null)} />

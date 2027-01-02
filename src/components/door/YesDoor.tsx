@@ -22,14 +22,15 @@ import { paintClass } from "@/theme/palette";
 import { useTheme } from "@/theme/ThemeProvider";
 import { beams, cookie } from "@/utils/shapes";
 import type { TipsyEvent } from "@/types/models";
+import { opensWhen } from "@/utils/night";
 import { cleanKnock, playKnock, squeeze } from "@/utils/knock";
 
 /** All of it stays under three seconds, so a slow knock is told faster. */
 const MINE_WITHIN = 1200;
 const BREATH = 420;
 const YES_GAP = 170;
-/** The open door stays long enough to read two words. */
-const STAY = 900;
+/** The open door stays long enough to read what comes next. */
+const STAY = 2200;
 
 /**
  * The host said yes. Your own knock, a breath, two knocks from inside, and the
@@ -56,6 +57,7 @@ export function YesDoor({
   const spoken = useScreenReader();
   const { icon, paint } = categoryMeta(event.category);
   const host = event.host.displayName.split(" ")[0]!;
+  const opens = opensWhen(event);
   const [mine] = useState(() => {
     const clean = cleanKnock(knock);
     return clean && squeeze(clean, MINE_WITHIN);
@@ -144,7 +146,7 @@ export function YesDoor({
   };
 
   return (
-    <Animated.View className="absolute inset-0 bg-app" style={wall} accessibilityViewIsModal>
+    <Animated.View className="absolute inset-0 overflow-hidden bg-app" style={wall} accessibilityViewIsModal>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={copy.knock.letYouIn(host)}
@@ -178,6 +180,7 @@ export function YesDoor({
             <AppText variant="bodyMedium" className="text-center">
               {copy.knock.letYouIn(host)}
             </AppText>
+            <AppText className="pt-1 text-center">{opens ? copy.knock.addressOpens(opens) : copy.knock.addressIsThere}</AppText>
           </Animated.View>
           {mine && !open ? (
             <View className="absolute">

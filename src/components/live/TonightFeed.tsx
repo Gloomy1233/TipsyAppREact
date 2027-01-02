@@ -5,8 +5,9 @@ import { AnimatedPressable, AppText, Card, EmptyState, LoadError, Skeleton } fro
 import { useOpenEventChat } from "@/hooks/useOpenChat";
 import { useSubscription } from "@/hooks/useSubscription";
 import { getApi } from "@/services/api";
-import type { EventAnnouncement, EventPoll } from "@/types/models";
+import type { EventAnnouncement, EventPoll, TipsyEvent } from "@/types/models";
 import { fromNow } from "@/utils/datetime";
+import { hasExtra } from "@/utils/extras";
 import type { PaintName } from "@/theme/palette";
 import { useTheme } from "@/theme/ThemeProvider";
 import { GameBanner } from "@/components/games/GameBanner";
@@ -52,14 +53,17 @@ function ActionTile({ icon, paint, title, alone = false, onPress }: { icon: Icon
 
 /** What the host says and asks, newest first, pinned over the rest. */
 export function TonightFeed({
-  eventId,
+  top,
+  event,
   isHost,
   onAnnounce,
   onPoll,
   ending,
   isEnding,
 }: {
-  eventId: string;
+  /** What needs an answer now. */
+  top?: React.ReactNode;
+  event: TipsyEvent;
   isHost: boolean;
   onAnnounce: () => void;
   onPoll: () => void;
@@ -67,6 +71,7 @@ export function TonightFeed({
   ending?: React.ReactNode;
   isEnding: boolean;
 }) {
+  const eventId = event.id;
   const announcements = useSubscription<EventAnnouncement[]>(
     (cb, onError) => getApi().subscribeAnnouncements(eventId, cb, onError),
     [eventId],
@@ -84,10 +89,11 @@ export function TonightFeed({
     <ScrollView
       className="flex-1"
       showsVerticalScrollIndicator={false}
-      contentContainerClassName="gap-3 px-5 pb-8"
+      contentContainerClassName="gap-3 px-5 pb-8 pt-1"
     >
+      {top}
       {isEnding ? ending : null}
-      <GameBanner eventId={eventId} />
+      {hasExtra(event, "games") ? <GameBanner eventId={eventId} /> : null}
       <View className="flex-row flex-wrap gap-3">
         {isHost ? (
           <>

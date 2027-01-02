@@ -4,6 +4,7 @@ import { InfoButton } from "@/components/explain/Explain";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { Door, type DoorState } from "@/components/door/Door";
+import { Doorstep } from "@/components/door/Doorstep";
 import { KnockDots } from "@/components/door/KnockDots";
 import { Icon } from "@/components/icons/Icon";
 import type { TipsyEvent } from "@/types/models";
@@ -34,6 +35,7 @@ export function LocationPrivacyCard({
   event,
   isInside,
   pending = false,
+  declined = false,
   guest = null,
   knock = null,
   quiet = false,
@@ -45,6 +47,8 @@ export function LocationPrivacyCard({
   isInside: boolean;
   /** Asked, and waiting for the host. */
   pending?: boolean;
+  /** Asked, and the host said no. */
+  declined?: boolean;
   /** How I knocked. Shown while I wait. */
   knock?: number[] | null;
   /** Something larger tells the same news. */
@@ -84,13 +88,15 @@ export function LocationPrivacyCard({
 
   const read = (): Look => {
     if (unlocked) {
-      if (onWhosComing) return ["open", words.addressUnlocked, now >= keyLocksAt(event) ? key.noGuestSeesIt : opens ? key.guestsSeeItFrom(opens) : key.guestsWhoSayYes];
-      if (isInside) return ["open", words.addressUnlocked, guest && locks ? key.closes(locks) : words.onlyPeopleOnThe];
+      if (isInside && !guest && over) return ["open", words.yourAddress, key.noGuestSeesIt];
+      if (onWhosComing) return ["open", words.yourAddress, now >= keyLocksAt(event) ? key.noGuestSeesIt : opens ? key.guestsSeeItFrom(opens) : key.guestsWhoSayYes];
+      if (isInside) return ["open", guest ? words.addressUnlocked : words.yourAddress, guest && locks ? key.closes(locks) : words.onlyPeopleOnThe];
       return ["open", words.openAddress, words.theHostSharesIt];
     }
     if (over) return ["dark", words.addressClosed, words.theAddressIsHidden];
     if (mayKnow) return ["closed", words.addressDidntLoad, words.checkYourSignalAnd];
     if (pending) return ["ajar", copy.common.youKnocked, event.keyHour ? key.onceYoureIn(opens) : words.theAddressAppearsHere];
+    if (declined) return ["closed", words.addressHidden, words.onlyWhoGetsIn];
     return ["closed", words.addressHidden, event.keyHour ? key.opensOnTheDay(opens) : words.revealedOnceTheHost];
   };
   const [door, title, caption] = known ?? read();
@@ -169,6 +175,7 @@ export function LocationPrivacyCard({
           ) : null}
         </View>
       </View>
+      {unlocked && guest && !over ? <Doorstep event={event} /> : null}
       {guest ? <GuestKeyPanel event={event} guest={guest} /> : null}
       {onWhosComing ? (
         <View className="px-5 pb-5">

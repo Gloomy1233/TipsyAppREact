@@ -4,6 +4,7 @@ import { JobPicker } from "@/components/jobs/JobPicker";
 import { Door } from "@/components/door/Door";
 import { KnockDoor } from "@/components/door/KnockDoor";
 import { KnockDots } from "@/components/door/KnockDots";
+import { Steps } from "@/components/create/Choices";
 import { InfoButton } from "@/components/explain/Explain";
 import { Icon } from "@/components/icons/Icon";
 import { categoryMeta } from "@/constants/events";
@@ -15,13 +16,14 @@ import { getApi } from "@/services/api";
 import { useMyProfile, useMyUserId } from "@/store/authStore";
 import type { JobKind, TipsyEvent } from "@/types/models";
 import { placesLeft } from "@/utils/eventState";
+import { hasExtra } from "@/utils/extras";
 import { formatPrice } from "@/utils/format";
 import { knockKnock } from "@/utils/haptics";
 import { squeeze } from "@/utils/knock";
 import { freeJobs, opensWhen } from "@/utils/night";
 import { FRIEND_NAME_MAX } from "@/utils/invite";
 import { useMaterial } from "@/theme/ThemeProvider";
-import { AppText, Badge, BirthDateField, Button, Input, ListRow, Sheet, Stepper } from "@/components/ui";
+import { AppText, BirthDateField, Button, Fold, Input, ListRow, Sheet, Stepper } from "@/components/ui";
 import { copy } from "@/copy";
 import { PartyPhoto } from "./PartyPhoto";
 
@@ -78,7 +80,7 @@ export function JoinSheet({
   if (sent) {
     title = answered ? copy.joinSheet.hasAnswered(host) : copy.common.youKnocked;
     if (answered) line = copy.joinSheet.whileYouWereReading;
-    else line = (willPing ? copy.joinSheet.wellPingYou : copy.joinSheet.lookInWhatsNew)(host);
+    else line = (offer.open ? copy.joinSheet.answerIsUnderTheBell : copy.joinSheet.hasYourRequest)(host);
   }
 
   const join = useAction(
@@ -186,7 +188,15 @@ export function JoinSheet({
             />
           </View>
         ) : sent ? (
-          <Button title={copy.joinSheet.backToTheParty} variant="secondary" size="lg" fullWidth onPress={close} />
+          <>
+            {answered ? null : (
+              <View className="mb-5 gap-2.5">
+                <AppText variant="label">{copy.joinSheet.whatHappensNext}</AppText>
+                <Steps steps={copy.joinSheet.next(host, willPing, event.keyHour ? opensWhen(event) : null)} />
+              </View>
+            )}
+            <Button title={copy.joinSheet.backToTheParty} variant="secondary" size="lg" fullWidth onPress={close} />
+          </>
         ) : (
           <>
             <Input
@@ -261,35 +271,31 @@ export function JoinSheet({
                 />
               </View>
             )}
-            <View className="mb-6 gap-3 rounded-lg border border-line p-4">
-              <View className="flex-row items-center gap-2">
-                <AppText variant="subheading" className="shrink">
-                  {knocking.done ? copy.knock.thatsYours : copy.knock.addAKnock}
-                </AppText>
-                <Badge label={copy.explain.need.optional} className="self-center" />
-                <View className="flex-1" />
-                <InfoButton topic="knock" />
+            {hasExtra(event, "knock") ? (
+              <View className="mb-6">
+                <Fold icon="knock" title={copy.knock.addAKnock} summary={knocking.done ? copy.knock.thatsYours : copy.knock.justForFun}>
+                  <View className={material ? "gap-3" : "flex-row items-center gap-4"}>
+                    <KnockDoor knocking={knocking} sent={false} size={76} paint={paint} sign={<Icon name="knock" size={28} onPaint />} />
+                    <View className="flex-1 gap-1.5" accessibilityLiveRegion="polite">
+                      {knock ? <KnockDots knock={knock} at={knocking.at} width={170} /> : null}
+                      <AppText variant="caption">
+                        {!knock ? copy.knock.feelsItAs(host) : knocking.done ? copy.knock.goesAlong(host) : copy.knock.stopWhen}
+                      </AppText>
+                      {knocking.done ? (
+                        <Button
+                          title={copy.knock.clearIt}
+                          accessibilityLabel={copy.knock.clearYours}
+                          variant="secondary"
+                          size="sm"
+                          className="self-start"
+                          onPress={knocking.clear}
+                        />
+                      ) : null}
+                    </View>
+                  </View>
+                </Fold>
               </View>
-              <View className={material ? "gap-3" : "flex-row items-center gap-4"}>
-                <KnockDoor knocking={knocking} sent={false} size={76} paint={paint} sign={<Icon name="knock" size={28} onPaint />} />
-                <View className="flex-1 gap-1.5" accessibilityLiveRegion="polite">
-                  {knock ? <KnockDots knock={knock} at={knocking.at} width={170} /> : null}
-                  <AppText variant="caption">
-                    {!knock ? copy.knock.feelsItAs(host) : knocking.done ? copy.knock.goesAlong(host) : copy.knock.stopWhen}
-                  </AppText>
-                  {knocking.done ? (
-                    <Button
-                      title={copy.knock.clearIt}
-                      accessibilityLabel={copy.knock.clearYours}
-                      variant="secondary"
-                      size="sm"
-                      className="self-start"
-                      onPress={knocking.clear}
-                    />
-                  ) : null}
-                </View>
-              </View>
-            </View>
+            ) : null}
             {event.entry.type === "paid" ? (
               <AppText variant="caption" className="mb-3">
                 {copy.joinSheet.entryIsAPerson(formatPrice(event.entry.price, event.entry.currency))}

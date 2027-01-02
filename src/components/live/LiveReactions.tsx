@@ -114,6 +114,9 @@ export function LiveReactions({ eventId }: { eventId: string }) {
           }
         />
       ))}
+      <AppText variant="micro" className="text-center">
+        {copy.liveReactions.everybodySees}
+      </AppText>
       <View className="flex-row items-center">
         {REACTION_EMOJIS.map((emoji) => (
           <AnimatedPressable

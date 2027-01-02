@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AppState } from "react-native";
 import { getApi } from "@/services/api";
 import { AppError, reportError } from "@/services/errors";
 import { storage, StorageKeys } from "@/services/storage";
@@ -13,9 +14,20 @@ const MINUTE = 60_000;
 /** Longer ago than this, and nobody is watching. */
 const WATCHED = 5 * MINUTE;
 const SAY_SO_EVERY = 2 * MINUTE;
+/** A ring this old doesn't knock in the hand any more when a screen opens. */
+const FRESH = 90_000;
+const felt = new Set<string>();
+
+/** Whether this ring still has to be felt. Yes only once, wherever in the app it shows first. */
+export function firstTimeFelt({ userId, at }: Pick<Ring, "userId" | "at">): boolean {
+  const key = `${userId} ${at}`;
+  if (felt.has(key) || Date.now() - at > FRESH) return false;
+  felt.add(key);
+  return true;
+}
 /** After this nobody felt it. */
 export const UNHEARD = 90_000;
-export const RING_OPENS = 60 * MINUTE;
+export { RING_OPENS } from "@/utils/journey";
 
 const NOBODY: DoorTeam = { people: [], watching: {} };
 const RINGS: Ring[] = [];
@@ -41,6 +53,9 @@ export function useIsOnDoor(event: TipsyEvent | null, membership: EventMember | 
   return isEventHost(event, userId) || team.people.includes(userId) || (!!job && job.startsAt <= now && job.endsAt > now);
 }
 
+/** How many parts of the app watch a door right now. Live mode and the banner overlap for a moment. */
+const watchers = new Map<string, number>();
+
 /** Who is downstairs. While this is on the screen, guests see that somebody watches. */
 export function useRings(eventId: string, onDoor: boolean, isHost: boolean) {
   const userId = useMyUserId();
@@ -61,11 +76,16 @@ export function useRings(eventId: string, onDoor: boolean, isHost: boolean) {
           // Without a signal nobody watches, and the next time says it again.
           if (!(e instanceof AppError)) reportError(e, "watching the door");
         });
-    say(true);
-    const again = setInterval(() => say(true), SAY_SO_EVERY);
+    const before = watchers.get(eventId) ?? 0;
+    watchers.set(eventId, before + 1);
+    if (before === 0) say(true);
+    // Put away, nobody is looking.
+    const again = setInterval(() => AppState.currentState !== "background" && say(true), SAY_SO_EVERY);
     return () => {
       clearInterval(again);
-      say(false);
+      const left = (watchers.get(eventId) ?? 1) - 1;
+      watchers.set(eventId, left);
+      if (left === 0) say(false);
     };
   }, [eventId, onDoor, userId]);
   return { rings: data ?? RINGS, alerts: alerts ?? ALERTS, error, retry, loading };

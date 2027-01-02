@@ -1,10 +1,10 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
 import { AppText, Avatar, Button, Card, LoadError, useToast } from "@/components/ui";
 import { copy } from "@/copy";
 import { useAction } from "@/hooks/useAction";
-import type { useRings } from "@/hooks/useDoor";
+import { firstTimeFelt, type useRings } from "@/hooks/useDoor";
 import { useKnockPlayer } from "@/hooks/useKnock";
 import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
@@ -16,8 +16,6 @@ import { beatsOf, cleanKnock } from "@/utils/knock";
 import { KnockButton } from "./KnockButton";
 import { Nudge } from "./Nudge";
 
-/** A ring this old doesn't knock in the hand any more when the screen opens. */
-const FRESH = 90_000;
 const first = (name: string) => name.split(" ")[0]!;
 
 function RingCard({ ring, member, onNotThem }: { ring: Ring; member: EventMember; onNotThem: () => void }) {
@@ -30,16 +28,14 @@ function RingCard({ ring, member, onNotThem }: { ring: Ring; member: EventMember
 
   // Twice, like at a real door. Someone without a knock of their own gets the plain one.
   const { play } = player;
-  const felt = useRef(0);
   useEffect(() => {
-    if (mine || felt.current === ring.at || Date.now() - ring.at > FRESH) return;
-    felt.current = ring.at;
+    if (mine || !firstTimeFelt({ userId: ring.userId, at: ring.at })) return;
     const knock = ring.knock && cleanKnock(ring.knock);
     const once = () => (knock ? play(knock) : knockKnock());
     once();
     const again = setTimeout(once, (knock ? beatsOf(knock).at(-1)! : 200) + 900);
     return () => clearTimeout(again);
-  }, [mine, ring.at, ring.knock, play]);
+  }, [mine, ring.userId, ring.at, ring.knock, play]);
 
   const take = useAction(() => getApi().takeRing(eventId, ring.userId, userId!), { title: copy.atTheDoor.someoneWasFaster });
   const letIn = useAction(
@@ -65,7 +61,7 @@ function RingCard({ ring, member, onNotThem }: { ring: Ring; member: EventMember
           <Avatar uri={member.user.avatarUrl} name={name} size="lg" />
         </Nudge>
         <View className="flex-1">
-          <AppText variant="heading">{mine ? copy.atTheDoor.isItThem(first(name)) : copy.atTheDoor.isDownstairs(first(name))}</AppText>
+          <AppText variant="heading">{mine ? copy.atTheDoor.youreGetting(first(name)) : copy.atTheDoor.isDownstairs(first(name))}</AppText>
           <AppText variant="caption">
             {[ring.plusOnes > 0 ? copy.atTheDoor.withFriends(ring.plusOnes) : null, fromNow(ring.at), ring.count > 1 ? copy.atTheDoor.times(ring.count) : null]
               .filter(Boolean)
@@ -74,6 +70,7 @@ function RingCard({ ring, member, onNotThem }: { ring: Ring; member: EventMember
         </View>
       </View>
       {!mine && ring.knock ? <KnockButton knock={ring.knock} name={first(name)} player={player} /> : null}
+      {mine ? <AppText variant="caption">{copy.atTheDoor.howToLetIn(first(name))}</AppText> : null}
       {mine ? (
         <View className="flex-row flex-wrap gap-2">
           <Button title={copy.atTheDoor.itsThem} variant="success" icon="doorOpen" className="grow" loading={letIn.busy} disabled={notThem.busy} onPress={() => letIn.run()} />
