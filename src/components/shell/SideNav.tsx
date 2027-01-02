@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { Image } from "expo-image";
-import { Link, usePathname, useRouter, type Href } from "expo-router";
+import { Link, usePathname, useRouter, useSegments, type Href } from "expo-router";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { AnimatedPressable, AppText, Avatar, CountBadge, HostButton, IconButton } from "@/components/ui";
 import { copy } from "@/copy";
@@ -22,6 +22,12 @@ interface Place {
   here: RegExp;
 }
 
+/**
+ * A place is one of the tabs, or a page on top of them. On top, the way to a tab is back (`dismissTo`).
+ * From tab to tab there is nothing to go back to: tabs don't know that word, and the tap would do nothing.
+ */
+const useGoesBack = () => useSegments()[0] !== "(tabs)";
+
 /** The places to be, at the side of a browser window. A narrow one shows them as on the phone, icon over name. */
 export function SideNav() {
   const { kind, width } = useNav();
@@ -35,6 +41,7 @@ function Side({ wide, width, path }: { wide: boolean; width: number; path: strin
   const me = useMyProfile();
   const { totalUnread } = useChats();
   const { unreadCount } = useNotifications();
+  const back = useGoesBack();
 
   const places: Place[] = [
     { href: "/home", label: copy.tabs.home, icon: "home", here: /^\/home/ },
@@ -50,7 +57,7 @@ function Side({ wide, width, path }: { wide: boolean; width: number; path: strin
       className={cn("border-r border-line bg-elevated py-5", wide ? "px-4" : "items-center px-1")}
       style={{ width }}
     >
-      <Link href="/home" dismissTo asChild>
+      <Link href="/home" dismissTo={back} asChild>
         <AnimatedPressable accessibilityLabel={copy.welcome.tipsy} className={cn("flex-row items-center gap-3", wide ? "mb-6 px-2" : "mb-5")}>
           <Image source={require("../../../assets/icon.png")} style={{ width: 44, height: 44, borderRadius: 13 }} />
           {wide ? <AppText variant="title">{copy.welcome.tipsy}</AppText> : null}
@@ -65,7 +72,7 @@ function Side({ wide, width, path }: { wide: boolean; width: number; path: strin
       <View className="flex-1" />
       <View className={cn("items-center gap-2", wide && "flex-row")}>
         {wide && me ? (
-          <Link href="/profile" dismissTo asChild>
+          <Link href="/profile" dismissTo={back} asChild>
             <AnimatedPressable accessibilityLabel={copy.tabs.profile} className="min-w-0 flex-1 flex-row items-center gap-3 rounded-full p-1">
             <Avatar uri={me.avatarUrl} name={me.displayName} size="sm" />
             <View className="min-w-0 flex-1">
@@ -87,8 +94,9 @@ function Side({ wide, width, path }: { wide: boolean; width: number; path: strin
 
 function Item({ href, label, icon, count = 0, wide, active }: Place & { wide: boolean; active: boolean }) {
   const { palette } = useTheme();
+  const back = useGoesBack();
   return (
-    <Link href={href} dismissTo asChild>
+    <Link href={href} dismissTo={back} asChild>
       <AnimatedPressable
         accessibilityRole="link"
         accessibilityLabel={count > 0 ? copy.tabBar.unread(label, count) : label}
