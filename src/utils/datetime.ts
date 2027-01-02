@@ -3,6 +3,7 @@ import relativeTime from "dayjs/plugin/relativeTime";
 import calendar from "dayjs/plugin/calendar";
 import utc from "dayjs/plugin/utc";
 import { copy } from "@/copy";
+import type { TipsyEvent } from "@/types/models";
 
 dayjs.extend(relativeTime);
 dayjs.extend(calendar);
@@ -70,6 +71,12 @@ export const eventDate = (ms: number, zone?: string) =>
     lastWeek: "ddd D MMM, HH:mm",
     sameElse: "ddd D MMM, HH:mm",
   });
+
+/** When a party is, in a list. Once it is on, when it ends says more than when it began. */
+export const whenOf = ({ startsAt, endsAt, timezone }: Pick<TipsyEvent, "startsAt" | "endsAt" | "timezone">, now = Date.now()) =>
+  now >= startsAt && now < endsAt
+    ? copy.when.until(endsAt - now < 20 * 3_600_000 ? at(endsAt, timezone).format("HH:mm") : at(endsAt, timezone).format("ddd HH:mm"))
+    : eventDate(startsAt, timezone);
 
 /** Inside a sentence: "today at 17:00", "Saturday at 17:00", and with the date when it is further away. */
 export const dayAndTime = (ms: number, zone?: string) =>

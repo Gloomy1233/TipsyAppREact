@@ -271,7 +271,7 @@ const neonNight: Walls = {
   app: "#0A0A10",
   surface: "#15151E",
   elevated: "#1E1E2A",
-  sunken: "#050508",
+  sunken: "#101019",
   ink: "#FFFFFF",
   inkDim: "#B9B9CA",
   inkFaint: "#8E8EA2",

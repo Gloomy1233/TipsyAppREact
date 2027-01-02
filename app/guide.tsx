@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { ExplainSheet, TOPICS, type Topic } from "@/components/explain/Explain";
-import { AppText, Header, ListRow, RowGroup } from "@/components/ui";
+import { Steps } from "@/components/create/Choices";
+import { AppText, Header, ListRow, PageTabs, RowGroup } from "@/components/ui";
 import { copy } from "@/copy";
 
 const GROUPS: { title: string; topics: Topic[] }[] = [
@@ -14,11 +15,23 @@ const GROUPS: { title: string; topics: Topic[] }[] = [
 export default function Guide() {
   const [topic, setTopic] = useState<Topic>("ask");
   const [open, setOpen] = useState(false);
+  const [who, setWho] = useState<"guest" | "host">("guest");
   return (
     <View className="flex-1 bg-app">
       <Header title={copy.explain.howTipsyWorks} />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="gap-8 px-5 pb-16 pt-2">
-        <AppText className="text-ink-dim">{copy.explain.inShort}</AppText>
+        <View className="gap-5">
+          <PageTabs
+            value={who}
+            onChange={setWho}
+            options={[
+              { value: "guest", label: copy.explain.goingToOne, icon: "ticket" },
+              { value: "host", label: copy.explain.hostingOne, icon: "party" },
+            ]}
+          />
+          <Steps key={who} steps={copy.explain.stepByStep[who]} />
+        </View>
+        <AppText variant="caption">{copy.explain.theRestIsExtra}</AppText>
         {GROUPS.map((group) => (
           <RowGroup key={group.title} title={group.title}>
             {group.topics.map((t) => (

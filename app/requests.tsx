@@ -19,9 +19,10 @@ import {
 import { SeenLine } from "@/components/pings/SeenLine";
 import { useAction } from "@/hooks/useAction";
 import { useCancelJoinRequest, useMyRequests } from "@/hooks/useEvents";
+import { useFolds, type MoreRow } from "@/hooks/useFolds";
 import { getApi } from "@/services/api";
 import type { EventRequest, RequestStatus } from "@/types/models";
-import { eventDate, fromNow } from "@/utils/datetime";
+import { fromNow, whenOf } from "@/utils/datetime";
 import { deriveEventState } from "@/utils/eventState";
 import { copy } from "@/copy";
 
@@ -83,7 +84,7 @@ function RequestRow({ request }: { request: EventRequest }) {
           </AppText>
           {event ? (
             <AppText variant="caption" numberOfLines={2}>
-              {eventDate(event.startsAt, event.timezone)}, {event.location.approx.areaLabel}
+              {whenOf(event)}, {event.location.approx.areaLabel}
             </AppText>
           ) : null}
           <AppText
@@ -117,24 +118,30 @@ const PARTS: { title: string; holds: RequestStatus[] }[] = [
   { title: copy.common.youreIn, holds: ["approved"] },
   { title: copy.knocked.closedDoors, holds: ["rejected", "blocked", "cancelled"] },
 ];
-type Row = { type: "heading"; key: string; title: string } | { type: "request"; key: string; request: EventRequest };
+type Row = { type: "heading"; key: string; title: string } | { type: "request"; key: string; request: EventRequest } | MoreRow;
+/** How many of one kind are shown at first. */
+const FIRST = 5;
 
 /** Every party I asked to join, and what came of it. */
 export default function MyRequests() {
   const router = useRouter();
   const { requests, loading, error, retry } = useMyRequests();
+  const { open, fold, draw } = useFolds(FIRST);
   const rows = useMemo<Row[]>(
     () =>
       PARTS.flatMap(({ title, holds }) => {
         const part = requests.filter((r) => holds.includes(r.status));
+        const { shown, more } = fold(title, part);
         return part.length
           ? [
               { type: "heading" as const, key: title, title },
-              ...part.map((request) => ({ type: "request" as const, key: request.id, request })),
+              ...shown.map((request) => ({ type: "request" as const, key: request.id, request })),
+              ...more,
             ]
           : [];
       }),
-    [requests],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `fold` only depends on `open`.
+    [requests, open],
   );
 
   return (
@@ -151,6 +158,8 @@ export default function MyRequests() {
         renderItem={({ item }) =>
           item.type === "heading" ? (
             <SectionHeading title={item.title} className="px-5 pb-1 pt-4" />
+          ) : item.type === "more" ? (
+            draw(item)
           ) : (
             <View className="px-5">
               <RequestRow request={item.request} />

@@ -23,8 +23,9 @@ const ROOM: Record<string, number> = {
   register: 480,
 };
 /** Without the places at the side: for the party itself, on a wall as dark as the page. */
-const ALONE = /^(event\/\[id\]\/(live|games|sign|slip-out)|story\/)/;
-const isStory = (name: string) => name === "story/[ownerId]";
+const ALONE = /^(event\/\[id\]\/(live|games|sign|slip-out|clips)|story\/|clips$)/;
+/** One picture as tall as the window, and as wide as a phone held next to it. */
+const isTall = (name: string) => /^(story\/\[ownerId\]|clips|event\/\[id\]\/clips)$/.test(name);
 
 /** In a browser, the column a page stands in. On a phone, nothing. */
 export function Page({ name, children }: { name: string; children: React.ReactNode }) {
@@ -36,9 +37,9 @@ export function Page({ name, children }: { name: string; children: React.ReactNo
 
   const alone = ALONE.test(name);
   const stage = alone ? width : width - nav.width;
-  const room = isStory(name) ? Math.max(360, Math.round(height * 0.6)) : (ROOM[name] ?? COLUMN);
+  const room = isTall(name) ? Math.max(360, Math.round(height * 0.6)) : (ROOM[name] ?? COLUMN);
   const wide = Math.min(stage, room);
-  const wall = name.startsWith("story/") ? "black" : alone ? palettes[look][night].app : palette.app;
+  const wall = name.startsWith("story/") || isTall(name) ? "black" : alone ? palettes[look][night].app : palette.app;
   return (
     <FrameWidth width={wide}>
       <View className="flex-1 items-center" style={{ backgroundColor: wall }}>
@@ -51,4 +52,4 @@ export function Page({ name, children }: { name: string; children: React.ReactNo
 }
 
 /** Whether the page in front has the browser to itself. */
-export const standsAlone = (path: string) => /^\/(event\/[^/]+\/(live|games|sign|slip-out)|story\/)/.test(path);
+export const standsAlone = (path: string) => /^\/(event\/[^/]+\/(live|games|sign|slip-out|clips)|story\/|clips$)/.test(path);

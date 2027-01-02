@@ -19,6 +19,7 @@ import {
   SectionHeading,
 } from "@/components/ui";
 import { useAttendingEvents, useHostedEvents, useMyRequests } from "@/hooks/useEvents";
+import { useFolds, type MoreRow } from "@/hooks/useFolds";
 import { usePull } from "@/hooks/usePull";
 import { useFriendships } from "@/hooks/useSocial";
 import { useMyProfile, useMyUserId } from "@/store/authStore";
@@ -28,22 +29,29 @@ import { copy } from "@/copy";
 
 type Row =
   | { type: "heading"; key: string; title: string }
-  | { type: "event"; key: string; event: TipsyEvent; past: boolean };
+  | { type: "event"; key: string; event: TipsyEvent; past: boolean }
+  | MoreRow;
+/** How many of one kind are shown at first. */
+const FIRST = 4;
 
 const isOver = (e: TipsyEvent) => ["ended", "cancelled"].includes(deriveEventState(e));
 
 /** What is coming first, the soonest on top. Then what was, the latest on top. */
-const toRows = (events: TipsyEvent[]): Row[] => {
+const toRows = (events: TipsyEvent[], fold: ReturnType<typeof useFolds>["fold"]): Row[] => {
   const ahead = events.filter((e) => !isOver(e)).sort((a, b) => a.startsAt - b.startsAt);
-  const past = events.filter(isOver);
-  const part = (key: string, title: string, list: TipsyEvent[], over: boolean): Row[] =>
-    list.length === 0
-      ? []
-      : [
-          { type: "heading", key, title },
-          ...list.map((event) => ({ type: "event" as const, key: event.id, event, past: over })),
-        ];
-  return [...part("ahead", copy.profile.comingUp, ahead, false), ...part("past", copy.profile.beenAndGone, past, true)];
+  const off = events.filter((e) => e.status === "cancelled");
+  const past = events.filter((e) => isOver(e) && e.status !== "cancelled");
+  const part = (key: string, title: string, list: TipsyEvent[], over: boolean): Row[] => {
+    if (list.length === 0) return [];
+    const { shown, more } = fold(key, list);
+    return [{ type: "heading", key, title }, ...shown.map((event) => ({ type: "event" as const, key: event.id, event, past: over })), ...more];
+  };
+  return [
+    ...part("ahead", copy.profile.comingUp, ahead, false),
+    ...part("past", copy.profile.beenAndGone, past, true),
+    // Called off is not the same as been there, and its date can still be ahead.
+    ...part("off", copy.profile.calledOff, off, true),
+  ];
 };
 
 function Top({ me, hasHosted }: { me: UserProfile; hasHosted: boolean }) {
@@ -116,7 +124,9 @@ export default function Profile() {
   const attending = useAttendingEvents(userId);
   const [tab, setTab] = useState<"hosting" | "going">("hosting");
   const shown = tab === "hosting" ? hosted : attending;
-  const rows = useMemo(() => toRows(shown.data ?? []), [shown.data]);
+  const { open, fold, draw } = useFolds(FIRST);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `fold` only depends on `open`.
+  const rows = useMemo(() => toRows(shown.data ?? [], fold), [shown.data, open]);
   const pull = usePull(() => Promise.all([hosted.refetch(), attending.refetch()]));
 
   const { width } = useFrame();
@@ -136,6 +146,8 @@ export default function Profile() {
       renderItem={({ item }) =>
         item.type === "heading" ? (
           <SectionHeading title={item.title} className="px-5 pb-1 pt-4" />
+        ) : item.type === "more" ? (
+          draw(item)
         ) : (
           <View className="px-5 py-1">
             <EventRow

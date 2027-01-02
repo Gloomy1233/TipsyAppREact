@@ -20,11 +20,9 @@ export function useChats() {
     [userId],
   );
   const chats = data ?? NONE;
+  /** How many chats have something new, not how many messages: one busy group would drown the rest. */
   const totalUnread = useMemo(
-    () =>
-      userId
-        ? chats.reduce((sum, c) => sum + (isMuted(c, userId) ? 0 : (c.unread[userId] ?? 0)), 0)
-        : 0,
+    () => (userId ? chats.filter((c) => !isMuted(c, userId) && (c.unread[userId] ?? 0) > 0).length : 0),
     [chats, userId],
   );
   return { chats, loading, error, retry, totalUnread };

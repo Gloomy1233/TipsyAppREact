@@ -35,3 +35,7 @@ input:focus-visible, textarea:focus-visible { outline: none; }
 
 /* A message box grows with its words. */
 textarea { field-sizing: content; resize: none; }
+
+/* Next to a narrow "21:00" the browser's own little clock pushed the minutes out.
+   Nothing to see now, but it lies over the whole field: a click anywhere opens the picker. */
+.typed-when::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }

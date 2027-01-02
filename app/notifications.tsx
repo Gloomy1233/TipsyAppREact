@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 import { PartyPhoto } from "@/components/events/PartyPhoto";
-import { Icon, type IconName } from "@/components/icons/Icon";
+import { Icon } from "@/components/icons/Icon";
 import {
   AnimatedPressable,
   AppText,
@@ -25,33 +25,9 @@ import { useMyUserId } from "@/store/authStore";
 import type { AppNotification, Friendship } from "@/types/models";
 import { fromNow } from "@/utils/datetime";
 import { safeMediaUrl } from "@/utils/mediaUrl";
+import { NEWS_ICONS } from "@/utils/news";
 import { routeOf } from "@/utils/pings";
 import { copy } from "@/copy";
-
-const LOOK: Record<AppNotification["type"], IconName> = {
-  requestApproved: "doorOpen",
-  requestRejected: "door",
-  newRequest: "knock",
-  eventReminder: "clock",
-  eventLive: "live",
-  eventCancelled: "close",
-  eventUpdated: "edit",
-  nearbyEvent: "place",
-  friendRequest: "addPerson",
-  friendAccepted: "isFriend",
-  newFollower: "person",
-  message: "chats",
-  mention: "at",
-  mediaLike: "heart",
-  mediaComment: "chats",
-  announcement: "announce",
-  hostedAgain: "again",
-  stillComing: "key",
-  guestNews: "person",
-  job: "check",
-  doorAlert: "door",
-  farewellNotes: "heart",
-};
 
 const FROM_PEOPLE: AppNotification["type"][] = [
   "newRequest",
@@ -193,7 +169,7 @@ function NewsRow({
         <View>
           <Picture item={item} />
           <View className="absolute -bottom-2 -right-2.5 rounded-xs bg-elevated p-1">
-            <Icon name={LOOK[item.type]} size={18} />
+            <Icon name={NEWS_ICONS[item.type]} size={18} />
           </View>
         </View>
         <View className="flex-1 gap-0.5">

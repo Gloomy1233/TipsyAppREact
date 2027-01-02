@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import type { TipsyEvent } from "@/types/models";
 import { deriveEventState } from "@/utils/eventState";
-import { eventDate } from "@/utils/datetime";
+import { whenOf } from "@/utils/datetime";
 import { AnimatedPressable, AppText } from "@/components/ui";
 import { EventStateBadge } from "./EventStateBadge";
 import { Windows } from "./GuestMeter";
@@ -55,7 +55,7 @@ export function EventRow({
             {event.title}
           </AppText>
           <AppText variant="caption" numberOfLines={2}>
-            {eventDate(event.startsAt, event.timezone)}, {event.location.approx.areaLabel}
+            {whenOf(event)}, {event.location.approx.areaLabel}
           </AppText>
           <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
             <EventStateBadge event={event} />

@@ -9,6 +9,7 @@ import { Icon } from "@/components/icons/Icon";
 import {
   AnimatedPressable,
   AppText,
+  Button,
   CountBadge,
   EmptyState,
   IconButton,
@@ -18,6 +19,7 @@ import {
 } from "@/components/ui";
 import { ClockBar } from "@/components/ui/ClockBar";
 import { isMuted, titleOf, useChats, useTypingUsers } from "@/hooks/useChats";
+import { useMyRequests } from "@/hooks/useEvents";
 import { useMyUserId } from "@/store/authStore";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { Chat } from "@/types/models";
@@ -25,6 +27,8 @@ import { cn } from "@/utils/cn";
 import { chatTimestamp } from "@/utils/datetime";
 import { copy } from "@/copy";
 
+/** Just let in: that chat is where you look next. */
+const NEW_CHAT_MS = 2 * 24 * 3_600_000;
 const firstName = (name: string) => name.split(" ")[0];
 
 /** One chat. With something new in it, it stands up from the page. */
@@ -120,10 +124,19 @@ export function ChatList({ openId }: { openId?: string }) {
     [chats, userId],
   );
 
-  const shown = useMemo(
-    () => (tab === "all" ? chats : chats.filter((c) => (c.type === "dm") === (tab === "people"))),
-    [chats, tab],
+  // Every party has a chat from the first guest on. The ones where nobody wrote wait behind a button, but not a new one.
+  const { requests } = useMyRequests();
+  const justIn = useMemo(
+    () => new Set(requests.filter((r) => r.status === "approved" && (r.answeredAt ?? 0) > Date.now() - NEW_CHAT_MS).map((r) => r.eventId)),
+    [requests],
   );
+  const [silentToo, setSilentToo] = useState(false);
+  const { shown, silent } = useMemo(() => {
+    const all = tab === "all" ? chats : chats.filter((c) => (c.type === "dm") === (tab === "people"));
+    const spoken = all.filter((c) => c.lastMessage || c.id === openId || (!!c.eventId && justIn.has(c.eventId)));
+    const silent = all.length - spoken.length;
+    return silentToo || silent < 3 || spoken.length === 0 ? { shown: all, silent: 0 } : { shown: spoken, silent };
+  }, [chats, tab, openId, silentToo, justIn]);
 
   return (
     <View className="flex-1 bg-app">
@@ -152,6 +165,11 @@ export function ChatList({ openId }: { openId?: string }) {
               ]}
             />
           </View>
+        }
+        ListFooterComponent={
+          silent > 0 ? (
+            <Button title={copy.chats.silentOnes(silent)} variant="secondary" size="sm" icon="chats" className="mx-5 mt-4 self-start" onPress={() => setSilentToo(true)} />
+          ) : null
         }
         ListEmptyComponent={
           error ? (

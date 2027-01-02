@@ -23,9 +23,9 @@ export const useHeroPaint = (hour: number) => useTheme().palette.posters[hourOf(
 
 /**
  * The top of Home: what kind of night it is, as large as it gets. The picture
- * is a button. It turns, and opens a party nobody has to choose.
+ * is a button. It turns, and opens the parties one by one, to swipe through.
  */
-export function HomeHero({ hour, name, onSurprise, children }: { hour: number; name?: string; onSurprise?: () => void; children: React.ReactNode }) {
+export function HomeHero({ hour, name, onSwipe, children }: { hour: number; name?: string; onSwipe?: () => void; children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const { palette } = useTheme();
@@ -45,15 +45,15 @@ export function HomeHero({ hour, name, onSurprise, children }: { hour: number; n
         <AppText variant="hero" className="flex-1" style={{ color: colors.on }}>
           {title(name)}
         </AppText>
-        {onSurprise ? (
+        {onSwipe ? (
           <Animated.View entering={arrive.pop}>
             <AnimatedPressable
-              accessibilityLabel={copy.home.surpriseMeLabel}
+              accessibilityLabel={copy.home.swipePartiesLabel}
               haptic="medium"
               pressScale={0.9}
               onPress={() => {
                 if (!reduced) turn.set(withSequence(withSpring(360, spring.pop), withTiming(0, { duration: 0 })));
-                onSurprise();
+                onSwipe();
               }}
               className="items-center"
             >
@@ -62,7 +62,7 @@ export function HomeHero({ hour, name, onSurprise, children }: { hour: number; n
               </Animated.View>
               <View className="-mt-4 rounded-pill px-3 py-1" style={{ backgroundColor: colors.pale }}>
                 <AppText variant="captionMedium" maxFontSizeMultiplier={1.3} style={{ color: colors.deep }}>
-                  {copy.home.surpriseMe}
+                  {copy.home.swipeParties}
                 </AppText>
               </View>
             </AnimatedPressable>

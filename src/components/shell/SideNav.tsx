@@ -48,7 +48,7 @@ function Side({ wide, width, path }: { wide: boolean; width: number; path: strin
   return (
     <View
       role="navigation"
-      className={cn("border-r border-line bg-elevated py-5", wide ? "px-4" : "items-center px-2")}
+      className={cn("border-r border-line bg-elevated py-5", wide ? "px-4" : "items-center px-1")}
       style={{ width }}
     >
       <Link href="/home" dismissTo asChild>
@@ -60,7 +60,12 @@ function Side({ wide, width, path }: { wide: boolean; width: number; path: strin
       {wide ? (
         <Button title={copy.common.hostAParty} icon="plus" className="mb-5" onPress={host} />
       ) : (
-        <IconButton icon="plus" label={copy.common.hostAParty} look="paint" size={52} className="mb-4" onPress={host} />
+        <View className="mb-4 items-center gap-1">
+          <IconButton icon="plus" label={copy.common.hostAParty} look="paint" size={52} onPress={host} />
+          <AppText variant="micro" className="text-ink-dim" aria-hidden>
+            {copy.tabs.host}
+          </AppText>
+        </View>
       )}
       <View className={wide ? "gap-1" : "w-full gap-2"}>
         {places.map((place) => (

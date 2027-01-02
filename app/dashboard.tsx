@@ -16,6 +16,7 @@ import {
 } from "@/components/ui";
 import type { IconName } from "@/components/icons/Icon";
 import { useHostedEvents } from "@/hooks/useEvents";
+import { useFolds, type MoreRow } from "@/hooks/useFolds";
 import { usePull } from "@/hooks/usePull";
 import { useMyProfile, useMyUserId } from "@/store/authStore";
 import type { TipsyEvent } from "@/types/models";
@@ -25,7 +26,10 @@ import { copy } from "@/copy";
 type Part = "door" | "live" | "ahead" | "past";
 type Row =
   | { type: "heading"; key: string; title: string; icon?: IconName }
-  | { type: "event"; key: string; event: TipsyEvent; part: Part };
+  | { type: "event"; key: string; event: TipsyEvent; part: Part }
+  | MoreRow;
+/** How many of one kind are shown at first. */
+const FIRST = 4;
 
 const HEADING: Record<Part, { title: string; icon?: IconName }> = {
   door: { title: copy.hosting.atYourDoor, icon: "knock" },
@@ -52,6 +56,7 @@ export default function HostDashboard() {
   const me = useMyProfile();
   const hosted = useHostedEvents(useMyUserId() ?? undefined);
   const pull = usePull(hosted.refetch);
+  const { open, fold, draw } = useFolds(FIRST);
 
   const { rows, guests, nights } = useMemo(() => {
     const events = hosted.data ?? [];
@@ -63,18 +68,20 @@ export default function HostDashboard() {
     [parts.door, parts.live, parts.ahead].forEach((list) => list.sort((a, b) => a.startsAt - b.startsAt));
     const order: Part[] = ["door", "live", "ahead", "past"];
     return {
-      rows: order.flatMap((part): Row[] =>
-        parts[part].length
-          ? [
-              { type: "heading", key: part, ...HEADING[part] },
-              ...parts[part].map((event) => ({ type: "event" as const, key: event.id, event, part })),
-            ]
-          : [],
-      ),
+      rows: order.flatMap((part): Row[] => {
+        if (parts[part].length === 0) return [];
+        const { shown, more } = fold(part, parts[part]);
+        return [
+          { type: "heading", key: part, ...HEADING[part] },
+          ...shown.map((event) => ({ type: "event" as const, key: event.id, event, part })),
+          ...more,
+        ];
+      }),
       guests: parts.past.reduce((sum, e) => sum + guestsOf(e), 0),
       nights: parts.past.length,
     };
-  }, [hosted.data]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `fold` only depends on `open`.
+  }, [hosted.data, open]);
 
   const noteFor = (event: TipsyEvent, part: Part) =>
     part === "door"
@@ -94,6 +101,8 @@ export default function HostDashboard() {
         renderItem={({ item }) =>
           item.type === "heading" ? (
             <SectionHeading title={item.title} icon={item.icon} className="px-5 pb-1 pt-5" />
+          ) : item.type === "more" ? (
+            draw(item)
           ) : (
             <View className="px-5 py-1">
               <EventRow

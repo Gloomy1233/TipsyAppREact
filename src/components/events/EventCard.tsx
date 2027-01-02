@@ -7,7 +7,7 @@ import { Icon } from "@/components/icons/Icon";
 import { categoryMeta } from "@/constants/events";
 import { useGlow, useMaterial, useTheme } from "@/theme/ThemeProvider";
 import { deriveEventState } from "@/utils/eventState";
-import { eventDate } from "@/utils/datetime";
+import { whenOf } from "@/utils/datetime";
 import { distanceKm, formatDistance } from "@/utils/geo";
 import { formatPrice } from "@/utils/format";
 import { useLocationStore } from "@/store/locationStore";
@@ -99,7 +99,7 @@ export const EventCard = memo(function EventCard({ event, preview = false, width
             </AppText>
           </View>
           <AppText variant="captionMedium" className={live ? "text-live" : "text-brand"} numberOfLines={1}>
-            {eventDate(event.startsAt, event.timezone)}
+            {whenOf(event)}
           </AppText>
           <AppText variant="caption" numberOfLines={1}>
             {place}

@@ -9,12 +9,10 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Path } from "react-native-svg";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { useGlow, useMaterial, useTheme } from "@/theme/ThemeProvider";
 import { duration, spring } from "@/theme/motion";
 import { alpha } from "@/theme/palette";
-import { cookie } from "@/utils/shapes";
 import { AppText } from "./AppText";
 import { AnimatedPressable } from "./AnimatedPressable";
 import { CountBadge } from "./IconButton";
@@ -36,12 +34,11 @@ export interface TabBarProps {
   onCreate: () => void;
 }
 
-const PLUS = 58;
 
 /**
- * Four places to be, and your own party in the middle. A lit mark jumps to
- * where you are, and the icon on it jumps with it. In the Material look the
- * plus is a cookie, elsewhere a pill.
+ * Four places to be, and your own party in the middle: five of the same size,
+ * each with its name under it. A lit mark jumps to where you are, and the icon
+ * on it jumps with it.
  */
 export function TabBar({ items, active, onSelect, onCreate }: TabBarProps) {
   const insets = useSafeAreaInsets();
@@ -75,37 +72,29 @@ export function TabBar({ items, active, onSelect, onCreate }: TabBarProps) {
       <View className="flex-row items-start">
         {index >= 0 ? (
           <Animated.View pointerEvents="none" className="absolute left-0 top-0 items-center" style={[{ width: `${100 / (items.length + 1)}%` }, mark]}>
-            <View className="h-9 w-[60px] rounded-full bg-action" style={glow("coral", 10)} />
+            <View className="h-9 w-[58px] rounded-full bg-action" style={glow("coral", 8)} />
           </Animated.View>
         ) : null}
         {items.slice(0, half).map(tab)}
-        <View className="flex-1 items-center">
-          <AnimatedPressable
-            accessibilityLabel={copy.common.hostAParty}
-            onPress={onCreate}
-            onPressIn={() => !reduced && turn.set(withSpring(1, spring.pop))}
-            onPressOut={() => turn.set(withSpring(0, spring.pop))}
-            haptic="medium"
-            pressScale={0.9}
-            android_ripple={null}
-            hitSlop={4}
-            className="items-center justify-center"
-            style={{ width: PLUS, height: PLUS }}
-          >
-            {material ? (
-              <Animated.View style={[{ position: "absolute" }, plus]}>
-                <Svg width={PLUS} height={PLUS} viewBox="0 0 100 100">
-                  <Path d={cookie(50, 50, 50, 8, 0.16)} fill={palette.jobs.brand.fill} />
-                </Svg>
-              </Animated.View>
-            ) : (
-              <View className="absolute inset-x-0 h-[46px] rounded-pill bg-brand" />
-            )}
+        <AnimatedPressable
+          accessibilityLabel={copy.common.hostAParty}
+          onPress={onCreate}
+          onPressIn={() => !reduced && turn.set(withSpring(1, spring.pop))}
+          onPressOut={() => turn.set(withSpring(0, spring.pop))}
+          haptic="medium"
+          pressScale={0.92}
+          android_ripple={null}
+          className="min-h-[58px] flex-1 items-center gap-1"
+        >
+          <View className={material ? "h-9 w-[58px] items-center justify-center rounded-md bg-brand" : "h-9 w-[58px] items-center justify-center rounded-full bg-brand"}>
             <Animated.View style={plus}>
-              <Icon name="plus" size={28} strokeWidth={2.6} color={palette.jobs.brand.on} />
+              <Icon name="plus" size={24} strokeWidth={2.8} paint={null} color={palette.jobs.brand.on} />
             </Animated.View>
-          </AnimatedPressable>
-        </View>
+          </View>
+          <AppText variant="micro" maxFontSizeMultiplier={1.3} numberOfLines={1} className="text-ink">
+            {copy.tabs.host}
+          </AppText>
+        </AnimatedPressable>
         {items.slice(half).map(tab)}
       </View>
     </View>
@@ -131,14 +120,14 @@ function Tab({ label, icon, count, here, onPress }: { label: string; icon: IconN
       className="min-h-[58px] flex-1 items-center gap-1"
     >
       <Animated.View className="h-9 items-center justify-center" style={jump}>
-        <Icon name={icon} size={25} active={here} color={here ? palette.jobs.action.on : palette.inkDim} />
+        <Icon name={icon} size={24} active={here} paint={null} strokeWidth={here ? 2.6 : 2} color={here ? palette.jobs.action.on : palette.inkDim} />
         <CountBadge count={count} className="absolute -right-4 -top-0.5 border-2 border-elevated" />
       </Animated.View>
       <AppText
         variant="micro"
         maxFontSizeMultiplier={1.3}
         numberOfLines={1}
-        className={here ? "font-sans-semibold text-action" : "text-ink-dim"}
+        className={here ? "font-sans-semibold text-ink" : "text-ink-dim"}
       >
         {label}
       </AppText>

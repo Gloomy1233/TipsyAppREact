@@ -7,6 +7,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EventCard } from "@/components/events/EventCard";
 import { HomeHero, useHeroPaint } from "@/components/events/HomeHero";
 import { MyNights } from "@/components/events/MyNights";
+import { FirstSteps } from "@/components/home/FirstSteps";
+import { NowCard } from "@/components/home/NowCard";
 import { LocationNotice } from "@/components/places/LocationNotice";
 import { StoryRail } from "@/components/social/StoryRail";
 import {
@@ -21,6 +23,7 @@ import {
 import { useAction } from "@/hooks/useAction";
 import { useCards } from "@/hooks/useFrame";
 import { useDiscoveryEvents } from "@/hooks/useEvents";
+import { useFolds, type MoreRow } from "@/hooks/useFolds";
 import { usePull } from "@/hooks/usePull";
 import { useMyNights } from "@/hooks/useMyNights";
 import { useNow } from "@/hooks/useNow";
@@ -37,7 +40,10 @@ const NEARBY_KM = 100;
 
 type Row =
   | { type: "heading"; key: string; title: string; live: boolean }
-  | { type: "event"; key: string; event: TipsyEvent };
+  | { type: "event"; key: string; event: TipsyEvent }
+  | MoreRow;
+/** How many parties of one night are shown at first. */
+const FIRST = 4;
 
 /** Side by side, a night with one party leaves a hole. So it shares its row with the next one. Two at most, or the heading says nothing. */
 function fillRows(nights: ReturnType<typeof byNight>, columns: number): ReturnType<typeof byNight> {
@@ -96,15 +102,21 @@ export default function Home() {
     refreshLocation();
   }, [refreshLocation]);
 
+  const { open, fold, draw } = useFolds(cards.columns * FIRST);
   const rows = useMemo<Row[]>(() => {
     // Mine have their door above.
     const known = new Set(mine.nights.map((n) => n.event.id));
     const nights = fillRows(byNight(shown.events.filter((e) => !known.has(e.id)), now), cards.columns);
-    return nights.flatMap(({ key, title, events }) => [
-      { type: "heading" as const, key, title, live: key === "live" },
-      ...events.map((event) => ({ type: "event" as const, key: event.id, event })),
-    ]);
-  }, [shown.events, mine.nights, now, cards.columns]);
+    return nights.flatMap(({ key, title, events }): Row[] => {
+      const part = fold(key, events);
+      return [
+        { type: "heading", key, title, live: key === "live" },
+        ...part.shown.map((event) => ({ type: "event" as const, key: event.id, event })),
+        ...part.more,
+      ];
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `fold` only depends on `open`.
+  }, [shown.events, mine.nights, now, cards.columns, open]);
 
   // In a grid the list has an edge of its own, and the top reaches over it.
   const header = (
@@ -112,15 +124,13 @@ export default function Home() {
       <HomeHero
         hour={hour}
         name={me?.displayName.split(" ")[0]}
-        onSurprise={
-          shown.events.length > 0
-            ? () => router.push(`/event/${shown.events[Math.floor(Math.random() * shown.events.length)]!.id}`)
-            : undefined
-        }
+        onSwipe={shown.events.length > 0 ? () => router.push("/clips") : undefined}
       >
         <IconButton icon="search" label={copy.home.searchPeopleAndParties} look="glass" onPress={() => router.push("/search")} />
         <IconButton icon="bell" label={copy.home.notifications} count={unreadCount} look="glass" onPress={() => router.push("/notifications")} />
       </HomeHero>
+      <NowCard nights={mine.nights} />
+      {mine.nights.length === 0 && !mine.loading && !mine.error ? <FirstSteps /> : null}
       <MyNights {...mine} />
       <StoryRail />
       <LocationNotice className="px-5" />
@@ -141,6 +151,8 @@ export default function Home() {
         renderItem={({ item }) =>
           item.type === "heading" ? (
             <SectionHeading title={item.title} icon={item.live ? "live" : undefined} className={grid ? "px-2.5 pb-3 pt-4" : "px-5 pb-3 pt-2"} />
+          ) : item.type === "more" ? (
+            draw(item, grid ? "px-2.5 pb-4" : "px-5 pb-4")
           ) : (
             <View className={grid ? "px-2.5 pb-5" : "px-5 pb-4"}>
               <EventCard event={item.event} width={grid ? cards.width : undefined} />
@@ -149,7 +161,7 @@ export default function Home() {
         }
         numColumns={cards.columns}
         overrideItemLayout={(layout, row) => {
-          if (row.type === "heading") layout.span = cards.columns;
+          if (row.type !== "event") layout.span = cards.columns;
         }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: grid ? 10 : 0 }}

@@ -5,7 +5,7 @@ import type { IconName } from "@/components/icons/Icon";
 import { AnimatedPressable, AppText, Badge, Button, SectionHeading, Skeleton } from "@/components/ui";
 import { useUnanswered } from "@/hooks/useKeys";
 import type { MyNight, useMyNights } from "@/hooks/useMyNights";
-import { eventDate } from "@/utils/datetime";
+import { whenOf } from "@/utils/datetime";
 import { deriveEventState } from "@/utils/eventState";
 import { copy } from "@/copy";
 import { PartyPhoto } from "./PartyPhoto";
@@ -39,7 +39,7 @@ function NightTile({ night, asked }: { night: MyNight; asked: boolean }) {
   const { event, as } = night;
   const { words, tone, icon, to } = standing(night, asked);
   const role = { host: copy.myNights.yours, guest: copy.common.youreIn, waiting: copy.myNights.waitingForTheHost }[as];
-  const when = eventDate(event.startsAt, event.timezone);
+  const when = whenOf(event);
   return (
     <AnimatedPressable
       accessibilityLabel={`${event.title}. ${role}. ${words}. ${when}`}

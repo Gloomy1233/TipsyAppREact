@@ -10,7 +10,8 @@ import { AnimatedPressable } from "./AnimatedPressable";
 import { AppText } from "./AppText";
 
 export interface PageTabsProps<T extends string> {
-  options: { value: T; label: string; icon: IconName }[];
+  /** Without an icon there is room for a number in the label. */
+  options: { value: T; label: string; icon?: IconName }[];
   value: T;
   onChange: (value: T) => void;
   className?: string;
@@ -47,7 +48,7 @@ export function PageTabs<T extends string>({ options, value, onChange, className
               onChange(v);
             }}
           >
-            <Icon name={icon} size={22} active={selected} color={selected ? palette.action : palette.inkDim} />
+            {icon ? <Icon name={icon} size={22} active={selected} color={selected ? palette.action : palette.inkDim} /> : null}
             <AppText
               variant="bodySemibold"
               maxFontSizeMultiplier={1.4}

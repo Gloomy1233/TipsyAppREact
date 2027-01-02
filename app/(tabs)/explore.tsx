@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FlashList } from "@shopify/flash-list";
+import { useRouter } from "expo-router";
 import { EVENT_CATEGORIES } from "@/constants/events";
 import { TWO_COLUMNS, useCards, useFrame } from "@/hooks/useFrame";
 import { useDiscoveryEvents } from "@/hooks/useEvents";
@@ -35,6 +36,7 @@ const TABS = 96;
 
 /** Every party there is, narrowed down: by night, by kind, on the street or in a list. */
 export default function Explore() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const shadow = useShadow();
   const { coords, precise } = useLocationStore();
@@ -142,6 +144,7 @@ export default function Explore() {
             }
           />
         </View>
+        <IconButton icon="play" label={copy.home.swipePartiesLabel} size={52} onPress={() => router.push("/clips")} />
         <IconButton
           icon="filters"
           label={count > 0 ? copy.explore.filtersOn(count) : copy.explore.filters}
