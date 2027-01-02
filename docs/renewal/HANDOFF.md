@@ -4,11 +4,7 @@
 The owner switches Claude accounts when credits run out, so this file is kept current after every piece.
 
 ## Still to upload to Firebase
-Both wait for the owner's word. The app works without them, except for the first point.
-- **Database rules** (`firebase/firestore.rules`): a host can switch off photos, games, the bell or the knock. Until they are uploaded, publishing **with something switched off** is refused on live. Everything else works, also editing: the app only sends the field when it changed. The same file also leaves a very full party more room under Firestore's limit for one write.
-- **Functions**: only words. "You got the job", "Someone else was at the door", "The host took your spot back", "used the code".
-
-Uploaded last on 2027-01-01 at 23:20: the functions of commit `31d1371`, with the owner's word. Indexes are those of this branch.
+Nothing. Uploaded last on 2027-01-02 at 02:36, with the owner's word for that one time: the database rules and all 32 functions of commit `07bbfec`. The live rules were read back and are those of this branch. Indexes and photo rules weren't touched: they didn't change.
 
 ## What the owner asked for, in short
 1. Desktop shortcuts for Claude and Android Studio.

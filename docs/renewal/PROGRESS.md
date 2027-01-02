@@ -666,7 +666,7 @@ Branch `renewal/14-material-and-games`. Findings one by one: `AUDIT-15.md`. Ever
 - **Making a party:** Needed or Optional on every field, the three address choices with what guests see and when, how each way in works, why there are no jobs at paid parties.
 - **Codes** with a QR code, friends with one tap, and a copy where a browser can't share.
 - **Short videos:** a party's wall one by one (`/event/[id]/clips`) and "Swipe parties" (`/clips`).
-- **Intro** with moving photos, three steps and the demo city by name. **Bottom bar** with five equal places. **See all** where lists were endless.
+- **Intro** with moving photos, three steps and the demo city by name. **Bottom bar** with five places. **See all** where lists were endless.
 - **Decisions, made without asking:**
   - Jobs stay out of paid parties. Who pays shouldn't have to work, and the form says so now.
   - The knock stays, folded and "just for fun". It isn't the way to say you've arrived.
@@ -677,4 +677,5 @@ Branch `renewal/14-material-and-games`. Findings one by one: `AUDIT-15.md`. Ever
   - "Swipe parties" leaves out parties you host yourself.
 - **The rules and their limit:** a new party is one write of up to six documents, and they share 1000 expressions. The fullest party had no room left once something was switched off. The rules now compare whole maps instead of field by field. Before adding a check to a new party, look at the two tests about the limit in `firebase/tests/rules.test.mjs`.
 - **Checked:** types, lint, all app tests, demo city, all 232 rules tests, `emulators:check` with a new step that publishes the fullest party with things switched off. In a browser at 390, 900 and 1440 wide, in all three looks. On the Android emulator, in neon: Home, a party, I'm downstairs, live mode as guest and host, the door, codes, requests, extras, swiping, the first step of a new party.
-- **Not checked:** a real phone, pings from the server to a phone (they need the keys in `NEEDS-YOU.md`, part 2), iOS, and the live project: nothing was uploaded.
+- **Not checked:** a real phone, pings from the server to a phone (they need the keys in `NEEDS-YOU.md`, part 2), and iOS.
+- **After that, the owner's word:** the rules and functions are live. **Host** is a large circle with a shadow that stands out of the bar, in all three looks, also Material, and in a browser's side menu (`HostButton.tsx`). The earlier wish for no floating plus is replaced by this one. The bar's sizes are in points (`BAR`), because a phone's rem is smaller than a browser's.
