@@ -6,6 +6,8 @@ The owner switches Claude accounts when credits run out, so this file is kept cu
 ## Still to upload to Firebase
 Nothing. Uploaded last on 2027-01-02 at 02:36, with the owner's word for that one time: the database rules and all 32 functions of commit `07bbfec`. The live rules were read back and are those of this branch. Indexes and photo rules weren't touched: they didn't change.
 
+The knock left the app on 2027-01-02 without touching the rules. They still ask for `knock` in a ring (`validKnock`), so the app writes `null`. Take it out of the rules only once nobody uses an older app.
+
 ## What the owner asked for, in short
 1. Desktop shortcuts for Claude and Android Studio.
 2. A third appearance: **strict Material Design 3**, professional, free to differ from the other two. No painted icons and no doors there.

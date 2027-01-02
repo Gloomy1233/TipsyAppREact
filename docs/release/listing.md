@@ -21,7 +21,7 @@ Tipsy is for house parties, rooftops and small nights out: the ones that aren't 
 For guests
 • See what's on tonight, tomorrow or this weekend, as a list or on a map.
 • Ask for a spot, say hello, and bring friends by name.
-• Knock your own rhythm on the door. The host can play it back.
+• Tap "I'm downstairs" when you're at the street door, and the host comes down.
 • Once you're in, the address opens, with directions and which bell to ring.
 • Got a code? Type it in and take your key.
 

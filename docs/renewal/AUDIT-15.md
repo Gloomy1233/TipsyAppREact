@@ -12,7 +12,7 @@ The owner's list with pictures, and two AI test users who used the demo city and
 | Live mode never asked to check in | A card on top until you have, with why |
 | A declined guest still read "once the host lets you in" | Only what is true for them |
 | "The host passed", "Slip out", "What's new", "That's not them" | "The host said no this time", "Leave the party", "Notifications", "Someone else was at the door" |
-| The knock looked required | Folded, "just for fun", and the guide says it doesn't tell anyone you've arrived |
+| The knock looked required | First folded and "just for fun". The same day taken out everywhere, the owner's word |
 | A full party still said "Ask for a spot" in the new card (found by a test) | "This party is full right now" |
 
 ## For the host
@@ -33,7 +33,7 @@ The owner's list with pictures, and two AI test users who used the demo city and
 |---|---|
 | Which fields are needed? | Every field says **Needed** or **Optional**. A name of two letters is enough, the description can stay empty |
 | Three address choices nobody could tell apart | Each says who sees it and when, and below it what guests see, moment by moment |
-| Too many features | **Keep it simple** switches off photos, games, the bell and the knock, one by one or all |
+| Too many features | **Keep it simple** switches off photos, games and the bell, one by one or all |
 | Jobs disappeared for paid parties without a word | It says why |
 | The time was cut off at 390 wide (browser) | The browser's own clock sign is gone, a click anywhere opens the picker |
 | After picking an address the field held half a postal address | Street and neighbourhood |

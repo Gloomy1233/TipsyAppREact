@@ -57,9 +57,7 @@ The host chooses one of three. Until then everybody sees only the neighbourhood.
 | Ask for a spot | What happens next | Waiting |
 |---|---|---|
 | ![Ask](guide/guest-04-ask.jpg) | ![Sent](guide/guest-05-sent.jpg) | ![Waiting](guide/guest-06-waiting.jpg) |
-| Everything here is optional: a message, friends, a knock. **Send request** is enough | The app says how the answer reaches you | Nothing to do. You also see whether the host has looked. **Take my request back** is there too |
-
-**The knock** is only for fun: a little rhythm the host's phone plays back. It tells nobody that you've arrived. That is **I'm downstairs**, on the night.
+| Everything here is optional: a message, friends. **Send request** is enough | The app says how the answer reaches you | Nothing to do. You also see whether the host has looked. **Take my request back** is there too |
 
 ### 3. You're in
 | The yes | The address opens later | Still coming? |
@@ -220,8 +218,7 @@ A party always has its guest list, its address and its chat. The rest is up to t
 | **Photos and videos** | No wall, no camera in live mode, no album. Nobody can post |
 | **Games** | No games in live mode |
 | **I'm downstairs** | No bell. Guests read "walk in and check in" |
-| **Knocks** | The request has no rhythm |
 
-They are under **Keep it simple**. **Switch everything off** does all four with one tap, and another tap brings them back.
+They are under **Keep it simple**. **Switch everything off** does all three with one tap, and another tap brings them back.
 
 Needed for a party: a name of at least 2 letters, a time in the future, a place on the map, and how many people. Everything else can stay empty.

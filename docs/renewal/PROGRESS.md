@@ -669,7 +669,7 @@ Branch `renewal/14-material-and-games`. Findings one by one: `AUDIT-15.md`. Ever
 - **Intro** with moving photos, three steps and the demo city by name. **Bottom bar** with five places. **See all** where lists were endless.
 - **Decisions, made without asking:**
   - Jobs stay out of paid parties. Who pays shouldn't have to work, and the form says so now.
-  - The knock stays, folded and "just for fun". It isn't the way to say you've arrived.
+  - The knock stayed at first, folded and "just for fun". The owner then had it taken out, see below.
   - In the words there are codes, addresses and "The address opens at 13:00". No keys and no key hours. The code keeps its names.
   - A host counts as being there and is never asked to check in.
   - Nothing is switched off by itself: a new party has everything, and one tap removes it all.
@@ -679,3 +679,6 @@ Branch `renewal/14-material-and-games`. Findings one by one: `AUDIT-15.md`. Ever
 - **Checked:** types, lint, all app tests, demo city, all 232 rules tests, `emulators:check` with a new step that publishes the fullest party with things switched off. In a browser at 390, 900 and 1440 wide, in all three looks. On the Android emulator, in neon: Home, a party, I'm downstairs, live mode as guest and host, the door, codes, requests, extras, swiping, the first step of a new party.
 - **Not checked:** a real phone, pings from the server to a phone (they need the keys in `NEEDS-YOU.md`, part 2), and iOS.
 - **After that, the owner's word:** the rules and functions are live. **Host** is a large circle with a shadow that stands out of the bar, in all three looks, also Material, and in a browser's side menu (`HostButton.tsx`). The earlier wish for no floating plus is replaced by this one. The bar's sizes are in points (`BAR`), because a phone's rem is smaller than a browser's.
+- **The knock is out, the owner's word (2027-01-02):** the rhythm with a request, its dots, its button for the host, its page in the guide, its switch under Extras and the fist icon. **"I'm downstairs" works as before:** the host feels two plain taps, twice. The door that opens once after a yes stays, without a rhythm. `SEED_VERSION` is 22.
+  - The rules and functions stay as they are, so nothing has to be uploaded and older copies of the app keep working. The rules ask for a `knock` in every ring, so the app writes `null`. At the next upload `validKnock` and `"knock"` in `off` may go, once nobody uses an older app.
+  - Old data is read past: a stored rhythm, and a party that had "knock" switched off.

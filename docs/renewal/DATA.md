@@ -34,7 +34,7 @@ Types: `src/types/models.ts`. Methods: `src/services/api/types.ts` and `featureT
 | `…/private/entry` | bell, floor, hint, exit | Like the address | Hosts |
 | `…/private/details` | plan and rules of a private party | In | Hosts |
 | `…/keys/{uid}` | answer `coming`/`cant`, plusOnes, answeredAt, askedAgainAt | Own, hosts | Guest: "coming" in the key hour. Host: ask again, once |
-| `eventRequests/{event_user}` | as before, plus knock, guests (names and their codes), guestsOldEnough, job, jobGiven, seenAt, byKey, invitedBy, takenBack, left | Guest, hosts | Guest asks. Hosts mark as seen. The rest **F** |
+| `eventRequests/{event_user}` | as before, plus guests (names and their codes), guestsOldEnough, job, jobGiven, seenAt, byKey, invitedBy, takenBack, left | Guest, hosts | Guest asks. Hosts mark as seen. The rest **F** |
 | `eventMembers/{event_user}` | as before, plus job with its times (**F**) | In | **F**, except checking in |
 | `invites/{code}` | eventId, kind, fromId, label, maxUses, usedBy, closed | Whoever made it, hosts | **F**; closing: maker, hosts |
 | `…/announcements`, `…/polls`, `…/reactions` | as before | In | As before |
@@ -43,7 +43,7 @@ Types: `src/types/models.ts`. Methods: `src/services/api/types.ts` and `featureT
 | Path | Fields | Read | Write |
 |---|---|---|---|
 | `…/private/door` | people (3 at most), watching | In | Hosts choose. Door people say "I'm watching" |
-| `…/rings/{uid}` | plusOnes, knock, at, count, status, takenBy | Own, the door | Guest: from an hour before, once a minute, five times. Door: take, let in |
+| `…/rings/{uid}` | plusOnes, knock (always null, the rules ask for the field), at, count, status, takenBy | Own, the door | Guest: from an hour before, once a minute, five times. Door: take, let in |
 | `…/doorAlerts/{uid}` | by, at | Hosts | The door |
 | `…/live/now` | checkedIn, newHere | In | **F** |
 | `…/live/ending` | songsLeft, options, line, tally, winnerId, startedAt | In | Hosts, one step at a time |
@@ -80,7 +80,7 @@ Chats, messages, media, comments and stories are unchanged. Blocked people can't
 | Party states, reminders, thank-yous at 11:00, clean-up | `eventStateTick`, every 5 minutes | Needs no phone |
 | Hidden lists, search words, repeated addresses | `onBlockWritten`, `onUserUpdated`, `onAddressUpdated` | Others may not see them |
 
-**On the phone, on purpose:** counting the song votes (the host's phone reads them once), when the address opens (rules compare the clock), and the knock, which is only numbers.
+**On the phone, on purpose:** counting the song votes (the host's phone reads them once), when the address opens (rules compare the clock).
 
 **What costs money.** Functions need the Blaze plan: it asks for a card and has a free allowance that a few hundred people should not exceed. Without functions nobody gets in, so there is no free way around that. Free beside it: rules, Firestore up to its daily allowance, Expo's push service, Hosting for the lift page. Firestore's own expiry (TTL) also needs billing and is late by up to a day, so clean-up is a list that the 5-minute job works through. Without push everything also arrives in "What's new".
 
@@ -101,7 +101,7 @@ Counted from the end of the party, or from calling it off. `KEPT` in `cleanup.ts
 | 24 hours | Everything in `live`, with the votes and the answers in games |
 | 48 hours | The lift note and its signals |
 | 7 days | Jobs |
-| 30 days | Names of friends, knocks, keys, notes, codes, bell and floor, thank-yous that never arrived |
+| 30 days | Names of friends, knocks from older apps, keys, notes, codes, bell and floor, thank-yous that never arrived |
 | At once | Stories after a day; everything of a deleted account, whose parties are called off |
 
 Parties, guest lists, chats and photos stay until somebody deletes them. The hosts' address stays with the party.

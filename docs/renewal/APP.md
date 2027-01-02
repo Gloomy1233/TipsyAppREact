@@ -38,7 +38,7 @@ State is for the demo backend unless it says live. "Data" names hooks from `src/
 | `/event/new` | `app/event/new.tsx`, `src/components/create/` | 4 steps: The party, When and where, Guests, Extras (all optional, with a preview). With `?from=<id>` a past party again, filled in | `useEventDraft`, `src/utils/eventDraft.ts`, `CoverPicker` | Works, keeps a draft (one more per party hosted again) |
 | `/event/[id]` | `app/event/[id]/index.tsx` | Where I stand and what to do now (`GuestJourney`, for a host `HostNext`), the address, details. The button at the bottom is that next step. A new yes opens the door over the page, once | `useEvent`, `useEventMembers`, `useMyRequestFor`, `useRequestToJoin`, `useNewYes` | Works |
 | `/event/[id]/edit` | `app/event/[id]/edit.tsx` | The four hosting steps as tabs. Saves only what changed, says who will hear. Calls the party off | `useUpdateEvent`, `useCancelEvent`, `changesOf` | Works |
-| `/event/[id]/requests` | `app/event/[id]/requests.tsx` | "At the door": let in, pass, let in after all, block, remove, message. With a key hour the tab "In" counts heads: ask again, take the spot back. A card with a knock can play it | `useEventRequests`, `useRespondToRequest`, `useEventKeys`, `useKnockPlayer` | Works |
+| `/event/[id]/requests` | `app/event/[id]/requests.tsx` | "At the door": let in, pass, let in after all, block, remove, message. With a key hour the tab "In" counts heads: ask again, take the spot back. | `useEventRequests`, `useRespondToRequest`, `useEventKeys` | Works |
 | `/event/[id]/live` | `app/event/[id]/live.tsx` | Tonight, wall, people, reactions, camera. Always dark (`ForceTheme`) | `useEventMembers`, `useEventMedia`, `subscribeAnnouncements`, `subscribePolls`, `checkIn` | Works |
 | `/event/[id]/clips` | `app/event/[id]/clips.tsx` | The wall one by one, as large as the screen: like, comments | `useEventMedia`, `ClipPager` | Works |
 | `/clips` | `app/clips.tsx` | Parties near me one by one, from Home and Explore | `useDiscoveryEvents`, `ClipPager` | Works |
@@ -62,7 +62,7 @@ State is for the demo backend unless it says live. "Data" names hooks from `src/
 | `/edit-profile` | `app/edit-profile.tsx` | Photo, name, bio, birthday (once), socials, interests | `updateProfile` | Works |
 | `/friends` | `app/friends.tsx` | Friends and requests | `useFriendships` | Works |
 | `/notifications` | `app/notifications.tsx` | "Notifications": today and earlier, likes together, friend requests answered on the spot | `useNotifications` (leaves out what `settings.quiet` holds) | Works |
-| `/requests` | `app/requests.tsx` | "Doors you knocked on": waiting, in, closed. Take back | `useMyRequests`, `getEvent` | Works |
+| `/requests` | `app/requests.tsx` | "Parties you asked for": waiting, in, closed. Take back | `useMyRequests`, `getEvent` | Works |
 | `/search` | `app/search.tsx` | People and events | `useUserSearch`, `useDiscoveryEvents` | Works; on live, people match by handle only |
 | `/look` | `app/look.tsx` | Pastel or neon, day or night, at the first start | `ThemeProvider` | Works |
 | `/settings` | `app/settings.tsx` | Look, who can find me, what I hear about, what pings my phone, where I am, blocked people, demo reset, sign out, delete account | `updateProfile`, `ThemeProvider`, `locationStore`, `authStore` | Works; deleting only where the backend has it. The push switch comes with push |
@@ -111,7 +111,7 @@ What a guest does next is decided in one place, `stageOf` in `src/utils/journey.
 - `firstTimeFelt` in `useDoor.ts` lets a ring buzz once in the whole app.
 
 ### What a party does without
-`event.off` lists what the host switched off: `wall`, `games`, `bell`, `knock` (`src/utils/extras.ts`, ask with `hasExtra(event, "bell")`). Nothing off: the field isn't there on Firestore. The rules refuse photos where the wall is off.
+`event.off` lists what the host switched off: `wall`, `games`, `bell` (`src/utils/extras.ts`, ask with `hasExtra(event, "bell")`). Nothing off: the field isn't there on Firestore. The rules refuse photos where the wall is off.
 
 ### Long lists
 `useFolds(first)` shows the first few of each part and a button for the rest; `ShowMore` does it for a plain list. One more than the limit is simply shown.
@@ -123,12 +123,10 @@ What a guest does next is decided in one place, `stageOf` in `src/utils/journey.
 3. The host: `countHeads(requests, keys)` makes the groups. Home says "Still coming?" through `useUnanswered`.
 4. The wizard: `AddressChoice`, `addressOpens` and `openAddress` in `eventDraft.ts`. `demoSignal.ts` is "No signal" for the demo.
 
-### The Knock
-`eventRequests.knock` is the gaps between knocks in ms: `null` is no knock, `[]` is one. Cleaning, limits and timing are in `src/utils/knock.ts`, the hooks in `src/hooks/useKnock.ts`.
-1. The guest: `KnockDoor` in `JoinSheet`. `useKnocking` records up to 8 in 4 seconds and plays them back after 1.2 seconds of quiet. The waiting card (`LocationPrivacyCard`) shows them as `KnockDots`.
-2. The host: `KnockButton` on a card with a knock. `useKnockPlayer` plays one at a time and stops when the screen or the app is left.
-3. The yes: `useNewYes(request, ready)` decides, `YesDoor` lies over the event page. `src/services/yesSeen.ts` remembers which yes was seen, on the phone.
-4. Beats run on shared values, never on React state: a redraw between two beats pulls the rhythm apart.
+### The yes
+`useNewYes(request, ready)` (`src/hooks/useNewYes.ts`) decides, `YesDoor` lies over the event page, once. `src/services/yesSeen.ts` remembers which yes was seen, on the phone.
+
+The knock, a rhythm with a request, is gone from the app since 2027-01-02. **The rules still know it:** a ring must carry the field, so `ringDoor` writes `knock: null`. `converters.ts` reads past old ones, and the functions still delete them after 30 days.
 
 ### At the Door
 `src/hooks/useDoor.ts` holds all of it.
@@ -216,7 +214,7 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 - **Between screens and backend:** `guard.ts` refuses writes without a signal instead of letting them hang, `checks.ts` holds what both backends refuse (full, too young, over), `queryClient.ts` connects React Query to the network and the app's state.
 - **Navigation:** Expo Router with typed routes, scheme `tipsy`. `goBack()` (`src/utils/goBack.ts`) instead of `router.back()`: a screen opened from a link has nothing behind it.
 - **Styling:** NativeWind classes on CSS variables. **Read `DESIGN.md` before drawing anything.** Colors in `src/theme/palette.ts` (pastel and neon, each day and night), names in `tailwind.config.js`, movement in `src/theme/motion.ts`, switching in `src/theme/ThemeProvider.tsx`. Fonts: Sofia Sans Extra Condensed for titles, Commissioner for text.
-- **Doors and icons:** `src/components/door/` (`Door` with its four states, `NameKey`, the key with a name on it, `PartyDoor` with a photo in it, only on the welcome screen, and the knock: `KnockDoor`, `KnockDots`, `KnockButton`, `Nudge`, `YesDoor`). `<Icon name>` in `src/components/icons/`; `glyphs.ts` is written by `scripts/make-icons.cjs` (`npm run icons`), the only place that uses Lucide.
+- **Doors and icons:** `src/components/door/` (`Door` with its four states, `NameKey`, the key with a name on it, `PartyDoor` with a photo in it, only on the welcome screen, and `YesDoor`, the door that opens once). `<Icon name>` in `src/components/icons/`; `glyphs.ts` is written by `scripts/make-icons.cjs` (`npm run icons`), the only place that uses Lucide.
 - **Words:** everything people read is in `src/copy/en.ts`, by screen or component; `common` is for what several share. `copy.party.guestList`, or a function where a name or number goes in. The lint refuses text written into a screen. Not in there: demo content, the dress codes (stored with a party) and the texts of notifications, which the Cloud Functions write and `demoApi.ts` and `demoPings.ts` repeat.
 - **In a browser:** the same code, with `.web.ts(x)` files beside what only phones have. Widths, menus, how to run it and what is open: `WEB.md`. `src/components/shell/` (`Page`, `SideNav`), `src/hooks/useFrame.tsx`.
 - **Gallery:** route `gallery` (`src/dev/Gallery.tsx`), every component by day and night. Development only: `__DEV__` keeps it and its route out of a release bundle.

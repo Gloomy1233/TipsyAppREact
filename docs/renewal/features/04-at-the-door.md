@@ -1,5 +1,7 @@
 # 04 At the Door
 
+> Since 2027-01-02 without the knock: a ring is two plain taps, felt twice. Everything else is as written here.
+
 **Moment.** 23:05, a street door in Exarchia with 22 surnames on the panel. Dimitris doesn't know Nikos's surname. He writes "here!" in a chat where 40 people post photos. Upstairs Nikos holds two bags of ice and hears nothing.
 
 **In one sentence.** "I'm downstairs" makes the right phones buzz with your knock and your face, and shows which bell to ring.

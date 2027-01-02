@@ -73,7 +73,7 @@ In Expo Go everything here works, because the demo sets its pings on the phone. 
 | Never asked again | `adb shell pm clear host.exp.exponent` starts over |
 
 ## The key, the door and the end of the night
-Key Hour (02) and The Knock (03) work: `event/<id>` as guest, `event/<id>/requests` as host (`?tab=approved` to count heads). Of the door, codes, jobs, the last songs and the lift note only the data is here; **their screens come with step 11**, feature by feature. Alex is a guest where it doesn't say "host".
+Key Hour (02) works: `event/<id>` as guest, `event/<id>/requests` as host (`?tab=approved` to count heads). Of the door, codes, jobs, the last songs and the lift note only the data is here; **their screens come with step 11**, feature by feature. Alex is a guest where it doesn't say "host".
 
 | Case | Id |
 |---|---|
@@ -86,7 +86,7 @@ Key Hour (02) and The Knock (03) work: `event/<id>` as guest, `event/<id>/reques
 | I said yes, I look after the door, Faye rings | `e_key_yes` |
 | Opens in some days. I offered to do the door | `e_key_later` |
 | My place was taken back | `e_key_back` |
-| **Host, counting heads:** coming, one friend fewer, silent, asked again, can't, taken back. A job given, one two people want, one free. Knocks: none, one, the longest. Codes: open, used, closed. Friends too young, old enough, nobody said | `e_host_keys` |
+| **Host, counting heads:** coming, one friend fewer, silent, asked again, can't, taken back. A job given, one two people want, one free. Codes: open, used, closed. Friends too young, old enough, nobody said | `e_host_keys` |
 | **Host, 12 coming with 4 friends, 9 silent, 5 can't.** With the tab "In" open, a silent guest answers every 6 seconds, mostly yes | `e_host_heads` |
 | Host: nobody answered, everybody is coming, nobody has a key | `e_host_silent`, `e_host_all`, `e_host_empty` |
 | **"Ask again"**, and that guest says yes 6 seconds later | Any of these, in the hour |
@@ -95,31 +95,28 @@ Key Hour (02) and The Knock (03) work: `event/<id>` as guest, `event/<id>/reques
 | Two songs left, I haven't voted, my thank-you waits | `e_ending` |
 | All sung, a winner | `e_past_in` |
 | Thank-yous: four, one answered, the longest. Twelve at once. None | `e_house_past`, `e_host_notes`, `e_host_past_empty` |
-| **Someone rings at my door**, once for each press, three times | Settings, "Send me a knock" (as Alex), then live mode or the door of `e_host_live` |
+| **Someone rings at my door**, once for each press, three times | Settings, "Send someone to my door" (as Alex), then live mode or the door of `e_host_live` |
 | **An ending as a guest**, from three songs to none in two minutes | Settings, "Start an ending in the rooftop party" (as Alex), then live mode of `e_rooftop_live` |
 | A party tomorrow night, on any day and also after midnight | `e_tomorrow` |
 | No pings at all | `ghost.mode` |
 
 **Codes:** `DEMKEY` opens `e_secret`, `SPLASH` opens `e_pool_sat` (too young as `iris19`, no birthday as `newbie`), `PACKED` is for a full party, `INSIDE` for one I'm in, `USEDUP`, `CLOSED`, `PASTED` (over), `BANNED` (from Rea, who blocked Alex: reads like an unknown code; `newbie` can use it). `JQNA57` belongs to a friend I bring, `EVA777` to one of Ilias's.
 
-## The knock
+## The yes
 | Case | Id |
 |---|---|
-| Knock yourself: "Ask for a spot", then tap the door. The host answers after 8 seconds, and their yes opens the door | `e_soon_karaoke` |
+| Ask yourself: "Ask for a spot". The host answers after 8 seconds, and their yes opens the door | `e_soon_karaoke` |
 | **A yes I haven't seen**: the door opens on the first visit, not on the second. "Start the demo city again" in Settings brings it back | `e_yes_new` |
-| Waiting, with my knock as dots | `e_pool_sat` |
-| Declined with a knock: no door, no dots | `e_boat_sat` |
-| An old yes: no door | `e_techno_wh` |
-| **Host:** one knock (Kim), the longest gaps, slow (Eleni), 8 fast (DJ Luna), broken data (Anna), none. Passed on, with a knock | `e_host_busy` |
-| Both sides: knock, sign in as the host, play it, let in, sign back in | `e_pool_sat`, host `sofia.laz` |
-| Sending fails, knock and message stay | Open `e_open_air`, then "No signal" in Settings, go back, ask |
-| Every step, any time | Gallery, "Knock" |
+| Waiting, declined, an old yes: no door | `e_pool_sat`, `e_boat_sat`, `e_techno_wh` |
+| Both sides: ask, sign in as the host, let in, sign back in | `e_pool_sat`, host `sofia.laz` |
+| Sending fails, the message stays | Open `e_open_air`, then "No signal" in Settings, go back, ask |
+| Any time | Gallery, "The yes" |
 
 ## At the Door
 | Open | To see |
 |---|---|
 | `event/e_door_live` | As guest on the street: ring Papadakis, Kwame comes down after 4 seconds |
-| `event/e_door_silent` | No name on the bell, nobody watches, nobody comes. After 90 seconds you can knock again |
+| `event/e_door_silent` | No name on the bell, nobody watches, nobody comes. After 90 seconds you can ring again |
 | `event/e_key_later` | Starts in some days: no button |
 | `event/e_host_live/live` | As host: two waiting, one you took, one Nikos took who was somebody else |
 | `event/e_key_yes/door` | Alex was chosen for the door |
@@ -141,7 +138,7 @@ Key Hour (02) and The Knock (03) work: `event/<id>` as guest, `event/<id>/reques
 | `event/e_host_keys/requests?tab=approved` | The door is given, two want the music, one offers to introduce |
 | `event/e_key_later` | All three free, and Alex offered the door |
 | `event/e_job_soon` | Alex has the music in ten minutes. One other job is left |
-| `event/e_job_now/live` | Alex has the door right now, and Faye knocks |
+| `event/e_job_now/live` | Alex has the door right now, and Faye rings |
 
 ## Three Songs Left
 | Open | To see |

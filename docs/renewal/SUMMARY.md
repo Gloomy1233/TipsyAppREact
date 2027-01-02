@@ -27,7 +27,7 @@ The renewal in one page. Before: 2026-12-29. After: 2026-12-31, branch `renewal/
 |---|---|
 | 01 Pings | Delivered. Pings from the server need a real build and the deploy |
 | 02 Key Hour | Delivered |
-| 03 The Knock | Delivered. Never felt on a real phone: an emulator doesn't vibrate |
+| 03 The Knock | Built, then taken out on 2027-01-02: the owner found it hard to understand. "I'm downstairs" stayed |
 | 04 At the Door | Delivered, seen on the emulator from both sides |
 | 05 Named Keys | Delivered, seen on the emulator, also by someone who signs up from a code |
 | 06 Give Me a Job | Delivered. Checked by tests, not by hand |

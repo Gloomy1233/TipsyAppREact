@@ -1,5 +1,7 @@
 # 03 The Knock (signature)
 
+> **Taken out of the app on 2027-01-02, the owner's word.** Kept as a record. What is left: the door that opens once after a yes (`YesDoor`).
+
 **Moment.** Sofia knows nobody. The message box is empty and everything she types sounds needy. On the other side Maria reads request 17 of 31, and they all say "hey, sounds fun!".
 
 **In one sentence.** You knock on the host's door with your own rhythm, they feel it in their hand, and a yes knocks back.

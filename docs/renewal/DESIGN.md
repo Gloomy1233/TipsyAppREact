@@ -8,9 +8,9 @@ Dark rooms, bright streets, one hand, a glance of two seconds, 8% battery. So: l
 ## Three directions
 1. **Coat check.** Every party is a ticket stub with a number. Kraft and ink, perforated edges, wide numerals; tearing the stub is the way in; the map is a floor plan. *Strong object, but tickets mean buying, and Tipsy is about being let in.*
 2. **Last light.** Paper-cut Athens at dusk: layered hills, one low sun that moves with the hour. Ochre and blue, soft serif, slow parallax; the map glows. *Beautiful, but it is a backdrop: it says nothing about what to do, and it costs battery.*
-3. **The Door (chosen).** An Athens apartment house. Every party is a door in its own paint. You knock, it opens a crack, the host lets you in, the light falls on the floor. The map is a street of doors.
+3. **The Door (chosen).** An Athens apartment house. Every party is a door in its own paint. You ask, it opens a crack, the host lets you in, the light falls on the floor. The map is a street of doors.
 
-**Why the door:** it is the product's one promise, an address that opens for the right people. It answers "may I come in?" without words, it survives sunlight because it is a flat shape in a strong color, and later features (The Knock, At the Door, Named Keys) already need it.
+**Why the door:** it is the product's one promise, an address that opens for the right people. It answers "may I come in?" without words, it survives sunlight because it is a flat shape in a strong color, and later features (At the Door, Named Keys) already need it.
 
 ## Principles
 1. **The paint stays, the light changes.** Three looks, each by day and by night. Inside a look the six paints and the ink on them never change; only walls and the ink on walls turn.
@@ -121,9 +121,9 @@ Heights are minimums and rows wrap, so nothing is cut at 200%.
 ## Icons
 114 icons in one style: **an ink line and one patch of paint.** Lines from Lucide (ISC license); the patch and the movement are ours. `<Icon name="bell" />`.
 
-- Named by meaning (`knock`, `place`, `addPerson`), not by drawing.
+- Named by meaning (`place`, `bell`, `addPerson`), not by drawing.
 - The patch has the icon's usual paint. `paint={null}` gives the line alone, `onPaint` is for painted surfaces, `active` paints what is on.
-- `play={value}` makes it move once when the value changes. Six movements for everything: `swing`, `turn`, `knock`, `light`, `travel`, `draw`.
+- `play={value}` makes it move once when the value changes. Six movements for everything: `swing`, `turn`, `bump`, `light`, `travel`, `draw`.
 - A new one: add it to `scripts/make-icons.cjs`, run `npm run icons`. Then give it a Material Symbol in `scripts/make-material-icons.cjs` and run that with the folder of `@material-symbols/svg-400` (not a dependency: unpack it anywhere). Apache License 2.0.
 
 ## The app's own icon
@@ -131,7 +131,7 @@ The door, ajar, with light in it, on the lilac wash. Drawn by `scripts/make-bran
 
 ## Motion
 - **Things arrive, they don't fade in**: `arrive.pop` for small things, `rise` for cards, `next` for the next step, `drop` for messages, `side` for bars. `spring.pop` overshoots a little: selections, presses, badges. Large surfaces use `firm`.
-**Doors swing on a hinge, lights come on, what needs you knocks. Nothing else moves by itself.** Values in `src/theme/motion.ts`.
+**Doors swing on a hinge, lights come on, what needs you taps twice. Nothing else moves by itself.** Values in `src/theme/motion.ts`.
 
 | `duration` | ms | For |
 |---|---|---|
@@ -142,7 +142,7 @@ The door, ajar, with light in it, on the lilac wash. Drawn by `scripts/make-bran
 
 - `ease.out` for coming and going, `ease.inOut` for moving, `ease.hinge` for doors. `spring.settle` after a finger, `spring.firm` where it must stop dead.
 - Only transform and opacity, on the UI thread. Tabs don't slide.
-- What moves and why: your check-in strip closes up, a poll's bars go where the votes went, a door in "Doors you knocked on" stands as the answer does. Rows in long lists don't animate.
+- What moves and why: your check-in strip closes up, a poll's bars go where the votes went, a door in "Parties you asked for" stands as the answer does. Rows in long lists don't animate.
 - **Reduced motion:** doors and pills are simply where they belong, icons stand still, sheets fade.
 
 ## Haptics
@@ -153,8 +153,7 @@ One per action, in the same moment as the picture, never the only sign.
 | Button, chip, tab | Light, or a selection tick |
 | Start a party, go live | Medium |
 | Let a guest in, check in, accept a friend, the address opens | Success |
-| **Asking to come in** | **Knock-knock:** medium, 200 ms, light (`src/utils/haptics.ts`). With a knock of your own, that one instead |
-| A knock, played or tapped | One short, hard tap for each beat (`knockOnce`) |
+| **Asking to come in** | **Two taps:** medium, 200 ms, light (`twoTaps` in `src/utils/haptics.ts`). Downstairs rings feel the same, twice |
 
 ## Photos and video
 - `PartyPhoto`: the photo over a painted wall with the party's sign, so there is never an empty box. `WallFade` melts it into what is under it. Tap the event page's photo: `PhotoViewer` shows all of it.
@@ -166,10 +165,9 @@ One per action, in the same moment as the picture, never the only sign.
 
 ## The signature
 In Pastel and Neon. Doors stand only where somebody asks, waits or is let in; lists and cards show photos.
-1. **The door that answers** (`src/components/door/Door.tsx`). Closed: not asked. Ajar, with light in the gap: you knocked. Open, the leaf swung out and light on the floor: you're in. Dark: over. The same door is the map pin, the address card, the empty state and the raised plus in the tab bar.
-2. **Asking.** "Ask for a spot" opens a sheet with the party, a message and friends. Sending knocks twice, in the hand and on the wood, and the door opens a crack.
-3. **Your own knock.** A card at the end of that sheet, marked "Optional". Tap its door and it takes your rhythm: a small shake, and a ring from the finger. Everywhere else it is a row of dots, spaced like the rhythm. The host plays it, and your photo moves with every beat.
-4. **The yes.** Once, the door fills the screen: your rhythm, a breath, two knocks from inside, and it swings open into "You're in". About 3 seconds, and a tap skips it. A no has no door and no sound.
+1. **The door that answers** (`src/components/door/Door.tsx`). Closed: not asked. Ajar, with light in the gap: you asked. Open, the leaf swung out and light on the floor: you're in. Dark: over. The same door is the map pin, the address card, the empty state and the raised plus in the tab bar.
+2. **Asking.** "Ask for a spot" opens a sheet with the party, a message and friends. Sending taps twice in the hand, and the door opens a crack.
+3. **The yes.** Once, the door fills the screen: two taps from inside, and it swings open into "You're in". About 2 seconds, and a tap skips it. A no has no door and no sound.
 
 On the map: a door is a party, honey around it means live, a small house with a number is several. Tap a door and its card slides in; tap again and you are inside.
 
@@ -177,14 +175,14 @@ On the map: a door is a party, honey around it means live, a small house with a 
 OpenFreeMap streets repainted from `palette.map`: walls of the app, pale roads, green parks, the sea in pool. No shop names or road numbers. Only doors have paint. A private address is a dashed circle, never a door.
 
 ## Words
-- **A knock is only the optional rhythm.** You *ask for a spot*, and downstairs you *ring*. One word for three things was why nobody understood it.
-- Every feature is explained in `copy.explain`: what it is, whether you need it, how it goes, why. `<InfoButton topic="knock" />` opens it, and `/guide` lists them all. A new feature gets a topic.
+- **Nobody knocks.** You *ask for a spot*, and downstairs you *ring*. The knock, a rhythm for fun, was taken out on 2027-01-02: even explained, people took it for the way to say "I'm here".
+- Every feature is explained in `copy.explain`: what it is, whether you need it, how it goes, why. `<InfoButton topic="ask" />` opens it, and `/guide` lists them all. A new feature gets a topic.
 All in `src/copy/en.ts`. One word for each thing:
 
 | We say | Never |
 |---|---|
 | Party | Event |
-| Ask for a spot, knock | Request to join |
+| Ask for a spot | Request to join |
 | Let in, pass | Approve, decline |
 | Take back (a request), call off (a party) | Cancel |
 | Be friends | Add friend, connect |
