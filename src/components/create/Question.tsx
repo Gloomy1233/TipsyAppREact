@@ -1,6 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import { AppText } from "@/components/ui";
+import { AppText, NeedTag, type Need } from "@/components/ui";
 import type { EventDraft } from "@/utils/eventDraft";
 
 export interface StepProps {
@@ -9,10 +9,15 @@ export interface StepProps {
 }
 
 /** Something the host answers with anything but a text field, which has a label of its own. */
-export function Question({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+export function Question({ title, need, note, children }: { title: string; need?: Need; note?: string; children: React.ReactNode }) {
   return (
     <View className="gap-2.5">
-      <AppText variant="label">{title}</AppText>
+      <View className="flex-row items-baseline justify-between gap-3">
+        <AppText variant="label" className="shrink">
+          {title}
+        </AppText>
+        {need ? <NeedTag need={need} /> : null}
+      </View>
       {children}
       {note ? <AppText variant="caption">{note}</AppText> : null}
     </View>

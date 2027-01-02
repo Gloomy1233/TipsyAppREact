@@ -11,6 +11,8 @@ export interface StepperProps {
   min?: number;
   max?: number;
   step?: number;
+  /** What the number means, such as a time. */
+  format?: (value: number) => string;
   /** What is counted, for screen readers. */
   label?: string;
   className?: string;
@@ -22,6 +24,7 @@ export function Stepper({
   min = 0,
   max = 999,
   step = 1,
+  format = String,
   label = copy.stepper.number,
   className,
 }: StepperProps) {
@@ -39,11 +42,11 @@ export function Stepper({
       <AppText
         variant="heading"
         accessibilityRole="text"
-        accessibilityLabel={`${label}: ${value}`}
+        accessibilityLabel={`${label}: ${format(value)}`}
         accessibilityLiveRegion="polite"
         className="min-w-[44px] text-center"
       >
-        {value}
+        {format(value)}
       </AppText>
       <IconButton
         icon="plus"

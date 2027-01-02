@@ -7,11 +7,14 @@ import { AppText } from "./AppText";
 import { FieldNote } from "./FieldNote";
 import { IconButton } from "./IconButton";
 import { Loader } from "./Loader";
+import { NeedTag, type Need } from "./NeedTag";
 import { copy } from "@/copy";
 
 export interface InputProps extends TextInputProps {
   /** Above the field, always in sight. A search field may name itself with an icon instead. */
   label?: string;
+  /** Whether it can be left empty, next to the label. */
+  need?: Need;
   error?: string;
   hint?: string;
   /** Only where it says something the label doesn't, such as search. */
@@ -28,6 +31,7 @@ export interface InputProps extends TextInputProps {
 export const Input = forwardRef<TextInput, InputProps>(function Input(
   {
     label,
+    need,
     error,
     hint,
     icon,
@@ -51,7 +55,14 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
 
   return (
     <View className={cn("gap-1.5", !editable && "opacity-50", containerClassName)}>
-      {label && !inside ? <AppText variant="label">{label}</AppText> : null}
+      {label && !inside ? (
+        <View className="flex-row items-baseline justify-between gap-3">
+          <AppText variant="label" className="shrink">
+            {label}
+          </AppText>
+          {need ? <NeedTag need={need} /> : null}
+        </View>
+      ) : null}
       <View
         className={cn(
           "flex-row items-center gap-2.5 px-4",
@@ -73,11 +84,12 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
             {label}
           </AppText>
         ) : null}
+        {inside && need ? <NeedTag need={need} className="absolute right-4 top-2" /> : null}
         {icon ? <Icon name={icon} size={20} active={focused} /> : null}
         <TextInput
           ref={ref}
           accessibilityLabel={label ?? rest.placeholder}
-          accessibilityHint={error ?? hint}
+          accessibilityHint={[need && (need === "needed" ? copy.common.needed : copy.common.optional), error ?? hint].filter(Boolean).join(". ") || undefined}
           editable={editable}
           {...rest}
           // Full height: Android opens the keyboard only for a tap on the text itself.

@@ -12,7 +12,6 @@ import { copy } from "@/copy";
 
 /** What it is: the name, the words, the kind and the picture. */
 export function PartyStep({ draft, set, from }: StepProps & { from?: TipsyEvent }) {
-  const words = draft.description.trim().length;
   return (
     <>
       {from && draft.previous ? (
@@ -43,6 +42,7 @@ export function PartyStep({ draft, set, from }: StepProps & { from?: TipsyEvent 
 
       <Input
         label={copy.partyStep.title}
+        need="needed"
         placeholder={copy.partyStep.neonNightsBalconyEdition}
         value={draft.title}
         onChangeText={(title) => set({ title })}
@@ -61,17 +61,7 @@ export function PartyStep({ draft, set, from }: StepProps & { from?: TipsyEvent 
           ))}
         </View>
       </Question>
-      <Input
-        label={copy.partyStep.description}
-        placeholder={copy.partyStep.whatShouldGuestsExpect}
-        multiline
-        multilineHeight={120}
-        value={draft.description}
-        onChangeText={(description) => set({ description })}
-        maxLength={LIMITS.description}
-        hint={words > 0 && words < 20 ? copy.partyStep.moreCharactersToGo(20 - words) : undefined}
-      />
-      <Question title={copy.partyStep.cover}>
+      <Question title={copy.partyStep.cover} need="optional">
         <CoverPicker
           value={{ photo: draft.coverUri, video: draft.coverVideoUri, photoFromVideo: draft.coverFromVideo }}
           onChange={({ photo, video, photoFromVideo }) =>
@@ -79,6 +69,16 @@ export function PartyStep({ draft, set, from }: StepProps & { from?: TipsyEvent 
           }
         />
       </Question>
+      <Input
+        label={copy.partyStep.description}
+        need="optional"
+        placeholder={copy.partyStep.whatShouldGuestsExpect}
+        multiline
+        multilineHeight={100}
+        value={draft.description}
+        onChangeText={(description) => set({ description })}
+        maxLength={LIMITS.description}
+      />
     </>
   );
 }

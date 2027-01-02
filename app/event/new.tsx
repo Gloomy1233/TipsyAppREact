@@ -141,7 +141,10 @@ function Wizard({ from }: { from?: TipsyEvent }) {
       >
         <Animated.View key={stepName} entering={arrive.next} className="gap-7">
           {stepName === "party" ? (
-            <PartyStep draft={draft} set={set} from={from} />
+            <>
+              {from ? null : <AppText className="-mb-2 text-ink-dim">{copy.newParty.onlyThreeThings}</AppText>}
+              <PartyStep draft={draft} set={set} from={from} />
+            </>
           ) : stepName === "place" ? (
             <WhenWhereStep
               draft={draft}

@@ -33,6 +33,10 @@ import { deriveEventState, isEventHost } from "@/utils/eventState";
 import { goBack } from "@/utils/goBack";
 import { copy } from "@/copy";
 
+/** While making a party the last step is the last look. Here it only holds the extras. */
+/** Short, so that all four stay on one line of a phone. */
+const TABS: Record<StepName, string> = { ...STEP_TITLES, place: copy.editParty.timeAndPlace, extras: copy.editParty.extras };
+
 /** The same four parts a party is made of, in any order. Only what changed is saved. */
 function Form({ event, onCallOff }: { event: TipsyEvent; onCallOff: () => void }) {
   const toast = useToast();
@@ -95,7 +99,7 @@ function Form({ event, onCallOff }: { event: TipsyEvent; onCallOff: () => void }
   const note = problem
     ? troubled === part
       ? problem
-      : `${STEP_TITLES[troubled!]}: ${problem}`
+      : `${TABS[troubled!]}: ${problem}`
     : changed && news && guests > 0
       ? copy.editParty.aMessageAboutThe(guests, news)
       : null;
@@ -103,9 +107,9 @@ function Form({ event, onCallOff }: { event: TipsyEvent; onCallOff: () => void }
   return (
     <KeyboardSpace>
       <Header title={copy.editParty.editParty} subtitle={event.title} />
-      <View className="flex-row flex-wrap gap-2 px-5 pb-4">
+      <View className="flex-row flex-wrap gap-1.5 px-5 pb-4">
         {STEPS.map((step) => (
-          <Chip key={step} label={STEP_TITLES[step]} size="sm" selected={part === step} onPress={() => show(step)} />
+          <Chip key={step} label={TABS[step]} size="sm" selected={part === step} onPress={() => show(step)} />
         ))}
       </View>
       <ScrollView

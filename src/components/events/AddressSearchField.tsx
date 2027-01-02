@@ -84,7 +84,7 @@ export function AddressSearchField({ onSelect }: Props) {
               key={item.id}
               onPress={() => {
                 onSelect(item);
-                setQuery(item.label.slice(0, 80));
+                setQuery([item.address, item.areaLabel || item.city].filter(Boolean).join(", "));
                 setResults([]);
               }}
               className="flex-row items-start gap-2.5 border-b border-line px-3.5 py-3"

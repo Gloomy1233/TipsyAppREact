@@ -12,6 +12,7 @@ import type {
   UserProfile,
 } from "@/types/models";
 import { copy } from "@/copy";
+import { PARTY_EXTRAS } from "./extras";
 import { JOB_MINUTES, USUAL_KEY_HOUR } from "./night";
 
 /** In the order a host thinks: what, when and where, who. The last one can be skipped. */
@@ -67,6 +68,8 @@ export interface EventDraft {
   entry: EntryInfo;
   /** Small jobs for guests, in minutes after the start. */
   jobs: TipsyEvent["jobs"];
+  /** What this party does without. */
+  off: TipsyEvent["off"];
   capacity: number;
   minAge: number | null;
   visibility: EventVisibility;
@@ -102,6 +105,7 @@ export const newDraft = (now: number = Date.now()): EventDraft => ({
   keyHour: USUAL_KEY_HOUR,
   entry: NO_ENTRY,
   jobs: {},
+  off: [],
   capacity: 30,
   minAge: 18,
   visibility: "public",
@@ -179,6 +183,7 @@ export function draftOf(event: TipsyEvent): EventDraft {
     hiddenUntilApproved,
     keyHour: event.keyHour,
     jobs: event.jobs,
+    off: event.off,
     capacity: event.capacity,
     minAge: event.minAge,
     visibility: event.visibility,
@@ -222,8 +227,7 @@ export const linesOf = (text: string): string[] =>
 export function stepProblem(d: EventDraft, step: StepName, now: number = Date.now()): string | null {
   switch (step) {
     case "party":
-      if (d.title.trim().length < 4) return copy.draft.giveItATitle;
-      if (d.description.trim().length < 20) return copy.draft.tellGuestsABit;
+      if (d.title.trim().length < 2) return copy.draft.giveItATitle;
       return null;
     case "place":
       if (d.startsAt <= now) return copy.draft.thatTimeHasPassed;
@@ -282,6 +286,8 @@ export function toEventInput(d: EventDraft): CreateEventInput {
     hiddenUntilApproved: d.hiddenUntilApproved,
     keyHour: d.hiddenUntilApproved ? d.keyHour : null,
     jobs: jobsOf(d),
+    // A draft from before there was a choice has none.
+    off: PARTY_EXTRAS.filter((extra) => (d.off ?? []).includes(extra)),
     tags: [],
     previous: d.previous,
     // A draft from before there were bells has none.
@@ -331,6 +337,7 @@ export function previewOf(d: EventDraft, me: UserProfile): TipsyEvent {
     keyHour: rest.keyHour ?? null,
     jobs: rest.jobs ?? {},
     jobsTaken: [],
+    off: rest.off ?? [],
     createdAt: 0,
     updatedAt: 0,
   };

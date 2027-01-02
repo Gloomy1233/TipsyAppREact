@@ -10,6 +10,7 @@ export function TypedWhen({ label, mode, value, min, max, onChange }: TypedWhenP
   useEffect(() => setText(value), [value]);
   return (
     <input
+      className="typed-when"
       type={mode}
       aria-label={label}
       value={text}
@@ -23,6 +24,7 @@ export function TypedWhen({ label, mode, value, min, max, onChange }: TypedWhenP
       style={{
         flex: 1,
         minWidth: 0,
+        position: "relative",
         height: 48,
         padding: 0,
         border: 0,

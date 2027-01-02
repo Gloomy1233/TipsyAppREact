@@ -1,30 +1,32 @@
 import React from "react";
 import { View } from "react-native";
-import { Chip, Input, SegmentedControl, Stepper } from "@/components/ui";
+import { AppText, Chip, Fold, Input, SegmentedControl, Stepper } from "@/components/ui";
 import type { EventVisibility } from "@/types/models";
-import { JobsQuestion } from "@/components/jobs/JobsQuestion";
+import { JobsFold } from "@/components/jobs/JobsFold";
+import { Choices, Steps, type Choice } from "./Choices";
 import { Question, type StepProps } from "./Question";
 import { MIN_AGE } from "@/utils/age";
+import { parsePrice } from "@/utils/eventDraft";
+import { formatPrice } from "@/utils/format";
 import { copy } from "@/copy";
 
+const words = copy.guestsStep;
 const SIZES = [10, 20, 30, 50, 100];
 const AGES = [MIN_AGE, 21, 23, 25];
 
-const WHO: Record<EventVisibility, string> = {
-  public: copy.guestsStep.anyoneNearbyCanFind,
-  private:
-    copy.guestsStep.peopleFindTheTitle,
-  inviteOnly: copy.guestsStep.hiddenFromEveryoneBut,
-};
+const WAYS_IN: Choice<EventVisibility>[] = [
+  { value: "public", icon: "show", title: words.anyoneCanAsk, how: words.anyoneNearbyCanFind },
+  { value: "private", icon: "lock", title: words.hideTheDetails, how: words.peopleFindTheTitle },
+  { value: "inviteOnly", icon: "mail", title: words.inviteOnly, how: words.hiddenFromEveryoneBut },
+];
 
 /** Who comes in, and how many. */
 export function GuestsStep({ draft, set, least = 2 }: StepProps & { least?: number }) {
+  const cents = draft.entryType === "paid" ? parsePrice(draft.price) : null;
+  const entry = draft.entryType === "free" ? words.freeEntry : cents ? words.costs(formatPrice(cents, "EUR")) : words.noPriceYet;
   return (
     <>
-      <Question
-        title={copy.guestsStep.howManyPeopleYou}
-        note={least > 2 ? copy.guestsStep.areOnTheList(least) : undefined}
-      >
+      <Question title={words.howManyPeopleYou} note={least > 2 ? words.areOnTheList(least) : undefined}>
         <Stepper
           label={copy.common.people}
           value={draft.capacity}
@@ -37,7 +39,7 @@ export function GuestsStep({ draft, set, least = 2 }: StepProps & { least?: numb
             <Chip
               key={n}
               label={String(n)}
-              accessibilityLabel={copy.guestsStep.people(n)}
+              accessibilityLabel={words.people(n)}
               selected={draft.capacity === n}
               disabled={n < least}
               onPress={() => set({ capacity: n })}
@@ -46,56 +48,56 @@ export function GuestsStep({ draft, set, least = 2 }: StepProps & { least?: numb
         </View>
       </Question>
 
-      <Question title={copy.guestsStep.whoCanFindIt} note={WHO[draft.visibility]}>
-        <SegmentedControl
-          value={draft.visibility}
-          onChange={(visibility) => set({ visibility })}
-          options={[
-            { value: "public", label: copy.common.public },
-            { value: "private", label: copy.common.private },
-            { value: "inviteOnly", label: copy.guestsStep.inviteOnly },
-          ]}
-        />
-      </Question>
-
-      <Question
-        title={copy.guestsStep.ageLimit}
-        note={copy.guestsStep.guestsNeedABirthday}
-      >
-        <View className="flex-row flex-wrap gap-2">
-          {AGES.map((age) => (
-            <Chip
-              key={age}
-              label={`${age}+`}
-              selected={(draft.minAge ?? MIN_AGE) === age}
-              onPress={() => set({ minAge: age })}
-            />
-          ))}
+      <Question title={words.whoCanFindIt}>
+        <Choices options={WAYS_IN} value={draft.visibility} onChange={(visibility) => set({ visibility })} />
+        <View className="gap-3 rounded-lg bg-sunken p-4" accessibilityLiveRegion="polite">
+          <AppText variant="captionMedium" className="text-ink">
+            {words.howItGoes}
+          </AppText>
+          <Steps steps={draft.visibility === "inviteOnly" ? words.howInvitesGo : words.howAskingGoes} />
+          {draft.visibility === "inviteOnly" ? null : <AppText variant="caption">{words.friendsNeedntAsk}</AppText>}
         </View>
       </Question>
 
-      <Question title={copy.guestsStep.entry}>
-        <SegmentedControl
-          value={draft.entryType}
-          onChange={(entryType) => set({ entryType })}
-          options={[
-            { value: "free", label: copy.guestsStep.free },
-            { value: "paid", label: copy.guestsStep.paid },
-          ]}
-        />
-        {draft.entryType === "paid" ? (
-          <Input
-            label={copy.guestsStep.priceAPersonIn}
-            placeholder="10"
-            keyboardType="decimal-pad"
-            value={draft.price}
-            onChangeText={(price) => set({ price })}
-            containerClassName="mt-1"
-            hint={copy.guestsStep.guestsSeeItBefore}
+      <Fold
+        icon="cake"
+        title={words.ageAndEntry}
+        summary={`${draft.minAge ?? MIN_AGE}+, ${entry}`}
+        // A price that is missing has to be seen.
+        startOpen={draft.entryType === "paid" && cents === null}
+      >
+        <Question title={words.ageLimit} note={words.guestsNeedABirthday}>
+          <View className="flex-row flex-wrap gap-2">
+            {AGES.map((age) => (
+              <Chip key={age} label={`${age}+`} selected={(draft.minAge ?? MIN_AGE) === age} onPress={() => set({ minAge: age })} />
+            ))}
+          </View>
+        </Question>
+        <Question title={words.entry}>
+          <SegmentedControl
+            value={draft.entryType}
+            onChange={(entryType) => set({ entryType })}
+            options={[
+              { value: "free", label: words.free },
+              { value: "paid", label: words.paid },
+            ]}
           />
-        ) : null}
-      </Question>
-      <JobsQuestion draft={draft} set={set} />
+          {draft.entryType === "paid" ? (
+            <Input
+              label={words.priceAPersonIn}
+              need="needed"
+              placeholder="10"
+              keyboardType="decimal-pad"
+              value={draft.price}
+              onChangeText={(price) => set({ price })}
+              containerClassName="mt-1"
+              hint={words.guestsSeeItBefore}
+            />
+          ) : null}
+        </Question>
+      </Fold>
+
+      <JobsFold draft={draft} set={set} />
     </>
   );
 }

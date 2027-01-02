@@ -56,7 +56,8 @@ export function byNight(events: TipsyEvent[], now: number = Date.now()): NightGr
   const groups: NightGroup[] = [
     { key: "live", title: copy.common.onNow, events: [] },
     { key: "tonight", title: copy.when.tonight, events: [] },
-    { key: "tomorrow", title: copy.when.tomorrow, events: [] },
+    // Until six it is still last night, and the coming evening has today's date.
+    { key: "tomorrow", title: dayjs(now).hour() < NIGHT_ENDS ? copy.when.laterToday : copy.when.tomorrow, events: [] },
     { key: "week", title: copy.when.inTheNextDays, events: [] },
     { key: "later", title: copy.when.furtherAhead, events: [] },
   ];
