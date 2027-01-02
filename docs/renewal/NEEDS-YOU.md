@@ -7,7 +7,7 @@ Only you can do these. Go from top to bottom: each part needs the one before. Ti
 ## 1. Decide and get accounts
 - [ ] **18 and over.** Step 13 raised the lowest age from 13 to 18, because strangers meet in homes, and because both stores ask much more of apps for minors. The lowest limit a host can set is 18 too. If you disagree, change `MIN_AGE` in `src/utils/age.ts`, the same number in `firebase/firestore.rules`, and the web pages, before you go on.
 - [ ] **Google Play developer account**: https://play.google.com/console. It costs a fee once and checks who you are, which can take days, so start here. A new **personal** account must first run a closed test with **12 testers for 14 days in a row**. An organization's account doesn't.
-- [ ] **Expo account** (free): https://expo.dev. The project already has its id in `app.json`; sign in with the account that owns it.
+- [x] **Expo account**: signed in on this computer since 2027-01-02, and it is the one Tipsy belongs to.
 - [x] **Blaze plan** for the Firebase project `tipsyreact`. On again since 2027-01-01. If the billing account closes, all functions and photos stop: https://console.cloud.google.com/billing/linkedaccount?project=tipsyreact
 - [ ] **A budget alert** there, so that a bill can't surprise you.
 - [ ] **An email address for the public**, for the store page and the legal pages. Not your private one.
@@ -15,15 +15,13 @@ Only you can do these. Go from top to bottom: each part needs the one before. Ti
 ## 2. Keys, for notifications
 Without this part everything works except pings from the server.
 - [x] The Android app is registered with Firebase (`app.tipsy.mobile`), and its `google-services.json` is in the project. Done on 2027-01-02, with the owner's word.
-- [ ] Project settings, Service accounts, "Generate new private key". Save it **outside** the project folder. This one is secret: never commit or send it.
-- [ ] Hand that key to Expo: run this, choose Android, `production`, "Google Service Account", then the key for push notifications (FCM V1), and give it the file.
-  ```powershell
-  npx eas-cli login
-  ```
-  ```powershell
-  npx eas-cli credentials
-  ```
-- [ ] Then delete the file on your computer. **Leave the key itself alive in the console**: Expo sends every ping with it.
+- [x] The secret key for notifications is at Expo. Done by the owner on 2027-01-02.
+- [ ] **Replace that key once**, because its text was in a chat with Claude. About five minutes:
+  1. Firebase console, Project settings, Service accounts, "Generate new private key". It goes to Downloads. Don't open it, and don't drag it into a chat.
+  2. expo.dev, Tipsy, Credentials, Android, `app.tipsy.mobile`, "FCM V1 service account key": put the new file in place of the old one.
+  3. Google Cloud console, IAM, Service accounts, `firebase-adminsdk`, "Keys": delete the **old** one, whose id starts with `690cffc1`.
+  4. Delete both files from Downloads.
+- **Never put a secret key on GitHub.** The project there is public. Git ignores these files now, whatever folder they are in. A lost key is no problem: make a new one.
 
 ## 3. Put the backend live
 **Done on 2027-01-01, with the owner's word:** indexes, all 32 functions (Node 22), the database rules and the photo rules, with the permission for Storage to read the database. `onRequestCreated` and `onRequestDecided` are deleted.

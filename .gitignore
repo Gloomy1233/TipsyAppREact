@@ -44,3 +44,8 @@ firebase-debug.log
 
 # CodeGraph index (local to each machine)
 .codegraph/
+
+# Secret keys from Firebase. Never in the repository: it is public
+*firebase-adminsdk*.json
+*service-account*.json
+*serviceAccount*.json
