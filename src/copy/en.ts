@@ -1,6 +1,7 @@
 import { decks, kings } from "./decks.en";
 import { meet } from "./meet.en";
 import { pluralize } from "./pluralize";
+import { reviews } from "./reviews.en";
 
 /** ", Maria", or nothing while the name isn't there yet. */
 const to = (name?: string) => (name ? `, ${name}` : "");
@@ -24,7 +25,6 @@ export const en = {
     partyChat: "Party chat",
     couldntOpenThat: "Couldn't open that",
     night: "Night",
-    rating: (rating: string) => `${rating} of 5`,
     editProfile: "Edit profile",
     opensTheirProfile: "Opens their profile",
     beFriends: "Be friends",
@@ -346,8 +346,6 @@ export const en = {
   },
   eventCard: {
     hasAVideo: "Has a video",
-    rated: (rating: string) => `Rated ${rating}`,
-    newHost: "New host",
   },
   eventCover: {
     seeTheWholePhoto: "See the whole photo",
@@ -543,7 +541,6 @@ export const en = {
     nights: "Nights",
     guest: "Guest",
     guests: "Guests",
-    ratedByGuests: "Rated by guests",
     nothingHostedYet: "Nothing hosted yet",
     yourPartiesWhosWaiting: "Your parties, who's waiting and how it went: all of it shows up here.",
   },
@@ -814,6 +811,18 @@ export const en = {
           "You see it in live mode, and can answer that you turned it down.",
         ],
         why: "A message to you is better than a call to the police.",
+      },
+      reviews: {
+        title: "What guests say",
+        short: "Would they come again?",
+        what: "After a party, guests who were really there say whether they'd go to another one of this host's. It helps you decide whose home to walk into.",
+        steps: [
+          "The question is on the party's page for five days after it ends.",
+          "All answers are counted together, so the host never knows who said what.",
+          "Every guest has one voice for a host, however often they come. Friends of the host and brand-new accounts don't count.",
+          "A host's number shows once five different guests have answered.",
+        ],
+        why: "So you know a host is all right, and nobody can make up their own good name.",
       },
       pings: {
         title: "Pings",
@@ -1276,7 +1285,6 @@ export const en = {
     freeEntry: "Free entry",
     andOver: (minAge: number) => `${minAge} and over`,
     dressCode: "Dress code",
-    yourHostRated: (rating: string) => `Your host, rated ${rating}`,
     yourHost: (handle: string) => `Your host, @${handle}`,
     checkedIn: (checkedInCount: number) => `${checkedInCount} checked in`,
     waitingForYou: (pending: number) => `${pending} waiting for you`,
@@ -1327,7 +1335,6 @@ export const en = {
     unblock: "Unblock",
     hosted: "Hosted",
     beenTo: "Been to",
-    asAHost: "As a host",
     hostingNext: "Hosting next",
     nothingPlanned: "Nothing planned.",
     hasNothingPlannedThat: (name: string) => `${name} has nothing planned that you can see.`,
@@ -1438,7 +1445,6 @@ export const en = {
     settings: "Settings",
     hosted: "Hosted",
     beenTo: "Been to",
-    asAHost: "As a host",
     toBeFriends: (count: number) => `${pluralize(count, "person wants", "people want")} to be friends`,
     countFriends: (count: number) => pluralize(count, "friend"),
     findThePeopleYou: "Find the people you go out with",
@@ -1517,6 +1523,10 @@ export const en = {
     theGameIsOver: "That game is over. Start another one.",
     theTableIsFull: "The table is full. Somebody has to get up first.",
     gamesWaitForTheParty: "Games open when the party starts.",
+    reviewNotThere: "Only guests who checked in can say how it was.",
+    reviewFriend: "You're friends with the host, so this wouldn't count. That keeps it fair.",
+    reviewEarly: "You can say how it was once the party is over.",
+    reviewLate: "The five days are over. Next time!",
     meetFull: "Everybody is in already. That's 300 people!",
     meetNotIn: "Join first, then you can do this.",
     meetGone: "That's over already. Have a look at what's new.",
@@ -2286,4 +2296,5 @@ export const en = {
   },
 
   meet,
+  reviews,
 };

@@ -14,6 +14,7 @@ import {
 } from "firebase-admin/firestore";
 import { cleanUp, planCleanups } from "./cleanup";
 import { leaveRoom } from "./meet";
+import { keepRecord } from "./reviews";
 import {
   clock,
   dayAndArea,
@@ -115,6 +116,8 @@ export async function requestChanged(
   if (!after || after.silent || typeof after.user?.displayName !== "string") return;
   const event = (await db.doc(`events/${after.eventId}`).get()).data();
   if (!event) return;
+
+  if (after.status === "pending") await keepRecord(db, after.eventId, after.userId);
 
   const about = { imageUrl: event.coverUrl, data: { eventId: after.eventId } };
   const tellGuest = (type: string, title: string, body: string, ping?: Notice["ping"]) =>

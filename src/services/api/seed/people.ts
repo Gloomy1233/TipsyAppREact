@@ -229,7 +229,7 @@ export function addPeople(c: City) {
     avatarUrl: face(44),
     age: 29,
   });
-  /** Emoji in the name and a poor rating. */
+  /** Emoji in the name, and most guests wouldn't come again. */
   c.addUser("u_luna", "djluna", "DJ Luna 🌙", {
     bio: "Open format. Late, but worth it.",
     avatarUrl: face(30),

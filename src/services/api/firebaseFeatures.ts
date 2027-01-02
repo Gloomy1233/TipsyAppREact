@@ -59,6 +59,7 @@ import {
 } from "./checks";
 import type { FeatureApi } from "./featureTypes";
 import { firebaseMeet } from "./firebaseMeet";
+import { firebaseReviews } from "./firebaseReviews";
 import { privateDoc, readPrivate, watchDoc, watchList } from "./firebaseRead";
 import type { Unsubscribe } from "./types";
 
@@ -91,6 +92,7 @@ const newToken = () => {
 
 export const firebaseFeatures: FeatureApi = {
   ...firebaseMeet,
+  ...firebaseReviews,
 
   // -- pings -------------------------------------------------------------------
   async getPingSettings(userId) {

@@ -23,6 +23,7 @@ import {
 } from "./checks";
 import type { Topic } from "./demoApi";
 import { createDemoMeet } from "./demoMeet";
+import { createDemoReviews } from "./demoReviews";
 import type { FeatureApi } from "./featureTypes";
 import { NOTHING_EXTRA, cameTo, type DemoDb } from "./seed";
 import type { Unsubscribe } from "./types";
@@ -249,6 +250,7 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
 
   return {
     ...createDemoMeet(t, listen, inside),
+    ...createDemoReviews(t, listen),
 
     // -- pings -----------------------------------------------------------------------
     async getPingSettings(userId) {

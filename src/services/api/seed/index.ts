@@ -14,13 +14,14 @@ import { addMeetings } from "./meet";
 import { addNights } from "./nights";
 import { addParties } from "./parties";
 import { addPeople } from "./people";
+import { addReviews } from "./reviews";
 import { addSocial } from "./social";
 import { addTalk } from "./talk";
 
 export { DEMO_USER_ID, HALFWAY_USER_ID, NOTHING_EXTRA, cameTo, syncCounts, type DemoDb } from "./city";
 
 /** Raise this when the seed changes, so installed copies are rebuilt. */
-export const SEED_VERSION = 23;
+export const SEED_VERSION = 24;
 
 export function buildDemoCity(now: number = Date.now()): DemoDb {
   const city = new City(now);
@@ -33,6 +34,7 @@ export function buildDemoCity(now: number = Date.now()): DemoDb {
   addKeys(city);
   addGames(city);
   addMeetings(city);
+  addReviews(city);
   syncCounts(city.db);
   return city.db;
 }

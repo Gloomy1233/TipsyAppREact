@@ -22,6 +22,7 @@ import { useAction } from "@/hooks/useAction";
 import { useJourney } from "@/hooks/useJourney";
 import { useGuestKey } from "@/hooks/useKeys";
 import { useNewYes } from "@/hooks/useNewYes";
+import { useProfile } from "@/hooks/useSocial";
 import { useNow } from "@/hooks/useNow";
 import { useOpenEventChat } from "@/hooks/useOpenChat";
 import { useMyUserId } from "@/store/authStore";
@@ -46,6 +47,8 @@ import { GuestHouse } from "@/components/events/GuestHouse";
 import { EventStateBadge } from "@/components/events/EventStateBadge";
 import { LastTime } from "@/components/events/LastTime";
 import { WhoIMet } from "@/components/meet/WhoIMet";
+import { hostLine } from "@/components/reviews/HostScoreCard";
+import { ReviewCard } from "@/components/reviews/ReviewCard";
 import { JoinSheet } from "@/components/events/JoinSheet";
 import { LocationPrivacyCard } from "@/components/events/LocationPrivacyCard";
 import { GuestJourney, useCheckIn } from "@/components/journey/GuestJourney";
@@ -114,6 +117,8 @@ export default function EventDetails() {
   const journey = useJourney(isHost ? null : event, myRequest, membership);
   const checkIn = useCheckIn(id);
   const { members } = useEventMembers(id, isInside);
+  const { profile: hostProfile } = useProfile(event && !isHost ? event.hostId : undefined);
+  const hostScore = hostProfile?.hostScore;
   // Not over the sheet, and not for a party there is nothing left of.
   const yes = useNewYes(
     myRequest,
@@ -508,18 +513,14 @@ export default function EventDetails() {
                 </AppText>
                 <ListRow
                   left={
-                    <Avatar
-                      uri={event.host.avatarUrl}
-                      name={event.host.displayName}
-                      verified={event.host.isVerified}
-                    />
+                    <Avatar uri={event.host.avatarUrl} name={event.host.displayName} />
                   }
                   title={event.host.displayName}
                   subtitle={
                     isHost
                       ? copy.party.youHostThis
-                      : event.host.rating > 0
-                      ? copy.party.yourHostRated(event.host.rating.toFixed(1))
+                      : hostScore
+                      ? hostLine(hostScore, 0)
                       : copy.party.yourHost(event.host.handle)
                   }
                   chevron
@@ -557,6 +558,7 @@ export default function EventDetails() {
 
               {event.previous ? <LastTime event={event} isInside={isInside} /> : null}
 
+              {state === "ended" ? <ReviewCard event={event} member={membership} now={now} /> : null}
               {state === "ended" && isInside && now - event.endsAt < MET_KEPT_MS ? <WhoIMet eventId={event.id} /> : null}
 
               {event.detailsHidden || event.description ? (

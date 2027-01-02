@@ -11,7 +11,6 @@ export function UserRow({
   handle,
   avatarUrl,
   subtitle,
-  verified,
   right,
 }: {
   userId: string;
@@ -19,7 +18,6 @@ export function UserRow({
   handle?: string;
   avatarUrl: string | null;
   subtitle?: string;
-  verified?: boolean;
   /** Next to the row, not in it: a button inside a button can't be reached by a screen reader. */
   right?: React.ReactNode;
 }) {
@@ -35,7 +33,7 @@ export function UserRow({
         onPress={() => router.push(`/user/${userId}`)}
         className="flex-1 flex-row items-center gap-3 py-2.5"
       >
-        <Avatar uri={avatarUrl} name={name} size="md" verified={verified} />
+        <Avatar uri={avatarUrl} name={name} size="md" />
         <View className="flex-1">
           <AppText variant="bodySemibold" numberOfLines={2}>
             {name}

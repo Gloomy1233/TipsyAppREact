@@ -578,6 +578,10 @@ service cloud.firestore {
       match /players/{userId} {
         allow get: if isUser(userId);
       }
+      // How often somebody who asks really came. Only for who lets them in.
+      match /records/{userId} {
+        allow get, list: if isEventHost(eventId);
+      }
       match /meets/{meetId} {
         allow get, list: if signedIn() && me() in resource.data.userIds;
       }
@@ -1231,6 +1235,11 @@ service cloud.firestore {
     // farewells: a thank-you that waits for the morning. Its date would tell
     // the host when someone left, so not even they may read it here.
     // ------------------------------------------------------------------
+    match /reviews/{reviewId} {
+      // What I said myself, or that I haven't yet. Functions write and count them.
+      allow get: if signedIn() && (resource == null || resource.data.userId == me());
+    }
+
     match /farewells/{farewellId} {
       function validNote() {
         return text(next().note, 1, 120);

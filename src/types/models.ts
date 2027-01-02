@@ -51,6 +51,8 @@ export interface UserProfile {
   socialLinks: SocialLinks;
   /** Verification badge for trusted hosts. */
   isVerified: boolean;
+  /** Null until five different guests have said something. */
+  hostScore?: HostScore | null;
   stats: {
     hosted: number;
     attended: number;
@@ -440,6 +442,28 @@ export interface Story {
 // ---------------------------------------------------------------------------
 
 export type FriendStatus = "pending" | "accepted";
+
+/** "Would you go to another party of Maria's?" */
+export type ReviewAgain = "yes" | "maybe" | "no";
+export type ReviewGood = "safe" | "warm" | "music" | "people" | "described";
+/** What I said about a party. Only I can read it. */
+export interface HostReview {
+  again: ReviewAgain;
+  good: ReviewGood[];
+  at: number;
+}
+/** What guests say about a host, counted by the server. One voice for each guest, for ever. */
+export interface HostScore {
+  /** Would come again, out of `of`. */
+  again: number;
+  of: number;
+  liked: Record<ReviewGood, number>;
+}
+/** To how many parties somebody really came. */
+export interface GuestRecord {
+  came: number;
+  of: number;
+}
 
 export interface Friendship {
   id: string; // `${lowUserId}_${highUserId}`

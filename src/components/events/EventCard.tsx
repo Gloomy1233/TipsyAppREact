@@ -108,23 +108,16 @@ export const EventCard = memo(function EventCard({ event, preview = false, width
 
         <View className="mx-4 h-px bg-line" />
         <View className="flex-row items-center gap-2.5 px-4 py-3">
-          <Avatar uri={event.host.avatarUrl} name={event.host.displayName} size="sm" verified={event.host.isVerified} />
+          <Avatar uri={event.host.avatarUrl} name={event.host.displayName} size="sm" />
           <View className="flex-1">
             <AppText variant="captionMedium" className="text-ink" numberOfLines={1}>
               {event.host.displayName}
             </AppText>
-            {event.host.rating > 0 ? (
-              <View
-                accessible
-                accessibilityLabel={copy.eventCard.rated(event.host.rating.toFixed(1))}
-                className="flex-row items-center gap-1"
-              >
-                <Icon name="star" size={14} active />
-                <AppText variant="caption">{event.host.rating.toFixed(1)}</AppText>
-              </View>
-            ) : (
-              <AppText variant="caption">{copy.eventCard.newHost}</AppText>
-            )}
+            {event.host.handle ? (
+              <AppText variant="caption" numberOfLines={1}>
+                @{event.host.handle}
+              </AppText>
+            ) : null}
           </View>
           <GuestMeter event={event} over={state === "ended" || state === "cancelled"} cancelled={state === "cancelled"} />
         </View>

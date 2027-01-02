@@ -9,6 +9,7 @@ import {
 import { HOUR, isOver } from "./core";
 import { leaveParty, removeBlocked } from "./guests";
 import { forgetMeets } from "./meet";
+import { forgetVoices } from "./reviews";
 
 // -- limits --------------------------------------------------------------------------
 
@@ -143,6 +144,7 @@ export async function deleteAccount(db: Firestore, outside: Outside, userId: str
       event.collection("live").doc("ending").collection("votes").doc(userId).delete(),
       event.collection("live").doc("game").collection("answers").doc(userId).delete(),
       forgetMeets(db, eventId, userId),
+      event.collection("records").doc(userId).delete(),
     ]);
     await d.ref.delete();
   });
@@ -207,6 +209,7 @@ export async function deleteAccount(db: Firestore, outside: Outside, userId: str
   for (const folder of ["users", "eventCovers", "stories"]) {
     await outside.deleteFolder(`${folder}/${userId}/`);
   }
+  await forgetVoices(db, userId);
   await db.doc(`limits/${userId}`).delete();
   await each(db.collection("handles").where("userId", "==", userId), (d) => d.ref.delete());
   // With everything in `users/{id}/private`.

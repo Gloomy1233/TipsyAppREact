@@ -30,7 +30,7 @@ if (build.status) process.exit(build.status);
 // One part only: `npm run test:rules -- "the door"` (words from the names of tests), or `-- rules`
 // `-- functions`, `-- features` or `-- page` for one of the files.
 const [only] = process.argv.slice(2);
-const all = ["rules", "functions", "features", "meet", "page"];
+const all = ["rules", "functions", "features", "meet", "reviews", "page"];
 const files = all.includes(only) ? [only] : all;
 const pattern = only && !all.includes(only) ? ` --test-name-pattern="${only.replace(/"/g, "")}"` : "";
 

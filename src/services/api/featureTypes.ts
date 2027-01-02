@@ -14,6 +14,8 @@ import type {
   Farewell,
   FarewellNote,
   GuestKey,
+  GuestRecord,
+  HostReview,
   Invite,
   InvitePreview,
   JobKind,
@@ -140,6 +142,14 @@ export interface FeatureApi {
   /** Everything somebody can do here. What may be done is decided in `src/utils/meetRoom.ts`. */
   meet(eventId: string, userId: string, move: MeetMove): Promise<void>;
 
+  // -- how it was -------------------------------------------------------------------------
+  /** What I said about this party, or null. "soon": this backend doesn't know reviews yet. */
+  getMyReview(eventId: string, userId: string): Promise<HostReview | null | "soon">;
+  /** Only for who checked in, until five days after. Again changes it. Who may is in `src/utils/reviews.ts`. */
+  reviewParty(eventId: string, userId: string, review: Pick<HostReview, "again" | "good">): Promise<void>;
+  /** Host: to how many parties everybody who asked really came, by user id. */
+  subscribeRecords(eventId: string, cb: Listen<Record<string, GuestRecord>>, onError?: OnError): Unsubscribe;
+
   // -- thank-yous ------------------------------------------------------------------------------
   getFarewell(eventId: string, userId: string): Promise<Farewell | null>;
   /** Arrives the next morning with everyone else's. Again changes the text. */
@@ -168,4 +178,5 @@ export interface FeatureApi {
 }
 
 /** In files of its own: `demoMeet.ts` and `firebaseMeet.ts`. */
+export type ReviewApi = Pick<FeatureApi, "getMyReview" | "reviewParty" | "subscribeRecords">;
 export type MeetApi = Pick<FeatureApi, "subscribeMyMeeting" | "subscribeMeets" | "subscribeStreet" | "meet">;

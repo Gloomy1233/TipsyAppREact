@@ -21,6 +21,7 @@ export const TOPICS: Record<Topic, { icon: IconName; paint: PaintName; need: Nee
   games: { icon: "dice", paint: "rose", need: "optional" },
   ending: { icon: "music", paint: "lilac", need: "host" },
   neighbours: { icon: "mail", paint: "pool", need: "host" },
+  reviews: { icon: "heart", paint: "rose", need: "optional" },
   pings: { icon: "bell", paint: "pistachio", need: "optional" },
   stories: { icon: "camera", paint: "rose", need: "optional" },
 };

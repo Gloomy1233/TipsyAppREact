@@ -5,6 +5,7 @@
  */
 import { FieldValue, Timestamp, type DocumentData, type Firestore } from "firebase-admin/firestore";
 import { HOUR, millis } from "./core";
+import { countReviews, REVIEW_MS } from "./reviews";
 
 const DAY = 24 * HOUR;
 
@@ -13,6 +14,8 @@ export const KEPT = {
   door: 12 * HOUR,
   votes: DAY,
   neighbour: 2 * DAY,
+  /** Reviews are counted, all at once. */
+  score: REVIEW_MS,
   jobs: 7 * DAY,
   names: 30 * DAY,
 };
@@ -57,6 +60,7 @@ const WORK: Record<Kind, (db: Firestore, eventId: string) => Promise<unknown>> =
     if (token) await db.recursiveDelete(db.doc(`neighbourNotes/${token}`));
     await ref.delete();
   },
+  score: countReviews,
   async jobs(db, eventId) {
     await db.recursiveDelete(db.collection(`events/${eventId}/meets`));
     const rows = await Promise.all(
@@ -82,6 +86,7 @@ const WORK: Record<Kind, (db: Firestore, eventId: string) => Promise<unknown>> =
     await writer.close();
     await Promise.all([
       db.recursiveDelete(ref.collection("keys")),
+      db.recursiveDelete(ref.collection("records")),
       db.recursiveDelete(ref.collection("notes")),
       ref.collection("private").doc("entry").delete(),
       ref.collection("private").doc("newcomers").delete(),

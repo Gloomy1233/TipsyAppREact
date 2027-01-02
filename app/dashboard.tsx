@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 import { EventRow } from "@/components/events/EventRow";
 import { HostAgain } from "@/components/events/HostAgain";
+import { HostScoreCard } from "@/components/reviews/HostScoreCard";
 import { StatRow } from "@/components/social/ProfileParts";
 import {
   BottomBar,
@@ -116,16 +117,14 @@ export default function HostDashboard() {
         }
         ListHeaderComponent={
           nights > 0 ? (
-            <View className="px-5 pt-1">
+            <View className="gap-6 px-5 pt-1">
               <StatRow
                 stats={[
                   { label: nights === 1 ? copy.common.night : copy.hosting.nights, value: nights },
                   { label: guests === 1 ? copy.hosting.guest : copy.hosting.guests, value: guests },
-                  ...(me && me.stats.ratingCount > 0
-                    ? [{ label: copy.hosting.ratedByGuests, value: me.stats.rating, rating: true }]
-                    : []),
                 ]}
               />
+              <HostScoreCard score={me?.hostScore} />
             </View>
           ) : null
         }

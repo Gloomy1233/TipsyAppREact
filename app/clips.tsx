@@ -38,7 +38,7 @@ function Words({ event }: { event: TipsyEvent }) {
         {[whenOf(event), event.location.approx.areaLabel].join(", ")}
       </AppText>
       <View className="flex-row items-center gap-3">
-        <Avatar uri={event.host.avatarUrl} name={event.host.displayName} size="sm" verified={event.host.isVerified} />
+        <Avatar uri={event.host.avatarUrl} name={event.host.displayName} size="sm" />
         <AppText variant="captionMedium" className="flex-1 text-white" numberOfLines={1}>
           {event.host.displayName}
         </AppText>

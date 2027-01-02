@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Icon } from "@/components/icons/Icon";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
-import type { DoorTeam, EventRequest, TipsyEvent } from "@/types/models";
+import type { DoorTeam, EventRequest, GuestRecord, TipsyEvent } from "@/types/models";
 import {
   useEvent,
   useEventRequests,
@@ -17,9 +17,11 @@ import { useNow } from "@/hooks/useNow";
 import { getApi } from "@/services/api";
 import { useOpenDm } from "@/hooks/useOpenChat";
 import { useMarkSeen } from "@/hooks/usePings";
+import { useRecords } from "@/hooks/useReviews";
 import { deriveEventState, isEventHost, placesLeft } from "@/utils/eventState";
 import { useMyUserId } from "@/store/authStore";
 import { fromNow } from "@/utils/datetime";
+import { RECORD_FROM } from "@/utils/reviews";
 import { hasExtra } from "@/utils/extras";
 import { jobHours } from "@/components/jobs/JobPicker";
 import { JOB_ICONS } from "@/constants/jobs";
@@ -86,6 +88,7 @@ function RequestCard({
   head,
   asking = false,
   door,
+  record,
 }: {
   request: EventRequest;
   event: TipsyEvent | null;
@@ -93,6 +96,8 @@ function RequestCard({
   asking?: boolean;
   /** Who may open the door. Left out until it is known. */
   door?: DoorTeam;
+  /** To how many parties they really came. */
+  record?: GuestRecord;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -176,6 +181,11 @@ function RequestCard({
             <AppText variant="caption">
               {copy.door.beenToAsked(request.user.attended, fromNow(request.createdAt))}
             </AppText>
+            {record && record.of >= RECORD_FROM ? (
+              <AppText variant="captionMedium" className="text-ink">
+                {copy.reviews.record.came(record.came, record.of)}
+              </AppText>
+            ) : null}
             {request.plusOnes > 0 ? (
               <AppText variant="captionMedium" className="mt-0.5 text-ink">
                 {brings < request.plusOnes
@@ -358,6 +368,7 @@ export default function EventRequests() {
   const { event, loading: eventLoading, error: eventError, retry: retryEvent } = useEvent(id);
   const isHost = isEventHost(event, userId);
   const { requests, loading, error, retry } = useEventRequests(isHost ? id : undefined);
+  const records = useRecords(id, isHost);
   const [tab, setTab] = useState<Tab>(first === "approved" ? "approved" : "pending");
 
   const counts = !!event?.keyHour && event.status !== "cancelled";
@@ -446,7 +457,7 @@ export default function EventRequests() {
           viewabilityConfig={LOOKED_AT}
           onViewableItemsChanged={onViewableItemsChanged}
           // The hour can begin while the list stands still.
-          extraData={[asking, team]}
+          extraData={[asking, team, records]}
           renderItem={({ item }) => (
             <View className="px-5">
               {item.type === "count" ? (
@@ -454,7 +465,7 @@ export default function EventRequests() {
               ) : item.type === "heading" ? (
                 <SectionHeading title={item.title} className="pb-3 pt-4" />
               ) : (
-                <RequestCard key={item.key} request={item.request} event={event} head={item.head} asking={asking} door={known ? team : undefined} />
+                <RequestCard key={item.key} request={item.request} event={event} head={item.head} asking={asking} door={known ? team : undefined} record={records?.[item.request.userId]} />
               )}
             </View>
           )}

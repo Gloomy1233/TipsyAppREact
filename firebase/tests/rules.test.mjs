@@ -926,6 +926,24 @@ describe("the end of the night", () => {
     await assertSucceeds(updateDoc(at("host", "events/tonight"), { endsAt: now(), updatedAt: now() }));
     await assertFails(setDoc(live("host"), ending()));
   });
+  test("what I said about a party is mine, who shows up is for hosts, and nobody writes either", async () => {
+    await given({
+      "reviews/tonight_alice": { eventId: "tonight", userId: "alice", hostId: "host", again: "no", good: [] },
+      "hostVoices/host_alice": { hostId: "host", guestId: "alice", again: "no" },
+      "events/tonight/records/alice": { came: 1, of: 4 },
+    });
+    await assertSucceeds(getDoc(at("alice", "reviews/tonight_alice")));
+    // Not answered yet: nothing there, and no error.
+    await assertSucceeds(getDoc(at("bob", "reviews/tonight_bob")));
+    await all(["host", "bob"], (u) => assertFails(getDoc(at(u, "reviews/tonight_alice"))));
+    await assertFails(getDocs(query(collection(db("host"), "reviews"), where("hostId", "==", "host"))));
+    await all(["host", "alice"], (u) => assertFails(getDoc(at(u, "hostVoices/host_alice"))));
+    await assertSucceeds(getDocs(collection(db("host"), "events/tonight/records")));
+    await all(["alice", "mallory"], (u) => assertFails(getDoc(at(u, "events/tonight/records/alice"))));
+    for (const path of ["reviews/tonight_alice", "hostVoices/host_alice", "events/tonight/records/alice"])
+      await all(["alice", "host"], (u) => assertFails(setDoc(at(u, path), { userId: u, again: "yes", came: 9, of: 9 })));
+    await assertFails(updateDoc(at("host", "users/host"), { hostScore: { again: 99, of: 99, liked: {} } }));
+  });
   test("meeting people: the street for everyone in, a card for the two, the rest for nobody", async () => {
     await given({
       "events/tonight/live/street": { lights: 3, people: [] },

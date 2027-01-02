@@ -20,6 +20,8 @@ import type {
   Friendship,
   GeoPointLite,
   GuestKey,
+  GuestRecord,
+  HostReview,
   Invite,
   MediaComment,
   MediaItem,
@@ -75,6 +77,9 @@ export interface DemoDb {
   /** Who meets whom at a party. Only the server sees this one; people see `meets`. */
   rooms: Row<MeetRoom>[];
   meets: OfParty<Meet>[];
+  reviews: OfParty<HostReview & { userId: string }>[];
+  /** Parties somebody was at before the demo city, by user id. Only the demo has these. */
+  records: Row<GuestRecord>[];
   farewells: OfParty<Farewell & { userId: string }>[];
   farewellNotes: OfParty<FarewellNote>[];
   liftNotes: OfParty<NeighbourNote>[];
@@ -207,6 +212,8 @@ export class City {
     gameAnswers: [],
     rooms: [],
     meets: [],
+    reviews: [],
+    records: [],
     farewells: [],
     farewellNotes: [],
     liftNotes: [],

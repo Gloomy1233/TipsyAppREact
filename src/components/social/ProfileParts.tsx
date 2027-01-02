@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { useFrame } from "@/hooks/useFrame";
 import { PartyPhoto } from "@/components/events/PartyPhoto";
-import { Icon } from "@/components/icons/Icon";
 import { AppText, Avatar, Button, paintOf, Trait, WallFade } from "@/components/ui";
 import { interestArt, interestIcon } from "@/constants/events";
 import { useAction } from "@/hooks/useAction";
@@ -57,7 +56,7 @@ export function ProfileCover({
             <Path d={cookie(50, 50, 50, 9, 0.14)} fill={palette.paint[paintOf(profile.displayName)]} />
           </Svg>
           <View className="rounded-full border-4 border-app bg-app">
-            <Avatar uri={profile.avatarUrl} name={profile.displayName} size="hero" verified={profile.isVerified} />
+            <Avatar uri={profile.avatarUrl} name={profile.displayName} size="hero" />
           </View>
         </Animated.View>
         <AppText variant={long ? "title" : "hero"} className="mt-1 text-center">
@@ -88,8 +87,6 @@ export function ProfileCover({
 export interface Stat {
   label: string;
   value: number;
-  /** Out of five stars. */
-  rating?: boolean;
 }
 
 /** Stays behind the clock while a profile scrolls, so that words never run into it. */
@@ -110,16 +107,13 @@ export function StatRow({ stats }: { stats: Stat[] }) {
           <View
             key={s.label}
             accessible
-            accessibilityLabel={`${s.label}: ${s.rating ? copy.common.rating(s.value.toFixed(1)) : s.value}`}
+            accessibilityLabel={`${s.label}: ${s.value}`}
             className="flex-1 items-center rounded-xl px-1.5 pb-3.5 pt-3"
             style={{ backgroundColor: c.wall }}
           >
-            <View className="flex-row items-center gap-1">
-              <AppText variant="title" style={{ color: c.on }}>
-                {s.rating ? s.value.toFixed(1) : compactNumber(s.value)}
-              </AppText>
-              {s.rating ? <Icon name="star" size={20} active color={c.on} paint={null} /> : null}
-            </View>
+            <AppText variant="title" style={{ color: c.on }}>
+              {compactNumber(s.value)}
+            </AppText>
             <AppText variant="captionMedium" className="text-center" style={{ color: c.on }}>
               {s.label}
             </AppText>

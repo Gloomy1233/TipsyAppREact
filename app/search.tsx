@@ -33,7 +33,6 @@ interface Person {
   name: string;
   avatarUrl: string | null;
   subtitle: string;
-  verified?: boolean;
 }
 type Row = { type: "person"; key: string; person: Person } | { type: "event"; key: string; event: TipsyEvent };
 
@@ -46,7 +45,6 @@ function PersonRow({ person }: { person: Person }) {
       name={person.name}
       avatarUrl={person.avatarUrl}
       subtitle={person.subtitle}
-      verified={person.verified}
       right={
         person.id === myId ? undefined : (
           <IconButton
@@ -85,7 +83,6 @@ export default function Search() {
           id: u.id,
           name: u.displayName,
           avatarUrl: u.avatarUrl,
-          verified: u.isVerified,
           subtitle: copy.search.handleAndParties(u.handle, u.stats.attended),
         }))
       : accepted.map((f) => {

@@ -33,6 +33,7 @@ import {
   useSendFriendRequest,
 } from "@/hooks/useSocial";
 import { useMyUserId } from "@/store/authStore";
+import { HostScoreCard } from "@/components/reviews/HostScoreCard";
 import type { UserProfile } from "@/types/models";
 import { deriveEventState } from "@/utils/eventState";
 import { goBack } from "@/utils/goBack";
@@ -212,11 +213,9 @@ export default function UserProfileScreen() {
               stats={[
                 { label: copy.person.hosted, value: stats.hosted },
                 { label: copy.person.beenTo, value: stats.attended },
-                ...(stats.ratingCount > 0
-                  ? [{ label: copy.person.asAHost, value: stats.rating, rating: true }]
-                  : []),
               ]}
             />
+            {stats.hosted > 0 || profile.hostScore ? <HostScoreCard score={profile.hostScore} /> : null}
             <SectionHeading title={copy.person.hostingNext} className="pb-1 pt-2" />
           </>
         )}

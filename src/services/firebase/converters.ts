@@ -33,6 +33,8 @@ import type {
   Friendship,
   GeoPointLite,
   GuestKey,
+  GuestRecord,
+  HostReview,
   Invite,
   JobKind,
   LiveNow,
@@ -120,6 +122,10 @@ export const userModel: Model<UserProfile> = z.object({
     })
     .catch({}),
   isVerified: flag(false),
+  hostScore: z
+    .object({ again: count, of: count, liked: z.object({ safe: count, warm: count, music: count, people: count, described: count }) })
+    .nullable()
+    .catch(null),
   stats: z.preprocess(
     (v) => v ?? {},
     z.object({
@@ -607,6 +613,16 @@ export const streetModel: Model<MeetStreet> = z.object({
   lights: count,
   people: z.array(z.object({ userId: z.string(), name: text, avatarUrl: textOrNull, lights: count })).catch([]),
 });
+
+/** `reviews/{eventId_userId}` */
+export const reviewModel: Model<HostReview> = z.object({
+  again: z.enum(["yes", "maybe", "no"]),
+  good: z.array(z.enum(["safe", "warm", "music", "people", "described"])).catch([]),
+  at: time,
+});
+
+/** `events/{id}/records/{userId}` */
+export const recordModel: Model<GuestRecord & { id: string }> = z.object({ id, came: count, of: count });
 
 /** `farewells/{eventId_userId}` */
 export const farewellModel: Model<Farewell> = z.object({ note: z.string(), deliverAt: time });

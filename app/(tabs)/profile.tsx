@@ -72,7 +72,6 @@ function Top({ me, hasHosted }: { me: UserProfile; hasHosted: boolean }) {
           stats={[
             { label: copy.profile.hosted, value: stats.hosted },
             { label: copy.profile.beenTo, value: stats.attended },
-            ...(stats.ratingCount > 0 ? [{ label: copy.profile.asAHost, value: stats.rating, rating: true }] : []),
           ]}
         />
         <RowGroup>

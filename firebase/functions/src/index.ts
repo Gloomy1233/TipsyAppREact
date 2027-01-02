@@ -41,6 +41,7 @@ import {
 import { meet as meetSomebody } from "./meet";
 import { doorAlerted, keyChanged, ringChanged, signalled } from "./night";
 import { expoPush } from "./pings";
+import * as reviews from "./reviews";
 import { blockChanged, deleteAccount as removePerson, reportCreated, tooManyFriendRequests } from "./safety";
 
 // A bug or an attack can't run up the bill without end.
@@ -88,6 +89,7 @@ export const takeKey = asked((me, { code }) => invites.takeKey(db, me, code));
 export const setPlusOne = asked((me, data) => invites.setPlusOne(db, me, data));
 
 export const meet = asked((me, data) => meetSomebody(db, me, data));
+export const reviewParty = asked((me, data) => reviews.reviewParty(db, me, data));
 
 /** Takes a while for someone who was at many parties. */
 export const deleteAccount = asked(
