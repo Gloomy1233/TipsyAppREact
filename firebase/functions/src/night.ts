@@ -73,15 +73,16 @@ export async function ringChanged(
   if (after.status === "in" && before?.status !== "in") {
     const ref = db.doc(`eventMembers/${eventId}_${userId}`);
     await db.runTransaction(async (tx) => {
-      const member = (await tx.get(ref)).data();
-      if (member && !member.checkedInAt) tx.update(ref, { checkedInAt: FieldValue.serverTimestamp() });
+      const [member, party] = (await tx.getAll(ref, db.doc(`events/${eventId}`))).map((d) => d.data());
+      // A ring left over from the night doesn't make somebody a guest the day after.
+      if (member && !member.checkedInAt && party && !isOver(party, now)) tx.update(ref, { checkedInAt: FieldValue.serverTimestamp() });
     });
   }
   if (after.status !== "waiting" || before?.count === after.count) return;
   const e = (await db.doc(`events/${eventId}`).get()).data();
   if (!e) return;
   const people = (await doorPeople(db, eventId, e, now)).filter((id) => id !== userId);
-  await pingOnce(db, push, `ring_${eventId}_${userId}_${after.count}`, eventId, people, {
+  await pingOnce(db, push, `ring_${eventId}_${userId}_${after.count}_${millis(after.at)}`, eventId, people, {
     kind: "parties",
     title: "Someone is downstairs",
     body: "Open Tipsy to see who it is.",
@@ -235,6 +236,13 @@ export function morningAfter(endsAt: number, zone = "Europe/Athens"): number {
 }
 
 /** All notes of a night arrive together, as one entry in the inbox. */
+/** The night ended early, so its morning may be earlier too. */
+export async function hurryFarewells(db: Firestore, eventId: string, event: DocumentData): Promise<void> {
+  const deliverAt = Timestamp.fromMillis(morningAfter(millis(event.endsAt), event.timezone));
+  const { docs } = await db.collection("farewells").where("eventId", "==", eventId).get();
+  await Promise.all(docs.filter((d) => millis(d.data().deliverAt) > deliverAt.toMillis()).map((d) => d.ref.update({ deliverAt })));
+}
+
 export async function deliverFarewells(db: Firestore, push: Push, now = Date.now()): Promise<number> {
   const due = await db.collection("farewells").where("deliverAt", "<=", Timestamp.fromMillis(now)).limit(300).get();
   const parties = new Map<string, typeof due.docs>();

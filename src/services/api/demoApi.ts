@@ -21,7 +21,7 @@ import type {
 import { ageOn } from "@/utils/age";
 import { byStart } from "@/utils/eventFilters";
 import { fullDate } from "@/utils/datetime";
-import { deriveEventState, placesLeft } from "@/utils/eventState";
+import { deriveEventState, placesLeft, storyTag } from "@/utils/eventState";
 import { approximateLocation, circleStillFits, distanceKm } from "@/utils/geo";
 import { AppError, reportError } from "@/services/errors";
 import { ADDRESS_CLOSES, inKeyHour, jobTimes, keyOpensAt, nextTurnOfKey, JOB_KINDS } from "@/utils/night";
@@ -280,6 +280,8 @@ const seenBy = (event: TipsyEvent, viewerId: string | null): TipsyEvent => {
 
 const mayOpen = (event: TipsyEvent, viewerId: string | null) =>
   isInside(event, viewerId) ||
+  // Asked with a code while it was full: they may see what they wait for.
+  db.requests.some((r) => r.id === `${event.id}_${viewerId}` && r.status === "pending") ||
   (event.visibility !== "inviteOnly" && !blockedBetween(event.hostId, viewerId));
 
 const NO_ACCESS = () =>
@@ -1052,6 +1054,11 @@ export const demoApi: TipsyApi = {
       throw refuse("already-answered");
     }
     if (["ended", "cancelled"].includes(deriveEventState(event))) throw refuse("over");
+    if (decision === "approved" && blockedBetween(event.hostId, r.userId)) throw refuse("no-request");
+    if (decision === "approved" && event.minAge !== null) {
+      const { age } = getUser(r.userId);
+      if (age === null || age < event.minAge) throw refuse(age === null ? "age-needed" : "too-young");
+    }
     const people = 1 + r.plusOnes;
     if (decision === "approved" && people > placesLeft(event)) throw refuse("full", placesLeft(event));
     if (decision === "approved" && withJob) {
@@ -1430,7 +1437,7 @@ export const demoApi: TipsyApi = {
           title: `${user.displayName} commented`,
           body: text,
           imageUrl: m.thumbUrl,
-          data: { mediaId, eventId: m.eventId },
+          data: { mediaId, eventId: m.eventId, byId: userId },
         });
       }
     }
@@ -1458,7 +1465,7 @@ export const demoApi: TipsyApi = {
     await wait(700);
     const owner = getUser(ownerId);
     const event = input.eventId
-      ? db.events.find((e) => e.id === input.eventId)
+      ? storyTag(eventOf(input.eventId))
       : null;
     db.stories.unshift({
       id: uid(),
@@ -1468,7 +1475,7 @@ export const demoApi: TipsyApi = {
         handle: owner.handle,
         avatarUrl: owner.avatarUrl,
       },
-      eventId: input.eventId,
+      eventId: event?.id ?? null,
       eventTitle: event?.title ?? null,
       kind: input.kind,
       url: input.localUri,
@@ -1620,7 +1627,7 @@ export const demoApi: TipsyApi = {
       if (event) event.counts.pending = Math.max(0, event.counts.pending - 1);
     });
     db.notifications = db.notifications.filter(
-      (n) => !(n.userId === userId && n.data.userId === otherId),
+      (n) => !(n.userId === userId && (n.data.userId === otherId || n.data.byId === otherId)),
     );
     notify("blocks", "friendships", "requests", "events", "notifications", "members", "chats", "door", "games");
   },

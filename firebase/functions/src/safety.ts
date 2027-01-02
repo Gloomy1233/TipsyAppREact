@@ -15,6 +15,8 @@ import { forgetVoices } from "./reviews";
 
 const PER_HOUR = { requests: 20, friends: 20 };
 const REPORTS_A_DAY = 20;
+/** Parties one person can publish in a day. Nobody hosts ten, but a script hosts thousands. */
+const PARTIES_A_DAY = 10;
 
 /** Counts what someone did lately, this one included. */
 const tooMany = async (rows: Query, since: number, most: number) => {
@@ -27,6 +29,17 @@ export const tooManyRequests = (db: Firestore, userId: string) =>
 
 export const tooManyFriendRequests = (db: Firestore, userId: string) =>
   tooMany(db.collection("friends").where("requestedBy", "==", userId), HOUR, PER_HOUR.friends);
+
+/** Too many parties in a day: this one never appears. True if it is gone. */
+export async function partyCreated(db: Firestore, eventId: string, event: DocumentData): Promise<boolean> {
+  if (!(await tooMany(db.collection("events").where("hostId", "==", event.hostId), 24 * HOUR, PARTIES_A_DAY))) return false;
+  await Promise.all([
+    db.recursiveDelete(db.doc(`events/${eventId}`)),
+    db.doc(`eventMembers/${eventId}_${event.hostId}`).delete(),
+    db.doc(`chats/event_${eventId}`).delete(),
+  ]);
+  return true;
+}
 
 /** One person can't bury the reports of others. */
 export async function reportCreated(db: Firestore, reportId: string, report: DocumentData): Promise<void> {

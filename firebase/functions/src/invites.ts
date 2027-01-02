@@ -15,6 +15,8 @@ const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const LENGTH = 6;
 const TRIES_AN_HOUR = 10;
 const PER_PARTY = 50;
+/** For friends of one guest, who may change their mind a few times. */
+const PER_GUEST = 20;
 
 const newCode = () => Array.from({ length: LENGTH }, () => LETTERS[randomInt(LETTERS.length)]).join("");
 
@@ -49,7 +51,7 @@ export async function createInvite(
     const party = await partyIn(tx, db, eventId);
     mustHost(party, actorId);
     if (isOver(party.event)) throw new Refused("failed-precondition", "over");
-    const made = await tx.get(db.collection("invites").where("eventId", "==", eventId).count());
+    const made = await tx.get(db.collection("invites").where("eventId", "==", eventId).where("kind", "==", "host").count());
     if (made.data().count >= PER_PARTY) throw new Refused("resource-exhausted", "too-many-invites");
     const from = (await tx.get(db.doc(`users/${actorId}`))).data();
     const code = await freeCode(tx, db);
@@ -190,7 +192,8 @@ export function takeKey(db: Firestore, userId: string, typed: unknown) {
       if (invite.kind === "plusOne") {
         const f = friend.data();
         const mine = f?.guests?.find((g: DocumentData) => g.id === invite.guestId);
-        if (f?.status !== "approved" || mine?.status !== "keySent") {
+        // A code from an earlier time on the list, or a "no" from the host, isn't undone by a friend.
+        if (f?.status !== "approved" || mine?.status !== "keySent" || mine.code !== code || request.data()?.status === "rejected") {
           throw new Refused("failed-precondition", "closed");
         }
         const guests = f.guests.map((g: DocumentData) => (g === mine ? { ...g, status: "keyUsed" } : g));
@@ -240,6 +243,12 @@ export async function setPlusOne(
     if (guest.status === status) return { code: guest.code ?? null };
     if (guest.status === "keyUsed" || guest.status === "cant") {
       throw new Refused("failed-precondition", "used");
+    }
+    if (status === "keySent") {
+      const sent = await tx.get(
+        db.collection("invites").where("eventId", "==", eventId).where("kind", "==", "plusOne").where("fromId", "==", userId).count(),
+      );
+      if (sent.data().count >= PER_GUEST) throw new Refused("resource-exhausted", "too-many-invites");
     }
     const code = status === "keySent" ? await freeCode(tx, db) : null;
     const { code: old, ...rest } = guest;

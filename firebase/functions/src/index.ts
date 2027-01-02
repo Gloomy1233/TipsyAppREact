@@ -22,6 +22,7 @@ import { blockedBetween, notify, Refused, type Push } from "./core";
 import * as guests from "./guests";
 import * as invites from "./invites";
 import {
+  commentWritten,
   addressChanged,
   eventChanged,
   hostedAgain,
@@ -29,7 +30,6 @@ import {
   filesOfStory,
   memberChanged,
   messageCreated,
-  recountComments,
   recountHosted,
   recountMedia,
   refreshGuestPreview,
@@ -42,7 +42,7 @@ import { meet as meetSomebody } from "./meet";
 import { doorAlerted, keyChanged, ringChanged, signalled } from "./night";
 import { expoPush } from "./pings";
 import * as reviews from "./reviews";
-import { blockChanged, deleteAccount as removePerson, reportCreated, tooManyFriendRequests } from "./safety";
+import { blockChanged, deleteAccount as removePerson, partyCreated, reportCreated, tooManyFriendRequests } from "./safety";
 
 // A bug or an attack can't run up the bill without end.
 setGlobalOptions({ maxInstances: 10 });
@@ -160,6 +160,7 @@ export const onMessageCreated = onDocumentCreated("chats/{chatId}/messages/{mess
 export const onEventCreated = onDocumentCreated("events/{eventId}", async (event) => {
   const e = event.data?.data();
   if (!e) return;
+  if (await partyCreated(db, event.params.eventId, e)) return;
   await recountHosted(db, e.hostId);
   await refreshGuestPreview(db, event.params.eventId);
   await hostedAgain(db, push, event.params.eventId, e);
@@ -248,7 +249,7 @@ export const onMediaLiked = onDocumentUpdated("media/{mediaId}", async (event) =
 });
 
 export const onCommentWritten = onDocumentWritten("media/{mediaId}/comments/{commentId}", (event) =>
-  recountComments(db, event.params.mediaId),
+  commentWritten(db, push, event.params.mediaId, event.params.commentId, event.data?.before.data(), event.data?.after.data()),
 );
 
 export const onStoryDeleted = onDocumentDeleted("stories/{storyId}", async (event) => {

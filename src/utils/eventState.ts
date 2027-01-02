@@ -10,6 +10,10 @@ export const isEventHost = (
   userId: string | null | undefined,
 ): boolean => !!event && !!userId && (event.hostId === userId || event.coHostIds.includes(userId));
 
+/** The party a story can name. Everybody sees stories, and an invite-only party stays a secret. */
+export const storyTag = (event: TipsyEvent | null | undefined): TipsyEvent | null =>
+  event && event.visibility !== "inviteOnly" ? event : null;
+
 /** How many more people fit. The host counts, and so does every friend a guest brings. */
 export const placesLeft = (event: Seats): number =>
   Math.max(0, event.capacity - event.counts.approved);

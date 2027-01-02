@@ -275,7 +275,7 @@ describe("codes", () => {
     assert.deepEqual([invite.label, invite.maxUses, invite.usedBy, invite.fromName], ["Eleni", 1, [], "host"]);
     await assert.rejects(invites.createInvite(db, "alice", { eventId: "e" }), refused("not-host"));
     for (const maxUses of [0, 11, 1.5, "many"]) await assert.rejects(make({ maxUses }), refused("bad-request"));
-    await Promise.all(Array.from({ length: 49 }, (_, i) => db.doc(`invites/X${i}`).set({ eventId: "e" })));
+    await Promise.all(Array.from({ length: 49 }, (_, i) => db.doc(`invites/X${i}`).set({ eventId: "e", kind: "host" })));
     await assert.rejects(make(), refused("too-many-invites"));
   });
   test("looked up in any spelling, it shows the party and never the address", async () => {

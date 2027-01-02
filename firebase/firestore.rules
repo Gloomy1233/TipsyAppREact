@@ -90,6 +90,11 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/eventMembers/$(eventId + '_' + me()));
     }
 
+    function isWaiting(eventId) {
+      return signedIn()
+        && get(/databases/$(database)/documents/eventRequests/$(eventId + '_' + me())).data.status == 'pending';
+    }
+
     function isInside(eventId) {
       return isEventMember(eventId) || isEventHost(eventId);
     }
@@ -367,7 +372,9 @@ service cloud.firestore {
       allow get: if hosts(resource.data)
         || (signedIn() && resource.data.visibility in ['public', 'private']
             && notBlocked(resource.data.hostId, me()))
-        || isEventMember(eventId);
+        || isEventMember(eventId)
+        // Asked with a code while it was full: they may see what they wait for.
+        || isWaiting(eventId);
       // A list can't ask about blocks one by one. The app leaves those people out.
       allow list: if signedIn()
         && (resource.data.visibility in ['public', 'private']
@@ -1160,7 +1167,9 @@ service cloud.firestore {
         && next().expiresAt <= request.time + duration.value(25, 'h')
         && ((next().eventId == null && next().eventTitle == null)
             || (isInside(next().eventId)
-                && next().eventTitle == get(eventPath(next().eventId)).data.title));
+                && next().eventTitle == get(eventPath(next().eventId)).data.title
+                // Everybody sees stories. An invite-only party stays a secret.
+                && get(eventPath(next().eventId)).data.visibility != 'inviteOnly'));
       // Being seen: you can only add yourself.
       allow update: if signedIn()
         && changed().hasOnly(['viewedBy'])

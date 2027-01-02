@@ -944,6 +944,17 @@ describe("the end of the night", () => {
       await all(["alice", "host"], (u) => assertFails(setDoc(at(u, path), { userId: u, again: "yes", came: 9, of: 9 })));
     await assertFails(updateDoc(at("host", "users/host"), { hostScore: { again: 99, of: 99, liked: {} } }));
   });
+  test("audit: an invite-only party that was full can be seen by who waits for it, and by nobody else", async () => {
+    await given({
+      "events/tonight": { visibility: "inviteOnly" },
+      "eventRequests/tonight_bob": { eventId: "tonight", userId: "bob", status: "pending" },
+      "eventRequests/tonight_mallory": { eventId: "tonight", userId: "mallory", status: "rejected" },
+    });
+    await assertSucceeds(getDoc(at("bob", "events/tonight")));
+    await assertFails(getDoc(at("mallory", "events/tonight")));
+    await assertFails(getDoc(at("zoe", "events/tonight")));
+    await assertFails(getDoc(at("bob", "events/tonight/private/location")));
+  });
   test("meeting people: the street for everyone in, a card for the two, the rest for nobody", async () => {
     await given({
       "events/tonight/live/street": { lights: 3, people: [] },
@@ -1459,6 +1470,10 @@ describe("photos and stories", () => {
     await assertFails(post("bob", { owner: person("alice") }));
     await assertFails(post("bob", { expiresAt: inHours(48) }));
     await assertFails(post("bob", { eventId: "rooftop", eventTitle: "Rooftop" }));
+    // Everybody sees stories, so an invite-only party isn't named in one.
+    await given({ "events/rooftop": { visibility: "inviteOnly" } });
+    await assertFails(post("alice", { eventId: "rooftop", eventTitle: "Rooftop" }));
+    await assertSucceeds(post("alice"));
     const { viewedBy: _gone, ...bad } = story("bob");
     await assertFails(addDoc(collection(db("bob"), "stories"), bad)); // P0-4
   });

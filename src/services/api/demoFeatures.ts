@@ -534,7 +534,7 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
       mustHost(event);
       if (isOver(event)) throw refuse("over");
       const { invites } = t.db();
-      if (invites.filter((i) => i.eventId === eventId).length >= 50) throw refuse("too-many-invites");
+      if (invites.filter((i) => i.eventId === eventId && i.kind === "host").length >= 50) throw refuse("too-many-invites");
       const code = newCode();
       const from = t.getUser(t.me()!);
       invites.push({
@@ -626,7 +626,7 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
         const friend = byId(db.requests, rowId(event.id, invite.fromId));
         const theirs = friend?.guests.find((g) => g.id === invite.guestId);
         const member = memberOf(event.id, invite.fromId);
-        if (friend?.status !== "approved" || theirs?.status !== "keySent" || !member) throw refuse("closed");
+        if (friend?.status !== "approved" || theirs?.status !== "keySent" || !member || byId(db.requests, id)?.status === "rejected") throw refuse("closed");
         theirs.status = "keyUsed";
         friend.plusOnes -= 1;
         member.plusOnes -= 1;

@@ -154,7 +154,11 @@ export async function decide(
     const party = await partyIn(tx, db, request.eventId);
     const { event } = party;
     mustHost(party, actorId);
-    const account = (await tx.get(db.doc(`users/${request.userId}/private/account`))).data();
+    const [account, ...blocks] = await tx.getAll(
+      db.doc(`users/${request.userId}/private/account`),
+      db.doc(`blocks/${event.hostId}_${request.userId}`),
+      db.doc(`blocks/${request.userId}_${event.hostId}`),
+    );
 
     if (request.status === decision) return;
     if (decision === "released" && request.status === "cancelled" && request.takenBack) return;
@@ -166,6 +170,8 @@ export async function decide(
       throw new Refused("failed-precondition", "already-answered");
     }
     if (isOver(event)) throw new Refused("failed-precondition", "over");
+    // They blocked each other after the "no". Who did it isn't said.
+    if (decision === "approved" && blocks.some((b) => b.exists)) throw new Refused("not-found", "no-request");
 
     const change: DocumentData = {
       status: decision === "released" ? "cancelled" : decision,
@@ -176,7 +182,7 @@ export async function decide(
       const left = event.capacity - event.counts.approved;
       if (people > left) throw new Refused("failed-precondition", "full", Math.max(0, left));
       // The limit may be newer than the request.
-      const age = ageProblem(event.minAge, account);
+      const age = ageProblem(event.minAge, account.data());
       if (age) throw new Refused("failed-precondition", age);
       if (withJob) mustBeFree(event, request);
       addGuest(tx, db, party, {

@@ -18,7 +18,7 @@ import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { captureWithCamera, pickFromLibrary, recoverPicked, type PickedMedia } from "@/hooks/useMediaPicker";
 import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
-import { deriveEventState } from "@/utils/eventState";
+import { deriveEventState, storyTag } from "@/utils/eventState";
 import { goBack } from "@/utils/goBack";
 import { copy } from "@/copy";
 
@@ -37,7 +37,7 @@ export default function NewStory() {
   const hosted = useHostedEvents(userId ?? undefined);
   const attending = useAttendingEvents(userId ?? undefined);
   const parties = [...(hosted.data ?? []), ...(attending.data ?? [])]
-    .filter((e) => TAGGABLE.includes(deriveEventState(e)))
+    .filter((e) => TAGGABLE.includes(deriveEventState(e)) && storyTag(e))
     .sort((a, b) => a.startsAt - b.startsAt)
     .slice(0, 6);
 

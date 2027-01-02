@@ -44,6 +44,7 @@ import { httpsCallable } from "firebase/functions";
 import type { Chat, PartyExtra, Story, TipsyEvent } from "@/types/models";
 import { ageOn } from "@/utils/age";
 import { byStart } from "@/utils/eventFilters";
+import { storyTag } from "@/utils/eventState";
 import { approximateLocation, boundingBox, circleStillFits, distanceKm } from "@/utils/geo";
 import { isRemoteMediaUrl } from "@/utils/mediaUrl";
 import { nextTurnOfKey } from "@/utils/night";
@@ -971,7 +972,8 @@ export const firebaseApi: TipsyApi = {
 
   // -- stories ------------------------------------------------------------------
   subscribeStories(_userId, cb, onError) {
-    const list = exceptHidden<Story>((story) => story.ownerId, cb);
+    // The query's "now" stands still while the app is open.
+    const list = exceptHidden<Story>((story) => story.ownerId, (stories) => cb(stories.filter((s) => s.expiresAt > Date.now())));
     const stop = watchList(
       "stories",
       query(
@@ -994,7 +996,7 @@ export const firebaseApi: TipsyApi = {
     const db = getDb();
     const me = await requireMe(ownerId);
     const event = input.eventId
-      ? readDoc(eventModel, await getDoc(doc(db, "events", input.eventId)))
+      ? storyTag(readDoc(eventModel, await getDoc(doc(db, "events", input.eventId))))
       : null;
     const storyDoc = doc(collection(db, "stories"));
     const place = `stories/${ownerId}/${storyDoc.id}`;

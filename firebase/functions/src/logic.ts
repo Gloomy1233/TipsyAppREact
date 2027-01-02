@@ -16,6 +16,7 @@ import { cleanUp, planCleanups } from "./cleanup";
 import { leaveRoom } from "./meet";
 import { keepRecord } from "./reviews";
 import {
+  blockedBetween,
   clock,
   dayAndArea,
   firstName,
@@ -33,7 +34,7 @@ import {
   type Push,
 } from "./core";
 import { dropJob, syncJobs } from "./guests";
-import { countNight, deliverFarewells, refreshLiveNow, syncNote } from "./night";
+import { countNight, deliverFarewells, hurryFarewells, refreshLiveNow, syncNote } from "./night";
 import { pingRequest, pingWaiting } from "./pings";
 import { tooManyRequests } from "./safety";
 import { searchKeys } from "./search";
@@ -63,6 +64,30 @@ export const recountMedia = (db: Firestore, eventId: string) =>
 
 export const recountComments = (db: Firestore, mediaId: string) =>
   recount(db, `media/${mediaId}`, "commentCount", db.collection(`media/${mediaId}/comments`));
+
+/** The owner hears about a comment, once, and not about their own. */
+export async function commentWritten(
+  db: Firestore,
+  push: Push,
+  mediaId: string,
+  commentId: string,
+  before: DocumentData | undefined,
+  after: DocumentData | undefined,
+): Promise<void> {
+  await recountComments(db, mediaId);
+  if (before || !after) return;
+  const media = (await db.doc(`media/${mediaId}`).get()).data();
+  if (!media || media.ownerId === after.userId || (await blockedBetween(db, media.ownerId, after.userId))) return;
+  await notify(db, push, {
+    key: `comment_${commentId}`,
+    userId: media.ownerId,
+    type: "mediaComment",
+    title: `${after.user?.displayName ?? "Someone"} commented`,
+    body: String(after.text).slice(0, 300),
+    imageUrl: media.thumbUrl ?? null,
+    data: { mediaId, eventId: media.eventId, byId: after.userId },
+  });
+}
 
 export const recountHosted = (db: Firestore, userId: string) =>
   recount(
@@ -122,11 +147,11 @@ export async function requestChanged(
   const about = { imageUrl: event.coverUrl, data: { eventId: after.eventId } };
   const tellGuest = (type: string, title: string, body: string, ping?: Notice["ping"]) =>
     notify(db, push, { ...about, key: `${deliveryId}_${after.userId}`, userId: after.userId, type, title, body, ping });
-  const tellHosts = (type: string, title: string, body: string, data: Record<string, string> = {}) =>
+  const tellHosts = (type: string, title: string, body: string, data: Record<string, string> = {}, key?: string) =>
     Promise.all(
       hostsOf(event).map((userId) =>
         notify(db, push, {
-          key: `${deliveryId}_${userId}`,
+          key: key ? `${key}_${userId}` : `${deliveryId}_${userId}`,
           userId,
           type,
           title,
@@ -145,6 +170,8 @@ export async function requestChanged(
       `${after.user.displayName} wants to come`,
       `They want to come to ${event.title}${friends}.`,
       { requestId },
+      // Asking, taking it back and asking again tells them once a day.
+      `request_${requestId}_${Math.floor(Date.now() / (24 * HOUR))}`,
     );
     if (isNews.some(Boolean)) await pingRequest(db, push, after.eventId, event);
   } else if (after.status === "approved") {
@@ -474,6 +501,7 @@ export async function eventChanged(
     // Emojis that floated by once. Nobody can see them again.
     await db.recursiveDelete(ref.collection("reactions"));
     await countNight(db, eventId, after.hostId);
+    await hurryFarewells(db, eventId, after);
     await planCleanups(db, eventId, after, now);
   }
 
@@ -492,7 +520,8 @@ export async function eventChanged(
         eventId,
         {
           ...about,
-          key: `time_${eventId}_${millis(after.startsAt)}`,
+          // With the moment of the change: moved back and forth, the last move is news too.
+          key: `time_${eventId}_${millis(after.startsAt)}_${millis(after.updatedAt)}`,
           type: "eventUpdated",
           title: "New time",
           body: `${after.title} now starts ${partyTime(after)}.`,
