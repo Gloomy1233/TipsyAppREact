@@ -16,7 +16,7 @@ Only you can do these. Go from top to bottom: each part needs the one before. Ti
 Without this part everything works except pings from the server.
 - [x] The Android app is registered with Firebase (`app.tipsy.mobile`), and its `google-services.json` is in the project. Done on 2027-01-02, with the owner's word.
 - [x] The secret key for notifications is at Expo. Done by the owner on 2027-01-02.
-- [ ] **Replace that key once**, because its text was in a chat with Claude. About five minutes:
+- **Not done, the owner's decision on 2027-01-02:** replacing that key, whose text was in a chat with Claude. To do it later, about five minutes:
   1. Firebase console, Project settings, Service accounts, "Generate new private key". It goes to Downloads. Don't open it, and don't drag it into a chat.
   2. expo.dev, Tipsy, Credentials, Android, `app.tipsy.mobile`, "FCM V1 service account key": put the new file in place of the old one.
   3. Google Cloud console, IAM, Service accounts, `firebase-adminsdk`, "Keys": delete the **old** one, whose id starts with `690cffc1`.
