@@ -2,7 +2,7 @@ import { Linking } from "react-native";
 import { create } from "zustand";
 import { getApi, isDemoBackend } from "@/services/api";
 import { AppError, reportError } from "@/services/errors";
-import { askPermission, canAskAgain, forgetLocal, readAccess, readToken, type PingAccess } from "@/services/notifications";
+import { askPermission, canAskAgain, forgetLocal, readAccess, readToken, refusalOf, type PingAccess } from "@/services/notifications";
 import { storage, StorageKeys } from "@/services/storage";
 import { copy } from "@/copy";
 
@@ -54,8 +54,7 @@ export const usePingStore = create<PingState>((set, get) => {
       }
       if (mine === visit) set({ reachable: !!token, trouble: null });
     } catch (e) {
-      const code = (e as { code?: unknown } | null)?.code;
-      if (mine === visit) set({ reachable: false, trouble: typeof code === "string" ? code : "unknown" });
+      if (mine === visit) set({ reachable: false, trouble: refusalOf(e) });
       // Without a signal it is tried again when the app comes back to the front.
       if (!(e instanceof AppError)) reportError(e, "registering for pings");
     }

@@ -75,6 +75,9 @@ async function makeChannel() {
 
 // -- push --------------------------------------------------------------------------
 
+/** How long to wait before each question to Google. Its first answer to a new phone is often "not now". */
+const TRIES = [0, 1500, 4000];
+
 /** This phone's address for pings from the server, or null where there can't be one. */
 export async function readToken(): Promise<string | null> {
   if (isRunningInExpoGo()) return null;
@@ -82,10 +85,41 @@ export async function readToken(): Promise<string | null> {
   // Only here: loading this file is what Expo Go complains about.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { default: getExpoPushTokenAsync } = require("expo-notifications/build/getExpoPushTokenAsync") as {
-    default: (options: { projectId?: string }) => Promise<{ data: string }>;
+    default: (options: { projectId?: string; devicePushToken: { type: string; data: string } }) => Promise<{ data: string }>;
   };
   const eas = Constants.expoConfig?.extra?.eas as { projectId?: string } | undefined;
-  return (await getExpoPushTokenAsync({ projectId: eas?.projectId })).data;
+  const devicePushToken = { type: Platform.OS, data: await readDeviceToken() };
+  return (await getExpoPushTokenAsync({ projectId: eas?.projectId, devicePushToken })).data;
+}
+
+/**
+ * The address Google or Apple gave this phone. The package has a function for this
+ * too, but after one failure it repeats that failure until the app is closed (0.32.17).
+ */
+async function readDeviceToken(): Promise<string> {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { default: phone } = require("expo-notifications/build/PushTokenManager") as {
+    default: { getDevicePushTokenAsync: () => Promise<string> };
+  };
+  let refusal: unknown;
+  for (const wait of TRIES) {
+    if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+    try {
+      return await phone.getDevicePushTokenAsync();
+    } catch (e) {
+      refusal = e;
+    }
+  }
+  throw refusal;
+}
+
+/** Why there is no address, in one word. Google's own, like SERVICE_NOT_AVAILABLE, if it gave one. */
+export function refusalOf(error: unknown): string {
+  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
+  const own = typeof code === "string" ? code : "unknown";
+  if (own !== "E_REGISTRATION_FAILED" || typeof message !== "string") return own;
+  const words = message.match(/\b[A-Z]{3,}(?:_[A-Z]+)*\b/g)?.filter((word) => word !== own);
+  return words?.at(-1) ?? own;
 }
 
 // -- reminders on this phone ----------------------------------------------------------

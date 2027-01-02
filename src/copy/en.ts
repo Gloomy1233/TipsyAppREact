@@ -1364,7 +1364,7 @@ export const en = {
     evenWhenClosed: "Your phone tells you who it was, also when Tipsy is closed. Never what they wrote.",
     notConnected: "This phone isn't connected yet",
     tapToConnect: (code: string) => `Messages can't ring here. Tap to try again. (${code})`,
-    stillNotConnected: "It didn't work. Check your connection, and try again in a minute.",
+    stillNotConnected: "It didn't work. Check your connection, turn off a VPN or ad blocker, and try again in a minute.",
     tellMe: "Tell me",
     illCheckMyself: "I'll check myself",
     whatPingsYou: "Notifications on your phone",

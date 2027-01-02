@@ -12,6 +12,7 @@ export const readAccess = async (): Promise<PingAccess> => "none";
 export const askPermission = readAccess;
 export const canAskAgain = async (): Promise<boolean> => false;
 export const readToken = async (): Promise<string | null> => null;
+export const refusalOf = (_error: unknown): string => "unknown";
 export const scheduleLocal: (key: string, at: number, text: PingText, data: PingData) => Promise<void> = nothing;
 export const cancelLocal: (key: string) => Promise<void> = nothing;
 export const syncReminders: (prefix: string, wanted: Reminder[]) => Promise<void> = nothing;
