@@ -66,6 +66,7 @@ In Expo Go everything here works, because the demo sets its pings on the phone. 
 | **Ask, and hear about it** | Ask to join any new party. "Tell me", allow, press Home: "You're in" arrives after 8 seconds. Stay instead, and watch the line change after 4. Without pings the answer takes 20 seconds, so there is time to read the offer |
 | Nobody answers by itself | `e_open_air`. Ask as Alex, sign in as `maria.k`, open its requests for a second, come back as Alex: "Maria has seen it". Signing out also leaves any other request to you |
 | Asked as a host | Publish a party that isn't invite only |
+| Asked in Chats | `chats`, on a phone that was never asked. Gone for good after either answer |
 | **Any ping, 5 seconds from now** | Settings, "Send me a test ping". One waiting (`e_host_one`) and 46 waiting (`e_host_busy`) are two kinds |
 | A message | Write to somebody in a chat, turn pings on, press Home |
 | Starts in 95 minutes: no reminder, it is too late for one | `e_soon_in` |

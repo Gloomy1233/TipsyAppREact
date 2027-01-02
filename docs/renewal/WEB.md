@@ -66,9 +66,11 @@ What is written there is gone when the emulators stop.
 - `src/components/shell/Page.tsx` holds each route's largest width (`ROOM`, 720 if it isn't listed). A new page is fine without doing anything, and gets a line there when it can use more.
 - From 860 (`TWO_COLUMNS`) two things stand side by side: map and list, chats and the open chat, a party and its facts.
 - Live mode, games, sign, stories and the slip-out page fill the window without the menu (`ALONE`).
+- **Signing in** has its own rule, `useWayIn()`: under 600 as on a phone, from 600 one column in the middle, from 860 the night (`NightSide`) on the left and the form on the right. Every step is an `AuthPage`, which puts the button right under the fields when the window is large.
 - `Sheet` and `Dialog` are in the middle of the window from 768 on.
 
 ## Traps
+- **`dismissTo` between two tabs does nothing**, without an error: a tab bar can't go "back to". The side menu uses it only from pages on top of the tabs. `tests/flows/wide.test.tsx` presses every place from every other.
 - After adding the first `.web.ts` beside an existing file, restart the server. It keeps the old choice.
 - A native module without a browser version crashes the page that loads it. Give the file that uses it a `.web.ts` (see `notifications.web.ts`).
 - **FlashList never gets a `className`.** In a browser the whole list disappears. It fills its box by itself; `tests/unit/classes.test.ts` keeps watch.

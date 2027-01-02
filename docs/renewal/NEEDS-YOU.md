@@ -96,7 +96,7 @@ Without this part everything works except pings from the server.
   npx eas-cli build --profile preview --platform android
   ```
 - [ ] Give it to every tester, and have them remove the old app. Now do the repair in part 3.
-- [ ] **Try on a real phone** what no emulator can show: how many seconds the app needs to open (the emulator showed an empty screen for some seconds), how strong the two taps of "I'm downstairs" feel, "You're in" as a ping from another phone, a tap on a ping while Tipsy is closed (it should open that party), "Use my location" (it should say "Near you" within some seconds), and one printed lift note scanned by a phone without Tipsy.
+- [ ] **Try on a real phone** what no emulator can show: how strong the two taps of "I'm downstairs" feel, "You're in" as a ping from another phone, a tap on a ping while Tipsy is closed (it should open that party), "Use my location" (it should say "Near you" within some seconds), and one printed lift note scanned by a phone without Tipsy.
 - [ ] **The version for the store.**
   ```powershell
   npx eas-cli build --profile production --platform android

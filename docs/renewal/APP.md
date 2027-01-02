@@ -101,7 +101,7 @@ Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard
 
 **6. Pings**
 1. `src/services/notifications.ts` is the only file that touches `expo-notifications`, and only its inner modules: importing the package itself logs an error in Expo Go on Android.
-2. `src/store/pingStore.ts` knows whether this phone may ping and registers its token (`addPushToken`). It asks once as a guest (`JoinSheet`), once as a host (`HostPingOffer`, after publishing), and in Settings. Android can't tell "never asked" from "refused once", so a refusal is stored on the phone.
+2. `src/store/pingStore.ts` knows whether this phone may ping and registers its token (`addPushToken`). It asks once as a guest (`JoinSheet`), once as a host (`HostPingOffer`, after publishing), once in Chats (`ChatPingOffer`), and in Settings. When registering fails, `trouble` holds the reason and Settings shows it with a way to try again. Android can't tell "never asked" from "refused once", so a refusal is stored on the phone.
 3. `usePings()`, once in `app/_layout.tsx`: sets and removes the 2-hour reminders (`start:<eventId>`, chosen by `plannedReminders`) and the ones for a key that opens (`key:<eventId>`, `plannedKeys`), opens the screen of a tapped ping (`routeOf`, from ids only), and keeps quiet about the screen that is already open.
 4. Signing out removes the token first. Without a signal it is refused, or the next person on the phone would get the pings.
 
