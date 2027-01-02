@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Image } from "expo-image";
 import { Link, usePathname, useRouter, type Href } from "expo-router";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { AnimatedPressable, AppText, Avatar, Button, CountBadge, IconButton } from "@/components/ui";
+import { AnimatedPressable, AppText, Avatar, CountBadge, HostButton, IconButton } from "@/components/ui";
 import { copy } from "@/copy";
 import { useChats } from "@/hooks/useChats";
 import { useNav } from "@/hooks/useFrame";
@@ -43,7 +43,6 @@ function Side({ wide, width, path }: { wide: boolean; width: number; path: strin
     { href: "/notifications", label: copy.home.notifications, icon: "bell", count: unreadCount, here: /^\/notifications/ },
     { href: "/profile", label: copy.tabs.profile, icon: "person", here: /^\/(profile|edit-profile|friends|requests|dashboard)/ },
   ];
-  const host = () => router.push("/event/new");
 
   return (
     <View
@@ -57,16 +56,7 @@ function Side({ wide, width, path }: { wide: boolean; width: number; path: strin
           {wide ? <AppText variant="title">{copy.welcome.tipsy}</AppText> : null}
         </AnimatedPressable>
       </Link>
-      {wide ? (
-        <Button title={copy.common.hostAParty} icon="plus" className="mb-5" onPress={host} />
-      ) : (
-        <View className="mb-4 items-center gap-1">
-          <IconButton icon="plus" label={copy.common.hostAParty} look="paint" size={52} onPress={host} />
-          <AppText variant="micro" className="text-ink-dim" aria-hidden>
-            {copy.tabs.host}
-          </AppText>
-        </View>
-      )}
+      <HostButton place={wide ? "side" : "rail"} onPress={() => router.push("/event/new")} />
       <View className={wide ? "gap-1" : "w-full gap-2"}>
         {places.map((place) => (
           <Item key={place.label} {...place} wide={wide} active={place.here.test(path)} />

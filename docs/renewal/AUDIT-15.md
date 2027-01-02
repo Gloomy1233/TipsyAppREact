@@ -42,7 +42,7 @@ The owner's list with pictures, and two AI test users who used the demo city and
 | What was wrong | Now |
 |---|---|
 | Intro: five doors nobody understood | Photos that change, one line, three steps, and the demo city by name again |
-| Bottom bar: painted icons of different weight, a plus without a name | Five equal places, line icons, the plus is called **Host** |
+| Bottom bar: painted icons of different weight, a plus without a name | Five places with line icons and names. **Host** is a large circle that stands out of the bar |
 | Requests, profile, your parties, Home, chats: endless | The first few of each part, and **See all** |
 | "99+" on Chats while five chats had something new | The number of chats |
 | "Tomorrow" for tonight, after midnight | "Later today" until six |

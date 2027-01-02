@@ -10,11 +10,12 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { useGlow, useMaterial, useTheme } from "@/theme/ThemeProvider";
+import { useGlow, useTheme } from "@/theme/ThemeProvider";
 import { duration, spring } from "@/theme/motion";
 import { alpha } from "@/theme/palette";
 import { AppText } from "./AppText";
 import { AnimatedPressable } from "./AnimatedPressable";
+import { BAR, HostButton } from "./HostButton";
 import { CountBadge } from "./IconButton";
 import { copy } from "@/copy";
 
@@ -34,16 +35,14 @@ export interface TabBarProps {
   onCreate: () => void;
 }
 
-
 /**
- * Four places to be, and your own party in the middle: five of the same size,
- * each with its name under it. A lit mark jumps to where you are, and the icon
- * on it jumps with it.
+ * Four places to be, and your own party in the middle: a large circle that
+ * stands out of the bar, in every look. Each has its name under it. A lit mark
+ * jumps to where you are, and the icon on it jumps with it.
  */
 export function TabBar({ items, active, onSelect, onCreate }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const glow = useGlow();
-  const material = useMaterial();
   const reduced = useReducedMotion();
   const { palette } = useTheme();
   const half = Math.ceil(items.length / 2);
@@ -51,12 +50,10 @@ export function TabBar({ items, active, onSelect, onCreate }: TabBarProps) {
   // The plus has a place of its own, and the mark passes behind it.
   const place = index < half ? index : index + 1;
   const at = useSharedValue(place);
-  const turn = useSharedValue(0);
   useEffect(() => {
     at.set(reduced ? place : withSpring(place, spring.pop));
   }, [place, reduced, at]);
   const mark = useAnimatedStyle(() => ({ transform: [{ translateX: `${at.get() * 100}%` }] }));
-  const plus = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get() * 90}deg` }] }));
 
   const tab = ({ name, label, icon, count = 0 }: TabItem) => (
     <Tab key={name} label={label} icon={icon} count={count} here={active === name} onPress={() => onSelect(name)} />
@@ -65,36 +62,25 @@ export function TabBar({ items, active, onSelect, onCreate }: TabBarProps) {
   return (
     <View
       accessibilityRole="tablist"
-      className="absolute inset-x-0 -bottom-px rounded-t-xl border-x border-t border-edge bg-elevated px-2 pt-2"
+      // What lies beside the circle can still be tapped.
+      pointerEvents="box-none"
+      className="absolute inset-x-0 -bottom-px px-2"
       // Some phones say nothing is in the way there, and then cover it.
-      style={{ paddingBottom: Math.max(insets.bottom, 6), boxShadow: `0 -4px 20px ${alpha(palette.shadow, 0.12)}` }}
+      style={{ paddingBottom: Math.max(insets.bottom, 6) }}
     >
-      <View className="flex-row items-start">
+      {/* The circle is inside the frame around it all: Android only feels a finger there. */}
+      <View
+        className="absolute inset-x-0 bottom-0 rounded-t-xl border-x border-t border-edge bg-elevated"
+        style={{ top: BAR.rise, boxShadow: `0 -4px 20px ${alpha(palette.shadow, 0.12)}` }}
+      />
+      <View pointerEvents="box-none" className="flex-row items-end">
         {index >= 0 ? (
-          <Animated.View pointerEvents="none" className="absolute left-0 top-0 items-center" style={[{ width: `${100 / (items.length + 1)}%` }, mark]}>
-            <View className="h-9 w-[58px] rounded-full bg-action" style={glow("coral", 8)} />
+          <Animated.View pointerEvents="none" className="absolute left-0 items-center" style={[{ top: BAR.rise + BAR.top, width: `${100 / (items.length + 1)}%` }, mark]}>
+            <View className="w-[58px] rounded-full bg-action" style={[{ height: BAR.icon }, glow("coral", 8)]} />
           </Animated.View>
         ) : null}
         {items.slice(0, half).map(tab)}
-        <AnimatedPressable
-          accessibilityLabel={copy.common.hostAParty}
-          onPress={onCreate}
-          onPressIn={() => !reduced && turn.set(withSpring(1, spring.pop))}
-          onPressOut={() => turn.set(withSpring(0, spring.pop))}
-          haptic="medium"
-          pressScale={0.92}
-          android_ripple={null}
-          className="min-h-[58px] flex-1 items-center gap-1"
-        >
-          <View className={material ? "h-9 w-[58px] items-center justify-center rounded-md bg-brand" : "h-9 w-[58px] items-center justify-center rounded-full bg-brand"}>
-            <Animated.View style={plus}>
-              <Icon name="plus" size={24} strokeWidth={2.8} paint={null} color={palette.jobs.brand.on} />
-            </Animated.View>
-          </View>
-          <AppText variant="micro" maxFontSizeMultiplier={1.3} numberOfLines={1} className="text-ink">
-            {copy.tabs.host}
-          </AppText>
-        </AnimatedPressable>
+        <HostButton place="bar" onPress={onCreate} />
         {items.slice(half).map(tab)}
       </View>
     </View>
@@ -117,9 +103,10 @@ function Tab({ label, icon, count, here, onPress }: { label: string; icon: IconN
       onPress={onPress}
       pressScale={0.92}
       android_ripple={null}
-      className="min-h-[58px] flex-1 items-center gap-1"
+      className="flex-1 items-center"
+      style={{ minHeight: BAR.height, gap: BAR.gap }}
     >
-      <Animated.View className="h-9 items-center justify-center" style={jump}>
+      <Animated.View className="items-center justify-center" style={[{ height: BAR.icon }, jump]}>
         <Icon name={icon} size={24} active={here} paint={null} strokeWidth={here ? 2.6 : 2} color={here ? palette.jobs.action.on : palette.inkDim} />
         <CountBadge count={count} className="absolute -right-4 -top-0.5 border-2 border-elevated" />
       </Animated.View>

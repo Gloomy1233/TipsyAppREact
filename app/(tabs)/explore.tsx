@@ -31,7 +31,7 @@ import { useShadow } from "@/theme/ThemeProvider";
 import type { TipsyEvent } from "@/types/models";
 import { copy } from "@/copy";
 
-/** What the tab bar covers. */
+/** What the tab bar covers, without the circle that stands out of it. */
 const TABS = 96;
 
 /** Every party there is, narrowed down: by night, by kind, on the street or in a list. */
@@ -223,8 +223,8 @@ export default function Explore() {
         />
       ) : (
         <>
-          {list(TABS + 80)}
-          <View pointerEvents="box-none" className="absolute inset-x-0 items-center" style={{ bottom: TABS + 12 }}>
+          {list(TABS + 96)}
+          <View pointerEvents="box-none" className="absolute inset-x-0 items-center" style={{ bottom: TABS + 28 }}>
             {toggle}
           </View>
         </>

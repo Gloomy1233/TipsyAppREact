@@ -13,6 +13,7 @@ export * from "./EmptyState";
 export * from "./Fact";
 export * from "./Fold";
 export * from "./Header";
+export { HostButton } from "./HostButton";
 export * from "./IconButton";
 export * from "./Input";
 export * from "./KeyboardSpace";
