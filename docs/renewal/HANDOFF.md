@@ -52,7 +52,7 @@ Checked and not checked: `PROGRESS.md`, "14e".
 
 ## Sixth round: people meet through the app, 2027-01-02, overnight
 - [x] Why people would use Tipsy, and what hosts and guests need, with sources: `WHY-TIPSY.md`.
-- [x] The audit: `AUDIT-16.md`, 33 findings. Colours before and after: `pictures/16/`.
+- [x] The audit: `AUDIT-16.md`, 34 findings. Colours before and after: `pictures/16/`.
 - [x] "Meet people", what guests say about a host, who shows up, motion: `APP.md` (Meet people, Reviews), `DESIGN.md` (Motion). Where each case is: `DEMO.md`.
 - [x] The guide with all pictures new: `docs/PARTY-GUIDE.md`.
 - What is open, if anything: `ROUND-16.md`.
@@ -72,8 +72,7 @@ Checked on 2027-01-01, by running them: `npm run check`, and `npm run emulators:
 ## Good next steps, smallest first
 1. The date picker on Android has Expo's blue and follows the phone's day or night, not the app's. The plugin of `@react-native-community/datetimepicker` in `app.json` takes colours, but they only show in a release build.
 2. Steps W3 to W5 in `WEB.md`, one per session.
-3. The filled part of an answer bar in the games is very faint in Material by day.
-4. More cards: `src/copy/decks.en.ts`. Keep them fit for people who met an hour ago.
+3. More cards: `src/copy/decks.en.ts`. Keep them fit for people who met an hour ago.
 
 ## How to run it
 ```powershell

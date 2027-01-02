@@ -49,9 +49,9 @@ function Answer({
         mine ? "border-brand" : "border-line",
       )}
     >
-      {/* Under the words, so it must stay quiet enough to read them. */}
+      {/* Under the words, so it must stay quiet enough to read them. Its end shows how far it goes. */}
       <Animated.View
-        className={cn("absolute inset-0", mine ? "bg-brand-soft" : "bg-sunken")}
+        className={cn("absolute inset-0 border-r-4", mine ? "border-brand bg-brand-soft" : "border-line bg-sunken")}
         style={bar}
       />
       <View className="flex-row items-center gap-2 px-3.5 py-3">

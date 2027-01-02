@@ -56,4 +56,5 @@ Tests: `tests/flows/audit.test.tsx`.
 | 14 | Host's buttons beside "Live mode" | Broke into two lines | "1 request" |
 | 15 | Invitation | "today at 05:15" on its own line | "Today at 05:15" |
 | 16 | A party that is over, full, or said no | "This one is over" and the others looked like the main button, and did nothing | "See the photos" for who was there, plain words for the others |
-| 17 | Switches, also under Extras | What a switch does was cut after three lines: "Only for …" | Read to the end |
+| 17 | Polls and games | In Material by day nobody could see how far an answer's bar goes | Its end is a strong line |
+| 18 | Switches, also under Extras | What a switch does was cut after three lines: "Only for …" | Read to the end |

@@ -89,7 +89,8 @@ function Side({
       {shown ? (
         // In a box of its own: Android takes the padding off a percentage, a browser doesn't.
         <View className="absolute inset-0">
-          <Animated.View entering={arrive.side} className="h-full bg-brand-soft" style={{ width: `${share * 100}%` }} />
+          {/* The soft colour is faint by day in some looks. Its end isn't. */}
+          <Animated.View entering={arrive.side} className={cn("h-full bg-brand-soft", share > 0 && "border-r-4 border-brand")} style={{ width: `${share * 100}%` }} />
         </View>
       ) : null}
       {picked ? <Icon name="check" size={22} /> : null}
