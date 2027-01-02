@@ -41,7 +41,7 @@ import {
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
-import type { Chat, Story, TipsyEvent } from "@/types/models";
+import type { Chat, PartyExtra, Story, TipsyEvent } from "@/types/models";
 import { ageOn } from "@/utils/age";
 import { byStart } from "@/utils/eventFilters";
 import { approximateLocation, boundingBox, circleStillFits, distanceKm } from "@/utils/geo";
@@ -143,6 +143,19 @@ const PAGE = 100;
 const MAX_SCAN = 500;
 
 // ---------------------------------------------------------------------------
+
+/**
+ * Rules from before "Meet people" refuse a party that is without it, and there is
+ * nothing to switch off then. So it goes in on its own, after everything else.
+ */
+const withoutMeet = (off: PartyExtra[]) => off.filter((x) => x !== "meet");
+async function switchMeetOff(eventId: string, off: PartyExtra[]) {
+  try {
+    await updateDoc(doc(getDb(), "events", eventId), { off, updatedAt: serverTimestamp() });
+  } catch (error) {
+    if ((error as { code?: string }).code !== "permission-denied") throw error;
+  }
+}
 
 const blocksOf = (userId: string) => query(collection(getDb(), "blocks"), where("byId", "==", userId));
 
@@ -444,7 +457,7 @@ export const firebaseApi: TipsyApi = {
       keyHour: input.keyHour ?? null,
       jobs: input.jobs ?? {},
       // Most parties have everything, and say nothing about it.
-      ...(input.off?.length ? { off: input.off } : {}),
+      ...(input.off?.length ? { off: withoutMeet(input.off) } : {}),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       ...shown,
@@ -480,6 +493,7 @@ export const firebaseApi: TipsyApi = {
       updatedAt: serverTimestamp(),
     });
     await batch.commit();
+    if (input.off?.includes("meet")) await switchMeetOff(eventRef.id, input.off);
     return eventRef.id;
   },
 
@@ -510,7 +524,7 @@ export const firebaseApi: TipsyApi = {
       ...defined({
         ...rest,
         // Only when it changed: a party from before there was a choice has no such field.
-        off: off && off.join() !== event.off.join() ? off : undefined,
+        off: off && off.join() !== event.off.join() ? withoutMeet(off) : undefined,
         startsAt: startsAt && Timestamp.fromMillis(startsAt),
         endsAt: endsAt && Timestamp.fromMillis(endsAt),
         coverUrl: coverUrl && (await uploadCover(coverUrl, event.hostId, eventId)),
@@ -543,6 +557,7 @@ export const firebaseApi: TipsyApi = {
     }
     batch.update(doc(getDb(), "events", eventId), update);
     await batch.commit();
+    if (off?.includes("meet") && off.join() !== event.off.join()) await switchMeetOff(eventId, off);
   },
 
   async cancelEvent(eventId) {

@@ -58,6 +58,7 @@ import {
   withoutPlayer,
 } from "./checks";
 import type { FeatureApi } from "./featureTypes";
+import { firebaseMeet } from "./firebaseMeet";
 import { privateDoc, readPrivate, watchDoc, watchList } from "./firebaseRead";
 import type { Unsubscribe } from "./types";
 
@@ -89,6 +90,8 @@ const newToken = () => {
 };
 
 export const firebaseFeatures: FeatureApi = {
+  ...firebaseMeet,
+
   // -- pings -------------------------------------------------------------------
   async getPingSettings(userId) {
     const snap = await getDoc(pushDoc(userId));

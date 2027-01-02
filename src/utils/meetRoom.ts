@@ -106,6 +106,9 @@ export type MeetAction =
   | { do: "answer"; meetId: string; yes: boolean }
   | { do: "won"; meetId: string; winnerId: string | null };
 
+/** What the app sends. Name and photo are added where they can be trusted. */
+export type MeetMove = Exclude<MeetAction, { do: "join" }> | { do: "join"; as: MeetAs; wish: MeetWish; clue: string | null };
+
 export interface MeetContext {
   now: number;
   /** 0 to 1, as Math.random. */
@@ -259,7 +262,7 @@ function serveWaiting(room: MeetRoom, ctx: MeetContext, blockedOf: (userId: stri
 function play(room: MeetRoom, userId: string, action: MeetAction, ctx: MeetContext): MeetRoom {
   if (action.do === "leave") return out(room, userId);
   if (action.do === "join") {
-    const before = room.players[userId];
+    const before: MeetPlayer | undefined = room.players[userId];
     if (!before && Object.keys(room.players).length >= PLAYERS_MAX) return refuse("meet-full");
     const { do: _, clue, ...who } = action;
     return {
@@ -267,11 +270,7 @@ function play(room: MeetRoom, userId: string, action: MeetAction, ctx: MeetConte
       players: {
         ...room.players,
         [userId]: {
-          lookingAt: null,
-          nobody: null,
-          seen: [],
-          lights: 0,
-          ...before,
+          ...(before ?? { lookingAt: null, nobody: null, seen: [], lights: 0 }),
           ...who,
           in: true,
           clue: clue?.trim().slice(0, CLUE_MAX) || null,
@@ -284,7 +283,10 @@ function play(room: MeetRoom, userId: string, action: MeetAction, ctx: MeetConte
 
   switch (action.do) {
     case "find": {
-      if (pairOf(room, userId, ctx.now)) return room;
+      const now = pairOf(room, userId, ctx.now);
+      // Blocked in the meantime: neither of them has to sit it out.
+      if (now && ctx.blocked.includes(other(now, userId))) return play(withoutMeet(room, now.id), userId, action, ctx);
+      if (now) return room;
       const partner = partnerFor(room, userId, ctx);
       if (partner) return pairUp(room, userId, partner, ctx);
       const busy = Object.entries(room.players).some(([id, p]) => fits(me, userId, p, id) && !ctx.blocked.includes(id));
@@ -359,3 +361,14 @@ export const streetOf = (room: MeetRoom): MeetStreet => ({
     .filter(([, p]) => p.in)
     .map(([userId, { name, avatarUrl, lights }]) => ({ userId, name, avatarUrl, lights })),
 });
+
+/** What changed for the two it is about. `gone` ended early: nobody gets a reason. */
+export function handOver(before: MeetRoom, after: MeetRoom): { changed: Meet[]; gone: string[]; players: string[] } {
+  return {
+    changed: Object.values(after.meets).filter((m) => before.meets[m.id] !== m),
+    gone: Object.values(before.meets)
+      .filter((m) => !after.meets[m.id] && (m.state === "asked" || m.state === "open"))
+      .map((m) => m.id),
+    players: Object.keys(after.players).filter((id) => before.players[id] !== after.players[id]),
+  };
+}

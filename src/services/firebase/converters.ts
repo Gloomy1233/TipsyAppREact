@@ -40,6 +40,7 @@ import type {
   MediaComment,
   MediaItem,
   Message,
+  MyMeeting,
   NeighbourNote,
   NeighbourSignal,
   PingSettings,
@@ -52,6 +53,7 @@ import type {
 import { AMENITIES, EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
 import { NEWS_KINDS } from "@/utils/news";
 import { PARTY_EXTRAS } from "@/utils/extras";
+import type { Meet, MeetStreet } from "@/utils/meetRoom";
 import { JOB_KINDS } from "@/utils/night";
 import { reportError } from "../errors";
 
@@ -572,6 +574,39 @@ export const gameModel: Model<Game> = z.object({
 export const gameAnswerModel: Model<GameAnswer> = z
   .object({ id, round: count, choice: z.string(), at: time })
   .transform(({ id: userId, ...answer }) => ({ userId, ...answer }));
+
+/** `events/{id}/players/{userId}` */
+export const myMeetingModel: Model<MyMeeting> = z.object({
+  in: flag(false),
+  as: z.enum(["woman", "man", "nonbinary", "unsaid"]).catch("unsaid"),
+  wish: z.enum(["women", "men", "everyone"]).catch("everyone"),
+  clue: textOrNull,
+  lookingAt: timeOrNull,
+  nobody: z.enum(["busy", "none"]).nullable().catch(null),
+  lights: count,
+});
+
+/** `events/{id}/meets/{meetId}` */
+export const meetModel: Model<Meet> = z.object({
+  id,
+  kind: z.enum(["pair", "face", "duel"]),
+  userIds: z.array(z.string()).length(2),
+  people: recordOf(z.object({ name: text, avatarUrl: textOrNull, clue: textOrNull })),
+  card: count,
+  pictures: recordOf(count),
+  answers: recordOf(z.string()),
+  state: z.enum(["asked", "open", "done", "no"]),
+  winnerId: textOrNull,
+  lit: flag(false),
+  at: time,
+  endsAt: time,
+});
+
+/** `events/{id}/live/street` */
+export const streetModel: Model<MeetStreet> = z.object({
+  lights: count,
+  people: z.array(z.object({ userId: z.string(), name: text, avatarUrl: textOrNull, lights: count })).catch([]),
+});
 
 /** `farewells/{eventId_userId}` */
 export const farewellModel: Model<Farewell> = z.object({ note: z.string(), deliverAt: time });

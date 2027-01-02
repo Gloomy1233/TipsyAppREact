@@ -17,6 +17,7 @@ export const TOPICS: Record<Topic, { icon: IconName; paint: PaintName; need: Nee
   jobs: { icon: "star", paint: "pistachio", need: "optional" },
   downstairs: { icon: "bell", paint: "coral", need: "optional" },
   live: { icon: "live", paint: "honey", need: "optional" },
+  meet: { icon: "sparkle", paint: "pistachio", need: "optional" },
   games: { icon: "dice", paint: "rose", need: "optional" },
   ending: { icon: "music", paint: "lilac", need: "host" },
   neighbours: { icon: "mail", paint: "pool", need: "host" },

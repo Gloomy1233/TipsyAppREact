@@ -23,7 +23,7 @@ const ROOM: Record<string, number> = {
   register: 480,
 };
 /** Without the places at the side: for the party itself, on a wall as dark as the page. */
-const ALONE = /^(event\/\[id\]\/(live|games|sign|slip-out|clips)|story\/|clips$)/;
+const ALONE = /^(event\/\[id\]\/(live|games|meet|sign|slip-out|clips)|story\/|clips$)/;
 /** One picture as tall as the window, and as wide as a phone held next to it. */
 const isTall = (name: string) => /^(story\/\[ownerId\]|clips|event\/\[id\]\/clips)$/.test(name);
 
@@ -52,4 +52,4 @@ export function Page({ name, children }: { name: string; children: React.ReactNo
 }
 
 /** Whether the page in front has the browser to itself. */
-export const standsAlone = (path: string) => /^\/(event\/[^/]+\/(live|games|sign|slip-out|clips)|story\/|clips$)/.test(path);
+export const standsAlone = (path: string) => /^\/(event\/[^/]+\/(live|games|meet|sign|slip-out|clips)|story\/|clips$)/.test(path);

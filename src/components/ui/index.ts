@@ -4,6 +4,7 @@ export * from "./Avatar";
 export * from "./Badge";
 export * from "./BirthDateField";
 export * from "./BottomBar";
+export * from "./Burst";
 export * from "./Button";
 export * from "./Card";
 export * from "./Chip";

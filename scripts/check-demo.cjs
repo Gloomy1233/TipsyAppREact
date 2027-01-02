@@ -105,7 +105,15 @@ function checkCity(now, label) {
     g.players.forEach((id) => ref("members", `${g.id}_${id}`, `games/${g.id}`));
     past(g.roundAt, `games/${g.id}`);
   }
-  for (const name of ["entries", "endings", "games"]) db[name].forEach((row) => ref("events", row.id, name));
+  for (const r of db.rooms) {
+    Object.keys(r.players).forEach((id) => ref("members", `${r.id}_${id}`, `rooms/${r.id}`));
+    for (const m of Object.values(r.meets)) check(m.userIds.every((id) => r.players[id]), at(`${m.id}: somebody in it doesn't play`));
+  }
+  for (const m of db.meets) {
+    ref("events", m.eventId, m.id);
+    m.userIds.forEach((id) => ref("members", `${m.eventId}_${id}`, m.id));
+  }
+  for (const name of ["entries", "endings", "games", "rooms"]) db[name].forEach((row) => ref("events", row.id, name));
   for (const i of db.invites) {
     ref("events", i.eventId, i.code);
     check(/^[A-Z0-9]{6}$/.test(i.code) && i.usedBy.length <= i.maxUses, at(`${i.code} is no code`));
@@ -194,7 +202,7 @@ function checkCity(now, label) {
   has(db.notifications.filter((n) => n.userId === ME).map((n) => n.type), ["requestApproved", "requestRejected", "newRequest", "eventReminder", "eventLive", "eventCancelled", "eventUpdated", "nearbyEvent", "friendRequest", "friendAccepted", "newFollower", "message", "mention", "mediaLike", "mediaComment", "announcement", "hostedAgain", "stillComing", "guestNews", "job", "doorAlert", "farewellNotes"], "notification");
   const follows = db.events.filter((e) => e.previous);
   const iAmAt = (id) => ids.members.has(`${id}_${ME}`);
-  cover("parties without photos, games and bell: one I'm at, one I host, one with only the bell", db.events.some((e) => e.off.length === 3 && e.hostId !== ME && iAmAt(e.id)) && hosted.some((e) => e.off.length === 3) && db.events.some((e) => e.off.length === 2 && !e.off.includes("bell") && iAmAt(e.id)));
+  cover("parties with every extra off: one I'm at, one I host, one with only the bell", db.events.some((e) => e.off.length === 4 && e.hostId !== ME && iAmAt(e.id)) && hosted.some((e) => e.off.length === 4) && db.events.some((e) => e.off.length === 3 && !e.off.includes("bell") && iAmAt(e.id)));
   cover("a party with nothing switched off", hosted.some((e) => e.off.length === 0));
   cover("a party with a video, and a video that doesn't load", db.events.some((e) => e.coverUrl && e.coverVideoUrl) && db.events.some((e) => e.coverVideoUrl?.includes("missing-on-purpose")));
   cover("a video story that plays", db.stories.some((s) => s.kind === "video" && s.url.endsWith(".mp4")));
@@ -254,6 +262,15 @@ function checkCity(now, label) {
   cover("a game I deal, one I play, one I can join, a full one, one without players yet", tables.some((g) => g.dealerId === ME) && tables.some((g) => g.dealerId !== ME && g.turnId === ME) && tables.some((g) => !g.players.includes(ME) && g.players.length < 14 && g.round > 0) && tables.some((g) => g.players.length === 14) && tables.some((g) => g.round === 0 && g.players.length === 1));
   cover("a water round, a counted round, the last card, a table gone quiet", tables.some((g) => g.sips && g.round % 6 === 0) && tables.some((g) => g.phase === "show" && g.tally.a) && tables.some((g) => g.kind === "kings" && g.round === 52) && tables.some((g) => g.roundAt < now - 600_000));
   cover("a live party I host where I can start a game", hosted.some((e) => state(e) === "live" && !ids.games.has(e.id)));
+  const rooms = db.rooms.filter((r) => iAmAt(r.id) || party(r.id).hostId === ME);
+  const plays = rooms.filter((r) => r.players[ME]?.in);
+  const myMeets = db.meets.filter((m) => m.userIds.includes(ME));
+  cover("a room I could join, one I play in, one I left, a live party without one", rooms.some((r) => !r.players[ME]) && plays.length && rooms.some((r) => r.players[ME]?.in === false) && hosted.some((e) => state(e) === "live" && !db.rooms.some((r) => r.id === e.id)));
+  cover("sent to somebody, who has tapped already", myMeets.some((m) => m.kind === "pair" && m.state === "open" && m.answers[m.userIds.find((id) => id !== ME)]));
+  cover("nobody new left, and everybody talking", plays.some((r) => Object.keys(r.players).every((id) => id === ME || r.players[ME].seen.includes(id))) && plays.some((r) => Object.values(r.meets).filter((m) => m.kind === "pair").length * 2 === Object.keys(r.players).length - 1));
+  cover("asked about a square and for a duel, asking, and a duel that is on", ["face", "duel"].every((kind) => myMeets.some((m) => m.kind === kind && m.state === "asked" && m.userIds[1] === ME)) && myMeets.some((m) => m.state === "asked" && m.userIds[0] === ME) && myMeets.some((m) => m.kind === "duel" && m.state === "open"));
+  cover("a house without a light, a full one, the third one", [0, 12, 27].every((n) => rooms.some((r) => r.lights === n)));
+  cover("people I met last night, with the longest name and one I blocked", myMeets.some((m) => party(m.eventId).status === "ended" && m.userIds.includes("u_long")) && myMeets.some((m) => m.userIds.some((id) => db.blocks.some((b) => b.byId === ME && b.userId === id))));
   cover("a live party without an ending", db.events.some((e) => state(e) === "live" && iAmAt(e.id) && !ids.endings.has(e.id)));
   cover("a thank-you waiting, notes answered and not, the longest", db.farewells.some((f) => f.userId === ME && f.deliverAt > now) && db.farewellNotes.some((n) => n.answeredAt) && db.farewellNotes.some((n) => !n.answeredAt) && db.farewellNotes.some((n) => n.note.length > 110));
   const lifts = db.liftNotes.filter((n) => party(n.eventId).hostId === ME);

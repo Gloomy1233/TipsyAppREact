@@ -38,6 +38,7 @@ import {
   tick,
   userChanged,
 } from "./logic";
+import { meet as meetSomebody } from "./meet";
 import { doorAlerted, keyChanged, ringChanged, signalled } from "./night";
 import { expoPush } from "./pings";
 import { blockChanged, deleteAccount as removePerson, reportCreated, tooManyFriendRequests } from "./safety";
@@ -85,6 +86,8 @@ export const createInvite = asked((me, data) => invites.createInvite(db, me, dat
 export const lookUpInvite = asked((me, { code }) => invites.lookUpInvite(db, me, code));
 export const takeKey = asked((me, { code }) => invites.takeKey(db, me, code));
 export const setPlusOne = asked((me, data) => invites.setPlusOne(db, me, data));
+
+export const meet = asked((me, data) => meetSomebody(db, me, data));
 
 /** Takes a while for someone who was at many parties. */
 export const deleteAccount = asked(

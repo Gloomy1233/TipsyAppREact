@@ -34,6 +34,7 @@ import type {
   UserProfile,
 } from "@/types/models";
 import { approximateLocation } from "@/utils/geo";
+import type { Meet, MeetRoom } from "@/utils/meetRoom";
 
 export const MIN = 60_000;
 export const HOUR = 60 * MIN;
@@ -71,6 +72,9 @@ export interface DemoDb {
   songVotes: OfParty<SongVote>[];
   games: Row<Game>[];
   gameAnswers: OfParty<GameAnswer>[];
+  /** Who meets whom at a party. Only the server sees this one; people see `meets`. */
+  rooms: Row<MeetRoom>[];
+  meets: OfParty<Meet>[];
   farewells: OfParty<Farewell & { userId: string }>[];
   farewellNotes: OfParty<FarewellNote>[];
   liftNotes: OfParty<NeighbourNote>[];
@@ -201,6 +205,8 @@ export class City {
     songVotes: [],
     games: [],
     gameAnswers: [],
+    rooms: [],
+    meets: [],
     farewells: [],
     farewellNotes: [],
     liftNotes: [],

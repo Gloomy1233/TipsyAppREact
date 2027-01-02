@@ -7,7 +7,7 @@ import { copy } from "@/copy";
 
 const GROUPS: { title: string; topics: Topic[] }[] = [
   { title: copy.explain.gettingIn, topics: ["ask", "address", "codes", "jobs"] },
-  { title: copy.explain.onTheNight, topics: ["downstairs", "live", "games", "ending"] },
+  { title: copy.explain.onTheNight, topics: ["downstairs", "live", "meet", "games", "ending"] },
   { title: copy.explain.around, topics: ["stories", "pings", "neighbours"] },
 ];
 

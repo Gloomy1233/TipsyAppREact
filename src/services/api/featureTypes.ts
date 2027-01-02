@@ -18,6 +18,7 @@ import type {
   InvitePreview,
   JobKind,
   LiveNow,
+  MyMeeting,
   NeighbourNote,
   NeighbourSignal,
   PingSettings,
@@ -25,6 +26,7 @@ import type {
   Ring,
   SongVote,
 } from "@/types/models";
+import type { Meet, MeetMove, MeetStreet } from "@/utils/meetRoom";
 import type { OnError, Unsubscribe } from "./types";
 
 type Listen<T> = (value: T) => void;
@@ -128,6 +130,16 @@ export interface FeatureApi {
   /** The dealer and the hosts, or anyone once it has been quiet for ten minutes. */
   endGame(eventId: string): Promise<void>;
 
+  // -- meeting people ---------------------------------------------------------------------
+  /** What I told the app, or null before I joined. */
+  subscribeMyMeeting(eventId: string, userId: string, cb: Listen<MyMeeting | null>, onError?: OnError): Unsubscribe;
+  /** What is going on between me and others, and what came of it. Whatever ended early isn't in it. */
+  subscribeMeets(eventId: string, userId: string, cb: Listen<Meet[]>, onError?: OnError): Unsubscribe;
+  /** Who plays, and how many windows are on. Refused ("forbidden") where the backend is older than this feature. */
+  subscribeStreet(eventId: string, cb: Listen<MeetStreet | null>, onError?: OnError): Unsubscribe;
+  /** Everything somebody can do here. What may be done is decided in `src/utils/meetRoom.ts`. */
+  meet(eventId: string, userId: string, move: MeetMove): Promise<void>;
+
   // -- thank-yous ------------------------------------------------------------------------------
   getFarewell(eventId: string, userId: string): Promise<Farewell | null>;
   /** Arrives the next morning with everyone else's. Again changes the text. */
@@ -154,3 +166,6 @@ export interface FeatureApi {
   /** From the neighbour. Once in ten minutes, and "bit" can still become "far". */
   sendNeighbourSignal(token: string, kind: NeighbourSignal["kind"]): Promise<void>;
 }
+
+/** In files of its own: `demoMeet.ts` and `firebaseMeet.ts`. */
+export type MeetApi = Pick<FeatureApi, "subscribeMyMeeting" | "subscribeMeets" | "subscribeStreet" | "meet">;

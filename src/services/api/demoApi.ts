@@ -31,6 +31,7 @@ import { markYesSeen } from "@/services/yesSeen";
 import { storage, StorageKeys } from "@/services/storage";
 import { assertCanAsk, withoutPlayer } from "./checks";
 import { createDemoFeatures, refuse } from "./demoFeatures";
+import { leaveRooms } from "./demoMeet";
 import { createDemoTricks } from "./demoTricks";
 import { demoPing, messageFrom, takeBackPing, testPings } from "./demoPings";
 import type {
@@ -156,7 +157,8 @@ export type Topic =
   | "ending"
   | "games"
   | "notes"
-  | "neighbours";
+  | "neighbours"
+  | "meet";
 
 const listeners = new Map<Topic, Set<() => void>>();
 
@@ -361,6 +363,7 @@ const removeGuest = (event: TipsyEvent, request: EventRequest) => {
   db.keys = db.keys.filter((k) => !isTheirs(k));
   db.rings = db.rings.filter((x) => !isTheirs(x));
   getUp(request.userId, event.id);
+  leaveRooms({ db: () => db, uid, blockedBetween }, request.userId, event.id);
   db.doors.forEach((d) => {
     if (d.id === event.id) d.people = d.people.filter((id) => id !== request.userId);
   });
@@ -698,6 +701,9 @@ export const demoApi: TipsyApi = {
     db.rings = others(db.rings);
     db.songVotes = others(db.songVotes);
     getUp(userId);
+    leaveRooms({ db: () => db, uid, blockedBetween }, userId);
+    db.rooms.forEach((r) => delete r.players[userId]);
+    db.meets = db.meets.filter((m) => !m.userIds.includes(userId));
     db.farewells = others(db.farewells);
     db.farewellNotes = others(db.farewellNotes);
     db.invites = db.invites.filter((i) => i.fromId !== userId);
@@ -1087,7 +1093,7 @@ export const demoApi: TipsyApi = {
     } else if (removed) {
       tell("requestRejected", "You're off the guest list", `The host removed you from ${event.title}.`);
     }
-    notify("requests", "members", "events", "chats", "users", "keys", "door", "invites", "games");
+    notify("requests", "members", "events", "chats", "users", "keys", "door", "invites", "games", "meet");
   },
 
   subscribeEventRequests(eventId, cb) {

@@ -42,7 +42,15 @@ const WORK: Record<Kind, (db: Firestore, eventId: string) => Promise<unknown>> =
       db.doc(`pings/${eventId}`).delete(),
     ]);
   },
-  votes: (db, eventId) => db.recursiveDelete(db.collection(`events/${eventId}/live`)),
+  async votes(db, eventId) {
+    const ref = db.doc(`events/${eventId}`);
+    await Promise.all([
+      db.recursiveDelete(ref.collection("live")),
+      // Who was looking for whom. Whom you met stays a week, in `meets`.
+      db.recursiveDelete(ref.collection("players")),
+      ref.collection("private").doc("meet").delete(),
+    ]);
+  },
   async neighbour(db, eventId) {
     const ref = db.doc(`events/${eventId}/private/neighbour`);
     const token = (await ref.get()).data()?.token;
@@ -50,6 +58,7 @@ const WORK: Record<Kind, (db: Firestore, eventId: string) => Promise<unknown>> =
     await ref.delete();
   },
   async jobs(db, eventId) {
+    await db.recursiveDelete(db.collection(`events/${eventId}/meets`));
     const rows = await Promise.all(
       ["eventRequests", "eventMembers"].map((name) => db.collection(name).where("eventId", "==", eventId).get()),
     );

@@ -13,6 +13,7 @@ import {
   type Query,
 } from "firebase-admin/firestore";
 import { cleanUp, planCleanups } from "./cleanup";
+import { leaveRoom } from "./meet";
 import {
   clock,
   dayAndArea,
@@ -265,6 +266,7 @@ export async function memberChanged(
   if (!row) return;
   const faceChanged = JSON.stringify(before?.user) !== JSON.stringify(after?.user);
   if (!before || !after || faceChanged) await refreshGuestPreview(db, row.eventId);
+  if (before && !after) await leaveRoom(db, row.eventId, row.userId);
   // Being there is what counts, not being approved.
   if (millis(before?.checkedInAt) !== millis(after?.checkedInAt)) {
     await recountAttended(db, row.userId);

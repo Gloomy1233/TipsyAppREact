@@ -44,6 +44,16 @@ const REFUSED: Record<string, string> = {
   "too-many-tries": refused.tooManyWrongCodes,
   "too-many-invites": refused.thatsEnoughCodes,
   "try-again": errors.thatDidntWorkGive,
+  "meet-full": refused.meetFull,
+  "meet-not-in": refused.meetNotIn,
+  "meet-gone": refused.meetGone,
+  "meet-wrong-picture": refused.meetWrongPicture,
+  "meet-asked": refused.meetAsked,
+  "meet-busy": refused.meetBusy,
+  "meet-enough": refused.meetEnough,
+  "meet-not-here": refused.meetNotHere,
+  "meet-adults": refused.meetAdults,
+  "meet-off": refused.meetOff,
 };
 
 /** The reasons with which functions say no, in firebase/functions/src. Null for one we don't know. */

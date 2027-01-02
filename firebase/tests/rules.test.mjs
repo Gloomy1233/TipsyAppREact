@@ -926,6 +926,26 @@ describe("the end of the night", () => {
     await assertSucceeds(updateDoc(at("host", "events/tonight"), { endsAt: now(), updatedAt: now() }));
     await assertFails(setDoc(live("host"), ending()));
   });
+  test("meeting people: the street for everyone in, a card for the two, the rest for nobody", async () => {
+    await given({
+      "events/tonight/live/street": { lights: 3, people: [] },
+      "events/tonight/players/alice": { in: true, as: "woman" },
+      "events/tonight/meets/m1": { userIds: ["alice", "host"], state: "open" },
+      "events/tonight/private/meet": { players: {} },
+    });
+    const meets = (uid) => query(collection(db(uid), "events/tonight/meets"), where("userIds", "array-contains", uid));
+    await all(["alice", "host"], (u) => assertSucceeds(getDoc(at(u, "events/tonight/live/street"))));
+    await assertFails(getDoc(at("mallory", "events/tonight/live/street")));
+    await assertSucceeds(getDoc(at("alice", "events/tonight/players/alice")));
+    await all(["alice", "host"], (u) => assertSucceeds(getDocs(meets(u))));
+    await assertFails(getDoc(at("bob", "events/tonight/meets/m1")));
+    await assertFails(getDocs(collection(db("alice"), "events/tonight/meets")));
+    // What somebody is looking for: not even for the host.
+    await assertFails(getDoc(at("host", "events/tonight/players/alice")));
+    await all(["alice", "host"], (u) => assertFails(getDoc(at(u, "events/tonight/private/meet"))));
+    for (const path of ["live/street", "players/alice", "meets/m1", "private/meet"])
+      await all(["alice", "host"], (u) => assertFails(setDoc(at(u, `events/tonight/${path}`), { lights: 99, userIds: [u] })));
+  });
   test("how many are here: for guests to read, for nobody to write", async () => {
     await given({ "events/tonight/live/now": { checkedIn: 4, newHere: 1 } });
     await all(["alice", "host"], (u) => assertSucceeds(getDoc(at(u, "events/tonight/live/now"))));

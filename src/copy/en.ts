@@ -1,4 +1,5 @@
 import { decks, kings } from "./decks.en";
+import { meet } from "./meet.en";
 import { pluralize } from "./pluralize";
 
 /** ", Maria", or nothing while the name isn't there yet. */
@@ -780,6 +781,18 @@ export const en = {
         ],
         why: "They break the ice when people don't know each other yet.",
       },
+      meet: {
+        title: "Meet people",
+        short: "The app brings two of you together",
+        what: "For everyone who came alone, or wants to know more people by the end of the night. The app sends you to somebody and gives the two of you something small to do.",
+        steps: [
+          "Say who you'd like to meet, and how people find you. Nobody sees what you picked.",
+          "Find each other, do the small thing, and tap the picture on each other's phone. A window lights up in the house.",
+          "Or find people for nine squares, or challenge somebody to one minute of fun.",
+          "Don't feel like it? \"Not now\" is always fine. They aren't told.",
+        ],
+        why: "Walking up to a stranger is hard. Being sent to one is easy.",
+      },
       ending: {
         title: "Three songs left",
         short: "A kind way to end the night",
@@ -1504,6 +1517,16 @@ export const en = {
     theGameIsOver: "That game is over. Start another one.",
     theTableIsFull: "The table is full. Somebody has to get up first.",
     gamesWaitForTheParty: "Games open when the party starts.",
+    meetFull: "Everybody is in already. That's 300 people!",
+    meetNotIn: "Join first, then you can do this.",
+    meetGone: "That's over already. Have a look at what's new.",
+    meetWrongPicture: "That's another picture. Have a look at their phone.",
+    meetAsked: "You've asked them already. They'll answer soon.",
+    meetBusy: "They're in a duel right now. Try again in a minute.",
+    meetEnough: "You're waiting for four answers already. Those first!",
+    meetNotHere: "Check in first. This is for people who are here tonight.",
+    meetAdults: "This is for people over 18.",
+    meetOff: "The host has switched this off tonight.",
     theRoundIsOver: "Too late, that round is counted.",
     notesAreForTheNight: "You can leave a note from the start until two hours after the end.",
   },
@@ -2130,18 +2153,19 @@ export const en = {
 
   features: {
     keepItSimple: "Keep it simple",
-    everythingIsOn: "Switch off what you don't need: photos, games, the bell",
+    everythingIsOn: "Switch off what you don't need: meeting people, photos, games, the bell",
     onlyTheBasics: "Only the guest list, the address and the chat",
     without: (names: string[]) => `Without ${names.join(", ")}`,
     switchOff: "What this party doesn't need can go, and nobody sees it. You can change it later too.",
     allOff: "Switch everything off",
     allOn: "Switch everything back on",
     alwaysThere: "The guest list, the address and the party chat are always there.",
-    name: { wall: "Photos and videos", games: "Games", bell: "\"I'm downstairs\"" },
-    short: { wall: "photos", games: "games", bell: "the bell" },
+    name: { meet: "Meet people", wall: "Photos and videos", games: "Games", bell: "\"I'm downstairs\"" },
+    short: { meet: "meeting people", wall: "photos", games: "games", bell: "the bell" },
     about: {
+      meet: "The app brings two guests together and gives them something small to do. Only for those who want it.",
       wall: "Guests share pictures of the night with everyone on the list. Off: no photos at this party.",
-      games: "Kings, dice and quizzes to play together on the phones.",
+      games: "Truth or dare, never have I ever and more. Everybody plays on their own phone.",
       bell: "Guests tell you when they are at the door. Switch it off if people just walk in.",
     },
     noGamesHere: "The host kept this party simple: no games tonight.",
@@ -2260,4 +2284,6 @@ export const en = {
     showCode: "Shows the code large, with a QR code",
     tapToShow: "Tap to show it",
   },
+
+  meet,
 };

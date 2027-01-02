@@ -310,7 +310,7 @@ service cloud.firestore {
       }
 
       function offWell(off) {
-        return off.size() <= 4 && off.hasOnly(['wall', 'games', 'bell', 'knock']);
+        return off.size() <= 5 && off.hasOnly(['wall', 'games', 'bell', 'meet', 'knock']);
       }
 
       // Minutes before the start and after the end, so they move with the party.
@@ -568,6 +568,18 @@ service cloud.firestore {
       // How many are here. Functions write it, so nobody reads the whole list for a number.
       match /live/now {
         allow get: if isInside(eventId);
+      }
+
+      // Meeting people. All of it is written by the function `meet`. What everybody is
+      // looking for is in `private/meet`, which nobody can read.
+      match /live/street {
+        allow get: if isInside(eventId);
+      }
+      match /players/{userId} {
+        allow get: if isUser(userId);
+      }
+      match /meets/{meetId} {
+        allow get, list: if signedIn() && me() in resource.data.userIds;
       }
 
       match /live/ending {

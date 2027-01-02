@@ -35,6 +35,7 @@ import { deriveEventState, isEventHost, placesLeft } from "@/utils/eventState";
 import { eventHours, dayLabel, zoneNote } from "@/utils/datetime";
 import { formatPrice } from "@/utils/format";
 import { hasExtra } from "@/utils/extras";
+import { MET_KEPT_MS } from "@/utils/meet";
 import { NEIGHBOUR_PAGE } from "@/utils/liftNote";
 import { withoutAddress } from "@/utils/night";
 import { YesDoor } from "@/components/door/YesDoor";
@@ -44,6 +45,7 @@ import { COVER_OVERLAP, EventCover, useCoverHeight } from "@/components/events/E
 import { GuestHouse } from "@/components/events/GuestHouse";
 import { EventStateBadge } from "@/components/events/EventStateBadge";
 import { LastTime } from "@/components/events/LastTime";
+import { WhoIMet } from "@/components/meet/WhoIMet";
 import { JoinSheet } from "@/components/events/JoinSheet";
 import { LocationPrivacyCard } from "@/components/events/LocationPrivacyCard";
 import { GuestJourney, useCheckIn } from "@/components/journey/GuestJourney";
@@ -554,6 +556,8 @@ export default function EventDetails() {
               />
 
               {event.previous ? <LastTime event={event} isInside={isInside} /> : null}
+
+              {state === "ended" && isInside && now - event.endsAt < MET_KEPT_MS ? <WhoIMet eventId={event.id} /> : null}
 
               {event.detailsHidden || event.description ? (
                 <View className="gap-2">

@@ -11,6 +11,7 @@ import { hasExtra } from "@/utils/extras";
 import type { PaintName } from "@/theme/palette";
 import { useTheme } from "@/theme/ThemeProvider";
 import { GameBanner } from "@/components/games/GameBanner";
+import { MeetBanner } from "@/components/meet/MeetBanner";
 import { PollCard } from "./PollCard";
 import { cn } from "@/utils/cn";
 import { copy } from "@/copy";
@@ -60,6 +61,7 @@ export function TonightFeed({
   onPoll,
   ending,
   isEnding,
+  meets,
 }: {
   /** What needs an answer now. */
   top?: React.ReactNode;
@@ -70,6 +72,8 @@ export function TonightFeed({
   /** The last songs: first of all once they play, and the last thing on the page until then. */
   ending?: React.ReactNode;
   isEnding: boolean;
+  /** Me, if I'm here and could meet people. */
+  meets: string | null;
 }) {
   const eventId = event.id;
   const announcements = useSubscription<EventAnnouncement[]>(
@@ -93,6 +97,7 @@ export function TonightFeed({
     >
       {top}
       {isEnding ? ending : null}
+      {meets ? <MeetBanner eventId={eventId} userId={meets} /> : null}
       {hasExtra(event, "games") ? <GameBanner eventId={eventId} /> : null}
       <View className="flex-row flex-wrap gap-3">
         {isHost ? (

@@ -229,6 +229,7 @@ function LiveMode() {
             onPoll={() => setSheet("poll")}
             ending={<EndingPanel event={event} ending={ending} isHost={isHost} checkedIn={!!membership?.checkedInAt} />}
             isEnding={!!ending}
+            meets={hasExtra(event, "meet") && (isHost || membership?.checkedInAt) ? (userId ?? null) : null}
           />
         ) : tab === "people" ? (
           <WhoIsHere guests={guests} top={top} />

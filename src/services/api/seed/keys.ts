@@ -447,7 +447,7 @@ export function addKeys(c: City) {
   // -- kept simple: no photos, games or bell, and hardly a word about it -------------------
   for (const [id, hostId, title, off] of [
     ["e_simple_in", "u_sofia", "Just Wine on the Balcony", [...PARTY_EXTRAS]],
-    ["e_simple_bell", "u_nikos", "Football, Then Food", ["wall", "games"]],
+    ["e_simple_bell", "u_nikos", "Football, Then Food", ["meet", "wall", "games"]],
     ["e_host_simple", ME, "Coffee and Cards", [...PARTY_EXTRAS]],
   ] as const) {
     c.addParty(id, hostId, {

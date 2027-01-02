@@ -22,6 +22,7 @@ import {
   withoutPlayer,
 } from "./checks";
 import type { Topic } from "./demoApi";
+import { createDemoMeet } from "./demoMeet";
 import type { FeatureApi } from "./featureTypes";
 import { NOTHING_EXTRA, cameTo, type DemoDb } from "./seed";
 import type { Unsubscribe } from "./types";
@@ -115,7 +116,7 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
       `${spots === 1 ? "One spot is" : `${spots} spots are`} free again at ${event.title}.`,
       user,
     );
-    notify("requests", "members", "events", "chats", "keys", "door", "invites", "games");
+    notify("requests", "members", "events", "chats", "keys", "door", "invites", "games", "meet");
   };
 
   /** "I'm coming." */
@@ -247,6 +248,8 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
   };
 
   return {
+    ...createDemoMeet(t, listen, inside),
+
     // -- pings -----------------------------------------------------------------------
     async getPingSettings(userId) {
       await wait();

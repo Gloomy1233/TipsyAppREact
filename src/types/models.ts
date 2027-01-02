@@ -1,3 +1,5 @@
+import type { MeetPlayer } from "@/utils/meetRoom";
+
 /**
  * Tipsy domain models.
  *
@@ -225,8 +227,9 @@ export interface TipsyEvent {
  * - `wall`: photos and videos for everyone on the list.
  * - `games`: the games in live mode.
  * - `bell`: "I'm downstairs". Without it people walk in and check in.
+ * - `meet`: "Meet people", for guests who would like to be introduced.
  */
-export type PartyExtra = "wall" | "games" | "bell";
+export type PartyExtra = "wall" | "games" | "bell" | "meet";
 
 /** A copy, because the guests of the next party may not be able to read the earlier one. */
 export interface PreviousParty {
@@ -714,6 +717,9 @@ export interface GameAnswer {
   choice: string;
   at: number;
 }
+
+/** What I told the app before it may send me to somebody. Nobody else can read it. */
+export type MyMeeting = Pick<MeetPlayer, "in" | "as" | "wish" | "clue" | "lookingAt" | "nobody" | "lights">;
 
 /** A thank-you that waits for the morning. Only its writer sees it until then. */
 export interface Farewell {

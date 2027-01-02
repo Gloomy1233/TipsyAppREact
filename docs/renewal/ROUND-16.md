@@ -10,10 +10,10 @@ Branch `renewal/16-new-changes`, from `35bd268`. **A new session goes on with th
   - [ ] Web at 390, 900, 1440. Android. Three looks, day and night
   - [ ] Every finding confirmed, fixed, with a test for each bug
 - [x] 3. Colour: palettes judged and improved in `src/theme`, measured (contrast test passes). Still to do: before and after pictures into `AUDIT-16.md`
-- [ ] 4. Mingle: two people are brought together
-  - [ ] Design decided, model, both backends, rules, functions
-  - [ ] Screens, demo cases, tests
-- [ ] 5. Challenges between people
+- [x] 4. Mingle: two people are brought together (`/event/[id]/meet`, "Meet people")
+  - [x] Design decided, model, both backends, rules, functions
+  - [x] Screens, demo cases, tests: `tests/unit/meet*.ts`, `tests/flows/meet.test.tsx`, `firebase/tests/meet.test.mjs`
+- [x] 5. Challenges between people: squares, duels, the house, the board, in the same page
 - [ ] 6. Reputation that can't be gamed: decision, reviews, "shows up"
 - [ ] 7. Motion and effects for good moments
 - [ ] 8. Off switches, `copy.explain`, `/guide`
@@ -24,7 +24,8 @@ Branch `renewal/16-new-changes`, from `35bd268`. **A new session goes on with th
 
 ## Where I am
 Scratch folder `SP` = `C:/Users/NickSakellariou/AppData/Local/Temp/claude/s/049171288463/scratchpad`. Before-pictures of the old colours: `SP/n390`, `SP/{pastel,material,neon}-{light,dark}`, `SP/w1440`, `SP/w900`. Shots files `SP/a1.cjs`, `a2.cjs`, `b.cjs`, `w.cjs`; contact sheets with `SP/sheet.py`.
-Two reading agents write `SP/audit-screens.md` and `SP/audit-backend.md`. My own findings so far:
+Two reading agents wrote `SP/audit-screens.md` (15 findings) and `SP/audit-backend.md` (16): confirm, fix, test, and into `AUDIT-16.md`. `SP/jt.sh <test files>` runs Jest and prints only results. `SP/m1.cjs`, `m2.cjs`: pictures of Meet people. Type check quickly: `npx tsc --noEmit -p . --incremental --tsBuildInfoFile node_modules/.cache/tsb.json`.
+Next: piece 6, then the audit fixes, 7, 8, 9. My own findings so far:
 - Neon's Home and games stood on brown, its posters were nearly black. Pastel's yellow wall blinds at night. Material's cards were skin-coloured, its green was moss. All changed in `palette.ts`: neon posters are pink, violet, purple; pastel has night posters; material rose, plum and emerald.
 - "Rated 4.9" and the blue tick (`isVerified`): nothing on live ever writes them. They go with piece 6.
 - The map on a party's page drew only two thirds of its box in headless pictures: look at it in a real window.
