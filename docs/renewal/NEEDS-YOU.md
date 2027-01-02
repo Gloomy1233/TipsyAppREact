@@ -14,7 +14,7 @@ Only you can do these. Go from top to bottom: each part needs the one before. Ti
 
 ## 2. Keys, for notifications
 Without this part everything works except pings from the server.
-- [ ] Firebase console, Project settings, General, "Add app", Android, id `app.tipsy.mobile`. Download `google-services.json` into the project folder. The build finds it by itself. It holds no secret and may be committed.
+- [x] The Android app is registered with Firebase (`app.tipsy.mobile`), and its `google-services.json` is in the project. Done on 2027-01-02, with the owner's word.
 - [ ] Project settings, Service accounts, "Generate new private key". Save it **outside** the project folder. This one is secret: never commit or send it.
 - [ ] Hand that key to Expo: run this, choose Android, `production`, "Google Service Account", then the key for push notifications (FCM V1), and give it the file.
   ```powershell
@@ -29,27 +29,14 @@ Without this part everything works except pings from the server.
 **Done on 2027-01-01, with the owner's word:** indexes, all 32 functions (Node 22), the database rules and the photo rules, with the permission for Storage to read the database. `onRequestCreated` and `onRequestDecided` are deleted.
 - [x] **Once more, the functions**, with the fix from the review: whoever leaves a party also leaves its game. Done on 2027-01-01, with the owner's word.
 - [x] **The rules and the functions, once more**: hosts can switch off photos, games, the bell or the knock, and four messages have clearer words. Done on 2027-01-02, with the owner's word.
-- [ ] **New, for round 16** (branch `renewal/16-new-changes`): "Meet people", what guests say about a host, and the repairs of the audit. The app works without this, but those parts say "comes with the next update". Do the three in this order, on that branch. It takes about ten minutes.
-  1. One new index. If it asks to delete indexes, answer **no**. Wait until the console says "Enabled".
-     ```powershell
-     firebase deploy --only firestore:indexes --project tipsyreact
-     ```
-  2. The functions. Two are new: `meet` and `reviewParty`. Nothing is deleted.
-     ```powershell
-     npm run deploy:functions
-     ```
-  3. The rules. Again **no** to deleting indexes.
-     ```powershell
-     npm run deploy:rules
-     ```
-  Then try it: open a party of yours that is on, in live mode, and tap "Meet somebody new".
+- [x] **For round 16**: one new index, 34 functions (new: `meet` and `reviewParty`) and the rules. Done on 2027-01-02, with the owner's word. To see it: open a party of yours that is on, in live mode, and tap "Meet somebody new".
 - [ ] **Only if you want it: checking who people are.** Today everybody can type any name. Two steps, the first one is cheap:
   1. A phone number, checked by a text message. Firebase Authentication does it ("Phone" under Sign-in method). Each message costs a few cents, see https://firebase.google.com/pricing. Then tell Claude: "build the phone check".
   2. An identity document or a photo compared with a face. Only special companies may do this, it costs money for each person, and it needs a lawyer. I would not start with it.
 - [ ] **Not urgent:** after that upload Firebase couldn't delete its old build files, which may cost a few cents a month. Delete them here: https://console.cloud.google.com/gcr/images/tipsyreact/us/gcf
 - The settings in `src/services/firebase/config.ts` are those of the web app `TipsyWeb`. Nothing to enter.
-- The rules from before are word for word those on `master`: `git show master:firebase/firestore.rules` is the copy to go back to.
-- Two indexes exist only live (`events` by `isFeatured`, and by `location.approx.latitude`). They were kept. Whoever uploads indexes again: answer no to deleting them.
+- To go back to the rules from before round 16: `git show origin/renewal/14-material-and-games:firebase/firestore.rules`. They were compared with the live ones, word for word, before the upload.
+- Two indexes are only for old versions of the app (`events` by `isFeatured`, and by `location.approx.latitude`). They are in `firestore.indexes.json` now, so no upload asks to delete them. Take them out when nobody uses an old version.
 - Without a global `firebase`, the one from the tests does it: `node firebase/tests/node_modules/firebase-tools/lib/bin/firebase.js`.
 - Old build files couldn't be cleaned up and may cost a few cents a month. `functions:artifacts:setpolicy` deletes them after some days.
 

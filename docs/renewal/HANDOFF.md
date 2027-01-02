@@ -3,10 +3,10 @@
 **New session? Read this file, then `RULES.md`. Branch: `renewal/16-new-changes`.** What is new there: `PROGRESS.md`, section 16. Open: `ROUND-16.md`.
 The owner switches Claude accounts when credits run out, so this file is kept current after every piece.
 
-## Still to upload to Firebase
-**Round 16 isn't uploaded:** one index, the functions (`meet` and `reviewParty` are new) and the rules. Steps in `NEEDS-YOU.md`, part 3. The owner has to say so again; the permission from before was for that one time.
+## What is live in Firebase
+**Nothing waits for an upload.** Live since 2027-01-02, about 09:00, with the owner's word for that one time: the index, all 34 functions (`meet` and `reviewParty` are new) and the rules of round 16. The live rules were read back and are those of this branch. The next upload needs the owner's word again.
 
-Uploaded last on 2027-01-02 at 02:36, with the owner's word for that one time: the database rules and all 32 functions of commit `07bbfec`. The live rules were read back and are those of this branch. Indexes and photo rules weren't touched: they didn't change.
+The two indexes that only old versions of the app use are in `firestore.indexes.json` now. Without them the Firebase tool stops and asks whether to delete them.
 
 The knock left the app on 2027-01-02 without touching the rules. They still ask for `knock` in a ring (`validKnock`), so the app writes `null`. Take it out of the rules only once nobody uses an older app.
 

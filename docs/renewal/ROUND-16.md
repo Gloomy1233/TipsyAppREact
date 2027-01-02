@@ -27,7 +27,7 @@ Branch `renewal/16-new-changes`, from `35bd268`. **A new session goes on with th
 Scratch folder `SP` = `C:/Users/NickSakellariou/AppData/Local/Temp/claude/s/049171288463/scratchpad`. Before-pictures of the old colours: `SP/n390`, `SP/{pastel,material,neon}-{light,dark}`, `SP/w1440`, `SP/w900`. Shots files `SP/a1.cjs`, `a2.cjs`, `b.cjs`, `w.cjs`; contact sheets with `SP/sheet.py`.
 Two reading agents wrote `SP/audit-screens.md` (15 findings) and `SP/audit-backend.md` (16): confirm, fix, test, and into `AUDIT-16.md`. `SP/jt.sh <test files>` runs Jest and prints only results. `SP/m1.cjs`, `m2.cjs`: pictures of Meet people. Type check quickly: `npx tsc --noEmit -p . --incremental --tsBuildInfoFile node_modules/.cache/tsb.json`.
 `SP/jf.sh <test files>`: only failures. **Don't edit code while the whole suite runs.**
-**Finished on 2027-01-02, Android included.** Open: the upload, which only the owner can allow (`NEEDS-YOU.md`, part 3).
+**Finished on 2027-01-02, Android included.** The backend is live too, since about 09:00.
 My own findings so far:
 - Neon's Home and games stood on brown, its posters were nearly black. Pastel's yellow wall blinds at night. Material's cards were skin-coloured, its green was moss. All changed in `palette.ts`: neon posters are pink, violet, purple; pastel has night posters; material rose, plum and emerald.
 - "Rated 4.9" and the blue tick (`isVerified`): nothing on live ever writes them. They go with piece 6.
