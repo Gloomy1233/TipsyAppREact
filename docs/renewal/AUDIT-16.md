@@ -9,7 +9,7 @@ How: the demo city opened screen by screen as three people (a guest who knows no
 | Pastel | At night the yellow wall was as bright as by day | Its own night posters |
 | Material | Skin-coloured cards, moss green | Rose and plum, emerald |
 
-Changed in `src/theme/palette.ts` only. All text stays at 4.5:1 or more, which `tests/unit/contrast.test.ts` measures for all six. Before and after: `docs/renewal/pictures/16/`.
+Changed in `src/theme/palette.ts` only. All text stays at 4.5:1 or more, which `tests/unit/contrast.test.ts` measures for all six. Before and after, night and day: [neon](pictures/16/neon-night.jpg) ([day](pictures/16/neon-day.jpg)), [pastel](pictures/16/pastel-night.jpg) ([day](pictures/16/pastel-day.jpg)), [material](pictures/16/material-night.jpg) ([day](pictures/16/material-day.jpg)).
 
 ## Bugs on the server
 Tests: `firebase/tests/audit.test.mjs`, `rules.test.mjs`, `tests/unit/audit-demo.test.ts`. Live needs the new rules, functions and index: `NEEDS-YOU.md`.
@@ -55,3 +55,5 @@ Tests: `tests/flows/audit.test.tsx`.
 | 13 | Asking to come | The example was about a rooftop, at every party | "Hi! I'd love to come…" |
 | 14 | Host's buttons beside "Live mode" | Broke into two lines | "1 request" |
 | 15 | Invitation | "today at 05:15" on its own line | "Today at 05:15" |
+| 16 | A party that is over, full, or said no | "This one is over" and the others looked like the main button, and did nothing | "See the photos" for who was there, plain words for the others |
+| 17 | Switches, also under Extras | What a switch does was cut after three lines: "Only for …" | Read to the end |

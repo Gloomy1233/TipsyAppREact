@@ -45,5 +45,7 @@ export function addReviews(city: City) {
   db.reviews.push({ id: `e_past_said_${ME}`, eventId: "e_past_said", userId: ME, again: "yes", good: ["warm", "music"], at: now - DAY });
 
   // Nights from before the demo city: always there, half of the time, and too few to say anything.
+  // Petros and Eleni are at the top of Alex' longest list, where somebody trying it looks first.
+  db.records.push({ id: "u_petros", came: 8, of: 8 }, { id: "u_eleni", came: 3, of: 9 });
   db.records.push({ id: "u_jay", came: 6, of: 6 }, { id: "u_emmy", came: 1, of: 4 }, { id: "u_kim", came: 2, of: 2 });
 }

@@ -5,7 +5,7 @@ Branch `renewal/16-new-changes`, from `35bd268`. **A new session goes on with th
 ## Checklist
 - [x] Branch made and pushed, docs read
 - [x] 1. Understand: `WHY-TIPSY.md`, with sources
-- [ ] 2. Audit: `AUDIT-16.md` (31 findings, all but one fixed, each with a test)
+- [ ] 2. Audit: `AUDIT-16.md` (33 findings, all but one fixed, each with a test)
   - [x] As a guest who knows nobody, a first-time host, someone not good with phones
   - [x] Web at 390, 900, 1440. Three looks, day and night
   - [ ] **Android: still to look at**, and `AUDIT-16.md` already says it was done. Take that out if it isn't

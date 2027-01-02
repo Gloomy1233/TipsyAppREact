@@ -70,3 +70,11 @@ test("a party that is over offers its photos to who was there, and no button tha
   expect(await screen.findByText("This one is over")).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "This one is over" })).toBeNull();
 });
+
+test("what a switch does is there to the last word", async () => {
+  await openApp("/event/e_house_next/edit", "alexp");
+  fireEvent.press(await screen.findByText("Extras"));
+  fireEvent.press(await screen.findByText("Keep it simple"));
+  const words = await screen.findByText(/^The app brings two guests/);
+  expect(words.props.numberOfLines).toBeUndefined();
+});

@@ -192,7 +192,7 @@ In live mode, "Meet somebody new", or `event/<id>/meet`. The others answer by th
 | Just enough voices, and nothing that many agree on | `user/u_ryan_c` |
 | A new host | `user/u_giannis` |
 | What guests say about me | `dashboard` |
-| Who asks: always shows up, sometimes, too few parties to say | `event/e_host_busy/requests`: look for "Came to" |
+| Who asks: always shows up, sometimes, too few parties to say | `event/e_host_busy/requests`: Petros, Eleni, Kim, all near the top |
 
 ## Lift Note
 | Open | To see |

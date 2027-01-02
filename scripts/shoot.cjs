@@ -22,6 +22,8 @@ const BASE = flag("base", "http://localhost:8081");
 const WIDTH = Number(flag("width", 390));
 const HEIGHT = Number(flag("height", 844));
 const PORT = Number(flag("port", 9333));
+// The browser's own density. One that is only emulated cuts off the map, which is a page in a frame.
+const SCALE = Number(flag("scale", 1.5));
 const QUALITY = Number(flag("quality", 80));
 const OUT = path.resolve(flag("out", "docs/guide"));
 const only = flag("only", "").split(",").filter(Boolean);
@@ -40,7 +42,7 @@ async function open() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "tipsy-shots-"));
   const child = spawn(
     browser,
-    ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${home}`, "--no-first-run", "--hide-scrollbars", "--mute-audio", "--autoplay-policy=no-user-gesture-required", "about:blank"],
+    ["--headless=new", `--force-device-scale-factor=${SCALE}`, `--remote-debugging-port=${PORT}`, `--user-data-dir=${home}`, "--no-first-run", "--hide-scrollbars", "--mute-audio", "--autoplay-policy=no-user-gesture-required", "about:blank"],
     { stdio: "ignore" },
   );
   let target;
@@ -178,7 +180,7 @@ async function main() {
   try {
     await send("Page.enable");
     await send("Runtime.enable");
-    await send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: HEIGHT, deviceScaleFactor: Number(flag("scale", 1.5)), mobile: false });
+    await send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: HEIGHT, deviceScaleFactor: 0, mobile: false });
     await page.go("welcome");
     await js(`(() => { localStorage.setItem("tipsy.look", ${JSON.stringify(flag("look", "neon"))}); localStorage.setItem("tipsy.theme", ${JSON.stringify(flag("theme", "dark"))}); })()`);
     await page.go("welcome");
@@ -198,7 +200,12 @@ async function main() {
         if (as !== who) {
           if (who && as === null) {
             await page.go("settings");
+            await page.scrollTo("Sign out");
             await page.tap("Sign out");
+            // "Sign out?"
+            await page.tap("Sign out");
+            // Or the next page opens before the browser has forgotten who I am.
+            await sleep(2500);
           } else if (as === "me" && who === null) {
             await page.go("welcome");
             await page.tap(s.demo ?? ((await find("Explore the demo city")) ? "Explore the demo city" : "Look around first"));

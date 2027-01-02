@@ -688,7 +688,7 @@ Branch `renewal/14-material-and-games`. Findings one by one: `AUDIT-15.md`. Ever
 Branch `renewal/16-new-changes`, from `35bd268`. Asked for: a full check, better colours, and reasons for people at a party to talk to each other. The checklist is `ROUND-16.md`, the why is `WHY-TIPSY.md` (with sources), the findings are `AUDIT-16.md`.
 - **Meet people** (`/event/[id]/meet`): sent to somebody with a small thing to do, nine squares to find people for, one-minute duels. Every two who do it light a window in the party's house. A board for tonight, and a list of who I met for a week.
 - **What guests say about a host**, in place of stars that nothing on live ever wrote. And for hosts: to how many parties somebody who asks really came.
-- **Colours** of all three looks, **motion** for good moments, **31 findings** of the audit: 30 fixed, one left with its reason.
+- **Colours** of all three looks, **motion** for good moments, **33 findings** of the audit: 32 fixed, one left with its reason.
 - **Decisions, made without asking:**
   - Meeting people is one page with three ways, not three features: one switch, one explanation, one count.
   - Who I am and who I'd like to meet is asked, with "I'd rather not say", and never shown to anybody, the host included.

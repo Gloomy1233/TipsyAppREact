@@ -84,6 +84,15 @@ const VISIBILITY = {
   inviteOnly: { icon: "mail", label: copy.party.inviteOnly },
 } as const;
 
+/** In the place of the main button, when there is nothing to do: words that don't look like one. */
+function NothingToTap({ words }: { words: string }) {
+  return (
+    <AppText variant="bodySemibold" className="flex-1 py-3 text-center">
+      {words}
+    </AppText>
+  );
+}
+
 export default function EventDetails() {
   const { id, published } = useLocalSearchParams<{ id: string; published?: string }>();
   const router = useRouter();
@@ -254,12 +263,7 @@ export default function EventDetails() {
       return <Button title={copy.party.seeThePhotos} icon="photo" className="flex-1" onPress={() => router.push(`/event/${event.id}/album`)} />;
     }
     if (state === "cancelled" || state === "ended") {
-      // Words, not a button: there is nothing to tap.
-      return (
-        <AppText variant="bodySemibold" className="flex-1 py-3 text-center">
-          {state === "cancelled" ? copy.party.eventCancelled : copy.party.eventEnded}
-        </AppText>
-      );
+      return <NothingToTap words={state === "cancelled" ? copy.party.eventCancelled : copy.party.eventEnded} />;
     }
     if (membership) {
       const live = state === "live";
@@ -319,22 +323,10 @@ export default function EventDetails() {
       return <Button title={copy.common.tryAgain} icon="again" variant="secondary" className="flex-1" onPress={askAgain} />;
     }
     if (myRequest?.status === "rejected" || myRequest?.status === "blocked") {
-      return (
-        <Button
-          title={
-            myRequest.status === "rejected" ? copy.party.theHostPassedThis : copy.party.thisOnesClosedTo
-          }
-          variant="secondary"
-          className="flex-1"
-          disabled
-          isStatus
-        />
-      );
+      return <NothingToTap words={myRequest.status === "rejected" ? copy.party.theHostPassedThis : copy.party.thisOnesClosedTo} />;
     }
     if (left === 0) {
-      return (
-        <Button title={copy.party.eventIsFull} variant="secondary" className="flex-1" disabled isStatus />
-      );
+      return <NothingToTap words={copy.party.eventIsFull} />;
     }
     return (
       <Button

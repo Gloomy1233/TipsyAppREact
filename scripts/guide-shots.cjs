@@ -70,6 +70,8 @@ const host = [
   { name: "host-18-songs", go: "event/e_host_ending/live", do: pause(700) },
   { name: "host-19-notes", go: "event/e_house_past/notes", do: pause(700) },
   { name: "host-20-simple", go: "event/e_host_simple", do: pause(700) },
+  { name: "host-21-shows-up", go: "event/e_host_busy/requests", do: pause(1000) },
+  { name: "host-22-guests-say", go: "user/u_maria", do: down(420) },
 ];
 
 /** With somebody downstairs. */
@@ -122,7 +124,35 @@ const guest = [
   { name: "guest-26-simple", go: "event/e_simple_in", do: down(180) },
   { name: "guest-27-notifications", go: "notifications", do: pause(800) },
   { name: "guest-28-blocked", go: "event/e_blocked", do: pause(700) },
-  { name: "guest-29-welcome", as: null, go: "welcome", do: pause(3500) },
+  { name: "guest-30-meet", go: "event/e_rooftop_live/meet", do: pause(1000) },
+  { name: "guest-31-talk-to", do: async (p) => {
+    await p.scrollTo("A man");
+    await p.tap("A man");
+    await p.tap("Let's go");
+    await p.sleep(1500);
+    await p.tap("Who should I talk to?");
+    await p.sleep(1800);
+  } },
+  { name: "guest-32-squares", go: "event/e_host_ending/meet", do: async (p) => {
+    await p.scrollTo("Find");
+    await p.tap("Find");
+    await p.sleep(900);
+  } },
+  { name: "guest-33-duel", go: "event/e_host_ending/meet", do: pause(900) },
+  { name: "guest-34-who-i-met", go: "event/e_past_in", do: async (p) => {
+    await p.scrollTo("People you met", "start");
+    await p.wheel(-110);
+    await p.sleep(700);
+  } },
+  { name: "guest-35-review", go: "event/e_past_in", do: async (p) => {
+    await p.scrollTo("Would you go to another", "start");
+    await p.wheel(-110);
+    await p.tap("Yes!");
+    await p.sleep(700);
+  } },
 ];
 
-module.exports = [...door, ...host, ...guest];
+/** Before anybody signed in, so it comes first. */
+const stranger = [{ name: "guest-29-welcome", as: null, go: "welcome", do: pause(3500) }];
+
+module.exports = [...stranger, ...door, ...host, ...guest];

@@ -21,7 +21,7 @@ The pictures are real screens of the demo city in the Neon look. Take them again
 | 3 | Sees the address on the party's page, right away or on the day | Chose when the address shows |
 | 4 | At the street door taps **I'm downstairs** | Sees the name and photo on any page, and taps **I'll get it** |
 | 5 | Is let in, and is checked in with that | Opens the door and taps **Yes, let them in** |
-| 6 | Parties. Later taps **Leave the party**, if they like | Announces three last songs, or ends the party |
+| 6 | Parties, and meets people: **Meet somebody new**. Later taps **Leave the party**, if they like | Announces three last songs, or ends the party |
 
 On every party's page the guest finds the same four stops, **Ask, You're in, Address, Arrive**, and one sentence that says what to do now. The large button at the bottom is always that next step.
 
@@ -76,7 +76,24 @@ The host chooses one of three. Until then everybody sees only the neighbourhood.
 | ![Fetched](guide/guest-13-fetched.jpg) | ![Check in](guide/guest-14-check-in.jpg) | ![Checked in](guide/guest-15-checked-in.jpg) |
 | You see who it is, with their photo | Whoever was let in at the door is checked in already. Walked in with friends? One tap | The host and your friends see that you're here, and the party counts as one you've been to |
 
-### 5. The night, and home
+### 5. Meet people
+For everybody who came alone, or wants to know more people by the end of the night. In live mode, **Meet somebody new**. Only for people who say yes to it, are at the party and over 18.
+
+| Say yes | Go and talk to them | Find somebody who … |
+|---|---|---|
+| ![Meet](guide/guest-30-meet.jpg) | ![Talk to](guide/guest-31-talk-to.jpg) | ![Squares](guide/guest-32-squares.jpg) |
+| Who you are, who you'd like to meet, and how to find you. The first two are shown to nobody, not even the host | The app picks one person and a small thing to do. Each of you taps the picture on the other one's phone: now you've met | Nine squares. Find the person, pick their face, and they say if it's true |
+
+| One-minute duels | The day after | How was it? |
+|---|---|---|
+| ![Duel](guide/guest-33-duel.jpg) | ![Who I met](guide/guest-34-who-i-met.jpg) | ![Review](guide/guest-35-review.jpg) |
+| Don't laugh, thumb war, and others. Both say who won | **People you met** stays on the party's page for a week, if you want to be friends | One question about the host, for five days. The host never sees who said what |
+
+- Every time two people do it, a window lights up in the party's house. Twelve windows, and the house is full.
+- The same two people light one window in each of the three ways. Again and again with a friend doesn't help.
+- **Not now** and **Stop playing** are always there. Nobody is told. The three dots have report, block, and the host.
+
+### 6. The night, and home
 | Photos and videos | Leave the party | After the party |
 |---|---|---|
 | ![Clips](guide/guest-16-clips.jpg) | ![Leave](guide/guest-17-leave.jpg) | ![Over](guide/guest-18-over.jpg) |
@@ -116,6 +133,11 @@ The host chooses one of three. Until then everybody sees only the neighbourhood.
 |---|---|---|
 | ![Requests](guide/host-10-requests.jpg) | ![Job](guide/host-11-with-a-job.jpg) | ![Heads](guide/host-12-heads.jpg) |
 | **Let in** or **No thanks**. The three dots have the rest: profile, block | They offered to help. The switch gives them the job with the yes. Off: they come as a guest | Who said they're coming, who hasn't answered, who can't. **Ask again** sends one reminder |
+
+| Do they show up? | What guests say about a host |
+|---|---|
+| ![Shows up](guide/host-21-shows-up.jpg) | ![Guests say](guide/host-22-guests-say.jpg) |
+| To how many of their parties somebody really came. Only hosts see it, from three parties on | How many would come again, and what was good. It shows from five answers on, and a host can't add to it themselves |
 
 **Jobs** are small favours for people who know nobody: opening the door, the first music, introducing people. 45 minutes, never a condition for getting in. Parties with a ticket have none, because who pays shouldn't have to work.
 
@@ -215,10 +237,11 @@ A party always has its guest list, its address and its chat. The rest is up to t
 
 | Extra | Off means |
 |---|---|
+| **Meet people** | Nobody is sent to anybody, no squares, no duels |
 | **Photos and videos** | No wall, no camera in live mode, no album. Nobody can post |
 | **Games** | No games in live mode |
 | **I'm downstairs** | No bell. Guests read "walk in and check in" |
 
-They are under **Keep it simple**. **Switch everything off** does all three with one tap, and another tap brings them back.
+They are under **Keep it simple**. **Switch everything off** does all four with one tap, and another tap brings them back. What guests say about a host can't be switched off: it would only be honest about half of the parties.
 
 Needed for a party: a name of at least 2 letters, a time in the future, a place on the map, and how many people. Everything else can stay empty.

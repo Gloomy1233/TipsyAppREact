@@ -59,8 +59,9 @@ export function ListRow({
         <AppText variant="bodyMedium" className={danger ? "text-danger" : undefined} numberOfLines={2}>
           {title}
         </AppText>
+        {/* What a switch does is read to the end. */}
         {subtitle ? (
-          <AppText variant="caption" numberOfLines={3}>
+          <AppText variant="caption" numberOfLines={isSwitch ? undefined : 3}>
             {subtitle}
           </AppText>
         ) : null}
