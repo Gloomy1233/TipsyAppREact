@@ -280,7 +280,7 @@ function checkCity(now, label) {
   const recent = (e) => now < e.endsAt + 5 * 86_400_000;
   const saidIt = (e) => db.reviews.some((r) => r.id === `${e.id}_${ME}`);
   cover("a party I can say something about, one I did, one too late, one of a friend", wasAt.some((e) => recent(e) && !saidIt(e) && !friendOf(e.hostId)) && wasAt.some(saidIt) && wasAt.some((e) => !recent(e)) && wasAt.some((e) => recent(e) && friendOf(e.hostId)));
-  cover("who asks me: always shows up, sometimes, too few parties to say", ["u_jay", "u_emmy", "u_kim"].every((id) => db.records.some((r) => r.id === id) && db.requests.some((r) => r.userId === id && hosted.some((e) => e.id === r.eventId))));
+  cover("who asks me: always shows up, sometimes, too few parties to say", ["u_petros", "u_eleni_gr", "u_jay", "u_emmy", "u_kim"].every((id) => db.records.some((r) => r.id === id) && db.requests.some((r) => r.userId === id && hosted.some((e) => e.id === r.eventId))));
   cover("a live party without an ending", db.events.some((e) => state(e) === "live" && iAmAt(e.id) && !ids.endings.has(e.id)));
   cover("a thank-you waiting, notes answered and not, the longest", db.farewells.some((f) => f.userId === ME && f.deliverAt > now) && db.farewellNotes.some((n) => n.answeredAt) && db.farewellNotes.some((n) => !n.answeredAt) && db.farewellNotes.some((n) => n.note.length > 110));
   const lifts = db.liftNotes.filter((n) => party(n.eventId).hostId === ME);

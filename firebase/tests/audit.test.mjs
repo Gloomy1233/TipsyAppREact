@@ -4,7 +4,7 @@ import { beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { load, start } from "./functions.fixtures.mjs";
 
-const { db, push, pushed, inbox, Timestamp, inHours, get, person, row, ask, party, refused } = start("demo-tipsy-audit");
+const { db, push, pushed, inbox, Timestamp, inHours, get, row, ask, party, refused } = start("demo-tipsy-audit");
 const logic = load("logic");
 const safety = load("safety");
 const guests = load("guests");
