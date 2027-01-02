@@ -351,6 +351,7 @@ export class City {
       keyHour: null,
       jobs: {},
       jobsTaken: [],
+      off: [],
       createdAt: this.now - 6 * DAY,
       updatedAt: this.now - HOUR,
       ...rest,

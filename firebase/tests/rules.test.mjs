@@ -319,6 +319,18 @@ describe("parties", () => {
     return b.commit();
   };
 
+  test("a host switches off what the party does without, and nothing else", async () => {
+    await assertSucceeds(publish("bob", party("bob", { title: "BB", description: "", off: ["wall", "games", "bell", "knock"] }), { chat: { name: "BB" } }));
+    const bad = (off) => assertFails(publish("bob", party("bob", { off })));
+    await bad(["chat"]);
+    await bad("wall");
+    await bad(["wall", "wall", "wall", "wall", "wall"]);
+    const set = (uid, off) => updateDoc(at(uid, "events/rooftop"), { off, updatedAt: now() });
+    await assertSucceeds(set("host", ["games"]));
+    await assertSucceeds(set("host", []));
+    await assertFails(set("host", ["guests"]));
+    await assertFails(set("alice", ["wall"]));
+  });
   test("anyone signed in publishes one of their own", () => assertSucceeds(publish("bob")));
   test("a paid, private party with a cover and an age limit too", () =>
     assertSucceeds(
@@ -414,6 +426,7 @@ describe("parties", () => {
       music: ["house", "disco", "techno", "indie", "greek"],
       keyHour: { opensBefore: 300, locksAfter: 120 },
       jobs: { door: 0, music: 60, introducer: 120 },
+      off: ["wall", "games", "knock"],
     });
     const entry = { bell: "Papadaki", floor: "4", hint: "Blue door", exit: "Quietly" };
     await assertSucceeds(publish("host", full, { entry }));
@@ -909,6 +922,10 @@ describe("the end of the night", () => {
     await assertSucceeds(close("host"));
     await assertFails(close("host"));
   });
+  test("the host closes the night without three last songs too", async () => {
+    await assertSucceeds(updateDoc(at("host", "events/tonight"), { endsAt: now(), updatedAt: now() }));
+    await assertFails(setDoc(live("host"), ending()));
+  });
   test("how many are here: for guests to read, for nobody to write", async () => {
     await given({ "events/tonight/live/now": { checkedIn: 4, newHere: 1 } });
     await all(["alice", "host"], (u) => assertSucceeds(getDoc(at(u, "events/tonight/live/now"))));
@@ -1322,6 +1339,12 @@ describe("photos and stories", () => {
     };
     await use("alice", assertSucceeds);
     await use("mallory", assertFails);
+  });
+  test("a party without photos takes none, not from its host either", async () => {
+    await given({ "events/rooftop": { off: ["wall"] } });
+    await all(["alice", "host"], (u) => assertFails(addDoc(collection(db(u), "media"), mediaRow(u))));
+    await given({ "events/rooftop": { off: ["games", "bell", "knock"] } });
+    await assertSucceeds(addDoc(collection(db("alice"), "media"), mediaRow("alice")));
   });
   describe("the album of last time", () => {
     beforeEach(() =>

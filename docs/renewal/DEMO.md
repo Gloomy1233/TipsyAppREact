@@ -28,6 +28,8 @@ Every state of the app, ready to open. It runs on the phone alone and never touc
 | On another clock (times are Lisbon's), €10.50 | `e_lisbon` |
 | Private, not asked yet: plan, rules and guest list are closed | `e_private_new` |
 | Cancelled after Alex was in | `e_cancelled_in` |
+| Kept simple, everything switched off: as a guest, and as the host | `e_simple_in`, `e_host_simple` |
+| Only the bell left on | `e_simple_bell` |
 | Over: 66 photos and 260 messages | `e_past_in` |
 | Over, and the host never answered | `e_past_unanswered` |
 | **Cover video**, and one that never loads (its photo stays) | `e_open_air`, `e_again_closed` |

@@ -3,6 +3,7 @@ import type { EventRequest, PlusOne, PlusOneStatus } from "@/types/models";
 import { jobTimes, morningAfter, signalSlot } from "@/utils/night";
 import { DAY, HOUR, ME, MIN, photo, type City } from "./city";
 import { CROWD_IDS } from "./people";
+import { PARTY_EXTRAS } from "@/utils/extras";
 
 const LONGEST_KNOCK = [60, 60, 180, 2000, 120, 120, 1400];
 const SHAVE_AND_A_HAIRCUT = [350, 175, 175, 350, 700, 350];
@@ -448,6 +449,30 @@ export function addKeys(c: City) {
   db.entries.push({ id: "e_door_live", bell: "Papadakis", floor: "4th floor", hint: "The lift sticks, take the stairs", exit: "Green button, left wall" });
   db.doors.push({ id: "e_door_live", people: [], watching: { u_kwame: now + 8 * HOUR } });
 
+  // -- kept simple: no photos, games, bell or knocks, and hardly a word about it -------------------
+  for (const [id, hostId, title, off] of [
+    ["e_simple_in", "u_sofia", "Just Wine on the Balcony", [...PARTY_EXTRAS]],
+    ["e_simple_bell", "u_nikos", "Football, Then Food", ["wall", "games", "knock"]],
+    ["e_host_simple", ME, "Coffee and Cards", [...PARTY_EXTRAS]],
+  ] as const) {
+    c.addParty(id, hostId, {
+      title,
+      category: id === "e_simple_bell" ? "bbq" : "house",
+      startsAt: now - 30 * MIN,
+      endsAt: now + 10 * HOUR,
+      status: "live",
+      capacity: 12,
+      exact: { latitude: 37.9644, longitude: 23.7281 },
+      address: "Falirou 21, Koukaki",
+      areaLabel: "Koukaki",
+      off: [...off],
+    });
+    if (hostId !== ME) c.ask(id, ME, "approved", { ago: 2 * DAY });
+  }
+  c.ask("e_host_simple", "u_zoe", "approved", { ago: 2 * DAY, checkedInAt: now - 12 * MIN });
+  c.ask("e_host_simple", "u_petros", "approved", { ago: DAY });
+  c.ask("e_host_simple", "u_elena", "pending", { ago: 2 * HOUR });
+
   // -- the neighbours ------------------------------------------------------------------------------
   liftNote("Lift2demoHostLive000", live, { closed: true });
   liftNote("Lift2demoHostLive001", live);
@@ -643,8 +668,8 @@ export function addKeys(c: City) {
 
   // -- in the inbox --------------------------------------------------------------------------------------------
   c.tell(ME, "stillComing", "Still coming?", "Dimitris is counting heads for Moonlight on the Roof. One tap is enough.", 20 * MIN, { eventId: "e_key_open" }, { imageUrl: c.party("e_key_open").coverUrl });
-  c.tell(ME, "job", "The job is yours", "You have the first music at Moonlight on the Roof. The time is on its page.", 5 * HOUR, { eventId: "e_key_open" }, { read: true, imageUrl: c.party("e_key_open").coverUrl });
+  c.tell(ME, "job", "You got the job", "You have the first music at Moonlight on the Roof. The time is on its page.", 5 * HOUR, { eventId: "e_key_open" }, { read: true, imageUrl: c.party("e_key_open").coverUrl });
   c.tell(ME, "guestNews", "Petros can't make it", "One spot is free again at Four Friends and a Stockpot.", 35 * MIN, { eventId: host, byId: "u_petros" }, { imageUrl: c.user("u_petros").avatarUrl });
-  c.tell(ME, "doorAlert", "That's not them", "Nikos went down for Lefteris and found someone else.", 4 * MIN, { eventId: live, byId: "u_lefteris" }, { imageUrl: c.user("u_lefteris").avatarUrl });
+  c.tell(ME, "doorAlert", "Someone else was at the door", "Nikos went down for Lefteris and found someone else.", 4 * MIN, { eventId: live, byId: "u_lefteris" }, { imageUrl: c.user("u_lefteris").avatarUrl });
   c.tell(ME, "farewellNotes", "4 people left you a note", "From Apartment 4B: Housewarming. Good morning!", 6 * DAY, { eventId: "e_house_past" }, { read: true, imageUrl: c.party("e_house_past").coverUrl });
 }

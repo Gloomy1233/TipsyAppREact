@@ -73,6 +73,7 @@ test("a good party arrives whole, with times as epoch ms", () => {
     coverVideoUrl: null,
     previous: null,
     albumOpenTo: [],
+    off: [],
     startsAt: at.toMillis(),
     endsAt: at.toMillis(),
     createdAt: at.toMillis(),

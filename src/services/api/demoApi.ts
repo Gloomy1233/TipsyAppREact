@@ -840,6 +840,7 @@ export const demoApi: TipsyApi = {
       keyHour: input.keyHour ?? null,
       jobs: input.jobs ?? {},
       jobsTaken: [],
+      off: input.off ?? [],
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
@@ -1081,8 +1082,8 @@ export const demoApi: TipsyApi = {
     } else if (decision === "released") {
       tell(
         "requestRejected",
-        "Your spot is free again",
-        `The host of ${event.title} didn't hear from you and took it back. Still up for it? Just ask again.`,
+        "The host took your spot back",
+        `The host of ${event.title} didn't hear if you're still coming. Still up for it? Just ask again.`,
       );
     } else if (removed) {
       tell("requestRejected", "You're off the guest list", `The host removed you from ${event.title}.`);

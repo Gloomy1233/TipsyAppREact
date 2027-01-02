@@ -110,7 +110,7 @@ export async function doorAlerted(
         key: `door_${eventId}_${userId}_${hostId}`,
         userId: hostId,
         type: "doorAlert",
-        title: "That's not them",
+        title: "Someone else was at the door",
         body: `${firstName(by.data()?.displayName)} went down for ${firstName(guest.data()?.displayName)} and found someone else.`,
         imageUrl: guest.data()?.avatarUrl ?? null,
         data: { eventId },

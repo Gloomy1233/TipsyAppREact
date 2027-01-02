@@ -149,7 +149,7 @@ export async function requestChanged(
       await tellHosts(
         "guestNews",
         `${firstName(after.user.displayName)} is on the list`,
-        `They took the key ${after.invitedBy?.displayName ?? "you"} sent for ${event.title}.`,
+        `They used the code ${after.invitedBy?.displayName ?? "you"} sent for ${event.title}.`,
       );
       return;
     }
@@ -175,8 +175,8 @@ export async function requestChanged(
     if (after.takenBack) {
       await tellGuest(
         "requestRejected",
-        "Your spot is free again",
-        `The host of ${event.title} didn't hear from you and took it back. Still up for it? Just ask again.`,
+        "The host took your spot back",
+        `The host of ${event.title} didn't hear if you're still coming. Still up for it? Just ask again.`,
       );
     } else if (after.left) {
       const spots = 1 + Number(after.plusOnes ?? 0);
@@ -197,7 +197,7 @@ async function jobGiven(db: Firestore, push: Push, request: DocumentData, delive
     key: `${deliveryId}_job`,
     userId: request.userId,
     type: "job",
-    title: "The job is yours",
+    title: "You got the job",
     body: `You have ${JOB_NAMES[request.job] ?? "a job"} at ${event.title}. The time is on its page.`,
     imageUrl: event.coverUrl,
     data: { eventId: request.eventId },

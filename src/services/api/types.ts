@@ -85,6 +85,8 @@ export interface CreateEventInput {
   /** Left out: guests have the address right after approval. */
   keyHour?: TipsyEvent["keyHour"];
   jobs?: TipsyEvent["jobs"];
+  /** What this party does without. Left out: nothing. */
+  off?: TipsyEvent["off"];
   /** Later through `setEntryInfo`. */
   entryInfo?: EntryInfo | null;
 }

@@ -39,11 +39,12 @@ service cloud.firestore {
     }
 
     function textOrNull(value, max) {
-      return value == null || upTo(value, max);
+      return value == null || (value is string && value.size() <= max);
     }
 
+    // matches() fails by itself for anything that isn't text.
     function linkOrNull(value) {
-      return value == null || (text(value, 1, 2000) && value.matches('https?://.*'));
+      return value == null || (value.size() <= 2000 && value.matches('https?://.*'));
     }
 
     // Fails when an item isn't text, because join() does.
@@ -59,17 +60,12 @@ service cloud.firestore {
     // `copy` is the person's real name and photo. `extra` lists what else it may hold.
     function isFace(copy, userId) {
       let user = userData(userId);
-      return copy.keys().hasOnly(['displayName', 'avatarUrl'])
-        && copy.displayName == user.displayName
-        && copy.avatarUrl == user.avatarUrl;
+      return copy == {'displayName': user.displayName, 'avatarUrl': user.avatarUrl};
     }
 
     function isPerson(copy, userId) {
       let user = userData(userId);
-      return copy.keys().hasOnly(['displayName', 'handle', 'avatarUrl'])
-        && copy.displayName == user.displayName
-        && copy.handle == user.handle
-        && copy.avatarUrl == user.avatarUrl;
+      return copy == {'displayName': user.displayName, 'handle': user.handle, 'avatarUrl': user.avatarUrl};
     }
 
     function eventPath(eventId) {
@@ -308,7 +304,13 @@ service cloud.firestore {
           && e.visibility in ['public', 'private', 'inviteOnly']
           && validPlace(e.location)
           && validHour(e.get('keyHour', null))
-          && validJobs(e.get('jobs', {}), entry);
+          && validJobs(e.get('jobs', {}), entry)
+          // What this party does without.
+          && offWell(e.get('off', []));
+      }
+
+      function offWell(off) {
+        return off.size() <= 4 && off.hasOnly(['wall', 'games', 'bell', 'knock']);
       }
 
       // Minutes before the start and after the end, so they move with the party.
@@ -326,8 +328,9 @@ service cloud.firestore {
         return jobs == {}
           || (entry.type == 'free'
               && jobs.keys().hasOnly(['door', 'music', 'introducer'])
-              && jobAt(jobs.get('door', 0)) && jobAt(jobs.get('music', 0))
-              && jobAt(jobs.get('introducer', 0)));
+              && (!('door' in jobs) || jobAt(jobs.door))
+              && (!('music' in jobs) || jobAt(jobs.music))
+              && (!('introducer' in jobs) || jobAt(jobs.introducer)));
       }
 
       function jobAt(minutes) {
@@ -375,21 +378,16 @@ service cloud.firestore {
       // and all their rules share one limit of 1000 expressions.
       function validNew() {
         let e = next();
-        let host = e.host;
         let user = userData(me());
         return e.keys().hasOnly(['hostId', 'host', 'title', 'description', 'category',
              'coverUrl', 'gallery', 'startsAt', 'endsAt', 'timezone', 'capacity', 'counts',
              'minAge', 'maxAge', 'rules', 'amenities', 'music', 'playlistUrl', 'dressCode',
              'entry', 'visibility', 'status', 'location', 'coHostIds', 'tags',
              'isFeatured', 'createdAt', 'updatedAt', 'coverVideoUrl', 'previous', 'albumOpenTo',
-             'keyHour', 'jobs'])
+             'keyHour', 'jobs', 'off'])
           && e.hostId == me()
-          && host.displayName == user.displayName
-          && host.handle == user.handle
-          && host.avatarUrl == user.avatarUrl
-          && host.isVerified == user.isVerified
-          && host.rating == user.stats.rating
-          && host.size() == 5
+          && e.host == {'displayName': user.displayName, 'handle': user.handle, 'avatarUrl': user.avatarUrl,
+                        'isVerified': user.isVerified, 'rating': user.stats.rating}
           && validEvent()
           && e.endsAt > request.time
           && e.status == 'upcoming'
@@ -412,7 +410,7 @@ service cloud.firestore {
         && changed().hasOnly(['title', 'description', 'category', 'coverUrl', 'coverVideoUrl', 'startsAt',
              'endsAt', 'capacity', 'minAge', 'rules', 'amenities', 'music', 'playlistUrl',
              'dressCode', 'entry', 'visibility', 'status', 'location', 'tags', 'updatedAt',
-             'keyHour', 'jobs'])
+             'keyHour', 'jobs', 'off'])
         && resource.data.status in ['upcoming', 'live']
         && resource.data.endsAt > request.time
         // "Close the night" ends it now.
@@ -1084,7 +1082,9 @@ service cloud.firestore {
         && textOrNull(next().caption, 500)
         && next().likeCount == 0 && next().commentCount == 0 && next().likedBy == []
         && next().createdAt == request.time
-        && isInside(next().eventId);
+        && isInside(next().eventId)
+        // A host can say: no photos at this one.
+        && !('wall' in get(eventPath(next().eventId)).data.get('off', []));
       allow update: if signedIn()
         && ((resource.data.ownerId == me()
               && changed().hasOnly(['caption'])

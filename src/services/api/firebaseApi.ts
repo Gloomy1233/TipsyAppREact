@@ -443,6 +443,8 @@ export const firebaseApi: TipsyApi = {
       albumOpenTo: [],
       keyHour: input.keyHour ?? null,
       jobs: input.jobs ?? {},
+      // Most parties have everything, and say nothing about it.
+      ...(input.off?.length ? { off: input.off } : {}),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       ...shown,
@@ -499,6 +501,7 @@ export const firebaseApi: TipsyApi = {
       rules,
       playlistUrl,
       dressCode,
+      off,
       ...rest
     } = patch;
     const { location } = event;
@@ -506,6 +509,8 @@ export const firebaseApi: TipsyApi = {
     const update: Record<string, unknown> = {
       ...defined({
         ...rest,
+        // Only when it changed: a party from before there was a choice has no such field.
+        off: off && off.join() !== event.off.join() ? off : undefined,
         startsAt: startsAt && Timestamp.fromMillis(startsAt),
         endsAt: endsAt && Timestamp.fromMillis(endsAt),
         coverUrl: coverUrl && (await uploadCover(coverUrl, event.hostId, eventId)),

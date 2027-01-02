@@ -330,7 +330,7 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
         t.pushNotification({
           userId: request.userId,
           type: "job",
-          title: "The job is yours",
+          title: "You got the job",
           body: `You have a job at ${event.title}. The time is on its page.`,
           imageUrl: event.coverUrl,
           data: { eventId: event.id },
@@ -505,7 +505,7 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
       t.tellHosts(
         event,
         "doorAlert",
-        "That's not them",
+        "Someone else was at the door",
         `${first(t.getUser(userId).displayName)} went down for ${first(guest.displayName)} and found someone else.`,
         guest,
       );
@@ -637,7 +637,7 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
         event,
         "guestNews",
         `${first(user.displayName)} is on the list`,
-        `They took the key ${invite.fromName} sent for ${event.title}.`,
+        `They used the code ${invite.fromName} sent for ${event.title}.`,
         user,
       );
       return save();

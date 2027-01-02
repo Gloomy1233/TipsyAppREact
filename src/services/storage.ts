@@ -26,6 +26,8 @@ export const StorageKeys = {
   mockDb: "tipsy.mock.db",
   /** A party hosted again adds the id of the earlier one. */
   draftEvent: "tipsy.draft.event",
+  /** "How a party works" on Home was read and closed. */
+  firstSteps: "tipsy.home.first",
   preferDemoBackend: "tipsy.backend.demo",
   /** The address the server pings this phone at, for whoever is signed in. */
   pushToken: "tipsy.pings.token",

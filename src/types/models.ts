@@ -214,9 +214,20 @@ export interface TipsyEvent {
   jobs: Partial<Record<JobKind, number>>;
   /** Jobs somebody has. */
   jobsTaken: JobKind[];
+  /** What the host doesn't want at this party. Usually nothing. */
+  off: PartyExtra[];
   createdAt: number;
   updatedAt: number;
 }
+
+/**
+ * What a party can do without.
+ * - `wall`: photos and videos for everyone on the list.
+ * - `games`: the games in live mode.
+ * - `bell`: "I'm downstairs". Without it people walk in and check in.
+ * - `knock`: the rhythm with a request.
+ */
+export type PartyExtra = "wall" | "games" | "bell" | "knock";
 
 /** A copy, because the guests of the next party may not be able to read the earlier one. */
 export interface PreviousParty {

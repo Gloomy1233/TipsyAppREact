@@ -52,6 +52,7 @@ import type {
 import { AMENITIES, EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
 import { cleanKnock } from "@/utils/knock";
 import { NEWS_KINDS } from "@/utils/news";
+import { PARTY_EXTRAS } from "@/utils/extras";
 import { JOB_KINDS } from "@/utils/night";
 import { reportError } from "../errors";
 
@@ -216,6 +217,11 @@ export const eventModel: Model<TipsyEvent> = z.object({
     .array(z.unknown())
     .catch([])
     .transform((list) => JOB_KINDS.filter((kind) => list.includes(kind))),
+  // Parties from before there was a choice have everything.
+  off: z
+    .array(z.unknown())
+    .catch([])
+    .transform((list) => PARTY_EXTRAS.filter((extra) => list.includes(extra))),
   createdAt: time.catch(0),
   updatedAt: time.catch(0),
 });

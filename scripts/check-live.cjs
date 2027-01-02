@@ -129,6 +129,31 @@ step("host", "counting heads as a host", async () => {
   await api.setEntryInfo("e_host_keys", { bell: "Alex", floor: null, hint: null, exit: null });
 });
 
+step("host", "publishing the fullest party there is, without photos, games and knocks", async () => {
+  await as("alexp");
+  const last = await event("e_house_past");
+  const HOUR = 3_600_000;
+  const link = "https://example.com/c.jpg";
+  // All its documents together have to stay under the rules' limit of 1000 expressions.
+  const id = await api.createEvent("u_me", {
+    title: "From the check", description: "A long night", category: "house", coverUrl: link, coverVideoUrl: link,
+    startsAt: Date.now() + 30 * HOUR, endsAt: Date.now() + 36 * HOUR, timezone: "Europe/Athens", capacity: 30, minAge: 21,
+    rules: ["Shoes off", "Be kind"], amenities: ["dj", "drinks", "view"], music: ["house", "disco"], playlistUrl: link, dressCode: "Neon",
+    entry: { type: "free", price: null, currency: "EUR" }, visibility: "private", exactLocation: { latitude: 37.9634, longitude: 23.7241 },
+    address: "Falirou 21", city: "Athens", postalCode: "11741", areaLabel: "Koukaki", hiddenUntilApproved: true, tags: ["check"],
+    previous: { id: last.id, title: last.title, startsAt: last.startsAt, albumShared: false },
+    keyHour: { opensBefore: 300, locksAfter: 120 }, jobs: { door: 0, music: 0, introducer: 60 },
+    entryInfo: { bell: "Alex", floor: "4", hint: "Blue door", exit: "Green button" }, off: ["wall", "games", "knock"],
+  });
+  assert.deepEqual((await event(id)).off, ["wall", "games", "knock"]);
+  await api.updateEvent(id, { off: ["games"] });
+  await event(id, (e) => e.off.length === 1 && e.off[0] === "games", "the photos, back again");
+  await api.updateEvent(id, { off: [], title: "From the check, with everything" });
+  await event(id, (e) => e.off.length === 0, "everything, back again");
+  await refused(api.updateEvent(id, { off: ["guests"] }));
+  await api.cancelEvent(id);
+});
+
 step("guest", "codes", async () => {
   await as("alexp");
   assert.equal((await api.lookUpInvite("dem-key")).eventId, "e_secret");

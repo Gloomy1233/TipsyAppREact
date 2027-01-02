@@ -194,6 +194,8 @@ function checkCity(now, label) {
   has(db.notifications.filter((n) => n.userId === ME).map((n) => n.type), ["requestApproved", "requestRejected", "newRequest", "eventReminder", "eventLive", "eventCancelled", "eventUpdated", "nearbyEvent", "friendRequest", "friendAccepted", "newFollower", "message", "mention", "mediaLike", "mediaComment", "announcement", "hostedAgain", "stillComing", "guestNews", "job", "doorAlert", "farewellNotes"], "notification");
   const follows = db.events.filter((e) => e.previous);
   const iAmAt = (id) => ids.members.has(`${id}_${ME}`);
+  cover("parties without photos, games, bell and knocks: one I'm at, one I host, one with only the bell", db.events.some((e) => e.off.length === 4 && e.hostId !== ME && iAmAt(e.id)) && hosted.some((e) => e.off.length === 4) && db.events.some((e) => e.off.length === 3 && !e.off.includes("bell") && iAmAt(e.id)));
+  cover("a party with nothing switched off", hosted.some((e) => e.off.length === 0));
   cover("a party with a video, and a video that doesn't load", db.events.some((e) => e.coverUrl && e.coverVideoUrl) && db.events.some((e) => e.coverVideoUrl?.includes("missing-on-purpose")));
   cover("a video story that plays", db.stories.some((s) => s.kind === "video" && s.url.endsWith(".mp4")));
   cover("an old album I may look at because I'm in now", follows.some((e) => e.previous.albumShared && iAmAt(e.id) && !iAmAt(e.previous.id) && wall(e.previous.id).length));
