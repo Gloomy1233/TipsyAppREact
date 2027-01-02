@@ -20,8 +20,10 @@ export function PingRows() {
   const userId = useMyUserId();
   const access = usePingStore((s) => s.access);
   const reachable = usePingStore((s) => s.reachable);
+  const trouble = usePingStore((s) => s.trouble);
   const { settings, error, retry, save } = usePingSettings();
   const ask = useAction(() => (userId ? usePingStore.getState().ask(userId) : undefined));
+  const connect = useAction(() => (userId ? usePingStore.getState().connect(userId) : undefined), { title: copy.pings.notConnected });
   const unblock = useAction(() => (userId ? usePingStore.getState().unblock(userId) : undefined));
   if (!access || access === "none") return null;
 
@@ -51,15 +53,26 @@ export function PingRows() {
       ) : error && !settings ? (
         <ListRow icon="retry" title={copy.pings.didntLoad} subtitle={copy.common.tryAgain} onPress={() => retry()} />
       ) : (
-        KINDS.map(({ kind, ...row }) => (
-          <ListRow
-            key={kind}
-            {...row}
-            loading={!settings}
-            switchValue={settings?.[kind] ?? false}
-            onSwitchChange={(on) => save.run({ [kind]: on })}
-          />
-        ))
+        <>
+          {trouble ? (
+            <ListRow
+              icon="retry"
+              title={copy.pings.notConnected}
+              subtitle={copy.pings.tapToConnect(trouble)}
+              loading={connect.busy}
+              onPress={() => connect.run()}
+            />
+          ) : null}
+          {KINDS.map(({ kind, ...row }) => (
+            <ListRow
+              key={kind}
+              {...row}
+              loading={!settings}
+              switchValue={settings?.[kind] ?? false}
+              onSwitchChange={(on) => save.run({ [kind]: on })}
+            />
+          ))}
+        </>
       )}
     </RowGroup>
   );

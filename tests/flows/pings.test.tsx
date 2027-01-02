@@ -3,6 +3,7 @@ import { act, fireEvent, screen } from "expo-router/testing-library";
 import { getApi } from "@/services/api";
 import { AppError } from "@/services/errors";
 import { useAuthStore } from "@/store/authStore";
+import { usePingStore } from "@/store/pingStore";
 import { currentPath, freshPhone, openApp, settle } from "../app";
 import { phone } from "../phone";
 
@@ -180,4 +181,43 @@ test("a host is asked after publishing", async () => {
   await pass(1000);
   expect(phone.asked).toBe(1);
   expect(screen.queryByText("Want to know when someone asks to come?")).toBeNull();
+});
+
+test("whoever only writes is asked in Chats, and once", async () => {
+  await openApp("/chats", "alexp");
+  expect(await screen.findByText("Want to know when somebody writes?", {}, slow)).toBeOnTheScreen();
+  expect(phone.asked).toBe(0);
+  fireEvent.press(screen.getByText("Tell me"));
+  await pass(1000);
+  expect(phone.asked).toBe(1);
+  expect(screen.queryByText("Want to know when somebody writes?")).toBeNull();
+  expect(usePingStore.getState()).toMatchObject({ access: "granted", reachable: true, trouble: null });
+});
+
+test("whoever looks into Chats themselves isn't asked there again", async () => {
+  await openApp("/chats", "alexp");
+  fireEvent.press(await screen.findByText("I'll check myself", {}, slow));
+  await pass(500);
+  screen.unmount();
+  await openApp("/chats", "alexp");
+  await pass(1000);
+  expect(screen.queryByText("Want to know when somebody writes?")).toBeNull();
+  expect(phone.asked).toBe(0);
+});
+
+test("a phone the server doesn't know yet says so in Settings, and connects on a tap", async () => {
+  const add = jest.spyOn(getApi(), "addPushToken");
+  // Once when the app opens, and once more on the first tap.
+  add.mockRejectedValueOnce(new AppError("No signal", "offline")).mockRejectedValueOnce(new AppError("No signal", "offline"));
+  phone.allow();
+  await openApp("/settings", "alexp");
+  expect(await screen.findByText("This phone isn't connected yet", {}, slow)).toBeOnTheScreen();
+  expect(screen.getByText(/Tap to try again\. \(offline\)/)).toBeOnTheScreen();
+  fireEvent.press(screen.getByText("This phone isn't connected yet"));
+  expect(await screen.findByText(/^It didn't work\./, {}, slow)).toBeOnTheScreen();
+  fireEvent.press(screen.getAllByText("This phone isn't connected yet")[0]!);
+  await pass(1500);
+  expect(add).toHaveBeenCalledTimes(3);
+  expect(screen.queryByText(/Tap to try again/)).toBeNull();
+  expect(usePingStore.getState()).toMatchObject({ reachable: true, trouble: null });
 });

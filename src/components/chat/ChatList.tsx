@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FlashList } from "@shopify/flash-list";
 import { ChatFace } from "@/components/chat/ChatFace";
 import { ChatsHero, useChatsPaint } from "@/components/chat/ChatsHero";
+import { ChatPingOffer } from "@/components/pings/ChatPingOffer";
 import { Icon } from "@/components/icons/Icon";
 import {
   AnimatedPressable,
@@ -154,6 +155,7 @@ export function ChatList({ openId }: { openId?: string }) {
             <ChatsHero waiting={chats.length > 0 ? waiting : null}>
               <IconButton icon="edit" label={copy.chats.writeToSomeone} look="glass" onPress={() => router.push("/search")} />
             </ChatsHero>
+            <ChatPingOffer />
             <SegmentedControl
               className="mx-5"
               value={tab}

@@ -40,7 +40,7 @@ export function useWillPing(kind: keyof PingSettings): boolean {
   return canArrive && !!settings?.[kind];
 }
 
-/** "Want to know when …?" Once for a guest and once for a host, as long as the phone can still be asked. */
+/** "Want to know when …?" Once for a guest, once for a host and once in Chats, as long as the phone can still be asked. */
 export function usePingOffer(offer: PingOffer) {
   const userId = useMyUserId();
   const open = usePingStore((s) => s.access === "ask" && !s.answered.includes(offer));

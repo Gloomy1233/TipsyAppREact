@@ -30,7 +30,7 @@ export function freshPhone() {
 export async function openApp(url: string, handle?: string) {
   // A second visit starts like a cold start: nothing kept in memory.
   queryClient.clear();
-  usePingStore.setState({ access: null, reachable: false, answered: [] });
+  usePingStore.setState({ access: null, reachable: false, trouble: null, answered: [] });
   if (handle) {
     await settle(getApi().signIn(`${handle}@tipsy.demo`, "any"));
   }

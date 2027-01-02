@@ -6,20 +6,24 @@ import { askPermission, canAskAgain, forgetLocal, readAccess, readToken, type Pi
 import { storage, StorageKeys } from "@/services/storage";
 import { copy } from "@/copy";
 
-/** Who we offer it to: a guest who just asked, a host who just published. */
-export type PingOffer = "guest" | "host";
+/** Who we offer it to: a guest who just asked, a host who just published, somebody who looks for messages. */
+export type PingOffer = "guest" | "host" | "chats";
 
 interface PingState {
   /** What this phone allows. Null until it was looked up. */
   access: PingAccess | null;
   /** The server can reach this phone. Reminders work without it. */
   reachable: boolean;
+  /** Why the server doesn't know this phone although it may ping, in one word. Null while all is well. */
+  trouble: string | null;
   /** Offers that were answered. Nobody hears the same one twice. */
   answered: PingOffer[];
   /** Looks again, and tells the server about this phone if it may ping. */
   refresh: (userId: string) => Promise<void>;
   /** Opens the phone's question. */
   ask: (userId: string) => Promise<PingAccess>;
+  /** Tells the server about this phone once more, and says so if that fails again. */
+  connect: (userId: string) => Promise<void>;
   /** After a no: the question once more if the phone allows it, or else the phone's settings. */
   unblock: (userId: string) => Promise<void>;
   answer: (offer: PingOffer) => void;
@@ -48,9 +52,10 @@ export const usePingStore = create<PingState>((set, get) => {
         adding = getApi().addPushToken(userId, token);
         await adding;
       }
-      if (mine === visit) set({ reachable: !!token });
+      if (mine === visit) set({ reachable: !!token, trouble: null });
     } catch (e) {
-      if (mine === visit) set({ reachable: false });
+      const code = (e as { code?: unknown } | null)?.code;
+      if (mine === visit) set({ reachable: false, trouble: typeof code === "string" ? code : "unknown" });
       // Without a signal it is tried again when the app comes back to the front.
       if (!(e instanceof AppError)) reportError(e, "registering for pings");
     }
@@ -59,6 +64,7 @@ export const usePingStore = create<PingState>((set, get) => {
   return {
     access: null,
     reachable: false,
+    trouble: null,
     answered: [],
 
     refresh: async (userId) => {
@@ -72,6 +78,11 @@ export const usePingStore = create<PingState>((set, get) => {
       set({ access });
       if (access === "granted") await register(userId);
       return access;
+    },
+
+    connect: async (userId) => {
+      await register(userId);
+      if (get().trouble) throw new AppError(copy.pings.stillNotConnected);
     },
 
     unblock: async (userId) => {
@@ -106,7 +117,7 @@ export const usePingStore = create<PingState>((set, get) => {
       visit++;
       storage.delete(StorageKeys.pushToken);
       storage.delete(StorageKeys.pingOffers);
-      set({ reachable: false, answered: [] });
+      set({ reachable: false, trouble: null, answered: [] });
       forgetLocal().catch((e) => reportError(e, "clearing reminders"));
     },
   };
