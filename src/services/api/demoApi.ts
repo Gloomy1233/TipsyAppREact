@@ -1004,7 +1004,6 @@ export const demoApi: TipsyApi = {
       answeredAt: null,
       createdAt: Date.now(),
       ...NOTHING_EXTRA,
-      knock: extras.knock ?? null,
       guests: (extras.guests ?? []).map((name, i) => ({ id: `g${i}`, name, status: "with", code: null })),
       guestsOldEnough: extras.guestsOldEnough ?? null,
       job: extras.job ?? null,

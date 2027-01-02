@@ -6,9 +6,9 @@ import { demoTricks } from "@/services/api";
 /** For Alex, who hosts one of these parties and is a guest at the other. Demo city only. */
 export function DemoTricks() {
   const toast = useToast();
-  const knock = () => {
-    const name = demoTricks.knock();
-    if (name === null) toast.show("info", copy.settings.everyoneHasKnocked, copy.settings.startTheCityAgainFor);
+  const ring = () => {
+    const name = demoTricks.ring();
+    if (name === null) toast.show("info", copy.settings.everyoneHasRung, copy.settings.startTheCityAgainFor);
     else toast.show("success", copy.settings.isDownstairs(name), copy.settings.openLiveModeAt);
   };
   const end = () => {
@@ -17,7 +17,7 @@ export function DemoTricks() {
   };
   return (
     <>
-      <ListRow icon="door" title={copy.settings.sendMeAKnock} subtitle={copy.settings.someoneRingsAtYour} onPress={knock} />
+      <ListRow icon="door" title={copy.settings.sendSomeoneToMyDoor} subtitle={copy.settings.someoneRingsAtYour} onPress={ring} />
       <ListRow icon="music" title={copy.settings.startAnEnding} subtitle={copy.settings.asAGuestAtTheRooftop} onPress={end} />
     </>
   );

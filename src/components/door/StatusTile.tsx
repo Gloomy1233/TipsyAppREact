@@ -15,7 +15,7 @@ const SIGN: Partial<Record<DoorState, IconName>> = { ajar: "clock", open: "check
  * The door in the Material look: no door at all, but a container whose color,
  * icon and shape say how things stand. It takes what `Door` takes.
  */
-export function StatusTile({ state = "closed", paint = "coral", size = 64, sign, children, plate, knock, push, label, style }: DoorProps) {
+export function StatusTile({ state = "closed", paint = "coral", size = 64, sign, children, plate, shake, label, style }: DoorProps) {
   const { palette } = useTheme();
   const reduced = useReducedMotion();
   const round = useSharedValue(ROUND[state]);
@@ -25,14 +25,14 @@ export function StatusTile({ state = "closed", paint = "coral", size = 64, sign,
     round.set(reduced ? withTiming(ROUND[state], { duration: duration.quick }) : withSpring(ROUND[state], spring.settle));
   }, [state, reduced, round]);
   useEffect(() => {
-    if (knock === undefined || knock === false || reduced) return;
+    if (shake === undefined || shake === false || reduced) return;
     bump.set(1);
     bump.set(withSpring(0, spring.settle));
-  }, [knock, reduced, bump]);
+  }, [shake, reduced, bump]);
 
   const shape = useAnimatedStyle(() => ({
     borderRadius: round.get() * size,
-    transform: [{ scale: 1 + (bump.get() + (push?.get() ?? 0)) * 0.06 }],
+    transform: [{ scale: 1 + bump.get() * 0.06 }],
   }));
   const fill = { closed: palette.paint[paint], ajar: palette.paint.honey, open: palette.paint.pistachio, dark: palette.sunken }[state];
   // The paints are the same by day and night, so what stands on them is too.

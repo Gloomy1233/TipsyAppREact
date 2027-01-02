@@ -32,7 +32,7 @@ type Row =
 const FIRST = 4;
 
 const HEADING: Record<Part, { title: string; icon?: IconName }> = {
-  door: { title: copy.hosting.atYourDoor, icon: "knock" },
+  door: { title: copy.hosting.atYourDoor, icon: "addPerson" },
   live: { title: copy.common.onNow, icon: "live" },
   ahead: { title: copy.hosting.comingUp },
   past: { title: copy.hosting.worthAnotherRound },

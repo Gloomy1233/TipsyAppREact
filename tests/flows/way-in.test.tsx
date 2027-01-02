@@ -57,7 +57,7 @@ test("who is downstairs reaches the host on any page, and one tap says I'm going
   expect(currentPath()).toBe("/event/e_host_live/live");
 });
 
-test("a party kept simple has no photos, games, bell or knock anywhere", async () => {
+test("a party kept simple has no photos, games or bell anywhere", async () => {
   await openApp("/event/e_simple_in", "alexp");
   await screen.findByText(words.nearNoBell, {}, slow);
   expect(screen.queryByText(copy.atTheDoor.imDownstairs)).toBeNull();
@@ -116,7 +116,7 @@ test("the guide has the whole way for guests and for hosts", async () => {
 test("editing an old party sends what is switched off only when it changed", async () => {
   await openApp("/home", "alexp");
   const before = (await settle(getApi().getEvent("e_host_simple"))) as TipsyEvent;
-  expect(before.off).toEqual(["wall", "games", "bell", "knock"]);
+  expect(before.off).toEqual(["wall", "games", "bell"]);
   await settle(getApi().updateEvent("e_host_simple", { off: [] }));
   expect(((await settle(getApi().getEvent("e_host_simple"))) as TipsyEvent).off).toEqual([]);
 });
@@ -129,7 +129,7 @@ test("one tap leaves a party with only its list, address and chat, and one bring
   expect(await screen.findByText(copy.features.onlyTheBasics, {}, slow)).toBeOnTheScreen();
   fireEvent.press(screen.getByText(copy.editParty.saveChanges));
   await pass(2000);
-  expect((await settle(getApi().getEvent("e_house_next")))?.off).toEqual(["wall", "games", "bell", "knock"]);
+  expect((await settle(getApi().getEvent("e_house_next")))?.off).toEqual(["wall", "games", "bell"]);
   screen.unmount();
 
   await openApp("/event/e_host_simple/edit", "alexp");

@@ -225,9 +225,8 @@ export interface TipsyEvent {
  * - `wall`: photos and videos for everyone on the list.
  * - `games`: the games in live mode.
  * - `bell`: "I'm downstairs". Without it people walk in and check in.
- * - `knock`: the rhythm with a request.
  */
-export type PartyExtra = "wall" | "games" | "bell" | "knock";
+export type PartyExtra = "wall" | "games" | "bell";
 
 /** A copy, because the guests of the next party may not be able to read the earlier one. */
 export interface PreviousParty {
@@ -284,8 +283,6 @@ export interface EventRequest {
   plusOnes: number;
   answeredAt: number | null;
   createdAt: number;
-  /** How they knocked: the gaps in milliseconds. One knock alone is an empty list. */
-  knock: number[] | null;
   /** The friends they bring, by first name: all of them, or none. */
   guests: PlusOne[];
   /** What the guest says about those friends, where there is an age limit. */
@@ -640,7 +637,6 @@ export interface DoorTeam {
 export interface Ring {
   userId: string;
   plusOnes: number;
-  knock: number[] | null;
   at: number;
   /** Five a night. */
   count: number;

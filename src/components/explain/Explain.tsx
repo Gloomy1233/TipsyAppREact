@@ -1,10 +1,8 @@
 import React, { useState } from "react";
 import { ScrollView, View } from "react-native";
-import { KnockDots } from "@/components/door/KnockDots";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { AppText, Badge, Button, IconButton, Sheet } from "@/components/ui";
 import { copy } from "@/copy";
-import { useKnockPlayer } from "@/hooks/useKnock";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { PaintName } from "@/theme/palette";
 
@@ -14,7 +12,6 @@ type Need = keyof typeof copy.explain.need;
 /** What the words can't say: its sign, its color, and whether you have to. */
 export const TOPICS: Record<Topic, { icon: IconName; paint: PaintName; need: Need }> = {
   ask: { icon: "addPerson", paint: "coral", need: "needed" },
-  knock: { icon: "knock", paint: "lilac", need: "optional" },
   address: { icon: "lock", paint: "pool", need: "automatic" },
   codes: { icon: "key", paint: "honey", need: "optional" },
   jobs: { icon: "star", paint: "pistachio", need: "optional" },
@@ -26,25 +23,6 @@ export const TOPICS: Record<Topic, { icon: IconName; paint: PaintName; need: Nee
   pings: { icon: "bell", paint: "pistachio", need: "optional" },
   stories: { icon: "camera", paint: "rose", need: "optional" },
 };
-
-/** Knock, knock-knock-knock. */
-const SAMPLE = [420, 170, 170];
-
-function TryAKnock() {
-  const { play, stop, playing, at } = useKnockPlayer();
-  return (
-    <View className="flex-row items-center gap-4 rounded-lg bg-brand-soft p-4">
-      <Button
-        title={playing ? copy.explain.stop : copy.explain.feelOne}
-        icon={playing ? "pause" : "play"}
-        variant="secondary"
-        size="sm"
-        onPress={() => (playing ? stop() : play(SAMPLE))}
-      />
-      <KnockDots knock={SAMPLE} at={at} width={120} />
-    </View>
-  );
-}
 
 /** One feature in plain words: what it is, whether you have to, how it goes and why it is there. */
 export function ExplainSheet({ topic, visible, onClose }: { topic: Topic; visible: boolean; onClose: () => void }) {
@@ -67,7 +45,6 @@ export function ExplainSheet({ topic, visible, onClose }: { topic: Topic; visibl
           </View>
         </View>
         <AppText>{what}</AppText>
-        {topic === "knock" ? <TryAKnock /> : null}
         <View className="gap-3">
           {steps.map((step, i) => (
             <View key={step} className="flex-row gap-3">

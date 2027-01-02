@@ -129,7 +129,7 @@ step("host", "counting heads as a host", async () => {
   await api.setEntryInfo("e_host_keys", { bell: "Alex", floor: null, hint: null, exit: null });
 });
 
-step("host", "publishing the fullest party there is, without photos, games and knocks", async () => {
+step("host", "publishing the fullest party there is, without photos and the bell", async () => {
   await as("alexp");
   const last = await event("e_house_past");
   const HOUR = 3_600_000;
@@ -143,9 +143,9 @@ step("host", "publishing the fullest party there is, without photos, games and k
     address: "Falirou 21", city: "Athens", postalCode: "11741", areaLabel: "Koukaki", hiddenUntilApproved: true, tags: ["check"],
     previous: { id: last.id, title: last.title, startsAt: last.startsAt, albumShared: false },
     keyHour: { opensBefore: 300, locksAfter: 120 }, jobs: { door: 0, music: 0, introducer: 60 },
-    entryInfo: { bell: "Alex", floor: "4", hint: "Blue door", exit: "Green button" }, off: ["wall", "games", "knock"],
+    entryInfo: { bell: "Alex", floor: "4", hint: "Blue door", exit: "Green button" }, off: ["wall", "bell"],
   });
-  assert.deepEqual((await event(id)).off, ["wall", "games", "knock"]);
+  assert.deepEqual((await event(id)).off, ["wall", "bell"]);
   await api.updateEvent(id, { off: ["games"] });
   await event(id, (e) => e.off.length === 1 && e.off[0] === "games", "the photos, back again");
   await api.updateEvent(id, { off: [], title: "From the check, with everything" });
@@ -171,15 +171,15 @@ step("guest", "codes", async () => {
   assert.equal((await api.lookUpInvite("SPLASH")).problem, "too-young");
 });
 
-step("guest", "leaving, and asking again with a knock", async () => {
+step("guest", "leaving, and asking again with a friend", async () => {
   await as("alexp");
   await api.leaveParty("e_key_open", "u_me");
   await until((cb, no) => api.subscribeMyRequests("u_me", cb, no), (all) => all.find((r) => r.eventId === "e_key_open")?.left, "having left");
-  await api.requestToJoin("e_key_open", "u_me", null, 1, { guests: ["Mara"], knock: [200, 100] });
+  await api.requestToJoin("e_key_open", "u_me", null, 1, { guests: ["Mara"] });
   await as("dim.tri");
   const all = await until((cb, no) => api.subscribeEventRequests("e_key_open", cb, no), (r) => r.some((x) => x.userId === "u_me" && x.status === "pending"));
   const mine = all.find((r) => r.userId === "u_me");
-  assert.deepEqual([mine.knock, mine.guests[0].name], [[200, 100], "Mara"]);
+  assert.equal(mine.guests[0].name, "Mara");
 });
 
 step("guest", "a party game, from both sides of the table", async () => {
@@ -259,8 +259,8 @@ step("host", "the door", async () => {
   await api.watchDoor("e_host_live", "u_me", true);
   assert.deepEqual((await until((cb, no) => api.subscribeDoor("e_key_yes", cb, no))).people, ["u_me"]);
   assert.equal((await rings("e_key_yes")).length, 1);
-  await api.ringDoor("e_key_yes", "u_me", { plusOnes: 0, knock: [100] });
-  await refused(api.ringDoor("e_key_yes", "u_me", { plusOnes: 0, knock: null }));
+  await api.ringDoor("e_key_yes", "u_me", 0);
+  await refused(api.ringDoor("e_key_yes", "u_me", 0));
   await as("babis");
   await refused(rings("e_host_live"));
 });

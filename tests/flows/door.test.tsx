@@ -21,7 +21,7 @@ it("rings from the street, and says who comes down", async () => {
 it("says so when nobody watches, and refuses a second ring within a minute", async () => {
   await openApp("/event/e_door_silent/door?ring=1", "alex.m");
   expect(await screen.findByText(/^Petros isn't looking at the phone right now/, {}, slow)).toBeOnTheScreen();
-  await expect(settle(getApi().ringDoor("e_door_silent", "u_me", { plusOnes: 0, knock: null }))).rejects.toThrow(/Give them a minute/);
+  await expect(settle(getApi().ringDoor("e_door_silent", "u_me", 0))).rejects.toThrow(/Give them a minute/);
   await wait(95_000);
   expect(await screen.findByText(/^Nobody has answered yet/)).toBeOnTheScreen();
 });

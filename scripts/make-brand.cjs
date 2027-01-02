@@ -136,7 +136,7 @@ const feature = svg(
   <g transform="translate(700 112)">${door("f")}</g>
   ${closed(944, 232, 120, C.pistachio)}
   <g font-family="Tipsy" fill="${C.text}"><text x="64" y="236" font-size="176">Tipsy</text>
-  <text x="68" y="304" font-size="46" fill="${C.lilac}">Knock. Get in. Get the address.</text></g>`,
+  <text x="68" y="304" font-size="46" fill="${C.lilac}">Ask. Get in. Get the address.</text></g>`,
 );
 
 /** `clear` keeps what isn't drawn see-through. Apple refuses an app icon like that. */

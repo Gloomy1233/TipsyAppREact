@@ -6,7 +6,7 @@ import { AppText, Header, ListRow, PageTabs, RowGroup } from "@/components/ui";
 import { copy } from "@/copy";
 
 const GROUPS: { title: string; topics: Topic[] }[] = [
-  { title: copy.explain.gettingIn, topics: ["ask", "knock", "address", "codes", "jobs"] },
+  { title: copy.explain.gettingIn, topics: ["ask", "address", "codes", "jobs"] },
   { title: copy.explain.onTheNight, topics: ["downstairs", "live", "games", "ending"] },
   { title: copy.explain.around, topics: ["stories", "pings", "neighbours"] },
 ];

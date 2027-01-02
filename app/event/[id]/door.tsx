@@ -7,14 +7,13 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import { Door } from "@/components/door/Door";
 import { EntrySheet } from "@/components/door/EntryFields";
-import { KnockDots } from "@/components/door/KnockDots";
 import { RingCards } from "@/components/door/RingCards";
 import { Icon } from "@/components/icons/Icon";
 import { AppText, Avatar, BottomBar, Button, Header, NotAvailable, Screen, Skeleton } from "@/components/ui";
 import { copy } from "@/copy";
 import { useAction } from "@/hooks/useAction";
 import { RING_OPENS, UNHEARD, useDoorTeam, useEntryInfo, useIsOnDoor, useMyRing, useRings } from "@/hooks/useDoor";
-import { useEvent, useEventMembers, useMyMembership, useMyRequestFor } from "@/hooks/useEvents";
+import { useEvent, useEventMembers, useMyMembership } from "@/hooks/useEvents";
 import { useNow } from "@/hooks/useNow";
 import { useOnline } from "@/hooks/useOnline";
 import { getApi } from "@/services/api";
@@ -47,28 +46,27 @@ function Downstairs({ event, membership, info, watched, known, members }: { even
   const router = useRouter();
   const userId = useMyUserId();
   const online = useOnline();
-  const { request, loading: requestLoading } = useMyRequestFor(event.id);
   const { ring, loading } = useMyRing(event.id, true);
   const now = useNow(ring ? ring.at + 60_000 : 0, ring ? ring.at + UNHEARD : 0, event.startsAt - RING_OPENS, event.endsAt);
   const host = first(event.host.displayName);
-  const knock = useAction(
-    () => getApi().ringDoor(event.id, userId!, { plusOnes: membership.plusOnes, knock: request?.knock ?? null }),
-    { title: copy.atTheDoor.couldntKnock },
+  const tell = useAction(
+    () => getApi().ringDoor(event.id, userId!, membership.plusOnes),
+    { title: copy.atTheDoor.couldntReachThem },
   );
 
   const inside = ring?.status === "in" || !!membership.checkedInAt;
   const open = now >= event.startsAt - RING_OPENS && deriveEventState(event, now) !== "ended" && event.status !== "cancelled";
-  const mayKnock = open && !inside && ring?.status !== "taken" && (!ring || (ring.count < RINGS_A_NIGHT && now >= ring.at + 60_000));
+  const mayRing = open && !inside && ring?.status !== "taken" && (!ring || (ring.count < RINGS_A_NIGHT && now >= ring.at + 60_000));
 
   // "I'm downstairs" on the party's page was the tap. Once, and not on the way back.
   const sent = useRef(false);
-  const ready = !loading && !requestLoading;
-  const { run } = knock;
+  const ready = !loading;
+  const { run } = tell;
   useEffect(() => {
     if (!asked || sent.current || !ready || !online) return;
     sent.current = true;
-    if (mayKnock) run();
-  }, [asked, ready, online, mayKnock, run]);
+    if (mayRing) run();
+  }, [asked, ready, online, mayRing, run]);
 
   const comes = ring?.takenBy ? members.find((m) => m.userId === ring.takenBy)?.user ?? event.host : null;
   const unheard = ring?.status === "waiting" && now >= ring.at + UNHEARD;
@@ -82,10 +80,10 @@ function Downstairs({ event, membership, info, watched, known, members }: { even
           ? copy.atTheDoor.nobodyFeltIt
           : known && !watched
             ? copy.atTheDoor.nobodyIsWatching(host)
-            : ring || knock.busy
+            : ring || tell.busy
               ? copy.atTheDoor.tellingThem(host)
               : open
-                ? copy.atTheDoor.knockWhenYoureThere(host)
+                ? copy.atTheDoor.tapWhenYoureThere(host)
                 : copy.atTheDoor.fromAnHourBefore;
 
   return (
@@ -96,26 +94,25 @@ function Downstairs({ event, membership, info, watched, known, members }: { even
           {comes && !inside ? (
             <Avatar uri={comes.avatarUrl} name={comes.displayName} size="xl" />
           ) : (
-            <Door size={96} state={inside ? "open" : "closed"} sign={<Icon name="bell" size={36} onPaint />} knock={ring?.status === "waiting" && !unheard} />
+            <Door size={96} state={inside ? "open" : "closed"} sign={<Icon name="bell" size={36} onPaint />} shake={ring?.status === "waiting" && !unheard} />
           )}
           <AppText variant="heading" className="text-center">
             {says}
           </AppText>
-          {ring?.status === "waiting" && ring.knock ? <KnockDots knock={ring.knock} /> : null}
         </View>
       </Screen>
-      <BottomBar note={ring && !inside && ring.status === "waiting" && !mayKnock && open ? (ring.count >= RINGS_A_NIGHT ? copy.refused.thatsEnoughRinging : copy.atTheDoor.againInAMinute) : null}>
+      <BottomBar note={ring && !inside && ring.status === "waiting" && !mayRing && open ? (ring.count >= RINGS_A_NIGHT ? copy.refused.thatsEnoughRinging : copy.atTheDoor.againInAMinute) : null}>
         {inside ? (
           <Button title={copy.atTheDoor.toTheParty} variant="live" size="lg" fullWidth onPress={() => router.replace(`/event/${event.id}/live`)} />
         ) : (
           <Button
-            title={ring ? copy.atTheDoor.knockAgain : copy.atTheDoor.imDownstairs}
-            icon="knock"
+            title={ring ? copy.atTheDoor.tellThemAgain : copy.atTheDoor.imDownstairs}
+            icon="bell"
             size="lg"
             fullWidth
-            disabled={!mayKnock || !online}
-            loading={knock.busy}
-            onPress={() => knock.run()}
+            disabled={!mayRing || !online}
+            loading={tell.busy}
+            onPress={() => tell.run()}
           />
         )}
       </BottomBar>
@@ -123,7 +120,7 @@ function Downstairs({ event, membership, info, watched, known, members }: { even
   );
 }
 
-/** A phone on the shelf by the entrance. It stays on, and lights up when someone knocks. */
+/** A phone on the shelf by the entrance. It stays on, and lights up when someone rings. */
 function Watching({ event, isHost, info, reload, members }: { event: TipsyEvent; isHost: boolean; info: EntryInfo | null; reload: () => void; members: EventMember[] }) {
   useAwake();
   const door = useRings(event.id, true, isHost);
@@ -140,7 +137,7 @@ function Watching({ event, isHost, info, reload, members }: { event: TipsyEvent;
       <Animated.View pointerEvents="none" className="absolute inset-0 bg-live" style={flash} />
       <Screen scroll safeTop={false} className="bg-transparent" contentClassName="gap-6 pb-10 pt-2">
         <View className="items-center gap-3 py-6">
-          <Door size={110} state={waiting ? "ajar" : "closed"} sign={<Icon name="bell" size={40} onPaint />} knock={waiting} />
+          <Door size={110} state={waiting ? "ajar" : "closed"} sign={<Icon name="bell" size={40} onPaint />} shake={waiting} />
           <AppText variant="title" className="text-center" accessibilityRole="header">
             {waiting ? copy.atTheDoor.someoneIsDownstairs : copy.atTheDoor.watchingTheDoor}
           </AppText>

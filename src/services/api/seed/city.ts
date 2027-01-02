@@ -152,7 +152,6 @@ const dice = (seed: string) => {
 
 /** A request with nothing but a message, and nothing that happened to it since. */
 export const NOTHING_EXTRA = {
-  knock: null,
   guests: [],
   guestsOldEnough: null,
   job: null,

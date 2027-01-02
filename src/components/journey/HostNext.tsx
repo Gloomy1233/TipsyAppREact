@@ -22,7 +22,7 @@ export function HostNext({ event, state, arrived }: { event: TipsyEvent; state: 
     if (state === "ended" || state === "cancelled") return null;
     if (state === "live")
       return { icon: "live", title: words.itsOn, how: bell ? words.itsOnHow(arrived, guests) : words.itsOnNoBell(arrived, guests) };
-    if (pending > 0) return { icon: "knock", title: words.wantToCome(pending), how: words.wantToComeHow, action: [copy.party.answer(pending), "people", to("requests")] };
+    if (pending > 0) return { icon: "addPerson", title: words.wantToCome(pending), how: words.wantToComeHow, action: [copy.party.answer(pending), "people", to("requests")] };
     if (guests === 0 && event.visibility === "inviteOnly")
       return { icon: "mail", title: words.nobodyCanFindIt, how: words.nobodyCanFindItHow, action: [copy.namedKeys.invite, "send", to("invites")] };
     if (guests === 0) return { icon: "show", title: words.itsOut, how: words.itsOutHow, action: [copy.namedKeys.invite, "send", to("invites")] };

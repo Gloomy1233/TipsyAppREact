@@ -9,7 +9,7 @@ import { useNow } from "@/hooks/useNow";
 import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
 import { shortTime } from "@/utils/datetime";
-import { knockKnock } from "@/utils/haptics";
+import { twoTaps } from "@/utils/haptics";
 
 /** How long the answer stays, with the way to tell the room. */
 const AFTER_MS = 5 * 60_000;
@@ -29,7 +29,7 @@ export function NeighbourCard({ eventId }: { eventId: string }) {
   useEffect(() => {
     if (at <= felt.current) return;
     felt.current = at;
-    knockKnock();
+    twoTaps();
   }, [at]);
 
   const answer = useAction((what: "down" | "five") => getApi().answerNeighbours(note!.token, what), { title: copy.liftNote.couldntAnswer });

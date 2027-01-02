@@ -27,7 +27,7 @@ function standing({ event, as }: MyNight, asked: boolean): { words: string; tone
   if (as === "waiting") return { words: copy.myNights.waiting, tone: "neutral", icon: "clock", to: page };
   if (asked) return { words: copy.myNights.stillComing, tone: "warning", icon: "calendar", to: page };
   if (as === "host" && pending > 0)
-    return { words: copy.myNights.knocking(pending), tone: "brand", icon: "addPerson", to: `/event/${event.id}/requests` };
+    return { words: copy.myNights.asking(pending), tone: "brand", icon: "addPerson", to: `/event/${event.id}/requests` };
   if (live) return { words: copy.common.onNow, tone: "live", icon: "live", to: `/event/${event.id}/live` };
   if (as === "guest") return { words: copy.common.youreIn, tone: "success", icon: "check", to: page };
   return { words: copy.myNights.yours, tone: "brand", icon: "star", to: page };
@@ -114,7 +114,7 @@ export function MyNights({ nights, hasAsked, loading, error, retry }: ReturnType
         </View>
       ) : (
         <View className="gap-3 px-5">
-          <AppText variant="caption">{copy.myNights.nothingPlannedKnockOn}</AppText>
+          <AppText variant="caption">{copy.myNights.nothingPlannedAskFor}</AppText>
           <Button title={copy.namedKeys.gotACode} icon="key" variant="secondary" size="sm" className="self-start" onPress={() => router.push("/invite")} />
         </View>
       )}

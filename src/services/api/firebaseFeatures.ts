@@ -210,14 +210,15 @@ export const firebaseFeatures: FeatureApi = {
     });
   },
 
-  async ringDoor(eventId, userId, { plusOnes, knock }) {
+  async ringDoor(eventId, userId, plusOnes) {
     const ref = inEvent(eventId, "rings", userId);
     const [event, snap] = await Promise.all([party(eventId), getDoc(ref)]);
     const last = readDoc(ringModel, snap);
     assertCanRing(event, last);
     await setDoc(ref, {
       plusOnes,
-      knock,
+      // Gone from the app. The rules still ask for the field, for phones with an older Tipsy.
+      knock: null,
       at: serverTimestamp(),
       count: (last?.count ?? 0) + 1,
       status: "waiting",

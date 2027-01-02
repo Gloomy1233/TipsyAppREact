@@ -93,7 +93,6 @@ export interface CreateEventInput {
 
 /** What a guest can add when they ask for a spot. */
 export interface JoinExtras {
-  knock?: number[] | null;
   /** First names of all the friends they bring, or none. */
   guests?: string[];
   guestsOldEnough?: boolean | null;

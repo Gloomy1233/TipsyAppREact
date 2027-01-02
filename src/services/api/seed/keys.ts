@@ -5,9 +5,6 @@ import { DAY, HOUR, ME, MIN, photo, type City } from "./city";
 import { CROWD_IDS } from "./people";
 import { PARTY_EXTRAS } from "@/utils/extras";
 
-const LONGEST_KNOCK = [60, 60, 180, 2000, 120, 120, 1400];
-const SHAVE_AND_A_HAIRCUT = [350, 175, 175, 350, 700, 350];
-
 const friend = (i: number, name: string, status: PlusOneStatus = "with", code: string | null = null): PlusOne => ({
   id: `g${i}`,
   name,
@@ -80,7 +77,6 @@ export function addKeys(c: City) {
       eventId,
       userId,
       plusOnes: 0,
-      knock: null,
       at: now - ago,
       count: 1,
       status: "waiting",
@@ -153,7 +149,7 @@ export function addKeys(c: City) {
   db.entries.push({ id: "e_key_yes", bell: "Giannis & Co", floor: "Ground floor", hint: "Walk through to the back", exit: "Push the button on the left" });
   // The host chose Alex for the door, and Faye is early.
   db.doors.push({ id: "e_key_yes", people: [ME], watching: {} });
-  ring("e_key_yes", "u_faye", 40_000, { knock: SHAVE_AND_A_HAIRCUT });
+  ring("e_key_yes", "u_faye", 40_000);
 
   c.addParty("e_key_later", "u_katerina", {
     title: "Slow Sunday Records",
@@ -326,12 +322,12 @@ export function addKeys(c: City) {
   c.ask(host, "u_petros", "cancelled", { ago: 2 * DAY, extra: { left: true } });
   key(host, "u_petros", "cant");
   c.ask(host, "u_odysseas", "cancelled", { plusOnes: 1, ago: 2 * DAY, extra: { takenBack: true } });
-  // How people knock, and whom they bring.
-  c.ask(host, "u_jun", "pending", { ago: 9 * MIN, extra: { knock: [] } });
+  // Who asks, and whom they bring.
+  c.ask(host, "u_jun", "pending", { ago: 9 * MIN });
   c.ask(host, "u_bo", "pending", {
     ago: 20 * MIN,
     plusOnes: 2,
-    extra: { knock: SHAVE_AND_A_HAIRCUT, guests: [friend(0, "Ada"), friend(1, "Finn")], guestsOldEnough: false },
+    extra: { guests: [friend(0, "Ada"), friend(1, "Finn")], guestsOldEnough: false },
   });
   c.ask(host, "u_despina", "pending", {
     message: "I know everyone's name after ten minutes.",
@@ -344,7 +340,6 @@ export function addKeys(c: City) {
     ago: 2 * HOUR,
     plusOnes: 5,
     extra: {
-      knock: LONGEST_KNOCK,
       guests: [
         friend(0, "Konstantinos-Alexandros"),
         friend(1, "Maria-Magdalini Papadopo"),
@@ -399,11 +394,11 @@ export function addKeys(c: City) {
   ring(live, "u_sofia", 22 * MIN, { status: "in", takenBy: ME });
   ring(live, "u_babis", 9 * MIN, { count: 5, plusOnes: 0 }); // rang five times
   ring(live, "u_lefteris", 6 * MIN, { status: "taken", takenBy: "u_nikos" });
-  ring(live, "u_ryan_c", 3 * MIN, { status: "taken", takenBy: ME, knock: [] });
-  ring(live, "u_manos", MIN, { plusOnes: 2, knock: LONGEST_KNOCK });
+  ring(live, "u_ryan_c", 3 * MIN, { status: "taken", takenBy: ME });
+  ring(live, "u_manos", MIN, { plusOnes: 2 });
   db.doorAlerts.push({ id: `${live}_u_lefteris`, eventId: live, userId: "u_lefteris", by: "u_nikos", at: now - 4 * MIN });
 
-  // Jobs: Alex has the door right now and somebody knocks, has the music in ten minutes,
+  // Jobs: Alex has the door right now and somebody rings, has the music in ten minutes,
   // and is at a party where only one is left.
   for (const [id, hostId, title, startsAt, jobs] of [
     ["e_job_now", "u_maria", "Somebody Get the Door", now - 5 * MIN, { door: 0 }],
@@ -425,7 +420,7 @@ export function addKeys(c: City) {
     give(id, ME);
   }
   c.ask("e_job_now", "u_faye", "approved", { ago: DAY });
-  ring("e_job_now", "u_faye", 40_000, { plusOnes: 1, knock: SHAVE_AND_A_HAIRCUT });
+  ring("e_job_now", "u_faye", 40_000, { plusOnes: 1 });
 
   // Alex stands on the street. At the first door Kwame watches, at the second nobody does,
   // and there is no name on the bell.
@@ -444,15 +439,15 @@ export function addKeys(c: City) {
       address: id === "e_door_live" ? "Themistokleous 70, Exarcheia" : "Themistokleous 72, Exarcheia",
       areaLabel: "Exarcheia",
     });
-    c.ask(id, ME, "approved", { ago: DAY, plusOnes: 1, extra: { knock: SHAVE_AND_A_HAIRCUT } });
+    c.ask(id, ME, "approved", { ago: DAY, plusOnes: 1 });
   }
   db.entries.push({ id: "e_door_live", bell: "Papadakis", floor: "4th floor", hint: "The lift sticks, take the stairs", exit: "Green button, left wall" });
   db.doors.push({ id: "e_door_live", people: [], watching: { u_kwame: now + 8 * HOUR } });
 
-  // -- kept simple: no photos, games, bell or knocks, and hardly a word about it -------------------
+  // -- kept simple: no photos, games or bell, and hardly a word about it -------------------
   for (const [id, hostId, title, off] of [
     ["e_simple_in", "u_sofia", "Just Wine on the Balcony", [...PARTY_EXTRAS]],
-    ["e_simple_bell", "u_nikos", "Football, Then Food", ["wall", "games", "knock"]],
+    ["e_simple_bell", "u_nikos", "Football, Then Food", ["wall", "games"]],
     ["e_host_simple", ME, "Coffee and Cards", [...PARTY_EXTRAS]],
   ] as const) {
     c.addParty(id, hostId, {
@@ -577,7 +572,7 @@ export function addKeys(c: City) {
   allSix();
 
   c.addParty("e_ending", "u_thaleia", {
-    title: "Vinyl Until They Knock",
+    title: "Vinyl Until They Complain",
     category: "house",
     coverUrl: photo("1493225457124-a3eb161ffa5f"),
     startsAt: now - 75 * MIN,

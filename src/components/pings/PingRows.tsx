@@ -11,7 +11,7 @@ import { copy } from "@/copy";
 
 const KINDS: { kind: keyof PingSettings; icon: IconName; title: string; subtitle: string }[] = [
   { kind: "parties", icon: "doorOpen", title: copy.pings.parties, subtitle: copy.pings.aYesANewTime },
-  { kind: "requests", icon: "knock", title: copy.pings.requestsToMyParties, subtitle: copy.pings.atMostEvery15 },
+  { kind: "requests", icon: "addPerson", title: copy.pings.requestsToMyParties, subtitle: copy.pings.atMostEvery15 },
   { kind: "messages", icon: "chats", title: copy.pings.directMessages, subtitle: copy.pings.onePerChat },
 ];
 

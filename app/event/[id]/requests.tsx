@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from "react";
 import { View } from "react-native";
-import { InfoButton } from "@/components/explain/Explain";
 import { Icon } from "@/components/icons/Icon";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
@@ -10,13 +9,10 @@ import {
   useEventRequests,
   useRespondToRequest,
 } from "@/hooks/useEvents";
-import { KnockButton } from "@/components/door/KnockButton";
-import { Nudge } from "@/components/door/Nudge";
 import { HeadCount } from "@/components/events/HeadCount";
 import { useAction } from "@/hooks/useAction";
 import { useDoorTeam } from "@/hooks/useDoor";
 import { useEventKeys } from "@/hooks/useKeys";
-import { useKnockPlayer } from "@/hooks/useKnock";
 import { useNow } from "@/hooks/useNow";
 import { getApi } from "@/services/api";
 import { useOpenDm } from "@/hooks/useOpenChat";
@@ -121,7 +117,7 @@ function RequestCard({
       await respond.mutateAsync({ requestId: request.id, decision, withJob: giving && job !== "door" });
       if (giving && job === "door") await getApi().giveJob(request.id, true);
       setConfirming(false);
-      // The toast's own two short knocks are the answer going out: the guest feels two as well.
+      // The toast's own two short taps are the answer going out: the guest feels two as well.
       if (decision === "approved") toast.show("success", copy.door.isIn(request.user.displayName));
       else if (decision === "released") toast.show("info", copy.keyHour.spotIsFree(people));
       else if (request.status === "approved")
@@ -142,7 +138,7 @@ function RequestCard({
     async (people: string[]) => {
       const has = people.includes(request.userId);
       await getApi().setDoorPeople(request.eventId, has ? people.filter((p) => p !== request.userId) : [...people, request.userId]);
-      if (!has) toast.show("success", copy.atTheDoor.getsTheDoor(request.user.displayName.split(" ")[0]!), copy.atTheDoor.theyFeelTheKnocks);
+      if (!has) toast.show("success", copy.atTheDoor.getsTheDoor(request.user.displayName.split(" ")[0]!), copy.atTheDoor.theyHearItToo);
     },
     { title: copy.atTheDoor.couldntSave },
   );
@@ -160,7 +156,6 @@ function RequestCard({
   const waiting = request.status === "pending";
   const approved = request.status === "approved";
   const hasDoor = !!door?.people.includes(request.userId);
-  const player = useKnockPlayer();
   const canLetIn = (waiting || request.status === "rejected") && !over;
 
   return (
@@ -171,13 +166,7 @@ function RequestCard({
           className="flex-1 flex-row items-center gap-3"
           onPress={() => router.push(`/user/${request.userId}`)}
         >
-          <Nudge push={player.push}>
-            <Avatar
-              uri={request.user.avatarUrl}
-              name={request.user.displayName}
-              size="lg"
-            />
-          </Nudge>
+          <Avatar uri={request.user.avatarUrl} name={request.user.displayName} size="lg" />
           <View className="flex-1">
             <AppText variant="subheading">{request.user.displayName}</AppText>
             <AppText variant="caption">
@@ -229,14 +218,6 @@ function RequestCard({
           <IconButton icon="more" label={copy.door.moreAbout(firstName)} look="plain" className="-mr-2.5" disabled={answer.busy} onPress={() => setMore(true)} />
         ) : null}
       </View>
-
-      {canLetIn && request.knock && event && hasExtra(event, "knock") ? (
-        <KnockButton
-          knock={request.knock}
-          name={request.user.displayName.split(" ")[0]!}
-          player={player}
-        />
-      ) : null}
 
       {request.message ? (
         <View className="rounded-md bg-sunken px-3.5 py-2.5">
@@ -444,7 +425,6 @@ export default function EventRequests() {
             ? copy.door.inLeft(placesLeft(event), event.capacity)
             : undefined
         }
-        right={<InfoButton topic="knock" />}
       />
       <Screen safeTop={false} padded={false}>
         <View className="px-5 pb-3">
@@ -495,7 +475,7 @@ export default function EventRequests() {
               </View>
             ) : (
               <EmptyState
-                icon={{ pending: "knock" as const, approved: counting ? ("key" as const) : ("inbox" as const), rejected: "inbox" as const }[tab]}
+                icon={{ pending: "inbox" as const, approved: counting ? ("key" as const) : ("inbox" as const), rejected: "inbox" as const }[tab]}
                 title={
                   {
                     pending: copy.door.nobodyWaiting,
@@ -505,7 +485,7 @@ export default function EventRequests() {
                 }
                 message={
                   {
-                    pending: copy.door.whenSomeoneKnocksThey,
+                    pending: copy.door.whenSomeoneAsksThey,
                     approved: counting ? copy.keyHour.whoeverYouLetIn : copy.door.whoeverYouLetIn,
                     rejected: copy.door.changedYourMindAbout,
                   }[tab]

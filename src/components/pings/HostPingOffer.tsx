@@ -11,7 +11,7 @@ export function HostPingOffer() {
       visible={open}
       onClose={later}
       icon="bell"
-      title={copy.pings.knowWhenSomeoneKnocks}
+      title={copy.pings.knowWhenSomeoneAsks}
       message={copy.pings.theFirstOneAtOnce}
       confirmTitle={copy.pings.tellMe}
       onConfirm={() => tell.run()}

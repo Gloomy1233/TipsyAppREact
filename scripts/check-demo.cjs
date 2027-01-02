@@ -194,7 +194,7 @@ function checkCity(now, label) {
   has(db.notifications.filter((n) => n.userId === ME).map((n) => n.type), ["requestApproved", "requestRejected", "newRequest", "eventReminder", "eventLive", "eventCancelled", "eventUpdated", "nearbyEvent", "friendRequest", "friendAccepted", "newFollower", "message", "mention", "mediaLike", "mediaComment", "announcement", "hostedAgain", "stillComing", "guestNews", "job", "doorAlert", "farewellNotes"], "notification");
   const follows = db.events.filter((e) => e.previous);
   const iAmAt = (id) => ids.members.has(`${id}_${ME}`);
-  cover("parties without photos, games, bell and knocks: one I'm at, one I host, one with only the bell", db.events.some((e) => e.off.length === 4 && e.hostId !== ME && iAmAt(e.id)) && hosted.some((e) => e.off.length === 4) && db.events.some((e) => e.off.length === 3 && !e.off.includes("bell") && iAmAt(e.id)));
+  cover("parties without photos, games and bell: one I'm at, one I host, one with only the bell", db.events.some((e) => e.off.length === 3 && e.hostId !== ME && iAmAt(e.id)) && hosted.some((e) => e.off.length === 3) && db.events.some((e) => e.off.length === 2 && !e.off.includes("bell") && iAmAt(e.id)));
   cover("a party with nothing switched off", hosted.some((e) => e.off.length === 0));
   cover("a party with a video, and a video that doesn't load", db.events.some((e) => e.coverUrl && e.coverVideoUrl) && db.events.some((e) => e.coverVideoUrl?.includes("missing-on-purpose")));
   cover("a video story that plays", db.stories.some((s) => s.kind === "video" && s.url.endsWith(".mp4")));
@@ -226,14 +226,8 @@ function checkCity(now, label) {
   cover("guests who come, come with fewer, can't, are silent, were asked again", answers.some((k) => k?.answer === "coming") && toMe.some((r, i) => answers[i]?.answer === "coming" && answers[i].plusOnes < r.plusOnes) && answers.some((k) => k?.answer === "cant") && toMe.some((r, i) => r.status === "approved" && !answers[i]) && answers.some((k) => k && !k.answer && k.askedAgainAt));
   cover("a place I took back, a guest who left", toMe.some((r) => r.takenBack) && toMe.some((r) => r.left));
   has(toMe.flatMap((r) => r.guests.map((g) => g.status)), ["with", "keySent", "keyUsed", "cant"], "friend of a guest");
-  const knocks = toMe.filter((r) => r.status === "pending").map((r) => r.knock);
-  cover("no knock, one knock, the longest knock", toMe.some((r) => r.status === "pending" && r.knock === null) && knocks.some((k) => k?.length === 0) && knocks.some((k) => k?.length === 7));
   const flood = hosted.map(pending).find((all) => all.length === 46) ?? [];
-  const length = (r) => (r.knock ?? []).reduce((a, b) => a + b, 0);
-  cover("in the flood: no knock, one, eight fast ones, a slow one, the longest, a broken one", flood.some((r) => r.knock === null) && flood.some((r) => r.knock?.length === 0) && flood.some((r) => r.knock?.length === 7 && length(r) < 1000) && flood.some((r) => r.knock?.length && r.knock.every((gap) => gap >= 800)) && flood.some((r) => r.knock?.length === 7 && length(r) > 3500) && flood.some((r) => r.knock?.some((gap) => typeof gap !== "number")));
-  cover("someone I passed on who knocked", db.requests.some((r) => r.hostId === ME && r.status === "rejected" && r.knock));
-  cover("my knock while I wait, and one that got a no", mine.some((r) => r.status === "pending" && r.knock) && mine.some((r) => r.status === "rejected" && r.knock));
-  cover("a yes of the last hour, for the door to open", mine.some((r) => r.status === "approved" && now - r.answeredAt < 3_600_000 && r.knock && state(party(r.eventId)) === "upcoming"));
+  cover("a yes of the last hour, for the door to open", mine.some((r) => r.status === "approved" && now - r.answeredAt < 3_600_000 && state(party(r.eventId)) === "upcoming"));
   cover("friends who are old enough, aren't, and nobody said", [true, false, null].every((v) => toMe.some((r) => r.status === "pending" && r.plusOnes && r.guestsOldEnough === v)));
   cover("a request I looked at and one I didn't", toMe.some((r) => r.seenAt) && toMe.some((r) => r.status === "pending" && !r.seenAt));
   cover("guests who came with a code, from me and from a friend", toMe.some((r) => r.byKey && r.invitedBy.userId === ME) && toMe.some((r) => r.byKey && r.invitedBy.userId !== ME));

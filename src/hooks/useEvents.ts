@@ -100,11 +100,11 @@ export function useMyRequests() {
   return { requests: data ?? NONE, ...rest };
 }
 
-/** Keeps my own lists right when a host answers me, or someone knocks at my door. Used once, by the tabs. */
+/** Keeps my own lists right when a host answers me, or someone asks to come to my party. Used once, by the tabs. */
 export function useRefreshOnAnswer() {
   const qc = useQueryClient();
   const { requests } = useMyRequests();
-  const { knocks, changes } = useNotifications();
+  const { requests: asked, changes } = useNotifications();
   const mine = requests
     .filter((r) => r.status === "approved")
     .map((r) => r.eventId)
@@ -115,7 +115,7 @@ export function useRefreshOnAnswer() {
   }, [qc, mine, changes]);
   useEffect(() => {
     qc.invalidateQueries({ queryKey: ["events", "hosted"] });
-  }, [qc, knocks]);
+  }, [qc, asked]);
 }
 
 /** My request for one event (derived from the realtime list). */

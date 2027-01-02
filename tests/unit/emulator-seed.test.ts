@@ -76,7 +76,7 @@ test("every document of the demo city is one the app can read, and every kind is
 });
 
 test("nothing is lost on the way", () => {
-  const { id, eventId: _party, ...ring } = city.rings.find((r) => r.knock?.length === 7)!;
+  const { id, eventId: _party, ...ring } = city.rings.find((r) => r.eventId === "e_host_live" && r.plusOnes === 2)!;
   expect(read(`events/e_host_live/rings/${ring.userId}`, models.ringModel)).toEqual(ring);
   expect(id).toBe(`e_host_live_${ring.userId}`);
   const request = city.requests.find((r) => r.id === "e_host_keys_u_ilias")!;

@@ -42,7 +42,7 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 const LENGTH: Record<Move, number> = {
   swing: 700,
   turn: 560,
-  knock: 420,
+  bump: 420,
   light: 620,
   travel: 420,
   draw: 380,
@@ -62,7 +62,7 @@ function pose(move: Move, t: number, by: Glyph["by"], unit: number) {
       return { ...none, rotate: Math.sin(t * Math.PI * 5) * 18 * (1 - t) };
     case "turn":
       return { ...none, rotate: t * (typeof by === "number" ? by : 360) };
-    case "knock":
+    case "bump":
       // Twice, the second softer.
       return { ...none, scale: 1 - Math.abs(Math.sin(t * Math.PI * 2)) * (t < 0.5 ? 0.2 : 0.12) };
     case "travel":

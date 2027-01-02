@@ -156,13 +156,13 @@ export function useNotifications() {
     [notifications],
   );
   /** Counts what someone switched off too: their own lists still have to change. */
-  const knocks = useMemo(() => (data ?? NONE).filter((n) => n.type === "newRequest").length, [data]);
+  const requests = useMemo(() => (data ?? NONE).filter((n) => n.type === "newRequest").length, [data]);
   /** New times, new addresses, parties called off: my own list has to change with them. */
   const changes = useMemo(
     () => (data ?? NONE).filter((n) => n.type === "eventUpdated" || n.type === "eventCancelled").length,
     [data],
   );
-  return { notifications, unreadCount, knocks, changes, loading, error, retry };
+  return { notifications, unreadCount, requests, changes, loading, error, retry };
 }
 
 // -- stories -------------------------------------------------------------------

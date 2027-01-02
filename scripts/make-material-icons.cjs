@@ -19,7 +19,7 @@ if (!fs.existsSync(from)) throw new Error("Give the folder that holds @material-
 
 const SYMBOLS = {
   door: "door_front", doorOpen: "door_open", key: "key", lock: "lock", unlock: "lock_open",
-  again: "repeat", video: "movie", brush: "brush", neon: "bolt", material: "interests", knock: "waving_hand",
+  again: "repeat", video: "movie", brush: "brush", neon: "bolt", material: "interests",
   home: "home", explore: "explore", map: "map", list: "view_agenda", place: "location_on",
   back: "arrow_back", forward: "chevron_right", search: "search", filters: "tune", settings: "settings",
   chats: "chat_bubble", person: "person", people: "group", addPerson: "person_add", isFriend: "how_to_reg",

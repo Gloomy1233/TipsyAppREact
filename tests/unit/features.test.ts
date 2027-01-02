@@ -1,7 +1,6 @@
 /** The key, the door, codes, jobs and the end of the night, on the demo backend. Both sides. */
 import { getApi, resetDemoDb } from "@/services/api";
 import type { TipsyEvent } from "@/types/models";
-import { cleanKnock } from "@/utils/knock";
 import { inKeyHour, morningAfter, tallyOf } from "@/utils/night";
 import { settle } from "../app";
 
@@ -57,10 +56,10 @@ test("someone who can't come frees their places and can ask again", async () => 
   expect(party("e_key_open").counts.approved).toBe(before - 3);
   expect(party("e_key_open").jobsTaken).toEqual([]);
   await expect(settle(api().lookUpInvite("JQNA57"))).rejects.toThrow(/doesn't work anymore/);
-  await settle(api().requestToJoin("e_key_open", "u_me", null, 1, { guests: ["Mara"], knock: [] }));
+  await settle(api().requestToJoin("e_key_open", "u_me", null, 1, { guests: ["Mara"] }));
   await as("dimitris");
   const again = requestsTo("e_key_open").find((r) => r.userId === "u_me")!;
-  expect(again).toMatchObject({ status: "pending", left: false, knock: [], guests: [{ name: "Mara", status: "with" }] });
+  expect(again).toMatchObject({ status: "pending", left: false, guests: [{ name: "Mara", status: "with" }] });
 });
 
 test("a host asks a silent guest once, then takes the place back", async () => {
@@ -135,9 +134,9 @@ test("the door: one goes down, a stranger is only told to the hosts, and guests 
   expect(now<unknown[]>((cb, no) => api().subscribeDoorAlerts("e_host_live", cb, no))).toHaveLength(2);
   // Alex looks after the door at somebody else's party, and rings at another.
   expect(now<Rings>((cb, no) => api().subscribeRings("e_key_yes", cb, no))).toHaveLength(1);
-  await settle(api().ringDoor("e_key_yes", "u_me", { plusOnes: 0, knock: null }));
-  await expect(settle(api().ringDoor("e_key_yes", "u_me", { plusOnes: 0, knock: null }))).rejects.toThrow(/minute/);
-  await expect(settle(api().ringDoor("e_key_open", "u_me", { plusOnes: 0, knock: null }))).rejects.toThrow(/Too early/);
+  await settle(api().ringDoor("e_key_yes", "u_me", 0));
+  await expect(settle(api().ringDoor("e_key_yes", "u_me", 0))).rejects.toThrow(/minute/);
+  await expect(settle(api().ringDoor("e_key_open", "u_me", 0))).rejects.toThrow(/Too early/);
   await as("babis");
   expect(() => rings()).toThrow(/don't have access/);
 });
@@ -189,7 +188,7 @@ test("neighbours: heard, answered, and not heard while muted", async () => {
   await expect(settle(api().sendNeighbourSignal("Lift2demoHostEnds001", "far"))).rejects.toThrow();
 });
 
-test("times and knocks", () => {
+test("times", () => {
   const at = (iso: string, zone: string) => new Date(morningAfter(Date.parse(iso), zone)).toISOString();
   // The same cases as in firebase/tests/features.test.mjs.
   expect(at("2026-07-05T01:00:00Z", "Europe/Athens")).toBe("2026-07-05T08:00:00.000Z");
@@ -200,10 +199,4 @@ test("times and knocks", () => {
   const e = { startsAt: 10_000_000, endsAt: 20_000_000, keyHour: { opensBefore: 60, locksAfter: 0 } };
   expect([6_399_999, 6_400_000, 19_999_999, 20_000_000].map((t) => inKeyHour(e, t))).toEqual([false, true, true, false]);
   expect(inKeyHour({ ...e, keyHour: null }, 15_000_000)).toBe(false);
-
-  expect(cleanKnock("knock")).toBeNull();
-  expect(cleanKnock([])).toEqual([]);
-  expect(cleanKnock([1, 9999, "x", NaN, 100.4])).toEqual([60, 2000, 100]);
-  expect(cleanKnock([2000, 2000, 2000])).toEqual([2000, 2000]);
-  expect(cleanKnock(Array(20).fill(100))).toHaveLength(7);
 });

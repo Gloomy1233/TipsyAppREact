@@ -50,7 +50,6 @@ import type {
   UserProfile,
 } from "@/types/models";
 import { AMENITIES, EVENT_CATEGORIES, MUSIC_GENRES } from "@/constants/events";
-import { cleanKnock } from "@/utils/knock";
 import { NEWS_KINDS } from "@/utils/news";
 import { PARTY_EXTRAS } from "@/utils/extras";
 import { JOB_KINDS } from "@/utils/night";
@@ -90,8 +89,6 @@ const point: Model<GeoPointLite> = z.object({
   longitude: z.number().min(-180).max(180),
 });
 
-/** A rhythm the phone plays, so nothing long or silent gets through. */
-const knock = z.unknown().transform(cleanKnock);
 const jobKind: Model<JobKind> = z.enum(["door", "music", "introducer"]);
 const minutes = z.number().int().nonnegative();
 
@@ -261,7 +258,6 @@ export const requestModel: Model<EventRequest> = z.object({
   plusOnes: count,
   answeredAt: timeOrNull,
   createdAt: time,
-  knock,
   guests: z
     .array(
       z.object({
@@ -509,7 +505,6 @@ export const ringModel: Model<Ring> = z
   .object({
     id,
     plusOnes: count,
-    knock,
     at: time,
     count: z.number().int().positive(),
     status: z.enum(["waiting", "taken", "in"]),

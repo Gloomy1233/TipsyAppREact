@@ -3,28 +3,26 @@ import { tallyOf, winnerOf } from "@/utils/night";
 import { ROOFTOP_ENDING } from "./seed/keys";
 import type { DemoTools } from "./demoFeatures";
 
-export const KNOCK_PARTY = "e_host_live";
+export const DOOR_PARTY = "e_host_live";
 export const ENDING_PARTY = "e_rooftop_live";
-const KNOCKS = [[350, 175, 175, 350, 700, 350], [200, 200, 600], null];
 const SONG_MS = 40_000;
 
 export function createDemoTricks(t: Pick<DemoTools, "db" | "notify">) {
   return {
     /** The next guest who isn't in yet rings downstairs. Null once everybody has. */
-    knock(): string | null {
+    ring(): string | null {
       const { rings, members, events, users } = t.db();
-      if (!events.some((e) => e.id === KNOCK_PARTY && e.status === "live")) return null;
-      const rang = rings.filter((r) => r.eventId === KNOCK_PARTY);
+      if (!events.some((e) => e.id === DOOR_PARTY && e.status === "live")) return null;
+      const rang = rings.filter((r) => r.eventId === DOOR_PARTY);
       const next = members.find(
-        (m) => m.eventId === KNOCK_PARTY && m.role === "guest" && !m.checkedInAt && !rang.some((r) => r.userId === m.userId),
+        (m) => m.eventId === DOOR_PARTY && m.role === "guest" && !m.checkedInAt && !rang.some((r) => r.userId === m.userId),
       );
       if (!next) return null;
       rings.push({
-        id: `${KNOCK_PARTY}_${next.userId}`,
-        eventId: KNOCK_PARTY,
+        id: `${DOOR_PARTY}_${next.userId}`,
+        eventId: DOOR_PARTY,
         userId: next.userId,
         plusOnes: 0,
-        knock: KNOCKS[rang.length % KNOCKS.length] ?? null,
         at: Date.now(),
         count: 1,
         status: "waiting",

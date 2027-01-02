@@ -5,7 +5,7 @@ import type { AppNotification, NewsKind, NotificationType } from "@/types/models
 export const NEWS_ICONS: Record<NotificationType, IconName> = {
   requestApproved: "doorOpen",
   requestRejected: "door",
-  newRequest: "knock",
+  newRequest: "addPerson",
   eventReminder: "clock",
   eventLive: "live",
   eventCancelled: "close",

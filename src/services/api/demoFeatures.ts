@@ -436,7 +436,7 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
       else delete door.watching[userId];
       notify("door");
     },
-    async ringDoor(eventId, userId, { plusOnes, knock }) {
+    async ringDoor(eventId, userId, plusOnes) {
       await wait();
       const event = party(eventId);
       const { rings } = t.db();
@@ -449,7 +449,6 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
         eventId,
         userId,
         plusOnes,
-        knock,
         at: Date.now(),
         count: (last?.count ?? 0) + 1,
         status: "waiting" as const,

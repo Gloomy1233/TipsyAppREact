@@ -33,7 +33,7 @@ import { deriveEventState } from "@/utils/eventState";
 import { copy } from "@/copy";
 
 const NEWS: { kind: NewsKind; icon: IconName; title: string; subtitle: string }[] = [
-  { kind: "hosting", icon: "knock", title: copy.settings.atYourDoor, subtitle: copy.settings.someoneAsksToCome },
+  { kind: "hosting", icon: "addPerson", title: copy.settings.atYourDoor, subtitle: copy.settings.someoneAsksToCome },
   { kind: "going", icon: "clock", title: copy.settings.partiesYoureIn, subtitle: copy.settings.remindersNewsFromThe },
   { kind: "friends", icon: "addPerson", title: copy.common.friends, subtitle: copy.settings.requestsAndWhoSaid },
   { kind: "memories", icon: "heart", title: copy.settings.likesAndComments, subtitle: copy.settings.onYourPhotos },

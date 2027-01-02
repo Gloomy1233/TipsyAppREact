@@ -613,7 +613,6 @@ export const firebaseApi: TipsyApi = {
       plusOnes,
       answeredAt: null,
       createdAt: serverTimestamp(),
-      knock: extras.knock ?? null,
       guests: (extras.guests ?? []).map((name, i) => ({ id: `g${i}`, name, status: "with" })),
       guestsOldEnough: extras.guestsOldEnough ?? null,
       job: extras.job ?? null,

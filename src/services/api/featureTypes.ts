@@ -68,7 +68,7 @@ export interface FeatureApi {
   setDoorPeople(eventId: string, userIds: string[]): Promise<void>;
   watchDoor(eventId: string, userId: string, watching: boolean): Promise<void>;
   /** "I'm downstairs." From an hour before the start, once a minute, five times a night. */
-  ringDoor(eventId: string, userId: string, ring: { plusOnes: number; knock: number[] | null }): Promise<void>;
+  ringDoor(eventId: string, userId: string, plusOnes: number): Promise<void>;
   subscribeMyRing(eventId: string, userId: string, cb: Listen<Ring | null>, onError?: OnError): Unsubscribe;
   /** For everyone on the door, longest waiting first. */
   subscribeRings(eventId: string, cb: Listen<Ring[]>, onError?: OnError): Unsubscribe;

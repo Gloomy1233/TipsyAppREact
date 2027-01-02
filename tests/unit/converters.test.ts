@@ -167,3 +167,12 @@ test("a missing document is null and not an error", () => {
   expect(readDoc(userModel, snap("nobody", null))).toBeNull();
   expect(warn).not.toHaveBeenCalled();
 });
+
+test("what an older Tipsy stored about knocks is read past", () => {
+  const user = { displayName: "Alex", handle: "alexp", avatarUrl: null };
+  const request = { eventId: "e", userId: "u", hostId: "h", user, status: "pending", createdAt: at, knock: [350, 175] };
+  const read = readDoc(requestModel, snap("r", request));
+  expect(read?.status).toBe("pending");
+  expect(read).not.toHaveProperty("knock");
+  expect(readDoc(eventModel, snap("e", { ...party, off: ["wall", "knock"] }))?.off).toEqual(["wall"]);
+});

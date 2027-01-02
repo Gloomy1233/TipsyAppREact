@@ -38,7 +38,7 @@ const host = [
     await p.sleep(4500);
   } },
   { name: "host-03-address", go: "event/e_house_next/edit", do: async (p) => {
-    await p.tap("When and where");
+    await p.tap("Time, place");
     await p.sleep(900);
     await p.scrollTo("Who sees your address, and when?", "start");
     await p.sleep(500);
@@ -76,7 +76,7 @@ const host = [
 const door = [
   { name: "host-13-home", go: "home", do: pause(700) },
   { name: "host-14-downstairs", go: "event/e_host_live/live", do: pause(700) },
-  { name: "host-15-arrived", go: "event/e_host_live/live", do: down(900) },
+  { name: "host-15-arrived", go: "event/e_host_live/live", do: down(680) },
   { name: "host-16-door", go: "event/e_host_live/door", do: pause(900) },
 ];
 

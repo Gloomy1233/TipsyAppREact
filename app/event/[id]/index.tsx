@@ -21,7 +21,7 @@ import { FrameWidth, TWO_COLUMNS, useFrame } from "@/hooks/useFrame";
 import { useAction } from "@/hooks/useAction";
 import { useJourney } from "@/hooks/useJourney";
 import { useGuestKey } from "@/hooks/useKeys";
-import { useNewYes } from "@/hooks/useKnock";
+import { useNewYes } from "@/hooks/useNewYes";
 import { useNow } from "@/hooks/useNow";
 import { useOpenEventChat } from "@/hooks/useOpenChat";
 import { useMyUserId } from "@/store/authStore";
@@ -217,7 +217,7 @@ export default function EventDetails() {
             className="flex-1 px-3"
             variant={state === "live" ? "secondary" : "primary"}
             onPress={() => router.push(`/event/${event.id}/requests`)}
-            icon={event.counts.pending > 0 ? "knock" : "people"}
+            icon={event.counts.pending > 0 ? "addPerson" : "people"}
           />
           {state === "live" ? (
             <Button
@@ -292,7 +292,7 @@ export default function EventDetails() {
         <Button
           title={copy.party.takeMyRequestBack}
           variant="secondary"
-          icon="knock"
+          icon="retry"
           className="flex-1"
           onPress={() => setConfirmWithdraw(true)}
         />
@@ -368,7 +368,6 @@ export default function EventDetails() {
         pending={isPending}
         declined={myRequest?.status === "rejected" || myRequest?.status === "blocked"}
         guest={guest}
-        knock={myRequest?.knock}
         quiet={yes.due}
         onWhosComing={
           isHost && event.keyHour && state !== "cancelled"
@@ -693,7 +692,7 @@ export default function EventDetails() {
       <Dialog
         visible={confirmWithdraw}
         onClose={() => setConfirmWithdraw(false)}
-        icon="knock"
+        icon="retry"
         title={copy.party.takeYourRequestBack}
         message={copy.party.hasntAnsweredYetYou(hostName)}
         confirmTitle={copy.party.takeItBack}
@@ -709,7 +708,7 @@ export default function EventDetails() {
     <View className="flex-1 bg-app">
       {page}
       {yes.show ? (
-        <YesDoor event={event} knock={myRequest?.knock} awake={yes.awake} waited={yes.waited} onDone={yes.done} />
+        <YesDoor event={event} awake={yes.awake} waited={yes.waited} onDone={yes.done} />
       ) : null}
     </View>
   );

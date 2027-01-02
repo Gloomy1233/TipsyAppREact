@@ -39,7 +39,7 @@ export function mostUrgent(nights: MyNight[], unanswered: ReadonlySet<string>, n
     if (as === "waiting") return [];
     if (as === "host") {
       if (live) return [{ rank: 1, event, icon: "live", title: words.yourPartyIsOn(title), how: words.yourPartyIsOnHow, to: `/event/${event.id}/live` }];
-      if (event.counts.pending > 0) return [{ rank: 4, event, icon: "knock", title: words.wantToCome(event.counts.pending, title), how: words.wantToComeHow, to: `/event/${event.id}/requests` }];
+      if (event.counts.pending > 0) return [{ rank: 4, event, icon: "addPerson", title: words.wantToCome(event.counts.pending, title), how: words.wantToComeHow, to: `/event/${event.id}/requests` }];
       return soon < DAY ? [{ rank: 5, event, icon: "calendar", title: words.youHost(title), how: words.startsWhen(starts), to: page }] : [];
     }
     if (live || soon < RING_OPENS)

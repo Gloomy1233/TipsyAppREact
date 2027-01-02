@@ -14,7 +14,7 @@ const MINUTE = 60_000;
 /** Longer ago than this, and nobody is watching. */
 const WATCHED = 5 * MINUTE;
 const SAY_SO_EVERY = 2 * MINUTE;
-/** A ring this old doesn't knock in the hand any more when a screen opens. */
+/** A ring this old isn't felt in the hand any more when a screen opens. */
 const FRESH = 90_000;
 const felt = new Set<string>();
 

@@ -91,8 +91,8 @@ function Top({ me, hasHosted }: { me: UserProfile; hasHosted: boolean }) {
             onPress={() => router.push("/friends")}
           />
           <ListRow
-            icon="knock"
-            title={copy.profile.doorsYouKnockedOn}
+            icon="send"
+            title={copy.profile.partiesYouAskedFor}
             subtitle={waiting > 0 ? copy.profile.waitingForAnAnswer(waiting) : copy.profile.everyPartyYouAsked}
             chevron
             onPress={() => router.push("/requests")}
@@ -191,7 +191,7 @@ export default function Profile() {
           <EmptyState
             icon="ticket"
             title={copy.profile.noPlansYet}
-            message={copy.profile.knockOnADoor}
+            message={copy.profile.askSomewhere}
             actionTitle={copy.common.findAParty}
             onAction={() => router.push("/(tabs)/explore")}
           />

@@ -28,11 +28,11 @@ import { copy } from "@/copy";
 
 /** What an answer means. */
 const STANDING: Record<RequestStatus, string> = {
-  pending: copy.knocked.waitingForTheHost,
+  pending: copy.askedFor.waitingForTheHost,
   approved: copy.common.youreIn,
-  rejected: copy.knocked.noSpotForYou,
-  blocked: copy.knocked.theHostClosedThis,
-  cancelled: copy.knocked.youTookItBack,
+  rejected: copy.askedFor.noSpotForYou,
+  blocked: copy.askedFor.theHostClosedThis,
+  cancelled: copy.askedFor.youTookItBack,
 };
 
 function RequestRow({ request }: { request: EventRequest }) {
@@ -42,9 +42,9 @@ function RequestRow({ request }: { request: EventRequest }) {
   const withdraw = useAction(
     async () => {
       await cancel.mutateAsync();
-      toast.show("info", copy.knocked.requestTakenBack);
+      toast.show("info", copy.askedFor.requestTakenBack);
     },
-    { title: copy.knocked.couldntTakeItBack },
+    { title: copy.askedFor.couldntTakeItBack },
   );
   const { data: event, isPending } = useQuery({
     queryKey: ["events", "detail-lite", request.eventId],
@@ -57,9 +57,9 @@ function RequestRow({ request }: { request: EventRequest }) {
   const waiting = request.status === "pending" && !over;
   const words = STANDING[request.status];
   const gone = !event && !isPending;
-  const left = request.takenBack ? copy.knocked.theHostTookItBack : request.left ? copy.knocked.youCouldntMakeIt : words;
+  const left = request.takenBack ? copy.askedFor.theHostTookItBack : request.left ? copy.askedFor.youCouldntMakeIt : words;
   const said =
-    state === "cancelled" ? copy.knocked.calledOff : over && request.status === "pending" ? copy.knocked.theNightPassedWithout : left;
+    state === "cancelled" ? copy.askedFor.calledOff : over && request.status === "pending" ? copy.askedFor.theNightPassedWithout : left;
 
   return (
     <View className="flex-row items-center gap-3">
@@ -80,7 +80,7 @@ function RequestRow({ request }: { request: EventRequest }) {
         />
         <View className="flex-1 gap-0.5">
           <AppText variant="subheading" numberOfLines={2}>
-            {event?.title ?? (isPending ? copy.knocked.lookingItUp : copy.knocked.thisPartyIsntHere)}
+            {event?.title ?? (isPending ? copy.askedFor.lookingItUp : copy.askedFor.thisPartyIsntHere)}
           </AppText>
           {event ? (
             <AppText variant="caption" numberOfLines={2}>
@@ -92,7 +92,7 @@ function RequestRow({ request }: { request: EventRequest }) {
             className={request.status === "approved" && !over ? "text-success" : waiting ? "text-action" : undefined}
           >
             {said}
-            {waiting ? copy.knocked.asked(fromNow(request.createdAt)) : ""}
+            {waiting ? copy.askedFor.asked(fromNow(request.createdAt)) : ""}
           </AppText>
           {waiting && event ? (
             <SeenLine host={event.host.displayName.split(" ")[0]!} seen={!!request.seenAt} />
@@ -101,8 +101,8 @@ function RequestRow({ request }: { request: EventRequest }) {
       </AnimatedPressable>
       {waiting ? (
         <Button
-          title={copy.knocked.takeBack}
-          accessibilityLabel={event ? copy.knocked.takeBackYourRequest(event.title) : copy.knocked.takeBackAnyRequest}
+          title={copy.askedFor.takeBack}
+          accessibilityLabel={event ? copy.askedFor.takeBackYourRequest(event.title) : copy.askedFor.takeBackAnyRequest}
           variant="secondary"
           size="sm"
           loading={withdraw.busy}
@@ -114,9 +114,9 @@ function RequestRow({ request }: { request: EventRequest }) {
 }
 
 const PARTS: { title: string; holds: RequestStatus[] }[] = [
-  { title: copy.knocked.waiting, holds: ["pending"] },
+  { title: copy.askedFor.waiting, holds: ["pending"] },
   { title: copy.common.youreIn, holds: ["approved"] },
-  { title: copy.knocked.closedDoors, holds: ["rejected", "blocked", "cancelled"] },
+  { title: copy.askedFor.closedDoors, holds: ["rejected", "blocked", "cancelled"] },
 ];
 type Row = { type: "heading"; key: string; title: string } | { type: "request"; key: string; request: EventRequest } | MoreRow;
 /** How many of one kind are shown at first. */
@@ -147,7 +147,7 @@ export default function MyRequests() {
   return (
     <View className="flex-1 bg-app">
       <Header
-        title={copy.knocked.doorsYouKnockedOn}
+        title={copy.askedFor.partiesYouAskedFor}
         right={<IconButton icon="key" label={copy.namedKeys.gotACode} onPress={() => router.push("/invite")} />}
       />
       <FlashList
@@ -178,9 +178,9 @@ export default function MyRequests() {
             </View>
           ) : (
             <EmptyState
-              icon="knock"
-              title={copy.knocked.youHaventKnockedYet}
-              message={copy.knocked.askToJoinA}
+              icon="send"
+              title={copy.askedFor.youHaventAskedYet}
+              message={copy.askedFor.askToJoinA}
               actionTitle={copy.common.findAParty}
               onAction={() => router.push("/(tabs)/explore")}
             />

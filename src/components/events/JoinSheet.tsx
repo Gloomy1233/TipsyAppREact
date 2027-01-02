@@ -2,38 +2,28 @@ import React, { useEffect, useRef, useState } from "react";
 import { AppState, ScrollView, View } from "react-native";
 import { JobPicker } from "@/components/jobs/JobPicker";
 import { Door } from "@/components/door/Door";
-import { KnockDoor } from "@/components/door/KnockDoor";
-import { KnockDots } from "@/components/door/KnockDots";
 import { Steps } from "@/components/create/Choices";
 import { InfoButton } from "@/components/explain/Explain";
 import { Icon } from "@/components/icons/Icon";
 import { categoryMeta } from "@/constants/events";
 import { useAction } from "@/hooks/useAction";
 import { useRequestToJoin } from "@/hooks/useEvents";
-import { useKnocking } from "@/hooks/useKnock";
 import { usePingOffer, useWillPing } from "@/hooks/usePings";
 import { getApi } from "@/services/api";
 import { useMyProfile, useMyUserId } from "@/store/authStore";
 import type { JobKind, TipsyEvent } from "@/types/models";
 import { placesLeft } from "@/utils/eventState";
-import { hasExtra } from "@/utils/extras";
 import { formatPrice } from "@/utils/format";
-import { knockKnock } from "@/utils/haptics";
-import { squeeze } from "@/utils/knock";
+import { twoTaps } from "@/utils/haptics";
 import { freeJobs, opensWhen } from "@/utils/night";
 import { FRIEND_NAME_MAX } from "@/utils/invite";
-import { useMaterial } from "@/theme/ThemeProvider";
-import { AppText, BirthDateField, Button, Fold, Input, ListRow, Sheet, Stepper } from "@/components/ui";
+import { AppText, BirthDateField, Button, Input, ListRow, Sheet, Stepper } from "@/components/ui";
 import { copy } from "@/copy";
 import { PartyPhoto } from "./PartyPhoto";
 
-/** Sending knocks, but nobody waits four seconds for it. */
-const SENT_WITHIN = 1500;
-
 /**
- * Asking for a spot: a message, friends, a job, and last an extra nobody needs,
- * a knock of your own. Sending plays it, or knocks twice, in the hand and on the
- * party's door, which opens a crack.
+ * Asking for a spot: a message, friends and a job, all of it if you like. Sent,
+ * the party's door opens a crack.
  */
 export function JoinSheet({
   event,
@@ -64,9 +54,6 @@ export function JoinSheet({
   const asksBirthDate = !!event.minAge && me?.age === null;
   const left = placesLeft(event);
   const { icon, paint } = categoryMeta(event.category);
-  const material = useMaterial();
-  const knocking = useKnocking();
-  const { knock } = knocking;
   const host = event.host.displayName.split(" ")[0]!;
   const offer = usePingOffer("guest");
   const willPing = useWillPing("parties");
@@ -78,7 +65,7 @@ export function JoinSheet({
       ? copy.keyHour.onceYoureIn(opensWhen(event))
       : copy.joinSheet.theExactAddressUnlocks;
   if (sent) {
-    title = answered ? copy.joinSheet.hasAnswered(host) : copy.common.youKnocked;
+    title = answered ? copy.joinSheet.hasAnswered(host) : copy.common.youAskedToCome;
     if (answered) line = copy.joinSheet.whileYouWereReading;
     else line = (offer.open ? copy.joinSheet.answerIsUnderTheBell : copy.joinSheet.hasYourRequest)(host);
   }
@@ -93,15 +80,12 @@ export function JoinSheet({
       await requestToJoin.mutateAsync({
         message: message.trim() || null,
         plusOnes,
-        knock,
         // Taken by somebody while this was open: the request still goes.
         job: job && free.includes(job) ? job : null,
         guests: friends.map((n) => n.trim()),
         guestsOldEnough: event.minAge && plusOnes > 0 ? oldEnough : null,
       });
-      knocking.finish();
-      if (knock) knocking.play(squeeze(knock, SENT_WITHIN));
-      else knockKnock();
+      twoTaps();
       setSent(true);
     },
     { title: copy.joinSheet.couldntSendYourRequest },
@@ -109,11 +93,9 @@ export function JoinSheet({
 
   const close = () => {
     onClose();
-    knocking.finish();
     if (!sent) return;
     // For the next time, if they take this one back.
     setSent(false);
-    knocking.clear();
     setMessage("");
     setPlusOnes(0);
     setNames([]);
@@ -144,7 +126,7 @@ export function JoinSheet({
         {sent ? (
           <View className="mb-5 flex-row items-center gap-5 pt-3" accessibilityLiveRegion="polite">
             {/* An open door stands a little higher than its frame. */}
-            <Door size={92} paint={paint} state="ajar" knock={!knock} push={knocking.push} plate={event.title} sign={<Icon name={icon} size={32} onPaint />} />
+            <Door size={92} paint={paint} state="ajar" plate={event.title} sign={<Icon name={icon} size={32} onPaint />} />
             <View className="flex-1 gap-1 pb-4">
               <AppText variant="heading">{title}</AppText>
               <AppText variant="caption">{line}</AppText>
@@ -271,31 +253,6 @@ export function JoinSheet({
                 />
               </View>
             )}
-            {hasExtra(event, "knock") ? (
-              <View className="mb-6">
-                <Fold icon="knock" title={copy.knock.addAKnock} summary={knocking.done ? copy.knock.thatsYours : copy.knock.justForFun}>
-                  <View className={material ? "gap-3" : "flex-row items-center gap-4"}>
-                    <KnockDoor knocking={knocking} sent={false} size={76} paint={paint} sign={<Icon name="knock" size={28} onPaint />} />
-                    <View className="flex-1 gap-1.5" accessibilityLiveRegion="polite">
-                      {knock ? <KnockDots knock={knock} at={knocking.at} width={170} /> : null}
-                      <AppText variant="caption">
-                        {!knock ? copy.knock.feelsItAs(host) : knocking.done ? copy.knock.goesAlong(host) : copy.knock.stopWhen}
-                      </AppText>
-                      {knocking.done ? (
-                        <Button
-                          title={copy.knock.clearIt}
-                          accessibilityLabel={copy.knock.clearYours}
-                          variant="secondary"
-                          size="sm"
-                          className="self-start"
-                          onPress={knocking.clear}
-                        />
-                      ) : null}
-                    </View>
-                  </View>
-                </Fold>
-              </View>
-            ) : null}
             {event.entry.type === "paid" ? (
               <AppText variant="caption" className="mb-3">
                 {copy.joinSheet.entryIsAPerson(formatPrice(event.entry.price, event.entry.currency))}

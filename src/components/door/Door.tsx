@@ -8,7 +8,6 @@ import Animated, {
   useSharedValue,
   withSequence,
   withTiming,
-  type SharedValue,
 } from "react-native-reanimated";
 import { AppText } from "@/components/ui/AppText";
 import type { PaintName } from "@/theme/palette";
@@ -18,7 +17,7 @@ import { StatusTile } from "./StatusTile";
 
 /**
  * - `closed`: not asked yet, or not opened.
- * - `ajar`: you knocked, light shows through the gap.
+ * - `ajar`: you asked, light shows through the gap.
  * - `open`: you're in.
  * - `dark`: nobody home. Closed for good, over, or nothing here.
  */
@@ -40,10 +39,8 @@ export interface DoorProps {
   children?: React.ReactNode;
   /** The bell plate: whose door it is. Only on large doors, and never read out. */
   plate?: string;
-  /** Knocks twice whenever this changes. */
-  knock?: unknown;
-  /** Knocks in somebody's own rhythm: `push` of `useBeat`. */
-  push?: SharedValue<number>;
+  /** Shakes twice whenever this changes. */
+  shake?: unknown;
   /** Says how things are. Left out where words beside it already do. */
   label?: string;
   style?: StyleProp<ViewStyle>;
@@ -115,8 +112,7 @@ function WoodenDoor({
   sign,
   children,
   plate,
-  knock,
-  push,
+  shake,
   label,
   style,
 }: DoorProps) {
@@ -124,7 +120,7 @@ function WoodenDoor({
   const glow = useGlow();
   const reduced = useReducedMotion();
   const gap = useSharedValue(GAP[state]);
-  const shake = useSharedValue(0);
+  const shaking = useSharedValue(0);
   const lit = state !== "dark";
 
   useEffect(() => {
@@ -141,14 +137,14 @@ function WoodenDoor({
     }
     if (reduced) return;
     const tap = (to: number) => withTiming(to, { duration: 55 });
-    shake.set(withSequence(tap(1), tap(0), withTiming(0, { duration: 90 }), tap(0.8), tap(0)));
-  }, [knock, reduced, shake]);
+    shaking.set(withSequence(tap(1), tap(0), withTiming(0, { duration: 90 }), tap(0.8), tap(0)));
+  }, [shake, reduced, shaking]);
 
   const frame = Math.max(2, Math.round(size / 24));
   const leafWidth = size - frame * 2;
 
   const leaf = useAnimatedStyle(() => {
-    const pushed = shake.get() + (push?.get() ?? 0);
+    const pushed = shaking.get();
     return {
       transform: [
         { perspective: size * 5 },

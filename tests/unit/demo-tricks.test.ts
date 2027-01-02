@@ -1,6 +1,6 @@
 import { demoApi, demoTricks, resetDemoDb } from "@/services/api/demoApi";
 import { DEMO_USER_ID } from "@/services/api/seed";
-import { ENDING_PARTY, KNOCK_PARTY } from "@/services/api/demoTricks";
+import { ENDING_PARTY, DOOR_PARTY } from "@/services/api/demoTricks";
 import type { Ring, Ending } from "@/types/models";
 
 beforeEach(async () => {
@@ -14,9 +14,9 @@ afterEach(() => jest.useRealTimers());
 
 test("three presses, three people downstairs", () => {
   let rings: Ring[] = [];
-  const off = demoApi.subscribeRings(KNOCK_PARTY, (r) => (rings = r));
+  const off = demoApi.subscribeRings(DOOR_PARTY, (r) => (rings = r));
   const before = rings.length;
-  const names = [demoTricks.knock(), demoTricks.knock(), demoTricks.knock()];
+  const names = [demoTricks.ring(), demoTricks.ring(), demoTricks.ring()];
   expect(names.every(Boolean)).toBe(true);
   expect(new Set(names).size).toBe(3);
   expect(rings).toHaveLength(before + 3);

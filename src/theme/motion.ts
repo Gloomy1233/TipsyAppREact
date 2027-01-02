@@ -4,7 +4,7 @@ import { Easing, FadeInDown, FadeInRight, FadeInUp, SlideInLeft, ZoomIn, ZoomOut
  * How things move. Four durations and three curves, for everything.
  * What appears pops or slides in from where it belongs (`arrive`). Nothing only fades.
  *
- * Doors swing on a hinge, lights come on, and what needs you knocks. Nothing
+ * Doors swing on a hinge, lights come on, and what needs you taps twice. Nothing
  * else in the app moves by itself.
  */
 export const duration = {

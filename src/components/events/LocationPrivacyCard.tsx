@@ -5,7 +5,6 @@ import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { Door, type DoorState } from "@/components/door/Door";
 import { Doorstep } from "@/components/door/Doorstep";
-import { KnockDots } from "@/components/door/KnockDots";
 import { Icon } from "@/components/icons/Icon";
 import type { TipsyEvent } from "@/types/models";
 import { categoryMeta } from "@/constants/events";
@@ -37,7 +36,6 @@ export function LocationPrivacyCard({
   pending = false,
   declined = false,
   guest = null,
-  knock = null,
   quiet = false,
   onWhosComing,
   onRetry,
@@ -49,8 +47,6 @@ export function LocationPrivacyCard({
   pending?: boolean;
   /** Asked, and the host said no. */
   declined?: boolean;
-  /** How I knocked. Shown while I wait. */
-  knock?: number[] | null;
   /** Something larger tells the same news. */
   quiet?: boolean;
   /** On the guest list: how my key stands. */
@@ -95,7 +91,7 @@ export function LocationPrivacyCard({
     }
     if (over) return ["dark", words.addressClosed, words.theAddressIsHidden];
     if (mayKnow) return ["closed", words.addressDidntLoad, words.checkYourSignalAnd];
-    if (pending) return ["ajar", copy.common.youKnocked, event.keyHour ? key.onceYoureIn(opens) : words.theAddressAppearsHere];
+    if (pending) return ["ajar", copy.common.youAskedToCome, event.keyHour ? key.onceYoureIn(opens) : words.theAddressAppearsHere];
     if (declined) return ["closed", words.addressHidden, words.onlyWhoGetsIn];
     return ["closed", words.addressHidden, event.keyHour ? key.opensOnTheDay(opens) : words.revealedOnceTheHost];
   };
@@ -120,7 +116,7 @@ export function LocationPrivacyCard({
           size={76}
           state={door}
           paint={paint}
-          knock={pending}
+          shake={pending}
           sign={<Icon name={icon} size={30} onPaint={door !== "dark"} />}
         >
           <Icon name="place" size={32} paint="coral" onPaint style={{ marginBottom: 26 }} />
@@ -132,7 +128,6 @@ export function LocationPrivacyCard({
             </AppText>
             <InfoButton topic="address" />
           </View>
-          {pending && knock ? <KnockDots knock={knock} label={copy.knock.yours(knock.length + 1)} /> : null}
           {unlocked ? (
             <AppText variant="subheading" selectable>
               {address}

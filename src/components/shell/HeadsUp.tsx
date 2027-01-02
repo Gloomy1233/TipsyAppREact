@@ -19,7 +19,7 @@ import { useShadow } from "@/theme/ThemeProvider";
 import type { AppNotification, EventMember, TipsyEvent } from "@/types/models";
 import { deriveEventState, isEventHost } from "@/utils/eventState";
 import { hasExtra } from "@/utils/extras";
-import { knockKnock } from "@/utils/haptics";
+import { twoTaps } from "@/utils/haptics";
 import { RING_OPENS } from "@/utils/journey";
 import { NEWS_ICONS } from "@/utils/news";
 import { routeOf } from "@/utils/pings";
@@ -133,7 +133,7 @@ function Downstairs({ event, people, isHost, onShown }: { event: TipsyEvent; peo
   }, [shown, onShown]);
   const [who, at] = [ring?.userId, ring?.at];
   useEffect(() => {
-    if (who && at && firstTimeFelt({ userId: who, at })) knockKnock();
+    if (who && at && firstTimeFelt({ userId: who, at })) twoTaps();
   }, [who, at]);
   // Before the start there is no live mode yet.
   const page = deriveEventState(event) === "live" ? "live" : "door";

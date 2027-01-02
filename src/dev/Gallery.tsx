@@ -4,7 +4,6 @@ import { useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Door, type DoorState } from "@/components/door/Door";
-import { KnockButton } from "@/components/door/KnockButton";
 import { NameKey } from "@/components/door/NameKey";
 import { PartyDoor } from "@/components/door/PartyDoor";
 import { YesDoor } from "@/components/door/YesDoor";
@@ -17,7 +16,6 @@ import { PartyMap } from "@/components/events/PartyMap";
 import { ICON_NAMES } from "@/components/icons/glyphs";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { EVENT_CATEGORIES } from "@/constants/events";
-import { useKnockPlayer } from "@/hooks/useKnock";
 import { AppError } from "@/services/errors";
 import { buildDemoCity } from "@/services/api/seed";
 import { PAINT_NAMES as PAINTS, paintClass, type LookName, type ThemeName } from "@/theme/palette";
@@ -271,7 +269,7 @@ function Rows() {
         <Wrap>
           <Badge label="Live now" tone="live" />
           <Badge label="You're in" tone="success" icon="doorOpen" />
-          <Badge label="Waiting for host" tone="warning" icon="knock" />
+          <Badge label="Waiting for host" tone="warning" icon="clock" />
           <Badge label="Host" tone="brand" />
           <Badge label="2 new" tone="accent" />
           <Badge label="Nearby" tone="info" />
@@ -343,7 +341,7 @@ function States() {
         <Dialog
           visible={dialog !== null}
           onClose={() => setDialog(null)}
-          icon={dialog === "danger" ? "alert" : "knock"}
+          icon={dialog === "danger" ? "alert" : "retry"}
           title={dialog === "danger" ? "Cancel Neon Nights?" : "Take your request back?"}
           message={dialog === "danger" ? "24 guests will hear about it." : "You can always ask again."}
           confirmTitle={dialog === "danger" ? "Cancel the party" : "Take it back"}
@@ -419,14 +417,14 @@ function Icons() {
 
 const DOORS: { state: DoorState; words: string }[] = [
   { state: "closed", words: "Closed" },
-  { state: "ajar", words: "You knocked" },
+  { state: "ajar", words: "You asked" },
   { state: "open", words: "You're in" },
   { state: "dark", words: "Over" },
 ];
 
 function Doors() {
   const [at, setAt] = useState(0);
-  const [knocks, setKnocks] = useState(0);
+  const [shakes, setShakes] = useState(0);
   const { any, live, plain } = useParties();
   const [again, setAgain] = useState(0);
   const [turning, setTurning] = useState(false);
@@ -446,12 +444,12 @@ function Doors() {
             state={DOORS[at].state}
             paint="pool"
             size={110}
-            knock={knocks}
+            shake={shakes}
             sign={<Icon name="pool" size={42} onPaint={DOORS[at].state !== "dark"} />}
           />
         </View>
         <Wrap>
-          <Button title="Knock" size="sm" icon="knock" onPress={() => setKnocks((n) => n + 1)} />
+          <Button title="Ring" size="sm" icon="bell" onPress={() => setShakes((n) => n + 1)} />
           {DOORS.map((d, i) => (
             <Button key={d.state} title={d.state} size="sm" variant="secondary" onPress={() => setAt(i)} />
           ))}
@@ -462,7 +460,7 @@ function Doors() {
           ))}
         </View>
       </Block>
-      <Knocks />
+      <TheYes />
       <Block title="Party door" note="Swings open once its photo is here. Without one it stays shut.">
         <View key={again} className="flex-row items-end justify-between">
           <PartyDoor category={any.category} coverUrl={any.coverUrl} width={104} height={150} swings />
@@ -488,31 +486,14 @@ function Doors() {
   );
 }
 
-const KNOCKS = {
-  One: [],
-  Eight: [110, 110, 110, 110, 110, 110, 110],
-  Slow: [900, 900, 900],
-  Longest: [60, 60, 180, 2000, 120, 120, 1400],
-};
-
-const OneKnock = ({ name, knock }: { name: string; knock: number[] }) => (
-  <KnockButton knock={knock} name={name} player={useKnockPlayer()} />
-);
-
-function Knocks() {
+function TheYes() {
   const { any } = useParties();
-  const [yes, setYes] = useState<number[] | null | undefined>(undefined);
+  const [yes, setYes] = useState(false);
   return (
-    <Block title="Knock" note="Tap to feel it. Then the yes, with a knock and without.">
-      {Object.entries(KNOCKS).map(([name, knock]) => (
-        <OneKnock key={name} knock={knock} name={name} />
-      ))}
-      <Wrap>
-        <Button title="A yes" size="sm" variant="secondary" onPress={() => setYes([350, 175, 175, 350])} />
-        <Button title="Without a knock" size="sm" variant="secondary" onPress={() => setYes(null)} />
-      </Wrap>
-      <Modal visible={yes !== undefined} transparent statusBarTranslucent navigationBarTranslucent>
-        <YesDoor event={any} knock={yes} onDone={() => setYes(undefined)} />
+    <Block title="The yes" note="Once, when the host lets you in.">
+      <Button title="A yes" size="sm" variant="secondary" className="self-start" onPress={() => setYes(true)} />
+      <Modal visible={yes} transparent statusBarTranslucent navigationBarTranslucent>
+        <YesDoor event={any} onDone={() => setYes(false)} />
       </Modal>
     </Block>
   );
@@ -525,7 +506,7 @@ function Address({ event }: { event: ReturnType<typeof useParties>["any"] }) {
     <>
       <LocationPrivacyCard event={step === 2 ? open : event} isInside={step === 2} pending={step === 1} onRetry={none} />
       <Button
-        title={["Knock", "Let them in", "Start again"][step]}
+        title={["Ask", "Let them in", "Start again"][step]}
         size="sm"
         variant="secondary"
         className="self-start"

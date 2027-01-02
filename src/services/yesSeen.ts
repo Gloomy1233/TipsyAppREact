@@ -10,7 +10,7 @@ type Seen = Record<string, number>;
 const seen = () => storage.getObject<Seen>(StorageKeys.yesSeen) ?? {};
 const isNews = (answeredAt: number) => answeredAt > Date.now() - NEWS_FOR_MS;
 
-/** The host said yes to a knock, and on this phone the door hasn't opened for it yet. */
+/** The host said yes, and on this phone the door hasn't opened for it yet. */
 export const isNewYes = (r: Answered) =>
   r.status === "approved" && !r.byKey && !!r.answeredAt && isNews(r.answeredAt) && seen()[r.id] !== r.answeredAt;
 

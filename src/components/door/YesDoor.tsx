@@ -10,41 +10,35 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { Door } from "@/components/door/Door";
-import { KnockDots } from "@/components/door/KnockDots";
 import { Icon } from "@/components/icons/Icon";
 import { AppText } from "@/components/ui";
 import { categoryMeta } from "@/constants/events";
 import { copy } from "@/copy";
-import { SILENT, useBeat } from "@/hooks/useKnock";
 import { useScreenReader } from "@/hooks/useScreenReader";
 import { duration, ease, spring } from "@/theme/motion";
 import { paintClass } from "@/theme/palette";
 import { useTheme } from "@/theme/ThemeProvider";
 import { beams, cookie } from "@/utils/shapes";
 import type { TipsyEvent } from "@/types/models";
+import { twoTaps } from "@/utils/haptics";
 import { opensWhen } from "@/utils/night";
-import { cleanKnock, playKnock, squeeze } from "@/utils/knock";
 
-/** All of it stays under three seconds, so a slow knock is told faster. */
-const MINE_WITHIN = 1200;
-const BREATH = 420;
-const YES_GAP = 170;
+/** From the first tap from inside until the door swings open. */
+const OPENS_AFTER = 450;
 /** The open door stays long enough to read what comes next. */
 const STAY = 2200;
 
 /**
- * The host said yes. Your own knock, a breath, two knocks from inside, and the
- * door opens. A tap goes straight on.
+ * The host said yes. Two taps from inside, and the door opens. A tap of yours
+ * goes straight on.
  */
 export function YesDoor({
   event,
-  knock,
   awake = true,
   waited = false,
   onDone,
 }: {
   event: TipsyEvent;
-  knock: unknown;
   /** Somebody looks. Until then the door stands closed. */
   awake?: boolean;
   /** It came while they looked, so it fades in. Otherwise it is there first, or the page gives it away. */
@@ -58,12 +52,7 @@ export function YesDoor({
   const { icon, paint } = categoryMeta(event.category);
   const host = event.host.displayName.split(" ")[0]!;
   const opens = opensWhen(event);
-  const [mine] = useState(() => {
-    const clean = cleanKnock(knock);
-    return clean && squeeze(clean, MINE_WITHIN);
-  });
-  const own = mine ? mine.length + 1 : 0;
-  const { at, push, hit } = useBeat();
+  const [shake, setShake] = useState(0);
   const [open, setOpen] = useState(false);
 
   const there = useSharedValue(waited ? 0 : 1);
@@ -89,24 +78,15 @@ export function YesDoor({
 
   useEffect(() => {
     if (!awake || open) return;
-    AccessibilityInfo.announceForAccessibility(copy.knock.letYouIn(host));
-    let stop: (() => void) | undefined;
-    let gone = false;
-    const start = setTimeout(() => {
-      stop = playKnock(
-        mine ? [...mine, BREATH, YES_GAP] : [YES_GAP],
-        (i) => {
-          hit(i >= own);
-          at.set(i);
-        },
-        () => !gone && setOpen(true),
-      );
+    AccessibilityInfo.announceForAccessibility(copy.yesDoor.letYouIn(host));
+    const taps = setTimeout(() => {
+      twoTaps();
+      setShake((n) => n + 1);
     }, duration.room);
+    const opens = setTimeout(() => setOpen(true), duration.room + OPENS_AFTER);
     return () => {
-      gone = true;
-      at.set(SILENT);
-      clearTimeout(start);
-      stop?.();
+      clearTimeout(taps);
+      clearTimeout(opens);
     };
     // Put away halfway, it begins again. Nothing else starts it twice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -149,8 +129,8 @@ export function YesDoor({
     <Animated.View className="absolute inset-0 overflow-hidden bg-app" style={wall} accessibilityViewIsModal>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={copy.knock.letYouIn(host)}
-        accessibilityHint={copy.knock.goesToTheParty}
+        accessibilityLabel={copy.yesDoor.letYouIn(host)}
+        accessibilityHint={copy.yesDoor.goesToTheParty}
         className={`flex-1 items-center justify-center gap-8 px-6 ${paintClass[paint].wash}`}
         onPress={leave}
       >
@@ -164,7 +144,7 @@ export function YesDoor({
           <Door
             {...door}
             state={open && !reduced ? "open" : "closed"}
-            push={push}
+            shake={shake}
           />
           {reduced ? (
             <Animated.View className="absolute inset-0" style={words}>
@@ -178,15 +158,10 @@ export function YesDoor({
               {copy.common.youreIn}
             </AppText>
             <AppText variant="bodyMedium" className="text-center">
-              {copy.knock.letYouIn(host)}
+              {copy.yesDoor.letYouIn(host)}
             </AppText>
-            <AppText className="pt-1 text-center">{opens ? copy.knock.addressOpens(opens) : copy.knock.addressIsThere}</AppText>
+            <AppText className="pt-1 text-center">{opens ? copy.yesDoor.addressOpens(opens) : copy.yesDoor.addressIsThere}</AppText>
           </Animated.View>
-          {mine && !open ? (
-            <View className="absolute">
-              <KnockDots knock={mine} at={at} size={12} width={220} />
-            </View>
-          ) : null}
         </View>
       </Pressable>
     </Animated.View>

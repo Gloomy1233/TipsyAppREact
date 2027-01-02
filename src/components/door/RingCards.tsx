@@ -5,16 +5,12 @@ import { AppText, Avatar, Button, Card, LoadError, useToast } from "@/components
 import { copy } from "@/copy";
 import { useAction } from "@/hooks/useAction";
 import { firstTimeFelt, type useRings } from "@/hooks/useDoor";
-import { useKnockPlayer } from "@/hooks/useKnock";
 import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
 import { duration, arrive, leave } from "@/theme/motion";
 import type { EventMember, Ring } from "@/types/models";
 import { fromNow, shortTime } from "@/utils/datetime";
-import { knockKnock } from "@/utils/haptics";
-import { beatsOf, cleanKnock } from "@/utils/knock";
-import { KnockButton } from "./KnockButton";
-import { Nudge } from "./Nudge";
+import { twoTaps } from "@/utils/haptics";
 
 const first = (name: string) => name.split(" ")[0]!;
 
@@ -22,20 +18,16 @@ function RingCard({ ring, member, onNotThem }: { ring: Ring; member: EventMember
   const eventId = member.eventId;
   const userId = useMyUserId();
   const toast = useToast();
-  const player = useKnockPlayer();
   const name = member.user.displayName;
   const mine = ring.status === "taken";
 
-  // Twice, like at a real door. Someone without a knock of their own gets the plain one.
-  const { play } = player;
+  // Twice, like at a real door.
   useEffect(() => {
     if (mine || !firstTimeFelt({ userId: ring.userId, at: ring.at })) return;
-    const knock = ring.knock && cleanKnock(ring.knock);
-    const once = () => (knock ? play(knock) : knockKnock());
-    once();
-    const again = setTimeout(once, (knock ? beatsOf(knock).at(-1)! : 200) + 900);
+    twoTaps();
+    const again = setTimeout(twoTaps, 1100);
     return () => clearTimeout(again);
-  }, [mine, ring.userId, ring.at, ring.knock, play]);
+  }, [mine, ring.userId, ring.at]);
 
   const take = useAction(() => getApi().takeRing(eventId, ring.userId, userId!), { title: copy.atTheDoor.someoneWasFaster });
   const letIn = useAction(
@@ -57,9 +49,7 @@ function RingCard({ ring, member, onNotThem }: { ring: Ring; member: EventMember
   return (
     <Card className="gap-3 p-4">
       <View className="flex-row items-center gap-3" accessible accessibilityLiveRegion="assertive">
-        <Nudge push={player.push}>
-          <Avatar uri={member.user.avatarUrl} name={name} size="lg" />
-        </Nudge>
+        <Avatar uri={member.user.avatarUrl} name={name} size="lg" />
         <View className="flex-1">
           <AppText variant="heading">{mine ? copy.atTheDoor.youreGetting(first(name)) : copy.atTheDoor.isDownstairs(first(name))}</AppText>
           <AppText variant="caption">
@@ -69,7 +59,6 @@ function RingCard({ ring, member, onNotThem }: { ring: Ring; member: EventMember
           </AppText>
         </View>
       </View>
-      {!mine && ring.knock ? <KnockButton knock={ring.knock} name={first(name)} player={player} /> : null}
       {mine ? <AppText variant="caption">{copy.atTheDoor.howToLetIn(first(name))}</AppText> : null}
       {mine ? (
         <View className="flex-row flex-wrap gap-2">

@@ -61,7 +61,7 @@ export function testPings(db: DemoDb, me: string | null): TestPing[] {
     ...party("clock", "eventReminder", () => copy.pings.doorsInTwoHours, next),
     ...party("key", "stillComing", () => copy.keyHour.stillComing, asked),
     ...party("close", "eventCancelled", () => "Party called off", off),
-    ...party("knock", "newRequest", () => "Someone wants to come", one),
+    ...party("addPerson", "newRequest", () => "Someone wants to come", one),
     ...party("people", "newRequest", (e) => `${e.counts.pending} people are waiting`, many),
     ...(chat && friend
       ? [{ icon: "chats" as const, ...messageFrom(friend.displayName), data: { chatId: chat.id } }]
