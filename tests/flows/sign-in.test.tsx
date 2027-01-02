@@ -42,7 +42,7 @@ test("signing up takes two steps, and a taken handle is said before the second",
   expect(await screen.findByText("Tell us your name")).toBeOnTheScreen();
 
   fireEvent.changeText(screen.getByLabelText("Name"), "Maria K");
-  fireEvent.changeText(screen.getByLabelText("Handle"), "maria.k");
+  fireEvent.changeText(screen.getByLabelText("Username"), "maria.k");
   expect(await screen.findByText(/^Someone has that one/, {}, { timeout: 5000 })).toBeOnTheScreen();
   fireEvent.press(screen.getByLabelText("Birthday"));
   fireEvent(screen.getByTestId("date-picker"), "change", { type: "set" }, new Date(2000, 5, 1));
@@ -50,7 +50,7 @@ test("signing up takes two steps, and a taken handle is said before the second",
   await act(() => jest.advanceTimersByTimeAsync(500));
   expect(screen.queryByLabelText("Email")).toBeNull();
 
-  fireEvent.changeText(screen.getByLabelText("Handle"), "maria.kk");
+  fireEvent.changeText(screen.getByLabelText("Username"), "maria.kk");
   expect(await screen.findByText("It's yours if you want it", {}, { timeout: 5000 })).toBeOnTheScreen();
   fireEvent.press(screen.getByText("Continue"));
   fireEvent.changeText(await screen.findByLabelText("Email"), "maria@example.com");
@@ -66,7 +66,7 @@ test("a sign-up that was cut off is finished before anything else", async () => 
   expect(currentPath()).toBe("/finish-profile");
 
   fireEvent.changeText(screen.getByLabelText("Name"), "Hallie Way");
-  fireEvent.changeText(screen.getByLabelText("Handle"), "hallie");
+  fireEvent.changeText(screen.getByLabelText("Username"), "hallie");
   expect(await screen.findByText("It's yours if you want it", {}, { timeout: 5000 })).toBeOnTheScreen();
   fireEvent.press(screen.getByLabelText("Birthday"));
   fireEvent(screen.getByTestId("date-picker"), "change", { type: "set" }, new Date(2000, 5, 1));

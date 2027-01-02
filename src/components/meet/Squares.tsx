@@ -2,8 +2,9 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import Animated from "react-native-reanimated";
 import { Icon } from "@/components/icons/Icon";
-import { AnimatedPressable, AppText, Avatar, useToast } from "@/components/ui";
+import { AnimatedPressable, AppText, Avatar, Burst, useToast } from "@/components/ui";
 import { copy } from "@/copy";
+import { useGrew } from "@/hooks/useGrew";
 import { useMeetMove } from "@/hooks/useMeet";
 import { arrive } from "@/theme/motion";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -16,12 +17,13 @@ export function Squares({ eventId, userId, meets, people, now }: { eventId: stri
   const words = copy.meet.face;
   const card = cardOf(eventId, userId, meets, now);
   const rows = inRow(card);
+  const newRow = useGrew(rows.size);
   const found = card.filter((s) => s.state === "found").length;
   const [open, setOpen] = useState<number | null>(null);
   // Stays while the sheet goes down.
   const [shown, setShown] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
-  const ask = useMeetMove(eventId);
+  const ask = useMeetMove(eventId, true);
   const toast = useToast();
   const pick = async (them: string) => {
     if (open === null) return;
@@ -36,6 +38,7 @@ export function Squares({ eventId, userId, meets, people, now }: { eventId: stri
         <AppText className="text-ink-dim">{words.lead}</AppText>
       </View>
       <View className="flex-row flex-wrap justify-between gap-y-2.5">
+        {newRow ? <Burst play={newRow} radius={200} /> : null}
         {card.map((square, i) => (
           <SquareTile
             key={square.text}

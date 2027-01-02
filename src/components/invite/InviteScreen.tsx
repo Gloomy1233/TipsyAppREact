@@ -10,7 +10,7 @@ import { cleanCode } from "@/services/api/checks";
 import { storage, StorageKeys } from "@/services/storage";
 import { useMyProfile, useMyUserId } from "@/store/authStore";
 import type { InvitePreview } from "@/types/models";
-import { dayAndTime } from "@/utils/datetime";
+import { dayAndTime, sentence } from "@/utils/datetime";
 import { goBack } from "@/utils/goBack";
 import { prettyCode, problemText } from "@/utils/invite";
 
@@ -25,7 +25,7 @@ export function InviteScreen({ code: linked }: { code?: string }) {
   const [birthDate, setBirthDate] = useState<number | null>(null);
   const code = cleanCode(typed);
 
-  const look = useAction(async (what: string) => setInvite(await getApi().lookUpInvite(what)), { title: copy.namedKeys.noDoorForIt });
+  const look = useAction(async (what: string) => setInvite(await getApi().lookUpInvite(what)), { inline: true });
   const { run } = look;
   const ready = !!userId && !!me;
   useEffect(() => {
@@ -77,7 +77,7 @@ export function InviteScreen({ code: linked }: { code?: string }) {
                     {invite.kind === "plusOne" ? copy.namedKeys.putYouOnTheList(invite.fromName) : copy.namedKeys.invitesYou(invite.fromName)}
                   </AppText>
                 </View>
-                <Fact icon="calendar" title={dayAndTime(invite.startsAt, invite.timezone ?? undefined)} />
+                <Fact icon="calendar" title={sentence(dayAndTime(invite.startsAt, invite.timezone ?? undefined))} />
                 <Fact icon="place" title={invite.area} detail={copy.namedKeys.theStreetComesLater} />
                 <Fact icon="person" title={copy.namedKeys.hostedBy(invite.hostName)} />
               </View>
@@ -103,7 +103,9 @@ export function InviteScreen({ code: linked }: { code?: string }) {
                   onPress={() => take.run()}
                 />
               )}
-              <Button title={copy.namedKeys.notForMe} variant="secondary" size="lg" fullWidth disabled={take.busy} onPress={goBack} />
+              {invite.problem === "already-in" ? null : (
+                <Button title={blocked ? copy.common.back : copy.namedKeys.notForMe} variant="secondary" size="lg" fullWidth disabled={take.busy} onPress={goBack} />
+              )}
             </View>
           </>
         ) : (

@@ -2,8 +2,9 @@ import React, { useRef } from "react";
 import { View } from "react-native";
 import Animated from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
-import { AppText } from "@/components/ui";
+import { AppText, Burst } from "@/components/ui";
 import { copy } from "@/copy";
+import { useGrew } from "@/hooks/useGrew";
 import { arrive } from "@/theme/motion";
 import { alpha } from "@/theme/palette";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -15,6 +16,8 @@ export function House({ lights, mine }: { lights: number; /** How many of them a
   const { palette } = useTheme();
   const { number, lit } = houseOf(lights);
   const colors = palette.posters[(number - 1) % palette.posters.length]!;
+  // A whole house is worth a little paper.
+  const full = useGrew(Math.floor(lights / WINDOWS));
   // Only what comes on while I'm looking moves.
   const before = useRef(lights);
   const words = copy.meet.house;
@@ -23,6 +26,7 @@ export function House({ lights, mine }: { lights: number; /** How many of them a
   const note = mine ? words.mine(mine) : words.note;
   return (
     <View accessible accessibilityLabel={`${title}. ${note}`}>
+      {full ? <Burst play={full} /> : null}
       <Svg width="100%" height={26} viewBox="0 0 100 10" preserveAspectRatio="none">
         <Path d="M0 10 L50 0 L100 10 Z" fill={colors.wall} />
       </Svg>

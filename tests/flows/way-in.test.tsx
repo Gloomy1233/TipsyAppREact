@@ -116,7 +116,7 @@ test("the guide has the whole way for guests and for hosts", async () => {
 test("editing an old party sends what is switched off only when it changed", async () => {
   await openApp("/home", "alexp");
   const before = (await settle(getApi().getEvent("e_host_simple"))) as TipsyEvent;
-  expect(before.off).toEqual(["wall", "games", "bell"]);
+  expect(before.off).toEqual(["meet", "wall", "games", "bell"]);
   await settle(getApi().updateEvent("e_host_simple", { off: [] }));
   expect(((await settle(getApi().getEvent("e_host_simple"))) as TipsyEvent).off).toEqual([]);
 });
@@ -129,7 +129,7 @@ test("one tap leaves a party with only its list, address and chat, and one bring
   expect(await screen.findByText(copy.features.onlyTheBasics, {}, slow)).toBeOnTheScreen();
   fireEvent.press(screen.getByText(copy.editParty.saveChanges));
   await pass(2000);
-  expect((await settle(getApi().getEvent("e_house_next")))?.off).toEqual(["wall", "games", "bell"]);
+  expect((await settle(getApi().getEvent("e_house_next")))?.off).toEqual(["meet", "wall", "games", "bell"]);
   screen.unmount();
 
   await openApp("/event/e_host_simple/edit", "alexp");

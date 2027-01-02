@@ -4,12 +4,13 @@ import { useRouter, type Href } from "expo-router";
 import Animated from "react-native-reanimated";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { PartyPhoto } from "@/components/events/PartyPhoto";
-import { AnimatedPressable, AppText } from "@/components/ui";
+import { AnimatedPressable, AppText, Beat } from "@/components/ui";
 import { copy } from "@/copy";
 import { useUnanswered } from "@/hooks/useKeys";
 import type { MyNight } from "@/hooks/useMyNights";
 import { useNow } from "@/hooks/useNow";
 import { arrive } from "@/theme/motion";
+import { useTheme } from "@/theme/ThemeProvider";
 import type { TipsyEvent } from "@/types/models";
 import { dayAndTime } from "@/utils/datetime";
 import { deriveEventState } from "@/utils/eventState";
@@ -54,6 +55,7 @@ export function mostUrgent(nights: MyNight[], unanswered: ReadonlySet<string>, n
 /** On top of Home: what my own nights need from me now, in one line, and a tap leads there. */
 export function NowCard({ nights }: { nights: MyNight[] }) {
   const router = useRouter();
+  const { palette } = useTheme();
   const going = useMemo(() => nights.filter((n) => n.as === "guest").map((n) => n.event), [nights]);
   const unanswered = useUnanswered(going);
   const now = useNow(...nights.flatMap(({ event }) => [event.startsAt - DAY, event.startsAt - RING_OPENS, event.startsAt, event.endsAt]));
@@ -72,7 +74,7 @@ export function NowCard({ nights }: { nights: MyNight[] }) {
         <PartyPhoto seed={event.id} category={event.category} coverUrl={event.coverUrl} width={64} height={64} style={{ borderRadius: 14 }} />
         <View className="flex-1 gap-0.5">
           <View className="flex-row items-center gap-1.5">
-            <Icon name={icon} size={18} playOnMount />
+            {icon === "live" ? <Beat color={palette.mark.coral} size={16} /> : <Icon name={icon} size={18} playOnMount />}
             <AppText variant="label">{words.rightNow}</AppText>
           </View>
           <AppText variant="subheading" numberOfLines={2}>

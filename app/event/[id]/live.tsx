@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PartyPhoto } from "@/components/events/PartyPhoto";
 import { RingCards } from "@/components/door/RingCards";
 import { Arrivals, CheckInCard } from "@/components/live/Arrivals";
+import { PartyLights } from "@/components/live/PartyLights";
 import { AnnounceSheet, PollSheet } from "@/components/live/HostSheets";
 import { EndingPanel, songsLeftText } from "@/components/live/EndingPanel";
 import { LiveReactions } from "@/components/live/LiveReactions";
@@ -20,6 +21,7 @@ import {
   AppText,
   Badge,
   BottomBar,
+  Burst,
   Button,
   EmptyState,
   IconButton,
@@ -30,6 +32,7 @@ import {
   Waiting,
 } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
+import { useGrew } from "@/hooks/useGrew";
 import { useDoorTeam, useIsOnDoor, useRings } from "@/hooks/useDoor";
 import { useEnding } from "@/hooks/useEnding";
 import { useEvent, useEventMembers, useMyMembership } from "@/hooks/useEvents";
@@ -79,6 +82,8 @@ function LiveMode() {
   const { team } = useDoorTeam(id, inside);
   const onDoor = useIsOnDoor(event, membership, team) && inside && (isHost || !!membership?.checkedInAt);
   const door = useRings(id, onDoor, isHost);
+  // Goes up when I say "I'm here", and not for having said so before.
+  const arrived = useGrew(membership ? Number(!!membership.checkedInAt) : undefined);
   const atTheDoor = onDoor && (door.rings.some((r) => r.status !== "in") || door.alerts.length > 0);
   const ending = useEnding(id, inside);
   // The end begins where everybody sees it.
@@ -97,7 +102,7 @@ function LiveMode() {
   const [tab, setTab] = useState<LiveTab>("tonight");
   const [sheet, setSheet] = useState<"announce" | "poll" | null>(null);
   const { uploads, add, retry: retryUpload, remove } = useUploads(id, () => setTab("wall"));
-  const here = useMemo(() => guests.members.filter((m) => m.checkedInAt || m.role !== "guest").length, [guests.members]);
+  const here = useMemo(() => guests.members.filter((m) => m.checkedInAt && m.role === "guest").length, [guests.members]);
   const [barHeight, setBarHeight] = useState(0);
 
   const share = useAction(
@@ -161,6 +166,7 @@ function LiveMode() {
           {barHeight ? (
             <PartyPhoto seed={event.id} category={event.category} coverUrl={event.coverUrl} width={1000} height={barHeight} style={{ width: "100%" }} />
           ) : null}
+          {ending ? null : <PartyLights />}
           <LinearGradient colors={[photoShade.half, photoShade.deep, palette.isDark ? palette.app : photoShade.deep]} className="absolute inset-0" />
           {ending ? (
             <Animated.View entering={FadeIn.duration(duration.door)} exiting={FadeOut.duration(duration.door)} className="absolute inset-0">
@@ -174,7 +180,7 @@ function LiveMode() {
         >
           <IconButton icon="back" label={copy.common.back} look="glass" onPress={goBack} />
           <View className="flex-1 pl-1">
-            {ending ? <Badge label={songsLeftText(ending.songsLeft)} tone="warning" /> : <Badge label={copy.live.liveNow} tone="live" />}
+            {ending ? <Badge label={songsLeftText(ending.songsLeft)} tone="warning" /> : <Badge label={copy.live.liveNow} tone="live" beat />}
           </View>
           {onDoor ? (
             <IconButton
@@ -191,6 +197,8 @@ function LiveMode() {
             onPress={() => router.dismissTo(`/event/${event.id}`)}
           />
         </View>
+        {/* I just said "I'm here". */}
+        {arrived ? <Burst play={arrived} radius={190} /> : null}
         <View className="gap-1 px-5 pb-3 pt-4">
           <AppText variant="title" accessibilityRole="header" className="text-white" numberOfLines={2}>
             {event.title}
@@ -198,7 +206,7 @@ function LiveMode() {
           <AppText variant="captionMedium" className="text-white">
             {guest?.checkedInAt
               ? copy.live.checkedInSince(shortTime(guest.checkedInAt), here)
-              : copy.live.hereOnTheList(guests.loading ? null : here, event.counts.approved)}
+              : copy.live.hereOnTheList(guests.loading ? null : here, Math.max(0, event.counts.approved - 1))}
           </AppText>
         </View>
       </View>

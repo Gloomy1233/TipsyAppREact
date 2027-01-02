@@ -44,9 +44,10 @@ export function useMeets(eventId: string, inside: boolean) {
   return { meets: data, ...rest };
 }
 
-export function useMeetMove(eventId: string, title: string = copy.meet.failed) {
+/** `inline`: the screen shows `error` itself, next to what was tapped. */
+export function useMeetMove(eventId: string, inline = false) {
   const userId = useMyUserId();
-  return useAction(async (move: MeetMove) => userId && getApi().meet(eventId, userId, move), { title });
+  return useAction(async (move: MeetMove) => userId && getApi().meet(eventId, userId, move), { title: copy.meet.failed, inline });
 }
 
 /** What has just come to a good end while I was looking. What was there before doesn't count. */

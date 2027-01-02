@@ -120,8 +120,8 @@ export default function HostDashboard() {
             <View className="gap-6 px-5 pt-1">
               <StatRow
                 stats={[
-                  { label: nights === 1 ? copy.common.night : copy.hosting.nights, value: nights },
-                  { label: guests === 1 ? copy.hosting.guest : copy.hosting.guests, value: guests },
+                  { label: copy.hosting.pastParties(nights), value: nights },
+                  { label: copy.hosting.guestsSoFar(guests), value: guests },
                 ]}
               />
               <HostScoreCard score={me?.hostScore} />

@@ -7,11 +7,12 @@ import { copy } from "@/copy";
 export function useFail(title = copy.action.couldntDoThat) {
   const toast = useToast();
   return useCallback(
-    (error: unknown) => {
+    (error: unknown, inline = false) => {
       const code = error instanceof AppError ? error.code : null;
       if (code === "cancelled") return null;
       if (!code) reportError(error, title);
       const message = messageOf(error);
+      if (inline) return message;
       // "Slow" isn't a failure: it still goes through.
       if (code === "slow") toast.show("info", copy.action.stillSending, message);
       else toast.show("error", title, message);
@@ -30,13 +31,15 @@ export function useFail(title = copy.action.couldntDoThat) {
  * `run` answers whether it worked. `error` stays until the next try, for
  * sheets, which cover toasts.
  *
+ * `inline` is for a page that shows `error` itself, next to what was tapped: no toast then.
+ *
  * `until` is for a button that is needed again at once, as in a game: what the
  * action changes. Firestore shows a change before the server has it, and on a
  * weak signal long before. Once it shows, the button is free for the next tap.
  */
 export function useAction<A extends unknown[]>(
   action: (...args: A) => unknown,
-  { title, until }: { title?: string; until?: string | number | null } = {},
+  { title, until, inline }: { title?: string; until?: string | number | null; inline?: boolean } = {},
 ) {
   const fail = useFail(title);
   const latest = useRef(action);
@@ -62,7 +65,7 @@ export function useAction<A extends unknown[]>(
         await latest.current(...args);
         return true;
       } catch (e) {
-        const message = fail(e);
+        const message = fail(e, inline);
         if (running.current === mine) setError(message);
         return false;
       } finally {
@@ -72,7 +75,7 @@ export function useAction<A extends unknown[]>(
         }
       }
     },
-    [fail],
+    [fail, inline],
   );
 
   return { run, busy, error };

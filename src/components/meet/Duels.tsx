@@ -36,7 +36,7 @@ export function Duels({ eventId, userId, duel, people }: { eventId: string; user
   const [card, setCard] = useState(() => Math.floor(Math.random() * duels.length));
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  const ask = useMeetMove(eventId);
+  const ask = useMeetMove(eventId, true);
   const pick = async (them: string) => {
     setPicked(them);
     if (await ask.run({ do: "duel", userId: them, card })) setPicking(false);

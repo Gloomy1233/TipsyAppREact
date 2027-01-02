@@ -181,7 +181,6 @@ export const meet = {
     pictures: ["Sun", "Moon", "Flower", "Guitar", "Cake", "Boat"],
     theyTapped: (name: string) => `${name} has tapped yours`,
     iTapped: (name: string) => `That's it! Now ${name} taps yours.`,
-    wrong: "That's another picture. Have a look at their phone.",
     notNow: "Not now",
     notNowNote: "They aren't told.",
     more: "More",

@@ -18,7 +18,7 @@ export function JoinMeet({ eventId, me, onDone }: { eventId: string; /** What I 
   const [as, setAs] = useState<MeetAs | null>(before?.as ?? null);
   const [wish, setWish] = useState<MeetWish>(before?.wish ?? "everyone");
   const [clue, setClue] = useState(before?.clue ?? "");
-  const move = useMeetMove(eventId);
+  const move = useMeetMove(eventId, true);
   const go = async () => {
     if (as && (await move.run({ do: "join", as, wish, clue: clue.trim() || null }))) onDone?.();
   };

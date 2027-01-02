@@ -30,11 +30,11 @@ test("blocking somebody also clears what they liked or commented from my news", 
   const me = await as("alexp");
   const news = () => {
     let list: { data: Record<string, string | undefined> }[] = [];
-    getApi().subscribeNotifications(me.id, (l) => (list = l as typeof list))();
+    getApi().subscribeNotifications(me, (l) => (list = l as typeof list))();
     return list;
   };
   const by = news().map((n) => n.data.byId).find(Boolean);
-  if (!by) return;
-  await settle(getApi().blockUser(me.id, by));
+  expect(by).toBeTruthy();
+  await settle(getApi().blockUser(me, by!));
   expect(news().some((n) => n.data.byId === by)).toBe(false);
 });

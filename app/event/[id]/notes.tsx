@@ -48,7 +48,8 @@ function Note({ eventId, note }: { eventId: string; note: FarewellNote }) {
       <AppText>{note.note}</AppText>
       <View className="flex-row flex-wrap items-center gap-2">
         <Button
-          title={note.answeredAt ? copy.ending.youAnswered : copy.ending.gladYouCame}
+          title={note.answeredAt ? copy.ending.youAnswered : copy.ending.answerWith(copy.ending.gladYouCame)}
+          icon={note.answeredAt ? "check" : "send"}
           size="sm"
           variant="secondary"
           className="grow"

@@ -4,6 +4,7 @@ import Animated from "react-native-reanimated";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { ReportSheet } from "@/components/social/ReportSheet";
 import { AnimatedPressable, AppText, Avatar, Button, Card, Dialog, IconButton, Menu } from "@/components/ui";
+import { FieldNote } from "@/components/ui/FieldNote";
 import { copy } from "@/copy";
 import { useAction } from "@/hooks/useAction";
 import { useMeetMove } from "@/hooks/useMeet";
@@ -78,7 +79,7 @@ export function Meeting({ eventId, userId, hostId, meet }: { eventId: string; us
   const deck = copy.meet.decks.pair;
   const iTapped = !!meet.answers[userId];
   const theyTapped = !!meet.answers[themId];
-  const tap = useMeetMove(eventId, words.wrong);
+  const tap = useMeetMove(eventId, true);
   const skip = useMeetMove(eventId);
   return (
     <Animated.View key={meet.id} entering={arrive.rise}>
@@ -127,6 +128,7 @@ export function Meeting({ eventId, userId, hostId, meet }: { eventId: string; us
                 </AnimatedPressable>
               ))}
             </View>
+            <FieldNote error={tap.error ?? undefined} />
           </View>
         )}
         <View className="flex-row items-center gap-4 rounded-lg bg-sunken p-4" accessible accessibilityLabel={`${words.yours(name)}. ${words.picture(words.pictures[meet.pictures[userId] ?? 0]!)}`}>

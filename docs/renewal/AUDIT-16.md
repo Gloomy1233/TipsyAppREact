@@ -1,0 +1,57 @@
+# Audit for round 16 (2027-01-02)
+
+How: the demo city opened screen by screen as three people (a guest who knows nobody, somebody hosting for the first time, somebody who isn't good with phones), on the web at 390, 900 and 1440 and on the Android emulator, and the server side read rule by rule and function by function. Every finding was confirmed in the code or on a picture before it was fixed. Each bug has a test.
+
+## Colours
+| Look | What was wrong | Now |
+|---|---|---|
+| Neon | Home and the games stood on brown, the posters were nearly black: a dark app, not a party | Posters are pink, violet and purple on near-black, washes carry colour |
+| Pastel | At night the yellow wall was as bright as by day | Its own night posters |
+| Material | Skin-coloured cards, moss green | Rose and plum, emerald |
+
+Changed in `src/theme/palette.ts` only. All text stays at 4.5:1 or more, which `tests/unit/contrast.test.ts` measures for all six. Before and after: `docs/renewal/pictures/16/`.
+
+## Bugs on the server
+Tests: `firebase/tests/audit.test.mjs`, `rules.test.mjs`, `tests/unit/audit-demo.test.ts`. Live needs the new rules, functions and index: `NEEDS-YOU.md`.
+
+| # | What happened | Now |
+|---|---|---|
+| 1 | A story could name an invite-only party to everybody on Tipsy | Invite-only parties can't be named in a story |
+| 2 | Nobody was told about a comment on their photo (the demo told them) | They are, once |
+| 3 | One account could publish thousands of parties and bury the real ones | Ten a day, the next ones never appear |
+| 4 | Ask, take back, ask again: a new message to the host each time | Once a day for each party |
+| 5 | Codes for friends used up the host's 50 | Counted apart, 20 for each guest |
+| 6 | A full invite-only party was "not here" for who waited for it | They see what they wait for, without the address |
+| 7 | A friend's old code worked again after the guest left and came back | Only the newest code opens |
+| 8 | A start moved back and forth wasn't told the last time | Every move is told |
+| 9 | Closing early could bring the thank-yous a day late | The same morning |
+| 10 | Who the host said no to could come in with a guest's code | The no stays. The host's own code still works |
+| 11 | "Let them in after all" ignored a block | Refused |
+| 12 | The door didn't buzz for who left and came back | It does |
+| 13 | Stories stayed up to an hour too long on an open app | Gone on time |
+| 14 | A ring left over from the night could check somebody in the day after | Only while the party is on |
+| 15 | The demo let people in under the age limit, and kept news from who you blocked | Like live |
+| 16 | A message delivered twice can count as two unread ones, when another came in between | **Left.** Rare, the number is right again once the chat is opened, and remembering every message costs a write each |
+
+"Rated 4.9" and the blue tick were on eight screens, and nothing on live ever wrote them. Both are gone; what guests say about a host is in `APP.md`, "Reviews".
+
+## Screens that confused
+Tests: `tests/flows/audit.test.tsx`.
+
+| # | Where | Was | Now |
+|---|---|---|---|
+| 1 | Live mode | "15 here, 15 on the list" above "14 of 14 guests are here" | One way of counting: guests |
+| 2 | Thank-you notes | "Glad you came" looked like a label and sent a message | `Answer: "Glad you came"`, with a send icon |
+| 3 | Invitation I already took | "Not for me", as if it took me off the list | Only "To the party" |
+| 4 | A used code | Said twice, under "It doesn't open anything" | Once, under the field |
+| 5 | Dashboard | "Nights 3, Guests 31" next to a profile with 8 parties | "Past parties", "Guests so far" |
+| 6 | Requests | Titled "At the door", like two other things | "Requests and guests" |
+| 7 | Settings and offers | "Pings" here, "Notifications" there | "Notifications" everywhere |
+| 8 | Sign-up | "Handle" | "Username" |
+| 9 | Sign-up, step 2 | "Your key" over e-mail and password. A key is an invitation elsewhere | "Your sign-in" |
+| 10 | A new party nobody knows | The big button opened an empty guest list | "Invite people" |
+| 11 | The same | "5 of 6 places free" with nobody in | "…, one is yours" |
+| 12 | Explore, last songs | "No door like that", "Use as a sign" | "No party like that", "Show it big" |
+| 13 | Asking to come | The example was about a rooftop, at every party | "Hi! I'd love to come…" |
+| 14 | Host's buttons beside "Live mode" | Broke into two lines | "1 request" |
+| 15 | Invitation | "today at 05:15" on its own line | "Today at 05:15" |

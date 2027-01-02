@@ -62,7 +62,7 @@ test("a host publishes a party in four steps, and strangers don't see the addres
   expect(await screen.findByLabelText(/^Nobody is on the list yet, 19 places/)).toBeOnTheScreen();
   fireEvent.press(screen.getByText("Publish party"));
 
-  expect(await screen.findByText("Guest list", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("Invite people", {}, slow)).toBeOnTheScreen();
   expect(screen.getByText("Tuesday Vinyl Club")).toBeOnTheScreen();
   expect(screen.getByText("Veikou 5")).toBeOnTheScreen();
   const party = currentPath();

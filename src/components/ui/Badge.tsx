@@ -5,6 +5,7 @@ import { paintClass, roles, type PaintName } from "@/theme/palette";
 import { useGlow, useTheme } from "@/theme/ThemeProvider";
 import { cn } from "@/utils/cn";
 import { AppText } from "./AppText";
+import { Beat } from "./Beat";
 
 type Tone = "brand" | "accent" | "success" | "warning" | "danger" | "info" | "live" | "neutral";
 
@@ -25,11 +26,13 @@ export interface BadgeProps {
   icon?: IconName;
   /** The color of a kind of party, in place of a tone. */
   paint?: PaintName;
+  /** Dancing bars in place of the icon: for the one party that is on and mine. */
+  beat?: boolean;
   className?: string;
 }
 
 /** How something stands: live, full, cancelled. Also the sign of a party on its photo. Other facts are plain text. */
-export function Badge({ label, tone: given = "neutral", paint: sign, icon, className }: BadgeProps) {
+export function Badge({ label, tone: given = "neutral", paint: sign, icon, beat, className }: BadgeProps) {
   const { palette } = useTheme();
   const glow = useGlow();
   const tone = sign ? "brand" : given;
@@ -45,7 +48,9 @@ export function Badge({ label, tone: given = "neutral", paint: sign, icon, class
         className,
       )}
     >
-      {glyph ? (
+      {beat ? (
+        <Beat color={palette.onPaint} size={13} />
+      ) : glyph ? (
         <Icon
           name={glyph}
           size={14}

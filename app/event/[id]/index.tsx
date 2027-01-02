@@ -217,15 +217,21 @@ export default function EventDetails() {
       );
     }
     if (isHost) {
+      // Nobody to answer and nobody to look at: an empty list isn't what comes next.
+      const nobody = state === "upcoming" && event.counts.pending === 0 && event.counts.approved <= 1;
       return (
         <View className="flex-1 flex-row gap-2.5">
-          <Button
-            title={event.counts.pending > 0 ? copy.party.answer(event.counts.pending) : copy.party.guestList}
-            className="flex-1 px-3"
-            variant={state === "live" ? "secondary" : "primary"}
-            onPress={() => router.push(`/event/${event.id}/requests`)}
-            icon={event.counts.pending > 0 ? "addPerson" : "people"}
-          />
+          {nobody ? (
+            <Button title={copy.namedKeys.invite} icon="send" className="flex-1 px-3" onPress={() => router.push(`/event/${event.id}/invites`)} />
+          ) : (
+            <Button
+              title={event.counts.pending > 0 ? (state === "live" ? copy.party.answerShort : copy.party.answer)(event.counts.pending) : copy.party.guestList}
+              className="flex-1 px-3"
+              variant={state === "live" ? "secondary" : "primary"}
+              onPress={() => router.push(`/event/${event.id}/requests`)}
+              icon={event.counts.pending > 0 ? "addPerson" : "people"}
+            />
+          )}
           {state === "live" ? (
             <Button
               title={copy.party.liveMode}
@@ -244,15 +250,15 @@ export default function EventDetails() {
         </View>
       );
     }
+    if (state === "ended" && isInside && event.counts.media > 0) {
+      return <Button title={copy.party.seeThePhotos} icon="photo" className="flex-1" onPress={() => router.push(`/event/${event.id}/album`)} />;
+    }
     if (state === "cancelled" || state === "ended") {
+      // Words, not a button: there is nothing to tap.
       return (
-        <Button
-          title={state === "cancelled" ? copy.party.eventCancelled : copy.party.eventEnded}
-          variant="secondary"
-          className="flex-1"
-          disabled
-          isStatus
-        />
+        <AppText variant="bodySemibold" className="flex-1 py-3 text-center">
+          {state === "cancelled" ? copy.party.eventCancelled : copy.party.eventEnded}
+        </AppText>
       );
     }
     if (membership) {

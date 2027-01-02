@@ -6,6 +6,7 @@ import { useCheckIn } from "@/components/journey/GuestJourney";
 import { AnimatedPressable, AppText, Avatar, Button } from "@/components/ui";
 import { copy } from "@/copy";
 import type { useEventMembers } from "@/hooks/useEvents";
+import { useGrew } from "@/hooks/useGrew";
 import { arrive, leave } from "@/theme/motion";
 import type { TipsyEvent } from "@/types/models";
 import { shortTime } from "@/utils/datetime";
@@ -35,6 +36,7 @@ export function CheckInCard({ event }: { event: TipsyEvent }) {
 
 /** For the host: who came in last, and how many are still on the way. */
 export function Arrivals({ event, guests, onShow }: { event: TipsyEvent; guests: ReturnType<typeof useEventMembers>; onShow: () => void }) {
+  const cameIn = useGrew(guests.loading ? undefined : guests.members.filter((m) => m.checkedInAt).length);
   if (guests.loading || guests.error) return null;
   const list = guests.members.filter((m) => m.role === "guest");
   const here = list.filter((m) => m.checkedInAt).sort((a, b) => b.checkedInAt! - a.checkedInAt!);
@@ -52,9 +54,9 @@ export function Arrivals({ event, guests, onShow }: { event: TipsyEvent; guests:
       {here.length > 0 ? (
         <View className="flex-row">
           {here.slice(0, 3).map((m, i) => (
-            <View key={m.id} className="rounded-full border-2 border-surface" style={i > 0 && { marginLeft: -14 }}>
+            <Animated.View key={m.id} entering={cameIn ? arrive.pop : undefined} className="rounded-full border-2 border-surface" style={i > 0 && { marginLeft: -14 }}>
               <Avatar uri={m.user.avatarUrl} name={m.user.displayName} size="sm" />
-            </View>
+            </Animated.View>
           ))}
         </View>
       ) : (

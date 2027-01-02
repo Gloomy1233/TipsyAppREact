@@ -78,6 +78,9 @@ export const whenOf = ({ startsAt, endsAt, timezone }: Pick<TipsyEvent, "startsA
     ? copy.when.until(endsAt - now < 20 * 3_600_000 ? at(endsAt, timezone).format("HH:mm") : at(endsAt, timezone).format("ddd HH:mm"))
     : eventDate(startsAt, timezone);
 
+/** The same words as a line of their own. */
+export const sentence = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+
 /** Inside a sentence: "today at 17:00", "Saturday at 17:00", and with the date when it is further away. */
 export const dayAndTime = (ms: number, zone?: string) =>
   at(ms, zone).calendar(at(Date.now(), zone), {

@@ -11,7 +11,7 @@ import Animated, {
 import Svg, { Path } from "react-native-svg";
 import { Door } from "@/components/door/Door";
 import { Icon } from "@/components/icons/Icon";
-import { AppText } from "@/components/ui";
+import { AppText, Burst } from "@/components/ui";
 import { categoryMeta } from "@/constants/events";
 import { copy } from "@/copy";
 import { useScreenReader } from "@/hooks/useScreenReader";
@@ -151,6 +151,7 @@ export function YesDoor({
               <Door {...door} state="open" />
             </Animated.View>
           ) : null}
+          {open ? <Burst play="open" radius={size * 1.25} /> : null}
         </Animated.View>
         <View className="items-center justify-center">
           <Animated.View className="items-center gap-1" style={words}>

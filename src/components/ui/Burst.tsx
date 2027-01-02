@@ -7,21 +7,21 @@ import { useTheme } from "@/theme/ThemeProvider";
 
 const COLORS: PaintName[] = ["honey", "coral", "pistachio", "lilac", "pool", "rose"];
 /** Fixed, so that it looks thrown and never lands twice as well: angle, how far, size, whether it is long. */
-const PIECES = Array.from({ length: 16 }, (_, i) => ({
-  angle: (i / 16) * Math.PI * 2 + (i % 3) * 0.13,
+const PIECES = Array.from({ length: 22 }, (_, i) => ({
+  angle: (i / 22) * Math.PI * 2 + (i % 3) * 0.13,
   far: 0.62 + ((i * 7) % 10) / 26,
-  size: 7 + (i % 3) * 3,
+  size: 9 + (i % 3) * 4,
   long: i % 2 === 0,
   paint: COLORS[i % COLORS.length]!,
 }));
-const LASTS = 1100;
+const LASTS = 1500;
 
 /**
  * Paper flying off in every direction, once. For a moment two people made happen:
  * they met, they were let in, a row is full. Lies behind what it celebrates, and
  * isn't there when the phone asks for less movement.
  */
-export function Burst({ play, radius = 150 }: { /** Goes off when it changes, and when it first appears. */ play: string | number; radius?: number }) {
+export function Burst({ play, radius = 190 }: { /** Goes off when it changes, and when it first appears. */ play: string | number; radius?: number }) {
   const reduced = useReducedMotion();
   const t = useSharedValue(0);
   useEffect(() => {
@@ -44,7 +44,7 @@ function Piece({ angle, far, size, long, paint, t, radius }: (typeof PIECES)[num
   const style = useAnimatedStyle(() => {
     const at = t.get();
     return {
-      opacity: at === 0 ? 0 : 1 - Math.max(0, at - 0.55) / 0.45,
+      opacity: at === 0 ? 0 : 1 - Math.max(0, at - 0.7) / 0.3,
       transform: [
         { translateX: Math.cos(angle) * far * radius * at },
         // It falls a little at the end, as paper does.

@@ -430,7 +430,7 @@ export default function EventRequests() {
   return (
     <View className="flex-1 bg-app">
       <Header
-        title={copy.door.atTheDoor}
+        title={copy.party.requestsAndGuests}
         subtitle={
           event
             ? copy.door.inLeft(placesLeft(event), event.capacity)
