@@ -32,6 +32,7 @@ Tests: `firebase/tests/audit.test.mjs`, `rules.test.mjs`, `tests/unit/audit-demo
 | 14 | A ring left over from the night could check somebody in the day after | Only while the party is on |
 | 15 | The demo let people in under the age limit, and kept news from who you blocked | Like live |
 | 16 | A message delivered twice can count as two unread ones, when another came in between | **Left.** Rare, the number is right again once the chat is opened, and remembering every message costs a write each |
+| 17 | A duel where the two don't agree: whoever answered second heard nothing, and the buttons came back as if the tap had failed | Both read "You two don't say the same". The duel itself remembers it (`clash`) |
 
 "Rated 4.9" and the blue tick were on eight screens, and nothing on live ever wrote them. Both are gone; what guests say about a host is in `APP.md`, "Reviews".
 

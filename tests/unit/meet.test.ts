@@ -12,6 +12,7 @@ const meet = (more: Partial<Meet>): Meet => ({
   card: 0,
   pictures: {},
   answers: {},
+  clash: false,
   state: "done",
   winnerId: null,
   lit: true,

@@ -5,7 +5,7 @@ Branch `renewal/16-new-changes`, from `35bd268`. **A new session goes on with th
 ## Checklist
 - [x] Branch made and pushed, docs read
 - [x] 1. Understand: `WHY-TIPSY.md`, with sources
-- [x] 2. Audit, but for Android: `AUDIT-16.md` (34 findings, all but one fixed. Every bug has a test; the bar in polls was judged by eye)
+- [x] 2. Audit, but for Android: `AUDIT-16.md` (35 findings, all but one fixed. Every bug has a test; the bar in polls was judged by eye)
   - [x] As a guest who knows nobody, a first-time host, someone not good with phones
   - [x] Web at 390, 900, 1440. Three looks, day and night
   - [ ] **Android: not looked at.** The owner's emulator hung on an old copy of the app. The bundle builds. Steps in `NEEDS-YOU.md`, part 3

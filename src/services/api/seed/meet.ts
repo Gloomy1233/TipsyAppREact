@@ -48,6 +48,7 @@ export function addMeetings(city: City) {
       card: count,
       pictures: kind === "pair" ? { [userIds[0]]: 1, [userIds[1]]: 4 } : {},
       answers: {},
+      clash: false,
       state: "open",
       winnerId: null,
       lit: more.state === "done",
@@ -80,7 +81,8 @@ export function addMeetings(city: City) {
   meet(disco, "face", ["u_naomi", ME], { state: "asked", card: 2 });
   meet(disco, "duel", ["u_jay", ME], { state: "asked", card: 0 });
   meet(disco, "face", [ME, "u_fotis"], { state: "asked", card: 5, endsAt: now + 9 * MIN, at: now + 12 * HOUR });
-  meet(disco, "duel", [ME, "u_marcos"], { card: 2 });
+  // He has said already that he won.
+  meet(disco, "duel", [ME, "u_marcos"], { answers: { u_marcos: "u_marcos" }, card: 2 });
   meet(disco, "face", [ME, "u_emmy"], { state: "done", card: 0 });
   meet(disco, "face", [ME, "u_irida"], { state: "done", card: 1 });
   meet(disco, "pair", [ME, "u_leo_g"], { state: "done", answers: { [ME]: "met", u_leo_g: "met" }, card: 7 });

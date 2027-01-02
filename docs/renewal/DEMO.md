@@ -174,7 +174,7 @@ In live mode, "Meet somebody new", or `event/<id>/meet`. The others answer by th
 | 14 people play, and I haven't joined | `e_rooftop_live` |
 | Only two of us, and she has tapped my picture already | `e_ending`, Grace |
 | Everything at once: asked for a square, asked for a duel, a duel that is on, waiting for somebody, a full house | `e_host_ending` |
-| Somebody who always says he won: nobody wins, no light | `e_host_ending`, the duel with Marcos |
+| Somebody who always says he won, and has said it before me: we don't agree, nobody wins, no light | `e_host_ending`, the duel with Marcos |
 | I have met everybody here | `e_host_late` |
 | Everybody is talking, so I wait: "You're next" | `e_host_tie`, tap "Who should I talk to?" |
 | I stopped playing | `e_job_now` |

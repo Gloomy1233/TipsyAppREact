@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import { View } from "react-native";
 import { Icon } from "@/components/icons/Icon";
 import { AppText, Avatar, Button, Card } from "@/components/ui";
@@ -75,10 +75,6 @@ function OpenDuel({ eventId, userId, duel }: { eventId: string; userId: string; 
   const name = nameIn(duel, userId);
   const move = useMeetMove(eventId);
   const mine = duel.answers[userId];
-  // I said something, and it is empty again: they said something else.
-  const said = useRef(false);
-  const disagree = said.current && !mine;
-  if (mine) said.current = true;
   const won = (winnerId: string | null) => move.run({ do: "won", meetId: duel.id, winnerId });
   return (
     <Card className="gap-5 p-5">
@@ -97,7 +93,7 @@ function OpenDuel({ eventId, userId, duel }: { eventId: string; userId: string; 
         ) : (
           <View className="gap-3">
             <AppText variant="bodySemibold" accessibilityLiveRegion="polite">
-              {disagree ? words.again : words.whoWon}
+              {duel.clash ? words.again : words.whoWon}
             </AppText>
             <View className="flex-row flex-wrap gap-2">
               <Button title={words.me} disabled={move.busy} onPress={() => won(userId)} />

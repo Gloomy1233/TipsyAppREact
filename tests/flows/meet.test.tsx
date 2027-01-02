@@ -96,10 +96,14 @@ test("asked twice: that's me, and a duel that both must agree on", async () => {
 
   await press("Duel");
   expect(screen.getByText("You and Marcos")).toBeOnTheScreen();
-  // Marcos says he won, whatever happened.
-  await press("Me");
-  await pass(2500);
-  expect(screen.getByText("You two don't say the same. Talk it over and tap again.")).toBeOnTheScreen();
+  // Marcos says he won, whatever happened. He has said so before me, and says it again after me.
+  const again = "You two don't say the same. Talk it over and tap again.";
+  expect(screen.queryByText(again)).toBeNull();
+  for (let i = 0; i < 2; i++) {
+    await press("Me");
+    await pass(2500);
+    expect(screen.getByText(again)).toBeOnTheScreen();
+  }
   fireEvent.press(screen.getByRole("button", { name: "Marcos" }));
   await pass(3000);
   expect(screen.getByText("Marcos won this one")).toBeOnTheScreen();

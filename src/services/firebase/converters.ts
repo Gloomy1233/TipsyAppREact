@@ -601,6 +601,7 @@ export const meetModel: Model<Meet> = z.object({
   card: count,
   pictures: recordOf(count),
   answers: recordOf(z.string()),
+  clash: flag(false),
   state: z.enum(["asked", "open", "done", "no"]),
   winnerId: textOrNull,
   lit: flag(false),

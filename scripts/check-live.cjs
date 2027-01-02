@@ -239,6 +239,14 @@ step("guest", "meeting somebody, and a duel that isn't wanted", async () => {
   assert.equal(met.lit, true);
   await until((cb, no) => api.subscribeStreet("e_ending", cb, no), (s) => s?.lights === 1, "one window");
 
+  // Marcos has said that he won. Whoever comes second has to hear that they don't agree.
+  const open = (all) => all.find((m) => duel(m) && m.state === "open");
+  const fight = open(await meets("e_host_ending", "u_me", open, "the duel with Marcos"));
+  assert.equal(fight.clash, false);
+  await api.meet("e_host_ending", "u_me", { do: "won", meetId: fight.id, winnerId: "u_me" });
+  const after = open(await meets("e_host_ending", "u_me", (all) => open(all)?.clash, "not agreeing"));
+  assert.deepEqual(after.answers, {});
+
   // From nothing: a room nobody has opened yet.
   const party = "e_host_live";
   await refused(api.meet(party, "u_me", { do: "find" }));

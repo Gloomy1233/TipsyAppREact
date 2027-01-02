@@ -164,7 +164,7 @@ test("a duel: both have to name the same winner", () => {
   room = step(room, "b", { do: "answer", meetId: id, yes: true }, ctx());
   room = step(room, "a", { do: "won", meetId: id, winnerId: "a" }, ctx());
   const fight = step(room, "b", { do: "won", meetId: id, winnerId: "b" }, ctx());
-  expect(fight.meets[id]).toMatchObject({ state: "open", answers: {} });
+  expect(fight.meets[id]).toMatchObject({ state: "open", answers: {}, clash: true });
   const over = step(room, "b", { do: "won", meetId: id, winnerId: "a" }, ctx());
   expect(over.meets[id]).toMatchObject({ state: "done", winnerId: "a", lit: true });
 });

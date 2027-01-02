@@ -45,6 +45,8 @@ export interface Meet {
   pictures: Record<string, number>;
   /** Who has done their part: tapped the picture, or said who won. */
   answers: Record<string, string>;
+  /** In a duel: they named different winners, and both say it again. */
+  clash: boolean;
   /** "asked" waits for a yes. "no" is only for a face: that wasn't them. */
   state: "asked" | "open" | "done" | "no";
   winnerId: string | null;
@@ -177,6 +179,7 @@ function pairUp(room: MeetRoom, a: string, b: string, ctx: MeetContext): MeetRoo
     card: Math.floor(ctx.random() * 10_000),
     pictures: { [a]: first, [b]: second },
     answers: {},
+    clash: false,
     state: "open",
     winnerId: null,
     lit: false,
@@ -230,6 +233,7 @@ function ask(room: MeetRoom, userId: string, to: string, kind: "face" | "duel", 
     card,
     pictures: {},
     answers: {},
+    clash: false,
     state: "asked",
     winnerId: null,
     lit: false,
@@ -327,7 +331,7 @@ function play(room: MeetRoom, userId: string, action: MeetAction, ctx: MeetConte
       const answers = { ...meet.answers, [userId]: said };
       const theirs = answers[other(meet, userId)];
       // They don't agree: both say it again.
-      if (theirs && theirs !== said) return withMeet(room, { ...meet, answers: {}, endsAt: ctx.now + DUEL_MS });
+      if (theirs && theirs !== said) return withMeet(room, { ...meet, answers: {}, clash: true, endsAt: ctx.now + DUEL_MS });
       const next = { ...meet, answers, endsAt: ctx.now + DUEL_MS };
       return theirs ? done(room, next, said === "draw" ? null : said) : withMeet(room, next);
     }
