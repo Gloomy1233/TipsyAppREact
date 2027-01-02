@@ -91,11 +91,12 @@ Without this part everything works except pings from the server.
 - [ ] **Delete the second test account** in the app: Settings, "Delete my account". It is the one thing of that list nobody has tried on live.
 
 ## 4. Build
-- [x] **A version for testers**, 1.0.0 (3), built on 2027-01-02 from `d14f957`, with the signing key from July. The link is on expo.dev, Tipsy, Builds. `release:check` finds nothing wrong in it. A new one later:
+- [x] **A version for testers**, 1.0.0 (5), built on 2027-01-02 from `9e39548`, with the signing key from July. The link is on expo.dev, Tipsy, Builds. `release:check` finds nothing wrong in it. A new one later:
   ```powershell
   npx eas-cli build --profile preview --platform android
   ```
 - [ ] Give it to every tester, and have them remove the old app. Now do the repair in part 3.
+- [ ] **Turn notifications on, on a real phone:** Chats, "Want to know when somebody writes?", "Tell me", Allow. Then lock the phone and write to it from another account. If nothing comes, Settings, "Notifications on your phone" says whether this phone is connected.
 - [ ] **Try on a real phone** what no emulator can show: how strong the two taps of "I'm downstairs" feel, "You're in" as a ping from another phone, a tap on a ping while Tipsy is closed (it should open that party), "Use my location" (it should say "Near you" within some seconds), and one printed lift note scanned by a phone without Tipsy.
 - [ ] **The version for the store.**
   ```powershell
