@@ -87,20 +87,20 @@ test("a phone that says no is asked once, and Settings say where to change it", 
   expect(phone.alarms.size).toBe(0);
   screen.unmount();
   await openApp("/settings", "alexp");
-  expect(await screen.findByText("Your phone blocks our pings", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("Your phone blocks our notifications", {}, slow)).toBeOnTheScreen();
   expect(screen.queryByText("Direct messages")).toBeNull();
   expect(phone.asked).toBe(1);
 
   // The phone won't ask a third time, so its own settings are the way.
   const settings = jest.spyOn(Linking, "openSettings").mockResolvedValue();
   phone.canAskAgain = false;
-  fireEvent.press(screen.getByText("Your phone blocks our pings"));
+  fireEvent.press(screen.getByText("Your phone blocks our notifications"));
   await pass(500);
   expect(settings).toHaveBeenCalledTimes(1);
   // It can still ask: only now, because someone wanted it.
   phone.canAskAgain = true;
   phone.reply = "granted";
-  fireEvent.press(screen.getByText("Your phone blocks our pings"));
+  fireEvent.press(screen.getByText("Your phone blocks our notifications"));
   expect(await screen.findByText("Direct messages", {}, slow)).toBeOnTheScreen();
   expect(phone.asked).toBe(2);
 });
