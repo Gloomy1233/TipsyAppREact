@@ -14,7 +14,7 @@ export interface FactProps {
   className?: string;
 }
 
-/** Something to know: when, how many, what to wear. An icon and words, no box around it. */
+/** Something to know: when, how many, what to wear. An icon and words, no box around it. Takes the whole line: side by side, the words have no width on Android, so use `Trait` there. */
 export function Fact({ icon, title, detail, paint, right, className }: FactProps) {
   return (
     <View className={cn("flex-row items-center gap-3.5", className)}>

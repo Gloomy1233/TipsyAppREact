@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { InfoButton } from "@/components/explain/Explain";
-import { AppText, Card, Fact, SectionHeading } from "@/components/ui";
+import { AppText, Card, SectionHeading, Trait } from "@/components/ui";
 import { copy } from "@/copy";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { HostScore } from "@/types/models";
@@ -32,7 +32,7 @@ export function HostScoreCard({ score }: { score: HostScore | null | undefined }
             {likedMost(score).length ? (
               <View className="flex-row flex-wrap gap-x-5 gap-y-2">
                 {likedMost(score).map((g) => (
-                  <Fact key={g} icon="check" title={words.goods[g]} />
+                  <Trait key={g} icon="check" label={words.goods[g]} />
                 ))}
               </View>
             ) : null}

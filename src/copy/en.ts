@@ -856,7 +856,7 @@ export const en = {
         "You're in? The party's page shows when the address opens. Some hosts show it right away, others on the day, once you tap that you're still coming.",
         "Go there. From an hour before the start the page has a button: I'm downstairs. Tap it at the street door.",
         "Someone comes down and lets you in. That checks you in too. Walked in with friends? Tap Check in yourself.",
-        "During the party, live mode has photos, polls and games. When you go, tap Leave the party if you'd like to leave a thank-you.",
+        "During the party, live mode sends you to somebody new, and has photos, polls and games. When you go, tap Leave the party if you'd like to leave a thank-you.",
       ],
       host: [
         "Tap Host. You only need a name, a time, a place and how many people fit. The rest can stay empty.",
