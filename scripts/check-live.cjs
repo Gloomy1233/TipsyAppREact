@@ -227,6 +227,43 @@ step("guest", "a party game, from both sides of the table", async () => {
   await refused(api.sitDown("e_host_tie", "u_me"));
 });
 
+step("guest", "meeting somebody, and a duel that isn't wanted", async () => {
+  const meets = (party, me, ok, what) => until((cb, no) => api.subscribeMeets(party, me, cb, no), ok, what);
+  const duel = (m) => m.kind === "duel";
+  // Grace has tapped mine already, so the right one is all that's missing.
+  await as("alexp");
+  const [pair] = await meets("e_ending", "u_me", (all) => all.length === 1, "Grace");
+  await refused(api.meet("e_ending", "u_me", { do: "picture", meetId: pair.id, picture: (pair.pictures.u_grace_e + 1) % 6 }));
+  await api.meet("e_ending", "u_me", { do: "picture", meetId: pair.id, picture: pair.pictures.u_grace_e });
+  const [met] = await meets("e_ending", "u_me", (all) => all[0]?.state === "done", "having met Grace");
+  assert.equal(met.lit, true);
+  await until((cb, no) => api.subscribeStreet("e_ending", cb, no), (s) => s?.lights === 1, "one window");
+
+  // From nothing: a room nobody has opened yet.
+  const party = "e_host_live";
+  await refused(api.meet(party, "u_me", { do: "find" }));
+  await api.meet(party, "u_me", { do: "join", as: "man", wish: "everyone", clue: "By the speaker" });
+  await api.meet(party, "u_me", { do: "find" });
+  await as("sofia.laz");
+  // What Alex looks for is nobody's business.
+  await refused(until((cb, no) => api.subscribeMyMeeting(party, "u_me", cb, no)));
+  await api.meet(party, "u_sofia", { do: "join", as: "woman", wish: "everyone", clue: null });
+  await api.meet(party, "u_sofia", { do: "find" });
+  const [sent] = await meets(party, "u_sofia", (all) => all.length === 1, "being sent to Alex");
+  assert.equal(sent.people.u_me.clue, "By the speaker");
+  await api.meet(party, "u_sofia", { do: "picture", meetId: sent.id, picture: sent.pictures.u_me });
+  await as("alexp");
+  await api.meet(party, "u_me", { do: "picture", meetId: sent.id, picture: sent.pictures.u_sofia });
+  await meets(party, "u_me", (all) => all[0]?.state === "done", "having met Sofia");
+  await api.meet(party, "u_me", { do: "duel", userId: "u_sofia", card: 0 });
+  const asked = (await meets(party, "u_me", (all) => all.some(duel), "a duel")).find(duel);
+  await as("sofia.laz");
+  await api.meet(party, "u_sofia", { do: "answer", meetId: asked.id, yes: false });
+  await as("alexp");
+  const left = await meets(party, "u_me", (all) => !all.some(duel), "no duel");
+  assert.deepEqual(left.map((m) => m.state), ["done"]);
+});
+
 step("guest", "whoever deals leaves the party, and the others go on", async () => {
   const party = "e_rooftop_live";
   const game = (ok, what) => until((cb, no) => api.subscribeGame(party, cb, no), ok, what);
@@ -305,6 +342,31 @@ step("both", "the neighbours", async () => {
   await as("alexp");
   await until((cb, no) => api.subscribeNeighbourSignals(token, cb, no), (s) => s.length === 1);
   await api.closeLiftNote(token);
+});
+
+step("both", "how it was, and who shows up", async () => {
+  await as("alexp");
+  assert.equal(await api.getMyReview("e_past_in", "u_me"), null);
+  await api.reviewParty("e_past_in", "u_me", { again: "maybe", good: ["music", "people"] });
+  await api.reviewParty("e_past_in", "u_me", { again: "yes", good: ["safe"] });
+  const mine = await api.getMyReview("e_past_in", "u_me");
+  assert.deepEqual([mine.again, mine.good], ["yes", ["safe"]]);
+  assert.equal((await api.getMyReview("e_past_said", "u_me")).again, "yes");
+  // Too late, a friend's, one I missed, and my own.
+  for (const id of ["e_past_late", "e_past_friend", "e_past_missed", "e_house_past"]) {
+    await refused(api.reviewParty(id, "u_me", { again: "yes", good: [] }));
+  }
+  const { hostScore } = await api.getProfile("u_maria");
+  assert.deepEqual([hostScore.again, hostScore.of], [79, 87]);
+
+  const records = (party, ok, what) => until((cb, no) => api.subscribeRecords(party, cb, no), ok, what);
+  assert.deepEqual((await records("e_host_busy")).u_petros, { came: 8, of: 8 });
+  await as("sofia.laz");
+  await refused(records("e_host_busy"));
+  await api.requestToJoin("e_house_next", "u_sofia", null, 0);
+  await as("alexp");
+  const { u_sofia } = await records("e_house_next", (all) => all.u_sofia, "how often Sofia came");
+  assert.ok(u_sofia.came <= u_sofia.of);
 });
 
 step("both", "pings, blocking, and leaving for good", async () => {

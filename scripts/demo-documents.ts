@@ -3,6 +3,7 @@
  * `scripts/seed-emulator.cjs` writes. Where everything lives: docs/renewal/DATA.md.
  */
 import type { DemoDb } from "@/services/api/seed";
+import { streetOf } from "@/utils/meetRoom";
 import { searchKeys } from "../firebase/functions/src/search";
 
 type Data = Record<string, unknown>;
@@ -129,6 +130,20 @@ export function demoDocuments(db: DemoDb, toTime: (ms: number) => unknown): Docu
   for (const { id, ...game } of db.games) put(`events/${id}/live/game`, game);
   for (const { eventId, userId, round, choice, at } of db.gameAnswers) {
     put(`events/${eventId}/live/game/answers/${userId}`, { round, choice, at });
+  }
+  // The function keeps its room as it is, with plain numbers for times. So it isn't `put`.
+  for (const { id, ...room } of db.rooms) {
+    docs.set(`events/${id}/private/meet`, { ...room });
+    docs.set(`events/${id}/live/street`, { ...streetOf(room) });
+    for (const [userId, p] of Object.entries(room.players)) docs.set(`events/${id}/players/${userId}`, without(p, "name", "avatarUrl", "seen"));
+    for (const m of Object.values(room.meets)) docs.set(`events/${id}/meets/${m.id}`, { ...m });
+  }
+  for (const { eventId, ...m } of db.meets) docs.set(`events/${eventId}/meets/${m.id}`, m);
+  for (const { id, ...review } of db.reviews) {
+    put(`reviews/${id}`, { ...review, hostId: db.events.find((e) => e.id === review.eventId)!.hostId });
+  }
+  for (const { id, ...record } of db.records) {
+    for (const r of db.requests) if (r.userId === id && r.status === "pending") put(`events/${r.eventId}/records/${id}`, record);
   }
   for (const { id, ...farewell } of db.farewells) put(`farewells/${id}`, farewell);
   for (const n of db.farewellNotes) put(`events/${n.eventId}/notes/${n.userId}`, without(n, "id", "eventId"));

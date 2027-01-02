@@ -34,6 +34,12 @@ const PLACES: [RegExp, models.Model<unknown> | null][] = [
   [/^events\/[^/]+\/live\/ending\/votes\/[^/]+$/, models.songVoteModel],
   [/^events\/[^/]+\/live\/game$/, models.gameModel],
   [/^events\/[^/]+\/live\/game\/answers\/[^/]+$/, models.gameAnswerModel],
+  [/^events\/[^/]+\/private\/meet$/, null],
+  [/^events\/[^/]+\/live\/street$/, models.streetModel],
+  [/^events\/[^/]+\/players\/[^/]+$/, models.myMeetingModel],
+  [/^events\/[^/]+\/meets\/[^/]+$/, models.meetModel],
+  [/^events\/[^/]+\/records\/[^/]+$/, models.recordModel],
+  [/^reviews\/[^/]+$/, models.reviewModel],
   [/^events\/[^/]+\/notes\/[^/]+$/, models.farewellNoteModel],
   [/^events\/[^/]+\/announcements\/[^/]+$/, models.announcementModel],
   [/^events\/[^/]+\/polls\/[^/]+$/, models.pollModel],
@@ -92,7 +98,8 @@ test("every moment is a timestamp: the rules refuse a number", () => {
     else if (value && typeof value === "object" && !(value instanceof Timestamp))
       Object.entries(value).forEach(([k, v]) => look(v, k));
   };
-  docs.forEach((data) => look(data));
+  // "Meet people" is written by its function only, which keeps plain numbers.
+  docs.forEach((data, path) => !/\/(private\/meet|meets\/.+|players\/.+)$/.test(path) && look(data));
   expect([...numbers]).toEqual([]);
 });
 

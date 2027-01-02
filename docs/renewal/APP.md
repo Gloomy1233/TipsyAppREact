@@ -266,7 +266,7 @@ Types: `src/types/models.ts`. Rules: `firebase/firestore.rules`. Client code: `s
 - In flow tests, `openApp(route, handle)` from `tests/app.tsx` opens the app as someone from `DEMO.md`. Time is faked: use `findBy…` to wait.
 - A known hole in the rules is written `hole("P0-1", …)`. The run fails once it is fixed, until you turn it into a normal test.
 - **Live code on local emulators:** `npm run emulators` fills them with the demo city and starts them (a minute or two). Then start the app with `EXPO_PUBLIC_EMULATOR_HOST=127.0.0.1` and without `EXPO_PUBLIC_USE_DEMO`, and on an Android emulator run `adb reverse` for 9099, 8080, 9199 and 5001. Sign in as `<handle>@tipsy.demo`, password `tipsy-demo`. The project id `demo-tipsy` can't reach the live one, and the script refuses anything but this computer.
-- **`npm run emulators:check`** (stop the emulators first) runs `firebaseApi` itself as different people, with rules and functions: lists, key, codes, door, songs, thank-yous, neighbours, blocking, deleting an account. Several minutes, so it isn't part of `npm run check`. Run it after changing `src/services/api/firebase*.ts`, the rules or the functions.
+- **`npm run emulators:check`** (stop the emulators first) runs `firebaseApi` itself as different people, with rules and functions: lists, key, codes, door, songs, thank-yous, neighbours, meeting people, reviews, blocking, deleting an account. Several minutes, so it isn't part of `npm run check`. Run it after changing `src/services/api/firebase*.ts`, the rules or the functions.
 - Not covered: uploads, the scheduled job in the emulators, iOS, and how anything looks. The emulators don't enforce indexes.
 
 ## Outside services
