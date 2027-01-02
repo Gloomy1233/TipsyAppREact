@@ -56,7 +56,7 @@ export function LocationNotice({ className }: { className?: string }) {
     <>
       {answered ? null : (
         <View className={className}>
-          <View className="flex-row items-center gap-3 rounded-lg bg-brand-soft py-2.5 pl-4 pr-2.5">
+          <View className="max-w-[640px] flex-row items-center gap-3 rounded-lg bg-brand-soft py-2.5 pl-4 pr-2.5">
             <Icon name="place" size={24} />
             <AppText variant="caption" className="flex-1 text-ink">
               {copy.locationNotice.showingAthensTellUs}

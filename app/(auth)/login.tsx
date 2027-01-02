@@ -4,8 +4,9 @@ import { useRouter } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { AuthPage } from "@/components/auth/AuthPage";
 import { ResetSheet } from "@/components/auth/ResetSheet";
-import { AppText, BottomBar, Button, Header, Input, KeyboardSpace, Screen } from "@/components/ui";
+import { Button, Input } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
 import { useAuthStore } from "@/store/authStore";
 import { copy } from "@/copy";
@@ -36,13 +37,12 @@ export default function Login() {
   const submit = handleSubmit(({ email, password }) => signIn.run(email.trim(), password));
 
   return (
-    <KeyboardSpace>
-      <Header />
-      <Screen safeTop={false} scroll>
-        <View className="gap-1.5 pb-7 pt-4">
-          <AppText variant="title">{copy.login.welcomeBack}</AppText>
-          <AppText className="text-ink-dim">{copy.login.theCityKeptPartying}</AppText>
-        </View>
+    <>
+      <AuthPage
+        title={copy.login.welcomeBack}
+        text={copy.login.theCityKeptPartying}
+        action={<Button title={copy.login.signIn} size="lg" className="flex-1" loading={signIn.busy} onPress={submit} />}
+      >
         <View className="gap-5">
           <Controller
             control={control}
@@ -95,11 +95,8 @@ export default function Login() {
             />
           </View>
         </View>
-      </Screen>
-      <BottomBar>
-        <Button title={copy.login.signIn} size="lg" className="flex-1" loading={signIn.busy} onPress={submit} />
-      </BottomBar>
+      </AuthPage>
       <ResetSheet visible={forgot} email={getValues("email")} onClose={() => setForgot(false)} />
-    </KeyboardSpace>
+    </>
   );
 }

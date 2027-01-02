@@ -5,11 +5,13 @@ import { Steps } from "@/components/create/Choices";
 import { Icon } from "@/components/icons/Icon";
 import { AppText, Button, IconButton } from "@/components/ui";
 import { copy } from "@/copy";
+import { TWO_COLUMNS, useFrame } from "@/hooks/useFrame";
 import { storage, StorageKeys } from "@/services/storage";
 
 /** For who has no party yet: how a night with Tipsy goes. Gone for good once it is closed, and always in the guide. */
 export function FirstSteps() {
   const router = useRouter();
+  const { width } = useFrame();
   const [closed, setClosed] = useState(() => storage.getString(StorageKeys.firstSteps) === "seen");
   if (closed) return null;
   return (
@@ -32,7 +34,7 @@ export function FirstSteps() {
           }}
         />
       </View>
-      <Steps steps={copy.firstSteps.asAGuest} />
+      <Steps steps={copy.firstSteps.asAGuest} across={width >= TWO_COLUMNS} />
       <Button title={copy.firstSteps.tellMeMore} variant="ghost" size="sm" icon="info" className="self-start" onPress={() => router.push("/guide")} />
     </View>
   );

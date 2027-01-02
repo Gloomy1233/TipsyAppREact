@@ -93,7 +93,7 @@ export function Button({
     ? palette.inkFaint
     : variant === "primary" || (material && variant === "live")
       ? palette.jobs.action.on
-    : painted
+    : painted || (material && variant === "ghost")
       ? palette.onPaint
       : variant === "danger"
         ? palette.onDanger

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { BackHandler, View } from "react-native";
+import { AuthPage } from "@/components/auth/AuthPage";
 import { AccountFields, PERSON_FIELDS, PersonFields, useHandleCheck, useProfileForm } from "@/components/auth/ProfileForm";
 import { LegalLinks } from "@/components/auth/LegalLinks";
-import { AppText, BottomBar, Button, Header, KeyboardSpace, Screen, StepBar } from "@/components/ui";
+import { AppText, Button } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
 import { useAuthStore } from "@/store/authStore";
 import { goBack } from "@/utils/goBack";
@@ -39,29 +40,26 @@ export default function Register() {
   );
 
   return (
-    <KeyboardSpace>
-      <Header onBack={step === 0 ? goBack : () => setStep(0)} />
-      <StepBar step={step} of={STEPS.length} name={STEPS[step].title} className="px-5 pb-2" />
-      <Screen safeTop={false} scroll>
-        <View className="gap-1.5 pb-7 pt-4">
-          <AppText variant="title">{STEPS[step].title}</AppText>
-          <AppText className="text-ink-dim">{STEPS[step].text}</AppText>
-        </View>
-        {step === 0 ? <PersonFields form={form} handle={handle} /> : <AccountFields form={form} onSubmit={submit} />}
-        {step === 1 ? (
-          <View className="mt-6 gap-3">
-            <AppText variant="caption">{copy.register.byJoiningYouAgree}</AppText>
-            <LegalLinks />
-          </View>
-        ) : null}
-      </Screen>
-      <BottomBar>
-        {step === 0 ? (
+    <AuthPage
+      title={STEPS[step].title}
+      text={STEPS[step].text}
+      onBack={step === 0 ? goBack : () => setStep(0)}
+      steps={{ at: step, of: STEPS.length, name: STEPS[step].title }}
+      action={
+        step === 0 ? (
           <Button title={copy.register.continue} size="lg" className="flex-1" onPress={next} />
         ) : (
           <Button title={copy.register.createAccount} size="lg" className="flex-1" loading={signUp.busy} onPress={submit} />
-        )}
-      </BottomBar>
-    </KeyboardSpace>
+        )
+      }
+    >
+      {step === 0 ? <PersonFields form={form} handle={handle} /> : <AccountFields form={form} onSubmit={submit} />}
+      {step === 1 ? (
+        <View className="mt-6 gap-3">
+          <AppText variant="caption">{copy.register.byJoiningYouAgree}</AppText>
+          <LegalLinks />
+        </View>
+      ) : null}
+    </AuthPage>
   );
 }

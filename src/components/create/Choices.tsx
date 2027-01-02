@@ -48,12 +48,12 @@ export function Choices<T extends string>({ options, value, onChange }: { option
   );
 }
 
-/** What happens, one thing after the other. Numbers, because the order matters. */
-export function Steps({ steps, className }: { steps: string[]; className?: string }) {
+/** What happens, one thing after the other. Numbers, because the order matters. `across`: side by side, where a line would get too long to read. */
+export function Steps({ steps, across = false, className }: { steps: string[]; across?: boolean; className?: string }) {
   return (
-    <View className={cn("gap-3", className)}>
+    <View className={cn(across ? "flex-row gap-6" : "gap-3", className)}>
       {steps.map((step, i) => (
-        <View key={step} className="flex-row items-start gap-3">
+        <View key={step} className={cn("flex-row items-start gap-3", across && "flex-1")}>
           <View className="h-6 w-6 items-center justify-center rounded-full bg-brand">
             <AppText variant="micro" maxFontSizeMultiplier={1.2} className="font-sans-semibold text-on-paint">
               {i + 1}

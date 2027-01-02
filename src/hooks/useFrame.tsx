@@ -36,6 +36,15 @@ export function useNav(): { kind: "foot" | "rail" | "side"; width: number } {
   return width < WIDE ? { kind: "rail", width: RAIL } : { kind: "side", width: SIDE };
 }
 
+/** More than a phone held upright. */
+const ROOMY = 600;
+
+/** How someone gets in: as on a phone, in a column in the middle, or next to a picture of the night. */
+export function useWayIn(): "phone" | "column" | "beside" {
+  const { width } = useWindowDimensions();
+  return width >= TWO_COLUMNS ? "beside" : width >= ROOMY ? "column" : "phone";
+}
+
 const SIDE_PADDING = 20;
 /** No card gets narrower than on a small phone. */
 const CARD = 300;

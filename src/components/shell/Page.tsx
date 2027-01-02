@@ -1,6 +1,6 @@
 import React from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
-import { FrameWidth, useNav } from "@/hooks/useFrame";
+import { FrameWidth, useFrame, useNav } from "@/hooks/useFrame";
 import { palettes } from "@/theme/palette";
 import { useNightTheme, useTheme } from "@/theme/ThemeProvider";
 
@@ -19,6 +19,7 @@ const ROOM: Record<string, number> = {
   "media/[id]": 880,
   dashboard: 880,
   // A few fields, and one button.
+  look: 560,
   login: 480,
   register: 480,
 };
@@ -31,12 +32,14 @@ const isTall = (name: string) => /^(story\/\[ownerId\]|clips|event\/\[id\]\/clip
 export function Page({ name, children }: { name: string; children: React.ReactNode }) {
   const { width, height } = useWindowDimensions();
   const nav = useNav();
+  const around = useFrame().width;
   const { look, palette } = useTheme();
   const night = useNightTheme();
   if (Platform.OS !== "web") return <>{children}</>;
 
   const alone = ALONE.test(name);
-  const stage = alone ? width : width - nav.width;
+  // A page within a page has the room that one gives it.
+  const stage = Math.min(around, alone ? width : width - nav.width);
   const room = isTall(name) ? Math.max(360, Math.round(height * 0.6)) : (ROOM[name] ?? COLUMN);
   const wide = Math.min(stage, room);
   const wall = name.startsWith("story/") || isTall(name) ? "black" : alone ? palettes[look][night].app : palette.app;
