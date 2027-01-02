@@ -10,29 +10,29 @@ Branch `renewal/16-new-changes`, from `35bd268`. **A new session goes on with th
   - [x] Web at 390, 900, 1440. Three looks, day and night
   - [ ] **Android: still to look at**, and `AUDIT-16.md` already says it was done. Take that out if it isn't
   - [x] Every finding confirmed, fixed, with a test for each bug
-- [x] 3. Colour: palettes judged and improved in `src/theme`, measured (contrast test passes). Still to do: before and after pictures into `docs/renewal/pictures/16/` (small, JPEG), which `AUDIT-16.md` already points to
+- [x] 3. Colour: palettes judged and improved in `src/theme`, measured (contrast test passes). Before and after: `docs/renewal/pictures/16/`
 - [x] 4. Mingle: two people are brought together (`/event/[id]/meet`, "Meet people")
   - [x] Design decided, model, both backends, rules, functions
   - [x] Screens, demo cases, tests: `tests/unit/meet*.ts`, `tests/flows/meet.test.tsx`, `firebase/tests/meet.test.mjs`
 - [x] 5. Challenges between people: squares, duels, the house, the board, in the same page
 - [x] 6. Reputation that can't be gamed: decision, reviews, "shows up" (`tests/*/reviews*`, `firebase/tests/reviews.test.mjs`)
 - [x] 7. Motion: `Beat`, `PartyLights`, `Burst`, `useGrew`. No sound: no audio library is installed, and a party is loud already
-- [ ] 8. Off switches, `copy.explain`, `/guide`
+- [x] 8. Off switches, `copy.explain`, `/guide`. Reviews have no switch on purpose: `PROGRESS.md`, section 16
 - [ ] 9. Finish
-  - [ ] `check-demo`, flow tests, rules tests, function tests
-  - [ ] `APP`, `DATA`, `DEMO`, `DESIGN`, `PROGRESS` 16, `HANDOFF`, `NEEDS-YOU`, `PARTY-GUIDE` with pictures
+  - [x] `check-demo`, flow tests, rules tests, function tests
+  - [x] `APP`, `DATA`, `DEMO`, `DESIGN`, `PROGRESS` 16, `HANDOFF`, `NEEDS-YOU`, `PARTY-GUIDE` with pictures
   - [ ] `npm run check`, `npm run emulators:check`, a look on web and Android, pushed
 
 ## Where I am
 Scratch folder `SP` = `C:/Users/NickSakellariou/AppData/Local/Temp/claude/s/049171288463/scratchpad`. Before-pictures of the old colours: `SP/n390`, `SP/{pastel,material,neon}-{light,dark}`, `SP/w1440`, `SP/w900`. Shots files `SP/a1.cjs`, `a2.cjs`, `b.cjs`, `w.cjs`; contact sheets with `SP/sheet.py`.
 Two reading agents wrote `SP/audit-screens.md` (15 findings) and `SP/audit-backend.md` (16): confirm, fix, test, and into `AUDIT-16.md`. `SP/jt.sh <test files>` runs Jest and prints only results. `SP/m1.cjs`, `m2.cjs`: pictures of Meet people. Type check quickly: `npx tsc --noEmit -p . --incremental --tsBuildInfoFile node_modules/.cache/tsb.json`.
 `SP/jf.sh <test files>`: only failures. **Don't edit code while the whole suite runs.**
-Next: 8 (is meet in "Keep it simple", the guide, the wizard's words), then 9: docs `APP`, `DATA`, `DEMO`, `DESIGN`, `PROGRESS` 16, `HANDOFF`, `NEEDS-YOU` (upload index, functions, rules: exact steps), `PARTY-GUIDE` with pictures, then `npm run check`, `npm run emulators:check`, Android, push. At the end: stop the dev server (preview `tipsy-demo`), delete the hourly reminder.
+Next: Android (the emulator hung on an old copy of the app at 05:20; it belongs to the owner, so don't restart it), then `npm run check` and `npm run emulators:check` with nothing beside them, push. At the end: stop the dev server (preview `tipsy-demo`), delete the hourly reminder.
 My own findings so far:
 - Neon's Home and games stood on brown, its posters were nearly black. Pastel's yellow wall blinds at night. Material's cards were skin-coloured, its green was moss. All changed in `palette.ts`: neon posters are pink, violet, purple; pastel has night posters; material rose, plum and emerald.
 - "Rated 4.9" and the blue tick (`isVerified`): nothing on live ever writes them. They go with piece 6.
-- The map on a party's page drew only two thirds of its box in headless pictures: look at it in a real window.
-- Live mode and games at 1440: one narrow column, much empty space.
+- The map that filled two thirds of its box was the picture tool, not the app. Fixed in `scripts/shoot.cjs`.
+- Live mode and games at 1440: one narrow column, calm and readable. Left: they are for the phone in your hand at a party.
 
 ## Design of 4 and 5, decided
 One feature, one switch: `off: "meet"`. On screen **"Meet people"**, route `/event/[id]/meet`, a card in live mode. Three ways, one count:
