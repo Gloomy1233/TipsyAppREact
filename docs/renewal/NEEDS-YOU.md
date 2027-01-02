@@ -1,6 +1,6 @@
 # From this branch to a published app
 
-Only you can do these. Go from top to bottom: each part needs the one before. Tick as you go. Commands are for PowerShell in the project folder, on the branch `renewal/14-material-and-games`.
+Only you can do these. Go from top to bottom: each part needs the one before. Tick as you go. Commands are for PowerShell in the project folder, on the branch `renewal/16-new-changes`.
 
 **Until part 3 is done, no party at a real home address.** Indexes, functions and all rules are live since 2027-01-01. Still open: the repair of old parties, whose hidden address can be calculated. You said on 2026-12-30 that only testers use the app. If others start using it first, close it: "Closing the app", at the end.
 
@@ -29,6 +29,23 @@ Without this part everything works except pings from the server.
 **Done on 2027-01-01, with the owner's word:** indexes, all 32 functions (Node 22), the database rules and the photo rules, with the permission for Storage to read the database. `onRequestCreated` and `onRequestDecided` are deleted.
 - [x] **Once more, the functions**, with the fix from the review: whoever leaves a party also leaves its game. Done on 2027-01-01, with the owner's word.
 - [x] **The rules and the functions, once more**: hosts can switch off photos, games, the bell or the knock, and four messages have clearer words. Done on 2027-01-02, with the owner's word.
+- [ ] **New, for round 16** (branch `renewal/16-new-changes`): "Meet people", what guests say about a host, and the repairs of the audit. The app works without this, but those parts say "comes with the next update". Do the three in this order, on that branch. It takes about ten minutes.
+  1. One new index. If it asks to delete indexes, answer **no**. Wait until the console says "Enabled".
+     ```powershell
+     firebase deploy --only firestore:indexes --project tipsyreact
+     ```
+  2. The functions. Two are new: `meet` and `reviewParty`. Nothing is deleted.
+     ```powershell
+     npm run deploy:functions
+     ```
+  3. The rules. Again **no** to deleting indexes.
+     ```powershell
+     npm run deploy:rules
+     ```
+  Then try it: open a party of yours that is on, in live mode, and tap "Meet somebody new".
+- [ ] **Only if you want it: checking who people are.** Today everybody can type any name. Two steps, the first one is cheap:
+  1. A phone number, checked by a text message. Firebase Authentication does it ("Phone" under Sign-in method). Each message costs a few cents, see https://firebase.google.com/pricing. Then tell Claude: "build the phone check".
+  2. An identity document or a photo compared with a face. Only special companies may do this, it costs money for each person, and it needs a lawyer. I would not start with it.
 - [ ] **Not urgent:** after that upload Firebase couldn't delete its old build files, which may cost a few cents a month. Delete them here: https://console.cloud.google.com/gcr/images/tipsyreact/us/gcf
 - The settings in `src/services/firebase/config.ts` are those of the web app `TipsyWeb`. Nothing to enter.
 - The rules from before are word for word those on `master`: `git show master:firebase/firestore.rules` is the copy to go back to.

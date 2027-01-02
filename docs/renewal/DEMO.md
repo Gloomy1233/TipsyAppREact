@@ -167,6 +167,33 @@ The others sit down, answer and choose by themselves, one thing a second, and go
 | `event/e_host_tie/games` | Full, 14 players, the last card of the pack |
 | `event/e_job_now/games` | Gone quiet 50 minutes ago: "Clear the table" |
 
+## Meet people
+In live mode, "Meet somebody new", or `event/<id>/meet`. The others answer by themselves after a few seconds.
+| Case | Where |
+|---|---|
+| 14 people play, and I haven't joined | `e_rooftop_live` |
+| Only two of us, and she has tapped my picture already | `e_ending`, Grace |
+| Everything at once: asked for a square, asked for a duel, a duel that is on, waiting for somebody, a full house | `e_host_ending` |
+| Somebody who always says he won: nobody wins, no light | `e_host_ending`, the duel with Marcos |
+| I have met everybody here | `e_host_late` |
+| Everybody is talking, so I wait: "You're next" | `e_host_tie`, tap "Who should I talk to?" |
+| I stopped playing | `e_job_now` |
+| Nobody plays yet | `e_host_live` |
+| The host switched it off | `e_simple_in` |
+| The day after: who I met, with the longest name, a friend, and one I blocked | `event/e_past_in` |
+
+## Reviews, and who shows up
+| Case | Where |
+|---|---|
+| A party I can say something about | `event/e_past_in` |
+| I said it already, and can change it | `event/e_past_said` |
+| Too late, or a friend's party: nobody asks | `event/e_past_late`, `event/e_past_friend` |
+| Hosts that many, few, or thousands would visit again | `user/u_maria`, `user/u_luna`, `user/u_long` |
+| Just enough voices, and nothing that many agree on | `user/u_ryan_c` |
+| A new host | `user/u_giannis` |
+| What guests say about me | `dashboard` |
+| Who asks: always shows up, sometimes, too few parties to say | `event/e_host_busy/requests`: look for "Came to" |
+
 ## Lift Note
 | Open | To see |
 |---|---|

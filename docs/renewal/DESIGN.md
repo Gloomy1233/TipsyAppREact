@@ -131,7 +131,9 @@ The door, ajar, with light in it, on the lilac wash. Drawn by `scripts/make-bran
 
 ## Motion
 - **Things arrive, they don't fade in**: `arrive.pop` for small things, `rise` for cards, `next` for the next step, `drop` for messages, `side` for bars. `spring.pop` overshoots a little: selections, presses, badges. Large surfaces use `firm`.
-**Doors swing on a hinge, lights come on, what needs you taps twice. Nothing else moves by itself.** Values in `src/theme/motion.ts`.
+**Doors swing on a hinge, lights come on, what needs you taps twice. Nothing else moves by itself**, except a party that is on right now and mine: `Beat` (three bars) dances on its card on Home and in live mode, and `PartyLights` swing behind its name until the last songs. Values in `src/theme/motion.ts`.
+- **`Burst`, paper in the air, is for what people did**, never for opening a page: let in, arrived, met somebody, a row of three, a whole house. `useGrew` tells what happened while you look from what was there before.
+- No sound: a party is loud already, and a phone that plays by itself is rude.
 
 | `duration` | ms | For |
 |---|---|---|

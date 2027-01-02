@@ -683,3 +683,22 @@ Branch `renewal/14-material-and-games`. Findings one by one: `AUDIT-15.md`. Ever
   - The rules and functions stay as they are, so nothing has to be uploaded and older copies of the app keep working. The rules ask for a `knock` in every ring, so the app writes `null`. At the next upload `validKnock` and `"knock"` in `off` may go, once nobody uses an older app.
   - Old data is read past: a stored rhythm, and a party that had "knock" switched off.
   - **Checked:** types, lint, all tests, demo city, rules tests, `emulators:check` (run alone: beside a dev server and an emulator it runs into time-outs). In a browser and on the Android emulator: asking, the yes, the host's requests, ringing downstairs and being fetched. The guide's pictures are new. **Not checked:** how the two taps feel on a real phone.
+
+## 16 People meet through the app, 2027-01-02
+Branch `renewal/16-new-changes`, from `35bd268`. Asked for: a full check, better colours, and reasons for people at a party to talk to each other. The checklist is `ROUND-16.md`, the why is `WHY-TIPSY.md` (with sources), the findings are `AUDIT-16.md`.
+- **Meet people** (`/event/[id]/meet`): sent to somebody with a small thing to do, nine squares to find people for, one-minute duels. Every two who do it light a window in the party's house. A board for tonight, and a list of who I met for a week.
+- **What guests say about a host**, in place of stars that nothing on live ever wrote. And for hosts: to how many parties somebody who asks really came.
+- **Colours** of all three looks, **motion** for good moments, **31 findings** of the audit: 30 fixed, one left with its reason.
+- **Decisions, made without asking:**
+  - Meeting people is one page with three ways, not three features: one switch, one explanation, one count.
+  - Who I am and who I'd like to meet is asked, with "I'd rather not say", and never shown to anybody, the host included.
+  - A light counts once for each two people and each way. Ten duels with a friend are one light.
+  - Nobody is told that they were skipped, and nothing calls people back into the game: no notifications, no streaks, nothing to lose. It should be fun tonight, not a habit that hurts.
+  - **Reviews: yes, for hosts.** Whose home is this? is a guest's first question. One question, no stars. **No ranking of guests:** a number on a person who came to have fun makes them stay home. Hosts only see who shows up.
+  - **No public kind words either:** whoever has none looks bad. The private thank-you already does this.
+  - **A host can't switch reviews off.** Everything else new can be. A host who could, would after a bad night.
+  - **Checking who somebody is** needs a paid provider and identity documents. Not built, see `NEEDS-YOU.md`.
+  - No sound: no library for it is installed, and a party is loud already.
+  - Stories can't name an invite-only party anymore, and friends from before the party can't review its host.
+  - Words for meeting people and reviews are in `src/copy/meet.en.ts` and `reviews.en.ts`, which are part of `copy`. `en.ts` had over 2000 lines.
+- **On the live backend of today** nothing breaks: "Meet people" says it comes with the next update, the question about a party isn't asked, no host has a number. The rules, functions and one index have to be uploaded: `NEEDS-YOU.md`, part 3.

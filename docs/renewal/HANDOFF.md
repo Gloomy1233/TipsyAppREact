@@ -1,10 +1,12 @@
 # Handoff: three looks, live games, and the app in a browser (2027-01-01)
 
-**New session? Read this file, then `RULES.md`. Branch: `renewal/14-material-and-games`.**
+**New session? Read this file, then `RULES.md`. Branch: `renewal/16-new-changes`.** What is new there: `PROGRESS.md`, section 16. Open: `ROUND-16.md`.
 The owner switches Claude accounts when credits run out, so this file is kept current after every piece.
 
 ## Still to upload to Firebase
-Nothing. Uploaded last on 2027-01-02 at 02:36, with the owner's word for that one time: the database rules and all 32 functions of commit `07bbfec`. The live rules were read back and are those of this branch. Indexes and photo rules weren't touched: they didn't change.
+**Round 16 isn't uploaded:** one index, the functions (`meet` and `reviewParty` are new) and the rules. Steps in `NEEDS-YOU.md`, part 3. The owner has to say so again; the permission from before was for that one time.
+
+Uploaded last on 2027-01-02 at 02:36, with the owner's word for that one time: the database rules and all 32 functions of commit `07bbfec`. The live rules were read back and are those of this branch. Indexes and photo rules weren't touched: they didn't change.
 
 The knock left the app on 2027-01-02 without touching the rules. They still ask for `knock` in a ring (`validKnock`), so the app writes `null`. Take it out of the rules only once nobody uses an older app.
 
@@ -88,10 +90,10 @@ Emulator: `emulator.exe -avd Medium_Phone_API_34 -gpu angle_indirect` (the map n
 
 ## Prompt for the next session, also on another account
 ```text
-Run git fetch, check out renewal/14-material-and-games, and read docs/renewal/HANDOFF.md, docs/renewal/RULES.md and docs/renewal/WEB.md. Then do the first "Good next step" that isn't done and only that one. Check it in the browser at 1440, 900 and 390 wide, and on the emulator if a phone page changed, update the handoff, commit and push to that branch. Be economical: my weekly limit is small.
+Run git fetch, check out renewal/16-new-changes, and read docs/renewal/HANDOFF.md, docs/renewal/RULES.md and docs/renewal/WEB.md. Then do the first "Good next step" that isn't done and only that one. Check it in the browser at 1440, 900 and 390 wide, and on the emulator if a phone page changed, update the handoff, commit and push to that branch. Be economical: my weekly limit is small.
 ```
 
 ## Prompt for the review, effort xhigh (done on 2027-01-01, kept for the next time)
 ```text
-ultracode: run git fetch, check out renewal/14-material-and-games, and read docs/renewal/HANDOFF.md, docs/renewal/RULES.md, docs/renewal/WEB.md and docs/renewal/NEEDS-YOU.md. The backend is live since 2027-01-01, so problems in the rules and functions come first. Review everything changed since commit 72b7e60 in this order: 1) firebase/firestore.rules, firebase/storage.rules and firebase/functions, above all the games; 2) what the app sends and reads through src/services; 3) the web version: pages at 1440, 900 and 390 wide, photos, dates, keyboard; 4) the rest. Confirm each problem by running it before you fix it, and add a test for each fix. Run npm run check and npm run emulators:check. Do not deploy, do not touch the live project or master. Write in the handoff which fixes still have to be uploaded to Firebase, then commit and push to that branch. My computer is slow: never run two Android emulators.
+ultracode: run git fetch, check out renewal/16-new-changes, and read docs/renewal/HANDOFF.md, docs/renewal/RULES.md, docs/renewal/WEB.md and docs/renewal/NEEDS-YOU.md. The backend is live since 2027-01-01, so problems in the rules and functions come first. Review everything changed since commit 72b7e60 in this order: 1) firebase/firestore.rules, firebase/storage.rules and firebase/functions, above all the games; 2) what the app sends and reads through src/services; 3) the web version: pages at 1440, 900 and 390 wide, photos, dates, keyboard; 4) the rest. Confirm each problem by running it before you fix it, and add a test for each fix. Run npm run check and npm run emulators:check. Do not deploy, do not touch the live project or master. Write in the handoff which fixes still have to be uploaded to Firebase, then commit and push to that branch. My computer is slow: never run two Android emulators.
 ```

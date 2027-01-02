@@ -38,7 +38,7 @@ State is for the demo backend unless it says live. "Data" names hooks from `src/
 | `/event/new` | `app/event/new.tsx`, `src/components/create/` | 4 steps: The party, When and where, Guests, Extras (all optional, with a preview). With `?from=<id>` a past party again, filled in | `useEventDraft`, `src/utils/eventDraft.ts`, `CoverPicker` | Works, keeps a draft (one more per party hosted again) |
 | `/event/[id]` | `app/event/[id]/index.tsx` | Where I stand and what to do now (`GuestJourney`, for a host `HostNext`), the address, details. The button at the bottom is that next step. A new yes opens the door over the page, once | `useEvent`, `useEventMembers`, `useMyRequestFor`, `useRequestToJoin`, `useNewYes` | Works |
 | `/event/[id]/edit` | `app/event/[id]/edit.tsx` | The four hosting steps as tabs. Saves only what changed, says who will hear. Calls the party off | `useUpdateEvent`, `useCancelEvent`, `changesOf` | Works |
-| `/event/[id]/requests` | `app/event/[id]/requests.tsx` | "At the door": let in, pass, let in after all, block, remove, message. With a key hour the tab "In" counts heads: ask again, take the spot back. | `useEventRequests`, `useRespondToRequest`, `useEventKeys` | Works |
+| `/event/[id]/requests` | `app/event/[id]/requests.tsx` | "Requests and guests": let in, pass, let in after all, block, remove, message. With a key hour the tab "In" counts heads: ask again, take the spot back. | `useEventRequests`, `useRespondToRequest`, `useEventKeys` | Works |
 | `/event/[id]/live` | `app/event/[id]/live.tsx` | Tonight, wall, people, reactions, camera. Always dark (`ForceTheme`) | `useEventMembers`, `useEventMedia`, `subscribeAnnouncements`, `subscribePolls`, `checkIn` | Works |
 | `/event/[id]/clips` | `app/event/[id]/clips.tsx` | The wall one by one, as large as the screen: like, comments | `useEventMedia`, `ClipPager` | Works |
 | `/clips` | `app/clips.tsx` | Parties near me one by one, from Home and Explore | `useDiscoveryEvents`, `ClipPager` | Works |
@@ -47,6 +47,7 @@ State is for the demo backend unless it says live. "Data" names hooks from `src/
 | `/event/[id]/invites` | `app/event/[id]/invites.tsx` | How codes work, friends with one tap (a code as a message), a code with its QR, and what became of them | `subscribeInvites`, `createInvite`, `closeInvite` | Works |
 | `/invite`, `/invite/[code]` | `src/components/invite/InviteScreen.tsx` | "Got a code?": whose party it opens, and "Take my key" | `lookUpInvite`, `takeKey` | Works, also signed out |
 | `/event/[id]/games` | `app/event/[id]/games.tsx` | Six party games, everybody on their own phone | `useGame`, `useMyAnswer`, `useCount` | Works |
+| `/event/[id]/meet` | `app/event/[id]/meet.tsx` | "Meet people": sent to somebody, nine squares to find people for, duels, the house of the party, the board | `useMeet`, `useMeetMove` | Works; "comes with the next update" on a backend without it |
 | `/guide` | `app/guide.tsx` | A party step by step for guests and hosts, then what every feature is for. From Settings and Home | `copy.explain` | Works |
 | `/event/[id]/sign` | `app/event/[id]/sign.tsx` | "3 songs left" as large as it gets, stays on | `useEnding` | Works |
 | `/event/[id]/slip-out` | `app/event/[id]/slip-out.tsx` | Guest: out without goodbyes, how to open the street door, a thank-you | `leaveFarewell`, `useEntryInfo` | Works |
@@ -111,7 +112,7 @@ What a guest does next is decided in one place, `stageOf` in `src/utils/journey.
 - `firstTimeFelt` in `useDoor.ts` lets a ring buzz once in the whole app.
 
 ### What a party does without
-`event.off` lists what the host switched off: `wall`, `games`, `bell` (`src/utils/extras.ts`, ask with `hasExtra(event, "bell")`). Nothing off: the field isn't there on Firestore. The rules refuse photos where the wall is off.
+`event.off` lists what the host switched off: `meet`, `wall`, `games`, `bell` (`src/utils/extras.ts`, ask with `hasExtra(event, "bell")`). Nothing off: the field isn't there on Firestore. The rules refuse photos where the wall is off.
 
 ### Long lists
 `useFolds(first)` shows the first few of each part and a button for the rest; `ShowMore` does it for a plain list. One more than the limit is simply shown.
@@ -162,6 +163,25 @@ On the screen they are "codes". "Key" is only the name in the code.
 3. Whoever opens the table deals. Only the dealer's phone goes on and counts. If the dealer gets up, the next player deals. After ten quiet minutes anyone may clear the table.
 4. Truth or dare: the bottle picks, and they choose. Never have I ever, most likely to, would you rather: everybody answers in secret, then the count. Kings: a pack of 52, one rule per rank. Hot phone: one phone goes round and goes off after 10 to 28 seconds.
 5. "Take one" is a point or a sip. Passing is free. With sips every sixth round is water first.
+
+### Meet people
+Why it is there: `WHY-TIPSY.md`. One page, `/event/[id]/meet`, for everybody checked in and over 18 who says yes to it. `MeetBanner` in live mode leads there.
+1. **One engine**, `src/utils/meetRoom.ts`: a room, an action, a new room. It knows no time, no network and no chance of its own. The demo runs it, and the server runs a copy, `firebase/functions/src/meetRoom.ts`. **Change one, copy it over the other:** `tests/unit/meet-room.test.ts` compares them word by word.
+2. Joining (`JoinMeet`): who I am, who I'd like to meet, a clue to find me. The first two are never shown to anybody, not even the host.
+3. **Meet**: "Go and talk to Zoe" and a small thing to do. Each phone shows a picture, and both tap the one on the other phone. Never the same two twice, friends last, blocked people never.
+4. **Find** (`Squares`): nine "somebody who …". They say "That's me" or "Not me". **Duel** (`Duels`): one minute, both say who won.
+5. Each of the three lights one window for the same two people, once. Twelve windows are a house (`House`). The board shows the top five of tonight.
+6. Skipped, stopped, blocked, left the party: the card is gone for both, and nobody is told. `PersonMenu` has report, block and the host.
+7. Afterwards `WhoIMet` on the party's page: the people I met, for a week.
+
+Words for it are in `src/copy/meet.en.ts`, part of `copy`, like the decks. **Nothing in a deck may push people to drink, touch or embarrass somebody.**
+
+### Reviews
+1. After a party `ReviewCard` asks once: "Would you go to another party of Maria's?", and what was good. Who may is in `canReview` (`src/utils/reviews.ts`): checked in, no host, not a friend from before, for five days.
+2. The server counts all of a party's answers at once, five days after the end, and only from five on, so no host can tell who said what (`firebase/functions/src/reviews.ts`). One voice for each guest and host, for ever, the newest one. Accounts younger than three days don't count.
+3. `users.hostScore` shows as "79 of 87 would come again" (`HostScoreCard`, `hostLine`). Before five voices: "New host", or how many parties.
+4. Guests have no score. A host sees "Came to 6 of 7 parties" beside a request, from three parties on, and only from parties where people really checked in.
+5. `stats.rating` and `isVerified` are still in the data, because the rules ask for them. Nothing shows them.
 
 ### Lift Note
 1. The host: `/event/[id]/neighbours` makes the note (`LiftPaper`), prints it or shares it as a PDF. `src/utils/liftNote.ts` writes the page, the QR code and the address behind it.

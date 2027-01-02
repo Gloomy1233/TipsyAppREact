@@ -36,6 +36,7 @@ Types: `src/types/models.ts`. Methods: `src/services/api/types.ts` and `featureT
 | `…/keys/{uid}` | answer `coming`/`cant`, plusOnes, answeredAt, askedAgainAt | Own, hosts | Guest: "coming" in the key hour. Host: ask again, once |
 | `eventRequests/{event_user}` | as before, plus guests (names and their codes), guestsOldEnough, job, jobGiven, seenAt, byKey, invitedBy, takenBack, left | Guest, hosts | Guest asks. Hosts mark as seen. The rest **F** |
 | `eventMembers/{event_user}` | as before, plus job with its times (**F**) | In | **F**, except checking in |
+| `…/records/{uid}` | came, of: to how many parties somebody who asks really came | Hosts | **F** |
 | `invites/{code}` | eventId, kind, fromId, label, maxUses, usedBy, closed | Whoever made it, hosts | **F**; closing: maker, hosts |
 | `…/announcements`, `…/polls`, `…/reactions` | as before | In | As before |
 
@@ -50,6 +51,10 @@ Types: `src/types/models.ts`. Methods: `src/services/api/types.ts` and `featureT
 | `…/live/game` | kind, sips, seed, round, phase, turnId, choice, tally, players (14 at most), dealerId, startedAt, roundAt | In | Anyone in opens one and sits down or gets up themselves. The dealer: next round, count. Whose turn it is: truth or dare. Ends: dealer, hosts, or anyone after 10 quiet minutes |
 | `…/live/game/answers/{uid}` | round, choice, at | Own, and the dealer | Own, at the table, in this round |
 | `…/live/ending/votes/{uid}` | optionId, at | Own, hosts | Own |
+| `…/private/meet` | the whole room of "Meet people": who plays, who they'd like to meet, every pair | **Nobody**, not even hosts | **F** |
+| `…/live/street` | lights, people who play (name, photo, lights) | In | **F** |
+| `…/players/{uid}` | in, as, wish, clue, lights, lookingAt, nobody | Own | **F** |
+| `…/meets/{id}` | the two, kind, text, pictures, answers, state, winner | The two | **F**; deleted when it ends early |
 | `farewells/{event_user}` | note, deliverAt | Own. **Not the host:** its time says when somebody left | Own, until delivered |
 | `…/notes/{uid}` | the delivered note, answeredAt | Hosts | **F**; hosts answer or delete |
 | `neighbourNotes/{token}` | startsAt, endsAt, answer, mutedUntil, closed. No name, no address | Everyone with the token | Hosts |
@@ -75,6 +80,8 @@ Chats, messages, media, comments and stories are unchanged. Blocked people can't
 | Yes, no, back again, a job with the yes | `decideRequest`, `giveJob` | Places and jobs are counted in one transaction |
 | Leaving, a friend who can't come | `leaveParty`, `setPlusOne` | Frees the place at once |
 | Codes | `createInvite`, `lookUpInvite`, `takeKey` | Wrong tries count, places are limited |
+| Meeting people | `meet` | Two phones can't be trusted with who meets whom, and nobody may see what others look for |
+| Reviews | `reviewParty`, counted by the clean-up after 5 days | A host must not see a number move after one answer |
 | Deleting an account | `deleteAccount` | Goes through everything the person made |
 | Counters, copies, news, pings | triggers in `index.ts` | Two phones can't agree on a number |
 | Party states, reminders, thank-yous at 11:00, clean-up | `eventStateTick`, every 5 minutes | Needs no phone |
@@ -91,16 +98,17 @@ Chats, messages, media, comments and stories are unchanged. Blocked people can't
 - There is no checking out, so nobody sees who went home when.
 
 ## Against spam
-20 requests and 20 friend requests an hour, 20 reports a day, 10 wrong codes an hour, 50 codes a party, 10 phones a person, 5 rings a night, 1 neighbour signal in 10 minutes. Rules check the size of every text and list. App Check and checked emails need the owner: `NEEDS-YOU.md`.
+20 requests and 20 friend requests an hour, 20 reports a day, 10 wrong codes an hour, 10 parties a day, 50 codes a party and 20 for the friends of one guest, one message a day when somebody asks, takes it back and asks again, 10 phones a person, 5 rings a night, 1 neighbour signal in 10 minutes. Rules check the size of every text and list. App Check and checked emails need the owner: `NEEDS-YOU.md`.
 
 ## How long
 Counted from the end of the party, or from calling it off. `KEPT` in `cleanup.ts`.
 | After | Gone |
 |---|---|
 | 12 hours | Rings, alerts, door, which pings were sent |
-| 24 hours | Everything in `live`, with the votes and the answers in games |
+| 24 hours | Everything in `live`, with the votes and the answers in games. The room and the players of "Meet people" |
 | 48 hours | The lift note and its signals |
-| 7 days | Jobs |
+| 5 days | Reviews: counted, then deleted. What stays is one voice for each guest and host (`hostVoices`, nobody can read it) |
+| 7 days | Jobs, who met whom |
 | 30 days | Names of friends, knocks from older apps, keys, notes, codes, bell and floor, thank-yous that never arrived |
 | At once | Stories after a day; everything of a deleted account, whose parties are called off |
 
@@ -119,7 +127,7 @@ Estimated from the queries, not measured. Firestore gives 50,000 reads a day for
 Dearest: a group message is read by everybody in the chat and counted for everyone (P2-32).
 
 ## Indexes
-In `firebase/firestore.indexes.json`. New: `events (hostId, counts.checkedIn)`, `eventMembers (eventId, checkedInAt)` and `(eventId, role, checkedInAt)`, `users (settings.discoverable, searchKeys)`, `friends (requestedBy, createdAt)`, `reports (reporterId, createdAt)`. Queries inside one party sort by one field and need none. The emulators don't check indexes, so a missing one shows only on the live project.
+In `firebase/firestore.indexes.json`. New: `events (hostId, createdAt)`, `events (hostId, counts.checkedIn)`, `eventMembers (eventId, checkedInAt)` and `(eventId, role, checkedInAt)`, `users (settings.discoverable, searchKeys)`, `friends (requestedBy, createdAt)`, `reports (reporterId, createdAt)`. Queries inside one party sort by one field and need none. The emulators don't check indexes, so a missing one shows only on the live project.
 
 ## Decisions the briefs left open
 - A guest who brings fewer friends tells the host; the places stay counted until a friend is marked "can't come".
