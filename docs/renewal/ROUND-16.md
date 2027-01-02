@@ -5,10 +5,10 @@ Branch `renewal/16-new-changes`, from `35bd268`. **A new session goes on with th
 ## Checklist
 - [x] Branch made and pushed, docs read
 - [x] 1. Understand: `WHY-TIPSY.md`, with sources
-- [x] 2. Audit, but for Android: `AUDIT-16.md` (35 findings, all but one fixed. Every bug has a test; the bar in polls was judged by eye)
+- [x] 2. Audit: `AUDIT-16.md` (41 findings, all but one fixed. Every bug has a test, unless it can only be seen or measured)
   - [x] As a guest who knows nobody, a first-time host, someone not good with phones
   - [x] Web at 390, 900, 1440. Three looks, day and night
-  - [ ] **Android: not looked at.** The owner's emulator hung on an old copy of the app. The bundle builds. Steps in `NEEDS-YOU.md`, part 3
+  - [x] Android, the morning after: every new screen, three looks. Six findings, last part of `AUDIT-16.md`
   - [x] Every finding confirmed, fixed, with a test for each bug
 - [x] 3. Colour: palettes judged and improved in `src/theme`, measured (contrast test passes). Before and after: `docs/renewal/pictures/16/`
 - [x] 4. Mingle: two people are brought together (`/event/[id]/meet`, "Meet people")
@@ -27,7 +27,7 @@ Branch `renewal/16-new-changes`, from `35bd268`. **A new session goes on with th
 Scratch folder `SP` = `C:/Users/NickSakellariou/AppData/Local/Temp/claude/s/049171288463/scratchpad`. Before-pictures of the old colours: `SP/n390`, `SP/{pastel,material,neon}-{light,dark}`, `SP/w1440`, `SP/w900`. Shots files `SP/a1.cjs`, `a2.cjs`, `b.cjs`, `w.cjs`; contact sheets with `SP/sheet.py`.
 Two reading agents wrote `SP/audit-screens.md` (15 findings) and `SP/audit-backend.md` (16): confirm, fix, test, and into `AUDIT-16.md`. `SP/jt.sh <test files>` runs Jest and prints only results. `SP/m1.cjs`, `m2.cjs`: pictures of Meet people. Type check quickly: `npx tsc --noEmit -p . --incremental --tsBuildInfoFile node_modules/.cache/tsb.json`.
 `SP/jf.sh <test files>`: only failures. **Don't edit code while the whole suite runs.**
-**Finished on 2027-01-02, about 06:30.** Open: the look on Android, and the upload, which only the owner can allow (`NEEDS-YOU.md`, part 3).
+**Finished on 2027-01-02, Android included.** Open: the upload, which only the owner can allow (`NEEDS-YOU.md`, part 3).
 My own findings so far:
 - Neon's Home and games stood on brown, its posters were nearly black. Pastel's yellow wall blinds at night. Material's cards were skin-coloured, its green was moss. All changed in `palette.ts`: neon posters are pink, violet, purple; pastel has night posters; material rose, plum and emerald.
 - "Rated 4.9" and the blue tick (`isVerified`): nothing on live ever writes them. They go with piece 6.

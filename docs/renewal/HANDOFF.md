@@ -87,6 +87,8 @@ Emulator: `emulator.exe -avd Medium_Phone_API_34 -gpu angle_indirect` (the map n
 - If `adb devices` hangs, the shared server is stuck. Without stopping it: `adb -P 5038 start-server`, then `-P 5038` on every command.
 - Android forgets the corners of a view that only gets its background later. Mount the coloured view instead (see `NavigationBar` in `TabBar.tsx`).
 - To switch looks on the emulator open `/--/settings`: `/--/look` only exists on a phone that hasn't chosen yet. Wait about 4 seconds after each link, or the picture shows the page before. Don't take pictures while `npm run check` runs: the app lags, and the emulator went down once.
+- Start the emulator first, wait until it has booted, then the server. Both at once, and the server dies with "Failed to start watch mode". If it still does, start it with `CI=1`. An emulator that hangs starts clean with `-no-snapshot -no-boot-anim -no-audio`.
+- Is the phone busy while nobody does anything? Settings is the page to compare with (0.1 of a core). Read `/proc/<pid>/task/*/stat` twice, five seconds apart, for each thread: `RenderThread` is something that moves, `mqt_v_js` is our code. Metro's debugger (`http://localhost:8081/json/list`) takes `Profiler.start` and `Profiler.stop`.
 - In Expo Go at night a dark strip sometimes stays under the bottom bar. It went away by switching Day and Night. Expo Go doesn't draw edge to edge the way the real build is set to (`edgeToEdgeEnabled`); not checked in a release build.
 - Don't run `npx prettier`: the project doesn't have it and the command waits for an answer.
 - Real pictures without a hand on the mouse: `scripts/shoot.cjs` (headless Edge, demo server on 8081). Two at once work, each with its own `--port`.
