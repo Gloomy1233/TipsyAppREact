@@ -56,7 +56,7 @@ test("facts in one line start with one capital", () => {
 
 test("nothing is counted or named before it is there", () => {
   const { home, door } = copy;
-  expect([home.evening(), home.morning(), home.stillUp()]).toEqual(["It starts now", "Slow start. Big night?", "Still up?"]);
+  expect([home.evening(), home.morning(), home.stillUp()]).toEqual(["It starts now", "Slow start. Big night?", "What's still on?"]);
   expect(home.evening("Alex")).toBe("It starts now, Alex");
-  expect([door.waiting(null), door.in(null), door.waiting(0)]).toEqual(["Waiting", "In", "0 waiting"]);
+  expect([door.waiting(null), door.in(null), door.waiting(0)]).toEqual(["Asking", "Coming", "Asking 0"]);
 });

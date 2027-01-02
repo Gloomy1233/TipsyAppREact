@@ -1,5 +1,6 @@
 /** Key Hour, as a host. Feature 02. */
 import { act, fireEvent, screen } from "expo-router/testing-library";
+import { copy } from "@/copy";
 import { getApi } from "@/services/api";
 import type { EventRequest, GuestKey, TipsyEvent } from "@/types/models";
 import { addressOpens, draftFrom, draftOf, newDraft, openAddress, toEventInput } from "@/utils/eventDraft";
@@ -19,7 +20,7 @@ const partyOf = (id: string) => {
 test("counting heads: who comes, who is silent, who can't, and one more every six seconds", async () => {
   await openApp("/event/e_host_heads/requests?tab=approved", "alexp");
   expect(await screen.findByText("12 people can see your address right now", {}, slow)).toBeOnTheScreen();
-  expect(screen.getByText(/^16 guests for sure, friends included\. 10 more/)).toBeOnTheScreen();
+  expect(screen.getByText(/^16 sure, 10 haven't answered/)).toBeOnTheScreen();
   expect(screen.getByText("Coming, 12 and 4 friends")).toBeOnTheScreen();
   await pass(6000);
   expect(await screen.findByText("13 people can see your address right now", {}, slow)).toBeOnTheScreen();
@@ -51,7 +52,7 @@ test("a guest's yes puts them under Coming for the host", async () => {
 
 test("a silent guest is asked once more, and answers", async () => {
   await openApp("/event/e_host_silent/requests?tab=approved", "alexp");
-  expect(await screen.findByText(/^Nobody has answered yet\. 7 guests/, {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText(/^Nobody has answered yet, out of 7/, {}, slow)).toBeOnTheScreen();
   const asks = screen.getAllByText("Ask again").length;
   fireEvent.press(screen.getAllByText("Ask again")[0]!);
   expect(await screen.findByText(/^Asked again/, {}, slow)).toBeOnTheScreen();
@@ -87,11 +88,11 @@ test("a guest who answers while the host is taking the spot back keeps it", asyn
 
 test("nobody has a key yet, and nobody can before the hour", async () => {
   await openApp("/event/e_host_empty/requests?tab=approved", "alexp");
-  expect(await screen.findByText("Nobody has a key yet", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("Nobody is on the list yet", {}, slow)).toBeOnTheScreen();
   screen.unmount();
   await openApp("/event/e_key_later/requests?tab=approved", "kat.ath");
   expect(await screen.findByText(/^On the list, /, {}, slow)).toBeOnTheScreen();
-  expect(screen.getByText(/^The keys open /)).toBeOnTheScreen();
+  expect(screen.getByText(/^It opens /)).toBeOnTheScreen();
   expect(screen.queryByText("Ask again")).toBeNull();
 });
 
@@ -131,11 +132,11 @@ test("three ways to open the address, and an older party stays as it was", async
 
 test("the wizard names the day, the hour and the lock", async () => {
   await openApp("/event/e_host_empty/edit", "alexp");
-  fireEvent.press(await screen.findByLabelText("When and where", {}, slow));
-  expect(await screen.findByText(/^Guests see your street from .+ at 14:00, once they confirm\. It locks .+ at 01:00\.$/, {}, slow)).toBeOnTheScreen();
-  expect(screen.getByText(/Nobody can stop a screenshot/)).toBeOnTheScreen();
-  fireEvent.press(screen.getByLabelText(/^Right after I let them in/));
-  expect(screen.queryByText(/^Guests see your street/)).toBeNull();
+  fireEvent.press(await screen.findByLabelText(copy.editParty.timeAndPlace, {}, slow));
+  expect(await screen.findByText(/^Hidden again from .+ at 01:00$/, {}, slow)).toBeOnTheScreen();
+  expect(screen.getByText(/^Nobody can stop a screenshot/)).toBeOnTheScreen();
+  fireEvent.press(screen.getByLabelText(/^Guests I let in, right away/));
+  expect(screen.queryByText(/^Your street, once they say/)).toBeNull();
 });
 
 test("heads: only an approved guest can be coming", () => {

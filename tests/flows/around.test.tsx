@@ -59,7 +59,7 @@ test("a city can be chosen instead of sharing a location, and stays", async () =
 test("my own parties stand at the top of Home, with who is asking", async () => {
   await openApp("/home", "alexp");
   expect(await screen.findByText("Your nights", {}, slow)).toBeOnTheScreen();
-  fireEvent.press((await screen.findAllByLabelText(/Yours\. \d+ asking\./, {}, slow))[0]!);
+  fireEvent.press((await screen.findAllByLabelText(/Yours\. \d+ requests?\./, {}, slow))[0]!);
   await act(() => jest.advanceTimersByTimeAsync(1000));
   expect(currentPath()).toMatch(/^\/event\/.+\/requests$/);
 });
@@ -106,7 +106,7 @@ test("signing out leads to Welcome", async () => {
   fireEvent.press(await screen.findByText("Sign out"));
   fireEvent.press((await screen.findAllByText("Sign out")).at(-1)!);
   await act(() => jest.advanceTimersByTimeAsync(2000));
-  expect(await screen.findByText("Behind one of these doors is your night", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("Find your night.", {}, slow)).toBeOnTheScreen();
 });
 
 test("signing out also closes a code that was open", async () => {
@@ -116,7 +116,7 @@ test("signing out also closes a code that was open", async () => {
   fireEvent.press(await screen.findByText("Sign out", {}, slow));
   fireEvent.press((await screen.findAllByText("Sign out")).at(-1)!);
   await act(() => jest.advanceTimersByTimeAsync(2000));
-  expect(await screen.findByText("Behind one of these doors is your night", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("Find your night.", {}, slow)).toBeOnTheScreen();
   expect(screen.queryByText("The Room Behind the Fridge")).toBeNull();
 });
 
@@ -138,7 +138,7 @@ test("an address that waits for an answer says so, and doesn't blame the signal"
   expect(await screen.findByText("Still coming?", {}, slow)).toBeOnTheScreen();
   expect(screen.queryByText("Address didn't load")).toBeNull();
   await openApp("/event/e_key_later", "alexp");
-  expect(await screen.findByText(/^Your key opens /, {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText(/^The address opens /, {}, slow)).toBeOnTheScreen();
   await openApp("/event/e_key_yes", "alexp");
   expect(await screen.findByText("Ymittou 88, Pangrati", {}, slow)).toBeOnTheScreen();
 });

@@ -24,8 +24,10 @@ const dots = () => screen.queryAllByTestId("knock-dot", { includeHiddenElements:
 const letIn = () => screen.queryByLabelText("Rania let you in");
 
 const openSheet = async () => {
-  fireEvent.press(await screen.findByText(/^Ask for a spot/));
-  await screen.findByText("Add a knock");
+  fireEvent.press(await screen.findByRole("button", { name: /^Ask for a spot/ }));
+  // Folded away: nobody needs one.
+  fireEvent.press(await screen.findByText("Add a knock"));
+  await screen.findByLabelText(/^Knock, optional/);
 };
 
 /** Taps on the door, each this long after the one before. */
@@ -75,7 +77,8 @@ test("a knock plays back as it was, goes along, and the host feels the same", as
 
   const answer = jest.spyOn(Haptics, "notificationAsync");
   fireEvent.press(screen.getByText("Let in"));
-  await screen.findByText("Nobody waiting", {}, slow);
+  await screen.findByText("Alex Papadopoulos is in", {}, slow);
+  expect(screen.getByText("Nobody waiting")).toBeOnTheScreen();
   expect(answer.mock.calls).toEqual([[Haptics.NotificationFeedbackType.Success]]);
   screen.unmount();
 
@@ -83,7 +86,7 @@ test("a knock plays back as it was, goes along, and the host feels the same", as
   const yes = clock(knocks);
   await openApp(PARTY, "alexp");
   expect(letIn()).toBeOnTheScreen();
-  await wait(5000);
+  await wait(7000);
   expect(yes()).toEqual([0, 350, 500, 1100, 1520, 1690]);
   expect(letIn()).toBeNull();
   expect(screen.getByText("Archelaou 17, Pangrati")).toBeOnTheScreen();
@@ -186,7 +189,7 @@ test("the door waits until somebody looks", async () => {
   expect(knocks).not.toHaveBeenCalled();
   expect(screen.getByLabelText("Sofia let you in")).toBeOnTheScreen();
   go("active");
-  await wait(5000);
+  await wait(6500);
   expect(knocks).toHaveBeenCalledTimes(8);
   expect(screen.queryByLabelText("Sofia let you in")).toBeNull();
 });

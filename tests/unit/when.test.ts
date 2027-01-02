@@ -55,3 +55,10 @@ test("parties are grouped by night, live ones first, and empty nights left out",
     ["later", "later"],
   ]);
 });
+
+test("after midnight the coming evening is later today, not tomorrow", () => {
+  const evening = { ...party("2027-01-07T21:00"), id: "a", status: "upcoming", capacity: 9, counts: { approved: 1 } } as unknown as TipsyEvent;
+  const title = (now: string) => byNight([evening], at(now)).map((g) => g.title);
+  expect(title("2027-01-07T01:00")).toEqual(["Later today"]);
+  expect(title("2027-01-06T20:00")).toEqual(["Tomorrow"]);
+});

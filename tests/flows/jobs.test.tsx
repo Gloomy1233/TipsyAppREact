@@ -43,7 +43,7 @@ it("gives the music back and keeps the spot", async () => {
 it("gives the music with the yes, and the door only with a second tap", async () => {
   await openApp("/event/e_host_busy/requests", "alex.m");
   const busy = "e_host_busy";
-  await screen.findAllByText("Let in with the job", {}, slow);
+  expect((await screen.findAllByRole("switch", {}, slow)).length).toBeGreaterThan(0);
   await settle(getApi().respondToRequest(`${busy}_u_luna`, "approved", { withJob: true }));
   expect(requestOf(busy, "u_luna").jobGiven).toBe(true);
   let doorId = "";

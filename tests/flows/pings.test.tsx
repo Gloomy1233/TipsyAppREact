@@ -15,9 +15,9 @@ const ANSWER = "answer:e_soon_karaoke_u_me";
 
 async function ask(event = "e_soon_karaoke") {
   await openApp(`/event/${event}`, "alexp");
-  fireEvent.press(await screen.findByText(/^Ask for a spot/));
+  fireEvent.press(await screen.findByRole("button", { name: /^Ask for a spot/ }));
   fireEvent.press(await screen.findByText("Send request"));
-  await screen.findByText(/has your request/, {}, slow);
+  await screen.findByText(/has your request\. (Now|You)/, {}, slow);
 }
 
 test("nobody is asked about pings before the first request, and the answer pings", async () => {
@@ -25,12 +25,12 @@ test("nobody is asked about pings before the first request, and the answer pings
   screen.unmount();
   await ask();
   expect(phone.asked).toBe(0);
-  expect(screen.getByText(/The answer will be in What's new/)).toBeOnTheScreen();
+  expect(screen.getByText(/You find the answer under the bell/)).toBeOnTheScreen();
   expect(screen.getByText("Want to know when Rania answers?")).toBeOnTheScreen();
   expect(phone.alarms.has(ANSWER)).toBe(false);
 
   fireEvent.press(screen.getByText("Tell me"));
-  expect(await screen.findByText(/We'll ping you/, {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText(/^We send you a message/, {}, slow)).toBeOnTheScreen();
   expect(phone.asked).toBe(1);
   const ping = phone.alarms.get(ANSWER)!;
   expect(ping.title).toBe("You're in");
@@ -44,7 +44,7 @@ test("the guest sees that the host looked, and then the door opens", async () =>
   expect(await screen.findByText("Rania hasn't seen this yet", {}, slow)).toBeOnTheScreen();
   expect(await screen.findByText("Rania has seen it", {}, slow)).toBeOnTheScreen();
   await pass(17_000);
-  expect(await screen.findByText("Address unlocked", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("The address", {}, slow)).toBeOnTheScreen();
   expect(phone.asked).toBe(0);
 });
 
@@ -53,7 +53,7 @@ test("a host who is faster than the sheet: nothing left to promise", async () =>
   await pass(21_000);
   expect(await screen.findByText("Rania has answered", {}, slow)).toBeOnTheScreen();
   expect(screen.queryByText("Tell me")).toBeNull();
-  expect(screen.queryByText(/The answer will be in What's new/)).toBeNull();
+  expect(screen.queryByText(/You find the answer under the bell/)).toBeNull();
   fireEvent.press(screen.getByText("Back to the party"));
   expect(phone.asked).toBe(0);
 });
@@ -62,10 +62,10 @@ test("the sheet is gone when someone comes back from another app", async () => {
   const away = jest.spyOn(AppState, "addEventListener");
   await ask();
   fireEvent.press(screen.getByText("Tell me"));
-  await screen.findByText(/We'll ping you/, {}, slow);
+  await screen.findByText(/^We send you a message/, {}, slow);
   act(() => away.mock.calls.forEach(([, tell]) => tell("background")));
   await pass(1000);
-  expect(screen.queryByText(/We'll ping you/)).toBeNull();
+  expect(screen.queryByText(/^We send you a message/)).toBeNull();
 });
 
 test("whoever wants to check themselves isn't asked again", async () => {
@@ -83,7 +83,7 @@ test("a phone that says no is asked once, and Settings say where to change it", 
   await ask();
   fireEvent.press(screen.getByText("Tell me"));
   expect(await screen.findByText("Back to the party", {}, slow)).toBeOnTheScreen();
-  expect(screen.getByText(/The answer will be in What's new/)).toBeOnTheScreen();
+  expect(screen.getByText(/You find the answer under the bell/)).toBeOnTheScreen();
   expect(phone.alarms.size).toBe(0);
   screen.unmount();
   await openApp("/settings", "alexp");

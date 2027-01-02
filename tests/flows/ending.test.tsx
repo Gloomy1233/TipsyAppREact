@@ -24,7 +24,7 @@ it("picks the most wanted song, and the host's first in a tie or without votes",
 
 it("starts with a hold, not with a tap, and can be taken back", async () => {
   await openApp("/event/e_host_late/live", "alex.m");
-  const button = await screen.findByLabelText("Start the ending", {}, slow);
+  const button = await screen.findByLabelText("Announce three last songs", {}, slow);
   fireEvent.press(button);
   expect(screen.queryByText("What could be the last song?")).toBeNull();
   fireEvent(button, "longPress");
@@ -46,8 +46,8 @@ it("a tie gives the host's first song", async () => {
 
 it("slips out with a note that waits for the morning", async () => {
   await openApp("/event/e_job_now/live", "alex.m");
-  fireEvent.press(await screen.findByText("Slip out", {}, slow));
-  expect(await screen.findByText("You're out. Nobody was told.")).toBeOnTheScreen();
+  fireEvent.press(await screen.findByText("Leave the party", {}, slow));
+  expect(await screen.findByText("Heading home? Nobody gets told.")).toBeOnTheScreen();
   fireEvent.press(screen.getByText("I danced too much"));
   fireEvent.press(screen.getByText("Leave the note"));
   await wait(1500);

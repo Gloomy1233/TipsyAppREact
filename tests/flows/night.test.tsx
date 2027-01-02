@@ -45,8 +45,8 @@ test("the host posts an announcement and guests are told", async () => {
 });
 
 test("checking in shows you as here", async () => {
-  await openApp("/event/e_host_live/live", "alexp");
-  fireEvent.press(screen.getByText("Check in"));
+  await openApp("/event/e_door_live/live", "alexp");
+  fireEvent.press(await screen.findByText("Check in", {}, slow));
   expect(await screen.findByText("You're in 🥂", {}, slow)).toBeOnTheScreen();
   expect(screen.queryByText("Check in")).toBeNull();
 });

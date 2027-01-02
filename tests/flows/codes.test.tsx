@@ -17,7 +17,7 @@ it("takes a key typed in lower case", async () => {
   fireEvent.changeText(await screen.findByLabelText("Your code"), "k7f-2qm");
   fireEvent.press(screen.getByText("Try the code"));
   expect(await screen.findByText("Balcony Aperitivo", {}, slow)).toBeOnTheScreen();
-  fireEvent.press(screen.getByText("Take my key"));
+  fireEvent.press(screen.getByText("Yes, put me on the list"));
   await wait(2000);
   expect(currentPath()).toBe("/event/e_people");
 });
@@ -37,7 +37,7 @@ it("sends a friend a key without changing the count, and frees a spot for one wh
   await openApp("/event/e_people", "alex.m");
   const before = await counts("e_people");
   fireEvent.press(await screen.findByText("Eleni", {}, slow));
-  fireEvent.press(await screen.findByText("Send a key"));
+  fireEvent.press(await screen.findByText("Send a code"));
   await wait(1500);
   expect(share).toHaveBeenCalledTimes(1);
   expect(await counts("e_people")).toBe(before);

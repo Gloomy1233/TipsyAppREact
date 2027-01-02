@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from "expo-router/testing-library";
 import { BackHandler } from "react-native";
+import { copy } from "@/copy";
 import { getApi } from "@/services/api";
 import { currentPath, freshPhone, openApp } from "../app";
 
@@ -42,7 +43,7 @@ test("a host publishes a party in four steps, and strangers don't see the addres
   // Nothing filled in yet: the wizard stays where it is, and says why.
   next();
   expect(screen.getByText("Step 1 of 4: The party")).toBeOnTheScreen();
-  expect(screen.getByText(/^Give it a title/)).toBeOnTheScreen();
+  expect(screen.getByText(/^Give your party a name/)).toBeOnTheScreen();
 
   basics();
   next();
@@ -112,25 +113,28 @@ test("a group that doesn't fit can't be let in, one that fits can", async () => 
   expect(six).toBeDisabled();
   fireEvent.press(three!);
   expect(await screen.findByText("Nikos Vlahos is in", {}, slow)).toBeOnTheScreen();
-  expect(await screen.findByText(/0 places left$/, {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText(/^Full, all \d+ places are taken$/, {}, slow)).toBeOnTheScreen();
 });
 
 test("a guest who is removed loses the address and the chat", async () => {
   await openApp("/event/e_house_next/requests", "alexp");
-  fireEvent.press(await screen.findByText(/^\d+ in$/));
-  fireEvent.press(await screen.findByText("Remove"));
+  fireEvent.press(await screen.findByText(/^Coming \d+$/));
+  fireEvent.press(await screen.findByLabelText("More for Zoe"));
   fireEvent.press(await screen.findByText("Remove from the party"));
+  // Once more: the menu only asks.
+  await screen.findByText("Take Zoe Manou off the list?", {}, slow);
+  fireEvent.press(screen.getAllByText("Remove from the party").at(-1)!);
   expect(await screen.findByText("Zoe Manou is off the list", {}, slow)).toBeOnTheScreen();
   screen.unmount();
 
   await openApp("/event/e_house_next", "zoe.m");
   expect(await screen.findByText("This one's closed to you")).toBeOnTheScreen();
-  expect(screen.getByText("Address hidden")).toBeOnTheScreen();
+  expect(screen.getByText("The address is hidden")).toBeOnTheScreen();
 });
 
 test("changes are saved, and a failed save says so and keeps them", async () => {
   await openApp("/event/e_house_next/edit", "alexp");
-  fireEvent.changeText(await screen.findByLabelText("Title"), "Neon Nights, second try");
+  fireEvent.changeText(await screen.findByLabelText(/^Name of the party/), "Neon Nights, second try");
   jest.spyOn(console, "warn").mockImplementation(() => {});
   const save = jest.spyOn(getApi(), "updateEvent").mockRejectedValueOnce(new Error("boom"));
   fireEvent.press(screen.getByText("Save changes"));
@@ -150,7 +154,7 @@ test("strangers can't open the host's screens", async () => {
 
 test("moving a party tells the guests, and only what changed", async () => {
   await openApp("/event/e_house_next/edit", "alexp");
-  fireEvent.press(await screen.findByText("When and where"));
+  fireEvent.press(await screen.findByText(copy.editParty.timeAndPlace));
   fireEvent.press(await screen.findByLabelText(/^Day/));
   fireEvent(screen.getByTestId("date-picker"), "change", { type: "set" }, new Date(Date.now() + 6 * 86_400_000));
   expect(await screen.findByText(/about the new time\.$/)).toBeOnTheScreen();

@@ -32,7 +32,7 @@ const places = (id: string) => onThePhone(id)!.counts.approved;
 
 test("before the hour the card says when, and the phone has no address", async () => {
   await openApp("/event/e_key_later", "alexp");
-  expect(await screen.findByText(/^Your key opens .+ at 13:00$/, {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText(/^The address opens .+ at 13:00$/, {}, slow)).toBeOnTheScreen();
   expect(screen.queryByText(/Empedokleous/)).toBeNull();
   expect(screen.queryByText(/^Yes, /)).toBeNull();
   const event = onThePhone("e_key_later")!;
@@ -42,7 +42,7 @@ test("before the hour the card says when, and the phone has no address", async (
 
 test("the question comes by itself when the hour begins", async () => {
   await openApp("/event/e_key_ten", "alexp");
-  expect(await screen.findByText(/^Your key opens /, {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText(/^The address opens /, {}, slow)).toBeOnTheScreen();
   await minutes(11);
   expect(await screen.findByText("Still coming?", {}, slow)).toBeOnTheScreen();
   expect(screen.getByText("Yes, with 1 friend")).toBeOnTheScreen();
@@ -80,9 +80,9 @@ test("a no gives the spots back, and asking again works", async () => {
   expect(await screen.findByText("Thanks for telling Dimitris", {}, slow)).toBeOnTheScreen();
   expect(places("e_key_open")).toBe(before - 3);
   expect(await screen.findByText(/^You told Dimitris you can't make it/, {}, slow)).toBeOnTheScreen();
-  fireEvent.press(screen.getByText(/^Ask for a spot/));
+  fireEvent.press(screen.getByRole("button", { name: /^Ask for a spot/ }));
   fireEvent.press(await screen.findByText("Send request"));
-  expect(await screen.findByText(/has your request/, {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText(/has your request\. (Now|You)/, {}, slow)).toBeOnTheScreen();
 });
 
 test("the way out is there days before, and at a party without a key hour", async () => {
@@ -99,11 +99,11 @@ test("two hours after the end the key goes back, while the page is open", async 
   await openApp("/event/e_key_after", "alexp");
   expect(await screen.findByText(/Iraklidon 12/, {}, slow)).toBeOnTheScreen();
   await minutes(61);
-  expect(await screen.findByText("The key is back with Artemis", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("The address is with Artemis again", {}, slow)).toBeOnTheScreen();
   expect(screen.queryByText(/Iraklidon 12/)).toBeNull();
   screen.unmount();
   await openApp("/event/e_key_locked", "alexp");
-  expect(await screen.findByText("The key is back with Danae", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("The address is with Danae again", {}, slow)).toBeOnTheScreen();
   expect(screen.queryByText(/Iraklidon 14/)).toBeNull();
   expect(onThePhone("e_key_locked")!.location.address).toBeNull();
   screen.unmount();
@@ -174,8 +174,8 @@ test("a yes the server refuses leaves the door shut and says why", async () => {
 
 test("a spot the host took back is explained, and can be asked for again", async () => {
   await openApp("/event/e_key_back", "alexp");
-  expect(await screen.findByText(/^Despina didn't hear from you/, {}, slow)).toBeOnTheScreen();
-  expect(screen.getByText(/^Ask for a spot/)).toBeOnTheScreen();
+  expect(await screen.findByText(/^Despina didn't hear if you're still coming/, {}, slow)).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: /^Ask for a spot/ })).toBeOnTheScreen();
   screen.unmount();
   await openApp("/requests", "alexp");
   expect(await screen.findByText("The host took the spot back", {}, slow)).toBeOnTheScreen();

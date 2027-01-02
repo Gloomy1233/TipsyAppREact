@@ -16,21 +16,21 @@ test("a phone that never ran the app asks for a look first, and keeps it", async
   // Only shown so far: closing the app now asks again.
   expect(storage.getString(StorageKeys.look)).toBeUndefined();
   fireEvent.press(screen.getByText("Go with Neon"));
-  expect(await screen.findByText("Behind one of these doors is your night")).toBeOnTheScreen();
+  expect(await screen.findByText("Find your night.")).toBeOnTheScreen();
   expect(storage.getString(StorageKeys.look)).toBe("neon");
 
   screen.unmount();
   await openApp("/");
-  await screen.findByText("Behind one of these doors is your night");
+  await screen.findByText("Find your night.");
 });
 
 test("a new visitor starts at Welcome and can walk into the demo city", async () => {
   await settle(getApi().signOut());
   await openApp("/");
-  expect(await screen.findByText("Behind one of these doors is your night")).toBeOnTheScreen();
+  expect(await screen.findByText("Find your night.")).toBeOnTheScreen();
 
   // No account and no questions: straight to the parties.
-  fireEvent.press(screen.getByText("Look around first"));
+  fireEvent.press(screen.getByText("Explore the demo city"));
   await screen.findByLabelText("Host a party", {}, { timeout: 5000 });
   expect(currentPath()).toBe("/home");
 });

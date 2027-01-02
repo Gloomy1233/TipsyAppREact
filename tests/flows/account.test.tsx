@@ -37,7 +37,7 @@ test("a deleted account is gone, and its guests hear that the parties are off", 
   expect(await screen.findByText("Delete your account?")).toBeOnTheScreen();
   fireEvent.press(screen.getAllByText("Delete my account").at(-1)!);
   await act(() => jest.advanceTimersByTimeAsync(3000));
-  expect(await screen.findByText("Behind one of these doors is your night", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText("Find your night.", {}, slow)).toBeOnTheScreen();
   screen.unmount();
 
   await openApp("/user/u_maria", "alexp");

@@ -10,10 +10,10 @@ const slow = { timeout: 5000 };
 
 test("guest asks, host approves, guest gets the address and the chat", async () => {
   await openApp(PARTY, "alexp");
-  expect(screen.getByText("Address hidden")).toBeOnTheScreen();
+  expect(screen.getByText("The address is hidden")).toBeOnTheScreen();
   expect(screen.queryByText(ADDRESS)).toBeNull();
 
-  fireEvent.press(screen.getByText(/^Ask for a spot/));
+  fireEvent.press(screen.getByRole("button", { name: /^Ask for a spot/ }));
   fireEvent.press(await screen.findByText(/^Send request/));
   fireEvent.press(await screen.findByText("I'll check myself", {}, slow));
   expect(await screen.findByText("Take my request back", {}, slow)).toBeOnTheScreen();
@@ -38,15 +38,15 @@ test("guest asks, host approves, guest gets the address and the chat", async () 
 
 test("a declined guest never sees the address", async () => {
   await openApp("/event/e_house_next/requests", "alexp");
-  fireEvent.press(screen.getAllByText("Pass")[0]!);
-  // Under "Passed" there is one more now.
-  fireEvent.press(await screen.findByText("Passed"));
+  fireEvent.press(screen.getAllByText("No thanks")[0]!);
+  // Under "Said no" there is one more now.
+  fireEvent.press(await screen.findByText("Said no"));
   expect(await screen.findByText("Petros Georgiou", {}, slow)).toBeOnTheScreen();
 });
 
 test("a host who changes their mind can still let someone in", async () => {
   await openApp("/event/e_boat_sat/requests", "dim.tri");
-  fireEvent.press(await screen.findByText("Passed"));
+  fireEvent.press(await screen.findByText("Said no"));
   fireEvent.press((await screen.findAllByText("Let in after all", {}, slow))[0]!);
   expect(await screen.findByText("Alex Papadopoulos is in", {}, slow)).toBeOnTheScreen();
 });
@@ -66,20 +66,20 @@ test("a guest can take a request back", async () => {
   await openApp("/event/e_pool_sat", "alexp");
   fireEvent.press(await screen.findByText("Take my request back"));
   // One tap only asks. Losing your place in line by accident would hurt.
-  expect(screen.queryByText(/^Ask for a spot/)).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Ask for a spot/ })).toBeNull();
   fireEvent.press(await screen.findByText("Take it back"));
-  expect(await screen.findByText(/^Ask for a spot/, {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByRole("button", { name: /^Ask for a spot/ }, slow)).toBeOnTheScreen();
 });
 
 test("a full party can't be requested", async () => {
   await openApp("/event/e_full", "alexp");
   expect(await screen.findByText("This one's full")).toBeOnTheScreen();
-  expect(screen.queryByText(/^Ask for a spot/)).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Ask for a spot/ })).toBeNull();
 });
 
 test("a party with an age limit asks for a birthday, and holds to it", async () => {
   await openApp("/event/e_pool_sat", "newbie"); // 21+
-  fireEvent.press(await screen.findByText(/^Ask for a spot/));
+  fireEvent.press(await screen.findByRole("button", { name: /^Ask for a spot/ }));
   fireEvent.press(await screen.findByLabelText("Birthday"));
   fireEvent(screen.getByTestId("date-picker"), "change", { type: "set" }, new Date(2010, 0, 1));
   fireEvent.press(screen.getByText("Send request"));
@@ -97,8 +97,8 @@ test("a private party keeps its plan and its guest list to itself", async () => 
 
 test("the answer no is said, and there is nothing left to press", async () => {
   await openApp("/event/e_boat_sat", "alexp");
-  expect(await screen.findByText("The host passed this time")).toBeOnTheScreen();
-  expect(screen.queryByText(/^Ask for a spot/)).toBeNull();
+  expect(await screen.findByText("The host said no this time")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: /^Ask for a spot/ })).toBeNull();
 });
 
 test("a full party stays full once it is live", async () => {

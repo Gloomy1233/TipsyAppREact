@@ -12,7 +12,7 @@ async function wait(ms: number) {
 
 it("rings from the street, and says who comes down", async () => {
   await openApp("/event/e_door_live/door?ring=1", "alex.m");
-  expect(await screen.findByText("Ring Papadakis")).toBeOnTheScreen();
+  expect(await screen.findByText("The bell says Papadakis")).toBeOnTheScreen();
   expect(await screen.findByText("Kwame is coming down", {}, slow)).toBeOnTheScreen();
   await wait(9000);
   expect(await screen.findByText("To the party")).toBeOnTheScreen();
@@ -20,20 +20,20 @@ it("rings from the street, and says who comes down", async () => {
 
 it("says so when nobody watches, and refuses a second ring within a minute", async () => {
   await openApp("/event/e_door_silent/door?ring=1", "alex.m");
-  expect(await screen.findByText("Nobody is watching the door right now. Ring the bell.", {}, slow)).toBeOnTheScreen();
+  expect(await screen.findByText(/^Petros isn't looking at the phone right now/, {}, slow)).toBeOnTheScreen();
   await expect(settle(getApi().ringDoor("e_door_silent", "u_me", { plusOnes: 0, knock: null }))).rejects.toThrow(/Give them a minute/);
   await wait(95_000);
-  expect(await screen.findByText("Nobody saw it. Try again, or ring the bell.")).toBeOnTheScreen();
+  expect(await screen.findByText(/^Nobody has answered yet/)).toBeOnTheScreen();
 });
 
 it("lets the first who taps go down, and checks the guest in", async () => {
   await openApp("/event/e_host_live/live", "alex.m");
   fireEvent.press((await screen.findAllByText("I'll get it", {}, slow)).at(-1)!);
   await wait(1000);
-  expect(await screen.findByText("Is it Manos?")).toBeOnTheScreen();
-  fireEvent.press(screen.getAllByText("It's them").at(-1)!);
+  expect(await screen.findByText("You're getting Manos")).toBeOnTheScreen();
+  fireEvent.press(screen.getAllByText("Yes, let them in").at(-1)!);
   await wait(1000);
-  expect(screen.queryByText("Is it Manos?")).toBeNull();
+  expect(screen.queryByText("You're getting Manos")).toBeNull();
   let here: number | null | undefined;
   getApi().subscribeMembers("e_host_live", (all) => (here = all.find((m) => m.userId === "u_manos")?.checkedInAt))();
   expect(here).toBeTruthy();
@@ -50,6 +50,6 @@ test("in live mode everything that waits for the host is in one list, and the ni
   const box = boxOf(/^Babis is downstairs/);
   expect(box).not.toBeNull();
   // Each had its own place before, and together they pushed the feed, the wall and the guests off the screen.
-  expect(boxOf(/^Arrived\?/)).toBe(box);
+  expect(boxOf(/^2 of 10 guests are here$/)).toBe(box);
   expect(boxOf(/^A neighbour, /)).toBe(box);
 });
