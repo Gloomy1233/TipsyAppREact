@@ -101,13 +101,11 @@ export function ClockFade() {
 
 /** A few numbers to be proud of, each on its own paint, read out one by one. */
 export function StatRow({ stats }: { stats: Stat[] }) {
-  const { posters, look } = useTheme().palette;
+  const { posters } = useTheme().palette;
   return (
     <View className="flex-row gap-2.5">
       {stats.map((s, i) => {
         const c = posters[i % posters.length]!;
-        // In neon the wall is dark and the number is the sign.
-        const sign = look === "neon" ? c.big : c.on;
         return (
           <View
             key={s.label}
@@ -117,10 +115,10 @@ export function StatRow({ stats }: { stats: Stat[] }) {
             style={{ backgroundColor: c.wall }}
           >
             <View className="flex-row items-center gap-1">
-              <AppText variant="title" style={{ color: sign }}>
+              <AppText variant="title" style={{ color: c.on }}>
                 {s.rating ? s.value.toFixed(1) : compactNumber(s.value)}
               </AppText>
-              {s.rating ? <Icon name="star" size={20} active color={sign} paint={null} /> : null}
+              {s.rating ? <Icon name="star" size={20} active color={c.on} paint={null} /> : null}
             </View>
             <AppText variant="captionMedium" className="text-center" style={{ color: c.on }}>
               {s.label}

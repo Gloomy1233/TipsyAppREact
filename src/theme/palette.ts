@@ -64,7 +64,7 @@ const tones: Record<PaintName, Record<95 | "day" | 80 | 40 | 30 | 20, string>> =
   lilac: { 95: "#FFEBF7", day: "#F9C6F0", 80: "#FBADEE", 40: "#874780", 30: "#6C2F67", 20: "#52184F" },
   honey: { 95: "#FFEEDD", day: "#FFC873", 80: "#FFB95A", 40: "#845400", 30: "#643F00", 20: "#462A00" },
   coral: { 95: "#FFEDE8", day: "#FFBBA7", 80: "#FFB59F", 40: "#A53B19", 30: "#852402", 20: "#5F1600" },
-  pistachio: { 95: "#E3F8D3", day: "#BFE8A2", 80: "#A1D48A", 40: "#3C692B", 30: "#245015", 20: "#163A08" },
+  pistachio: { 95: "#D9F8E3", day: "#AEE9C0", 80: "#8DD5A5", 40: "#1E6B41", 30: "#07512C", 20: "#0A3D26" },
   pool: { 95: "#D5F7F4", day: "#A3E4E0", 80: "#86D4D1", 40: "#096968", 30: "#00504F", 20: "#003736" },
   rose: { 95: "#FFECEF", day: "#FFBFCE", 80: "#FFB1C5", 40: "#A1395E", 30: "#822046", 20: "#640330" },
 };
@@ -72,7 +72,7 @@ const toned = (tone: keyof (typeof tones)["lilac"]) =>
   Object.fromEntries(PAINT_NAMES.map((n) => [n, tones[n][tone]])) as Paints;
 
 /** Ink on any paint of a look, day and night. */
-const inks = { pastel: "#1E1926", neon: "#0B0B12", material: "#261818" };
+const inks = { pastel: "#1E1926", neon: "#0B0B12", material: "#27151D" };
 
 /** What a paint means when it isn't the color of a party. */
 export const roles = {
@@ -282,12 +282,12 @@ const neonNight: Walls = {
   // The tube itself, and pink a little brighter as text.
   mark: { ...neon, coral: "#FF6B9F" },
   wash: {
-    lilac: "#241D47",
-    honey: "#332608",
-    coral: "#420F26",
-    pistachio: "#0A3022",
-    pool: "#08303D",
-    rose: "#361140",
+    lilac: "#2A2060",
+    honey: "#3A2A05",
+    coral: "#4C0F2C",
+    pistachio: "#063D2B",
+    pool: "#05394C",
+    rose: "#42124F",
   },
   danger: "#FF7A6B",
   dangerWash: "#430F0A",
@@ -310,17 +310,17 @@ const neonNight: Walls = {
 
 /** Material's surface roles in light: surface, surface container, container low, container highest. */
 const materialDay: Walls = {
-  app: "#FFF8F6",
-  surface: "#FCEAE6",
-  elevated: "#FFF1EE",
-  sunken: "#F4DDD9",
-  ink: "#261818",
-  inkDim: "#584140",
-  inkFaint: "#70555A",
+  app: "#FFF8FA",
+  surface: "#FDE9EF",
+  elevated: "#FFF1F5",
+  sunken: "#F6DAE3",
+  ink: "#27151D",
+  inkDim: "#5A3F49",
+  inkFaint: "#72535E",
   edge: NONE,
-  lineRgb: "223 191 189",
+  lineRgb: "228 190 202",
   lineAlpha: 1,
-  lineStrongRgb: "139 113 111",
+  lineStrongRgb: "143 111 122",
   lineStrongAlpha: 1,
   mark: toned(40),
   wash: toned(95),
@@ -331,30 +331,30 @@ const materialDay: Walls = {
   shadow: "#3A0A18",
   shadowOpacity: 0.18,
   map: {
-    ground: "#FFF3EF",
-    building: "#F8E3E2",
+    ground: "#FFF3F6",
+    building: "#F9E1E8",
     road: "#FFFFFF",
-    lane: "#FFF8F6",
-    park: "#D6ECC2",
+    lane: "#FFF8FA",
+    park: "#CDEFD8",
     water: "#BDEBE8",
-    label: "#584140",
+    label: "#5A3F49",
     waterLabel: "#00504F",
     shade: "rgba(0,0,0,0.24)",
   },
 };
 
 const materialNight: Walls = {
-  app: "#26121A",
-  surface: "#40242E",
-  elevated: "#341B24",
-  sunken: "#593843",
-  ink: "#FCE4E3",
-  inkDim: "#E6CBCC",
-  inkFaint: "#CBADB0",
+  app: "#230F1D",
+  surface: "#3E2035",
+  elevated: "#33182B",
+  sunken: "#56324A",
+  ink: "#FFE6EE",
+  inkDim: "#EACBD7",
+  inkFaint: "#CFACBB",
   edge: NONE,
-  lineRgb: "88 65 69",
+  lineRgb: "92 62 80",
   lineAlpha: 1,
-  lineStrongRgb: "166 138 142",
+  lineStrongRgb: "172 136 154",
   lineStrongAlpha: 1,
   mark: toned(80),
   wash: toned(20),
@@ -365,19 +365,19 @@ const materialNight: Walls = {
   shadow: "#000000",
   shadowOpacity: 0.4,
   map: {
-    ground: "#23151A",
-    building: "#321F24",
-    road: "#573C43",
-    lane: "#3D272D",
-    park: "#22381A",
+    ground: "#21131C",
+    building: "#321D2B",
+    road: "#57394B",
+    lane: "#3D2535",
+    park: "#12382A",
     water: "#0C3A39",
-    label: "#DFC3C3",
+    label: "#E3C3CF",
     waterLabel: "#86D4D1",
     shade: "rgba(0,0,0,0.3)",
   },
 };
 
-/** Five colors a poster is drawn with. The same by day and by night, like a photo. */
+/** Five colors a poster is drawn with. */
 export interface Poster {
   wall: string;
   big: string;
@@ -387,22 +387,33 @@ export interface Poster {
   /** Words on the wall. */
   on: string;
 }
-const posters: Record<LookName, Poster[]> = {
-  pastel: [
-    { wall: "#FF9C8C", big: "#FFD88C", pop: "#D8CAFF", pale: "#FFF7F0", deep: "#5B2A54", on: "#3A1838" },
-    { wall: "#CDBBFF", big: "#FF9C8C", pop: "#FFD88C", pale: "#FFF7F0", deep: "#3D2A66", on: "#2A1C4C" },
-    { wall: "#FFD07A", big: "#FFC0D2", pop: "#FF8A78", pale: "#FFF9EC", deep: "#6A2E3E", on: "#4A1E2B" },
-  ],
-  neon: [
-    { wall: "#2A0A22", big: "#FF4D8D", pop: "#FFC247", pale: "#FFE8F1", deep: "#0E0510", on: "#FFFFFF" },
-    { wall: "#1B1240", big: "#A78BFF", pop: "#FF4D8D", pale: "#EFEAFF", deep: "#0A0718", on: "#FFFFFF" },
-    { wall: "#30110A", big: "#FFC247", pop: "#F07BFF", pale: "#FFF3DA", deep: "#120604", on: "#FFFFFF" },
-  ],
-  material: [
-    { wall: "#D13261", big: "#FF8F5A", pop: "#FFC873", pale: "#FFEBDD", deep: "#4A0B2B", on: "#FFFFFF" },
-    { wall: "#FF8552", big: "#FFC873", pop: "#C2205A", pale: "#FFF1E4", deep: "#5C1330", on: "#3A0A1E" },
-    { wall: "#74285C", big: "#EA4572", pop: "#FFB15C", pale: "#FFE6EC", deep: "#2E0A24", on: "#FFFFFF" },
-  ],
+/** Neon and Material hang the same posters by day and by night, like a photo. */
+const neonPosters: Poster[] = [
+  { wall: "#B3105E", big: "#FF6FA8", pop: "#FFC247", pale: "#FFE8F1", deep: "#3A0320", on: "#FFFFFF" },
+  { wall: "#4B25C4", big: "#A78BFF", pop: "#FF4D8D", pale: "#EFEAFF", deep: "#150A45", on: "#FFFFFF" },
+  { wall: "#7A1391", big: "#FFC247", pop: "#FF6FA8", pale: "#FFF3DA", deep: "#2B0436", on: "#FFFFFF" },
+];
+const materialPosters: Poster[] = [
+  { wall: "#D13261", big: "#FF8F5A", pop: "#FFC873", pale: "#FFEBDD", deep: "#4A0B2B", on: "#FFFFFF" },
+  { wall: "#FF8552", big: "#FFC873", pop: "#C2205A", pale: "#FFF1E4", deep: "#5C1330", on: "#3A0A1E" },
+  { wall: "#74285C", big: "#EA4572", pop: "#FFB15C", pale: "#FFE6EC", deep: "#2E0A24", on: "#FFFFFF" },
+];
+const posters: Record<LookName, Record<ThemeName, Poster[]>> = {
+  pastel: {
+    light: [
+      { wall: "#FF9C8C", big: "#FFD88C", pop: "#D8CAFF", pale: "#FFF7F0", deep: "#5B2A54", on: "#3A1838" },
+      { wall: "#CDBBFF", big: "#FF9C8C", pop: "#FFD88C", pale: "#FFF7F0", deep: "#3D2A66", on: "#2A1C4C" },
+      { wall: "#FFD07A", big: "#FFC0D2", pop: "#FF8A78", pale: "#FFF9EC", deep: "#6A2E3E", on: "#4A1E2B" },
+    ],
+    // A whole wall of pale paint blinds in a dark room. The same rooms with the lamps on.
+    dark: [
+      { wall: "#8A3A55", big: "#FF9C8C", pop: "#FFD88C", pale: "#FFF7F0", deep: "#38142A", on: "#FFF7F0" },
+      { wall: "#4E3E92", big: "#CDBBFF", pop: "#FF9C8C", pale: "#FBF8FF", deep: "#231A4B", on: "#FBF8FF" },
+      { wall: "#6B3A7A", big: "#FFD07A", pop: "#FF9C8C", pale: "#FFF9EC", deep: "#2C1435", on: "#FFF9EC" },
+    ],
+  },
+  neon: { light: neonPosters, dark: neonPosters },
+  material: { light: materialPosters, dark: materialPosters },
 };
 
 interface Job {
@@ -453,7 +464,7 @@ const build = (look: LookName, name: ThemeName, paint: Paints, w: Walls) => {
     /** Playing cards are white with black and red, in every look. */
     card: { paper: "#FDFCFA", black: "#1B1B21", red: "#C4213C" },
     /** For a party without a photo. */
-    posters: posters[look],
+    posters: posters[look][name],
     /** A wall in a party's own color, and the words on it. */
     stage: w.wash,
     onStage: w.ink,
