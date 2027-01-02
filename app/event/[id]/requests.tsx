@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { View } from "react-native";
 import { InfoButton } from "@/components/explain/Explain";
+import { Icon } from "@/components/icons/Icon";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 import type { DoorTeam, EventRequest, TipsyEvent } from "@/types/models";
@@ -23,6 +24,7 @@ import { useMarkSeen } from "@/hooks/usePings";
 import { deriveEventState, isEventHost, placesLeft } from "@/utils/eventState";
 import { useMyUserId } from "@/store/authStore";
 import { fromNow } from "@/utils/datetime";
+import { hasExtra } from "@/utils/extras";
 import { jobHours } from "@/components/jobs/JobPicker";
 import { JOB_ICONS } from "@/constants/jobs";
 import { countHeads, freeJobs, inKeyHour, keyLocksAt, keyOpensAt, type Head } from "@/utils/night";
@@ -38,11 +40,13 @@ import {
   Header,
   IconButton,
   LoadError,
+  Menu,
   NotAvailable,
   RowSkeleton,
   Screen,
   SectionHeading,
   PageTabs,
+  Toggle,
   useToast,
 } from "@/components/ui";
 import { copy } from "@/copy";
@@ -111,8 +115,11 @@ function RequestCard({
   const warning = ageNote(request.user.age, event?.minAge ?? null);
 
   const answer = useAction(
-    async (decision: "approved" | "rejected" | "blocked" | "released", withJob?: boolean) => {
-      await respond.mutateAsync({ requestId: request.id, decision, withJob });
+    async (decision: "approved" | "rejected" | "blocked" | "released") => {
+      const giving = decision === "approved" && jobFree && withJob;
+      // With the yes goes any job but the door. That one is a step of its own on the server too.
+      await respond.mutateAsync({ requestId: request.id, decision, withJob: giving && job !== "door" });
+      if (giving && job === "door") await getApi().giveJob(request.id, true);
       setConfirming(false);
       // The toast's own two short knocks are the answer going out: the guest feels two as well.
       if (decision === "approved") toast.show("success", copy.door.isIn(request.user.displayName));
@@ -142,13 +149,17 @@ function RequestCard({
   const giveJob = useAction((give: boolean) => getApi().giveJob(request.id, give), { title: copy.jobs.couldntSave });
   const { job } = request;
   const jobFree = !!job && !!event && freeJobs(event).includes(job);
-  // The door shows who rings, so it takes a tap of its own, after the yes.
-  const yesWithJob = jobFree && job !== "door";
+  // The door shows who rings, so that one the host turns on themselves.
+  const [withJob, setWithJob] = useState(job !== "door");
+  const [more, setMore] = useState(false);
+  const firstName = request.user.displayName.split(" ")[0]!;
   const silent = asking && !over && head?.answer === "silent";
   const askedAt = head?.key?.askedAgainAt;
   const brings = head?.answer === "coming" ? head.key!.plusOnes : request.plusOnes;
   const message = () => openDm.run(request.userId);
   const waiting = request.status === "pending";
+  const approved = request.status === "approved";
+  const hasDoor = !!door?.people.includes(request.userId);
   const player = useKnockPlayer();
   const canLetIn = (waiting || request.status === "rejected") && !over;
 
@@ -211,19 +222,15 @@ function RequestCard({
             />
           )}
         </AnimatedPressable>
-        {(waiting && !over) || silent ? (
-          <IconButton
-            icon={silent ? "close" : "hide"}
-            label={silent ? copy.keyHour.takeOff(request.user.displayName) : copy.door.blockFromThisParty(request.user.displayName)}
-            look="plain"
-            className="-mr-2.5 -mt-2.5"
-            disabled={answer.busy}
-            onPress={() => ask(silent ? "remove" : "block")}
-          />
+        {approved && !over ? (
+          <IconButton icon="chats" label={copy.door.message(request.user.displayName)} look="plain" loading={openDm.busy} onPress={message} />
+        ) : null}
+        {!over && (waiting || approved) ? (
+          <IconButton icon="more" label={copy.door.moreAbout(firstName)} look="plain" className="-mr-2.5" disabled={answer.busy} onPress={() => setMore(true)} />
         ) : null}
       </View>
 
-      {canLetIn && request.knock ? (
+      {canLetIn && request.knock && event && hasExtra(event, "knock") ? (
         <KnockButton
           knock={request.knock}
           name={request.user.displayName.split(" ")[0]!}
@@ -239,14 +246,36 @@ function RequestCard({
         </View>
       ) : null}
 
-      {job && event && !over && (canLetIn || request.status === "approved") ? (
-        <AppText variant="captionMedium" className="text-ink">
-          {request.jobGiven
-            ? copy.jobs.has[job](jobHours(event, job))
-            : jobFree
-              ? copy.jobs.would[job](jobHours(event, job))
-              : copy.jobs.isTaken(copy.jobs.name[job])}
-        </AppText>
+      {/* The offer, and one switch for it. Let in is then always the same button. */}
+      {job && event && !over && (canLetIn || approved) ? (
+        request.jobGiven || !jobFree ? (
+          <View className="flex-row items-center gap-3">
+            <Icon name={JOB_ICONS[job]} size={22} />
+            <AppText variant="captionMedium" className="flex-1 text-ink">
+              {request.jobGiven ? copy.jobs.has[job](jobHours(event, job)) : copy.jobs.isTaken(copy.jobs.name[job])}
+            </AppText>
+          </View>
+        ) : (
+          <AnimatedPressable
+            accessibilityRole="switch"
+            accessibilityLabel={copy.jobs.giveItTo(firstName, copy.jobs.name[job])}
+            accessibilityHint={copy.jobs.would[job](jobHours(event, job))}
+            accessibilityState={{ checked: canLetIn && withJob, busy: giveJob.busy }}
+            haptic="light"
+            pressScale={1}
+            isStatus
+            disabled={giveJob.busy || answer.busy}
+            onPress={() => (canLetIn ? setWithJob(!withJob) : giveJob.run(true))}
+            className="flex-row items-center gap-3 rounded-md bg-sunken py-3 pl-3.5 pr-3"
+          >
+            <Icon name={JOB_ICONS[job]} size={24} />
+            <View className="flex-1">
+              <AppText variant="bodyMedium">{copy.jobs.would[job](jobHours(event, job))}</AppText>
+              <AppText variant="caption">{canLetIn && withJob ? copy.jobs.theyGetIt : copy.jobs.theyDontGetIt}</AppText>
+            </View>
+            <Toggle value={canLetIn && withJob} />
+          </AnimatedPressable>
+        )
       ) : null}
 
       {canLetIn && !fits && (
@@ -258,46 +287,19 @@ function RequestCard({
       {canLetIn ? (
         <View className="flex-row gap-2">
           <Button
-            title={yesWithJob ? copy.jobs.letInWithIt : waiting ? copy.door.letIn : copy.door.letInAfterAll}
+            title={waiting ? copy.door.letIn : copy.door.letInAfterAll}
             variant={waiting ? "success" : "secondary"}
             icon="doorOpen"
-            className="flex-[2] px-2"
+            className="flex-[3] px-2"
             loading={answer.busy}
             disabled={!fits}
-            onPress={() => act("approved", yesWithJob)}
+            onPress={() => act("approved")}
           />
           {waiting ? (
-            <Button
-              title={copy.door.pass}
-              variant="secondary"
-              className="flex-1 px-2"
-              disabled={answer.busy}
-              onPress={() => act("rejected")}
-            />
+            <Button title={copy.door.pass} variant="secondary" className="flex-[2] px-2" disabled={answer.busy} onPress={() => act("rejected")} />
           ) : null}
-          <IconButton
-            icon="chats"
-            label={copy.door.message(request.user.displayName)}
-            loading={openDm.busy}
-            onPress={message}
-          />
+          <IconButton icon="chats" label={copy.door.message(request.user.displayName)} loading={openDm.busy} onPress={message} />
         </View>
-      ) : null}
-
-      {canLetIn && yesWithJob ? (
-        <Button title={copy.jobs.letInWithoutIt} variant="ghost" size="sm" className="self-start" disabled={!fits || answer.busy} onPress={() => act("approved")} />
-      ) : null}
-
-      {request.status === "approved" && !over && job && (request.jobGiven || jobFree) ? (
-        <Button
-          title={request.jobGiven ? copy.jobs.takeItBack : copy.jobs.giveIt}
-          icon={JOB_ICONS[job]}
-          variant="secondary"
-          size="sm"
-          className="self-start"
-          loading={giveJob.busy}
-          onPress={() => giveJob.run(!request.jobGiven)}
-        />
       ) : null}
 
       {silent ? (
@@ -318,41 +320,30 @@ function RequestCard({
             className="grow px-3"
             onPress={() => ask("release")}
           />
-          <IconButton
-            icon="chats"
-            label={copy.door.message(request.user.displayName)}
-            loading={openDm.busy}
-            onPress={message}
-          />
         </View>
       ) : null}
 
-      {request.status === "approved" && !over && !silent ? (
-        <View className="flex-row gap-2">
-          <Button
-            title={copy.common.message}
-            icon="chats"
-            variant="secondary"
-            className="flex-1 px-2"
-            loading={openDm.busy}
-            onPress={message}
-          />
-          <Button title={copy.common.remove} variant="ghost" className="flex-1 px-2" onPress={() => ask("remove")} />
-        </View>
-      ) : null}
-
-      {request.status === "approved" && !over && door ? (
-        <Button
-          title={door.people.includes(request.userId) ? copy.atTheDoor.takeTheDoorBack : copy.atTheDoor.canOpenTheDoor}
-          icon="door"
-          variant="ghost"
-          size="sm"
-          className="self-start"
-          disabled={!door.people.includes(request.userId) && door.people.length >= 3}
-          loading={giveDoor.busy}
-          onPress={() => giveDoor.run(door.people)}
-        />
-      ) : null}
+      <Menu
+        visible={more}
+        onClose={() => setMore(false)}
+        label={request.user.displayName}
+        items={[
+          { icon: "person", title: copy.door.seeTheirProfile, onPress: () => router.push(`/user/${request.userId}`) },
+          approved &&
+            !!door &&
+            !!event &&
+            hasExtra(event, "bell") &&
+            (hasDoor || door.people.length < 3) && {
+              icon: "door",
+              title: hasDoor ? copy.atTheDoor.takeTheDoorBack : copy.atTheDoor.canOpenTheDoor,
+              subtitle: hasDoor ? copy.atTheDoor.theyStopHearing : copy.atTheDoor.whatTheDoorMeans(firstName),
+              onPress: () => giveDoor.run(door.people),
+            },
+          approved && !!job && request.jobGiven && { icon: JOB_ICONS[job], title: copy.jobs.takeItBack, onPress: () => giveJob.run(false) },
+          waiting && { icon: "hide", title: copy.door.block, subtitle: copy.door.blockMeans, danger: true, onPress: () => ask("block") },
+          approved && { icon: "signOut", title: copy.door.removeFromTheParty, subtitle: copy.door.removeMeans, danger: true, onPress: () => ask("remove") },
+        ]}
+      />
 
       <Dialog
         // An answer that arrives meanwhile answers this too.
@@ -450,7 +441,7 @@ export default function EventRequests() {
         title={copy.door.atTheDoor}
         subtitle={
           event
-            ? copy.door.inLeft(event.title, event.counts.approved, placesLeft(event))
+            ? copy.door.inLeft(placesLeft(event), event.capacity)
             : undefined
         }
         right={<InfoButton topic="knock" />}
@@ -461,9 +452,9 @@ export default function EventRequests() {
             value={tab}
             onChange={setTab}
             options={[
-              { value: "pending", label: copy.door.waiting(loading ? null : pendingCount), icon: "clock" },
-              { value: "approved", label: copy.door.in(loading ? null : inCount), icon: "check" },
-              { value: "rejected", label: copy.door.passed, icon: "close" },
+              { value: "pending", label: copy.door.waiting(loading ? null : pendingCount) },
+              { value: "approved", label: copy.door.in(loading ? null : inCount) },
+              { value: "rejected", label: copy.door.passed },
             ]}
           />
         </View>

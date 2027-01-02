@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 import { ReportSheet } from "@/components/social/ReportSheet";
 import { UserRow } from "@/components/social/UserRow";
-import { AppText, Button, Card, Dialog, EmptyState, Header, IconButton, LoadError, NotAvailable, RowSkeleton } from "@/components/ui";
+import { AppText, Button, Card, Dialog, EmptyState, Header, IconButton, LoadError, Menu, NotAvailable, RowSkeleton } from "@/components/ui";
 import { copy } from "@/copy";
 import { useAction } from "@/hooks/useAction";
 import { useEvent } from "@/hooks/useEvents";
@@ -21,6 +21,7 @@ function Note({ eventId, note }: { eventId: string; note: FarewellNote }) {
   const block = useBlock();
   const [reporting, setReporting] = useState(false);
   const [blocking, setBlocking] = useState(false);
+  const [more, setMore] = useState(false);
   const name = note.user.displayName.split(" ")[0]!;
   // Only an answer opens a chat between the two.
   const answer = useAction(
@@ -56,10 +57,18 @@ function Note({ eventId, note }: { eventId: string; note: FarewellNote }) {
           loading={answer.busy}
           onPress={() => answer.run()}
         />
-        <IconButton icon="flag" look="plain" label={copy.ending.reportTheNote(name)} onPress={() => setReporting(true)} />
-        <IconButton icon="hide" look="plain" label={copy.ending.block(name)} onPress={() => setBlocking(true)} />
-        <IconButton icon="remove" look="plain" label={copy.ending.removeTheNote(name)} disabled={remove.busy} onPress={() => remove.run()} />
+        <IconButton icon="more" look="plain" label={copy.door.moreAbout(name)} loading={remove.busy} onPress={() => setMore(true)} />
       </View>
+      <Menu
+        visible={more}
+        onClose={() => setMore(false)}
+        label={copy.door.moreAbout(name)}
+        items={[
+          { icon: "remove", title: copy.ending.removeTheNote(name), subtitle: copy.ending.onlyForYou, onPress: () => remove.run() },
+          { icon: "flag", title: copy.ending.reportTheNote(name), onPress: () => setReporting(true) },
+          { icon: "hide", title: copy.ending.block(name), subtitle: copy.ending.whatBlockingDoes, danger: true, onPress: () => setBlocking(true) },
+        ]}
+      />
       <ReportSheet target="note" id={`${eventId}_${note.userId}`} visible={reporting} onClose={() => setReporting(false)} />
       <Dialog
         visible={blocking}

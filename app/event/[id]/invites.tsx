@@ -1,9 +1,13 @@
 import React, { useState } from "react";
-import { Share, View } from "react-native";
+import { View } from "react-native";
+import { Steps } from "@/components/create/Choices";
 import { InfoButton } from "@/components/explain/Explain";
+import { CodeCard, useShareCode } from "@/components/invite/CodeCard";
+import { FriendInvites } from "@/components/invite/FriendInvites";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 import {
+  AnimatedPressable,
   AppText,
   Badge,
   Button,
@@ -26,7 +30,7 @@ import { getApi } from "@/services/api";
 import { useMyUserId } from "@/store/authStore";
 import type { Invite } from "@/types/models";
 import { deriveEventState, isEventHost } from "@/utils/eventState";
-import { FRIEND_NAME_MAX, inviteText, prettyCode } from "@/utils/invite";
+import { FRIEND_NAME_MAX, prettyCode } from "@/utils/invite";
 
 /** A host invites with codes, and sees what became of each. */
 export default function Invites() {
@@ -41,16 +45,17 @@ export default function Invites() {
   const [name, setName] = useState("");
   const [size, setSize] = useState<"one" | "ten">("one");
 
-  const share = (invite: Pick<Invite, "code" | "fromName">) => Share.share({ message: inviteText(event!, invite.fromName, invite.code) });
+  const [shown, setShown] = useState<Pick<Invite, "code" | "fromName" | "maxUses"> | null>(null);
   const make = useAction(
     async () => {
-      const code = await getApi().createInvite(id, name.trim() || null, size === "one" ? 1 : 10);
+      const maxUses = size === "one" ? 1 : 10;
+      const code = await getApi().createInvite(id, name.trim() || null, maxUses);
       setName("");
-      await share({ code, fromName: event!.host.displayName });
+      setShown({ code, fromName: event!.host.displayName, maxUses });
     },
     { title: copy.namedKeys.couldntMakeAKey },
   );
-  const again = useAction(share, { title: copy.common.couldntOpenThat });
+  const again = useShareCode(event);
   const close = useAction((code: string) => getApi().closeInvite(code), { title: copy.namedKeys.couldntSaveThat });
 
   if (!loading && (!event || !isHost)) {
@@ -84,7 +89,12 @@ export default function Invites() {
           <View className="gap-5 pb-2 pt-1">
             {over ? null : (
               <>
-                <AppText variant="caption">{copy.namedKeys.whoeverHasIt}</AppText>
+                <Steps steps={copy.codeCard.howCodesWork} />
+                {event ? <FriendInvites event={event} members={members} /> : null}
+                <View className="gap-1">
+                  <AppText variant="heading">{copy.codeCard.someoneElse}</AppText>
+                  <AppText variant="caption">{copy.codeCard.notOnTipsy}</AppText>
+                </View>
                 <Input
                   label={copy.namedKeys.whoIsItFor}
                   hint={copy.namedKeys.optional}
@@ -111,10 +121,18 @@ export default function Invites() {
           const open = !item.closed && item.usedBy.length < item.maxUses && !over;
           return (
             <View className="flex-row items-center gap-2 border-b border-line py-3">
-              <View className="flex-1">
+              <AnimatedPressable
+                accessibilityHint={open ? copy.codeCard.showCode : undefined}
+                className="min-h-12 flex-1 justify-center"
+                disabled={!open}
+                isStatus
+                pressScale={1}
+                pressOpacity={0.6}
+                onPress={() => setShown(item)}
+              >
                 <AppText variant="subheading">{[prettyCode(item.code), item.label].filter(Boolean).join("  ")}</AppText>
-                <AppText variant="caption">{standing(item)}</AppText>
-              </View>
+                <AppText variant="caption">{[standing(item), open && copy.codeCard.tapToShow].filter(Boolean).join(". ")}</AppText>
+              </AnimatedPressable>
               {item.closed ? <Badge label={copy.namedKeys.closed} className="self-center" /> : null}
               {open ? (
                 <>
@@ -135,6 +153,7 @@ export default function Invites() {
           )
         }
       />
+      <CodeCard event={event} invite={shown} onClose={() => setShown(null)} />
     </KeyboardSpace>
   );
 }

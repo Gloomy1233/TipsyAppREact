@@ -1,18 +1,21 @@
 import React, { useState } from "react";
-import { Share, View } from "react-native";
+import { View } from "react-native";
 import { AppText, Button, ListRow, Sheet, useToast } from "@/components/ui";
 import { copy } from "@/copy";
 import { useAction } from "@/hooks/useAction";
 import { getApi } from "@/services/api";
 import type { EventRequest, PlusOne, TipsyEvent } from "@/types/models";
 import { inviteText, prettyCode } from "@/utils/invite";
+import { shareText } from "@/utils/share";
 
 /** The friends I bring, by name. Each can get a key of their own, or stay home. */
 export function YourPeople({ event, request }: { event: TipsyEvent; request: EventRequest }) {
   const toast = useToast();
   const [openId, setOpenId] = useState<string | null>(null);
   const open = request.guests.find((g) => g.id === openId) ?? null;
-  const share = (code: string) => Share.share({ message: inviteText(event, request.user.displayName, code) });
+  const share = async (code: string) => {
+    if ((await shareText(inviteText(event, request.user.displayName, code))) === "copied") toast.show("success", copy.codeCard.copied, copy.codeCard.pasteIt);
+  };
 
   const send = useAction(
     async (guest: PlusOne) => {
