@@ -4,7 +4,11 @@
 The owner switches Claude accounts when credits run out, so this file is kept current after every piece.
 
 ## Still to upload to Firebase
-**Nothing.** The functions were uploaded again on 2027-01-01 at 23:20, with the owner's word, and are those of commit `31d1371`. Rules and indexes are those of this branch too. Whoever changes `firebase/` next writes here what is waiting.
+Both wait for the owner's word. The app works without them, except for the first point.
+- **Database rules** (`firebase/firestore.rules`): a host can switch off photos, games, the bell or the knock. Until they are uploaded, publishing **with something switched off** is refused on live. Everything else works, also editing: the app only sends the field when it changed. The same file also leaves a very full party more room under Firestore's limit for one write.
+- **Functions**: only words. "You got the job", "Someone else was at the door", "The host took your spot back", "used the code".
+
+Uploaded last on 2027-01-01 at 23:20: the functions of commit `31d1371`, with the owner's word. Indexes are those of this branch.
 
 ## What the owner asked for, in short
 1. Desktop shortcuts for Claude and Android Studio.
@@ -42,6 +46,10 @@ Checked and not checked: `PROGRESS.md`, "14e".
 - [x] The review since `72b7e60`, in the order of the prompt below. What was found, fixed and seen: `PROGRESS.md`, "14h".
 - [x] Android and the web have the same pages and rows, "Edit the party" too. Differences on purpose: `WEB.md`.
 
+## Fifth round: simple, and always clear what to do, 2027-01-02
+- [x] The owner's list, and two AI test users who walked through the app as a guest (45, not technical) and as a first-time host. What they stumbled over and what became of it: `AUDIT-15.md`.
+- [x] Every picture and every message of a party, for both sides: `docs/PARTY-GUIDE.md`. Its pictures come from `scripts/guide-shots.cjs`.
+
 ## Status of the first round
 All seven are DONE. What was built, seen and decided: `PROGRESS.md`, "14 Material look, explanations, games". The three looks: `DESIGN.md`. The games: `APP.md`, and where each case is: `DEMO.md`.
 
@@ -75,6 +83,8 @@ Emulator: `emulator.exe -avd Medium_Phone_API_34 -gpu angle_indirect` (the map n
 - To switch looks on the emulator open `/--/settings`: `/--/look` only exists on a phone that hasn't chosen yet. Wait about 4 seconds after each link, or the picture shows the page before. Don't take pictures while `npm run check` runs: the app lags, and the emulator went down once.
 - In Expo Go at night a dark strip sometimes stays under the bottom bar. It went away by switching Day and Night. Expo Go doesn't draw edge to edge the way the real build is set to (`edgeToEdgeEnabled`); not checked in a release build.
 - Don't run `npx prettier`: the project doesn't have it and the command waits for an answer.
+- Real pictures without a hand on the mouse: `scripts/shoot.cjs` (headless Edge, demo server on 8081). At most 15 at a time.
+- All flow tests in one go take several minutes on this computer. In three or four parts at once (`npx jest --maxWorkers=2 <files>`) they are quicker.
 - The plugin's agent `firebase:firestore-rules-author` can't start here. Use the skill `firebase:firestore-rules-creation` and the rules tests.
 - Never deploy unless the owner asks for it in that session, never touch `master`. Since the backend is live, a change to rules, indexes or functions here reaches nobody until it is uploaded: say so in the handoff.
 

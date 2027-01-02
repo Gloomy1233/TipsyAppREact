@@ -27,25 +27,27 @@ State is for the demo backend unless it says live. "Data" names hooks from `src/
 | Route | File | Purpose | Data | State |
 |---|---|---|---|---|
 | `/` | `app/index.tsx` | Crossroads: look, welcome, finish sign-up or home | `authStore` | Works |
-| `/welcome` | `app/(auth)/welcome.tsx` | First screen: create, sign in, look around the demo city | `signInAsDemo` | Works |
+| `/welcome` | `app/(auth)/welcome.tsx` | First screen: moving photos, three steps, create, sign in, the demo city | `signInAsDemo` | Works |
 | `/login` | `app/(auth)/login.tsx` | Email and password, reset by email | `signIn`, `resetPassword` | Works |
 | `/register` | `app/(auth)/register.tsx` | Two steps: name, handle, birthday; then email and password | `isHandleAvailable`, `signUp` | Works: terms and privacy policy linked. No email check |
 | `/finish-profile` | `app/(setup)/finish-profile.tsx` | Sign-up that was cut off halfway | `createProfile` | Works |
-| `/home` | `app/(tabs)/home.tsx` | My nights as doors, stories, parties night by night, further away if nothing is near | `useMyNights`, `useDiscoveryEvents`, `useNotifications` | Works |
+| `/home` | `app/(tabs)/home.tsx` | What can't wait (`NowCard`), my nights as doors, stories, parties night by night, further away if nothing is near. Who has no party yet: `FirstSteps` | `useMyNights`, `useDiscoveryEvents`, `useNotifications` | Works |
 | `/explore` | `app/(tabs)/explore.tsx` | List or map; place, night and kind as chips, the rest in `FiltersSheet` | `useDiscoveryEvents`, `discoveryStore` | Works |
 | `/chats` | `app/(tabs)/chats.tsx` | All, people, parties. Muted ones stay quiet | `useChats` | Works |
 | `/profile` | `app/(tabs)/profile.tsx` | Me: numbers, ways into friends, requests and my parties, hosting, going | `useMyProfile`, `useHostedEvents`, `useAttendingEvents`, `useFriendships` | Works |
 | `/event/new` | `app/event/new.tsx`, `src/components/create/` | 4 steps: The party, When and where, Guests, Extras (all optional, with a preview). With `?from=<id>` a past party again, filled in | `useEventDraft`, `src/utils/eventDraft.ts`, `CoverPicker` | Works, keeps a draft (one more per party hosted again) |
-| `/event/[id]` | `app/event/[id]/index.tsx` | The address first once you have asked, details, one main action by state. A new yes opens the door over the page, once | `useEvent`, `useEventMembers`, `useMyRequestFor`, `useRequestToJoin`, `useNewYes` | Works |
+| `/event/[id]` | `app/event/[id]/index.tsx` | Where I stand and what to do now (`GuestJourney`, for a host `HostNext`), the address, details. The button at the bottom is that next step. A new yes opens the door over the page, once | `useEvent`, `useEventMembers`, `useMyRequestFor`, `useRequestToJoin`, `useNewYes` | Works |
 | `/event/[id]/edit` | `app/event/[id]/edit.tsx` | The four hosting steps as tabs. Saves only what changed, says who will hear. Calls the party off | `useUpdateEvent`, `useCancelEvent`, `changesOf` | Works |
 | `/event/[id]/requests` | `app/event/[id]/requests.tsx` | "At the door": let in, pass, let in after all, block, remove, message. With a key hour the tab "In" counts heads: ask again, take the spot back. A card with a knock can play it | `useEventRequests`, `useRespondToRequest`, `useEventKeys`, `useKnockPlayer` | Works |
 | `/event/[id]/live` | `app/event/[id]/live.tsx` | Tonight, wall, people, reactions, camera. Always dark (`ForceTheme`) | `useEventMembers`, `useEventMedia`, `subscribeAnnouncements`, `subscribePolls`, `checkIn` | Works |
+| `/event/[id]/clips` | `app/event/[id]/clips.tsx` | The wall one by one, as large as the screen: like, comments | `useEventMedia`, `ClipPager` | Works |
+| `/clips` | `app/clips.tsx` | Parties near me one by one, from Home and Explore | `useDiscoveryEvents`, `ClipPager` | Works |
 | `/event/[id]/album` | `app/event/[id]/album.tsx` | All event media, upload. With `?via=<later party>` its guests may look | `useEventMedia`, `uploadMedia` | Works |
 | `/event/[id]/door` | `app/event/[id]/door.tsx` | Guest: which bell, and who comes down. Host and door people: a screen that stays on and lights up | `useMyRing`, `useRings`, `useEntryInfo` | Works |
-| `/event/[id]/invites` | `app/event/[id]/invites.tsx` | Host: codes, and what became of them | `subscribeInvites`, `createInvite`, `closeInvite` | Works |
+| `/event/[id]/invites` | `app/event/[id]/invites.tsx` | How codes work, friends with one tap (a code as a message), a code with its QR, and what became of them | `subscribeInvites`, `createInvite`, `closeInvite` | Works |
 | `/invite`, `/invite/[code]` | `src/components/invite/InviteScreen.tsx` | "Got a code?": whose party it opens, and "Take my key" | `lookUpInvite`, `takeKey` | Works, also signed out |
 | `/event/[id]/games` | `app/event/[id]/games.tsx` | Six party games, everybody on their own phone | `useGame`, `useMyAnswer`, `useCount` | Works |
-| `/guide` | `app/guide.tsx` | What every feature is for, and whether you need it. From Settings | `copy.explain` | Works |
+| `/guide` | `app/guide.tsx` | A party step by step for guests and hosts, then what every feature is for. From Settings and Home | `copy.explain` | Works |
 | `/event/[id]/sign` | `app/event/[id]/sign.tsx` | "3 songs left" as large as it gets, stays on | `useEnding` | Works |
 | `/event/[id]/slip-out` | `app/event/[id]/slip-out.tsx` | Guest: out without goodbyes, how to open the street door, a thank-you | `leaveFarewell`, `useEntryInfo` | Works |
 | `/event/[id]/notes` | `app/event/[id]/notes.tsx` | Host: the thank-yous. Answer, report, block | `subscribeFarewellNotes` | Works |
@@ -59,7 +61,7 @@ State is for the demo backend unless it says live. "Data" names hooks from `src/
 | `/dashboard` | `app/dashboard.tsx` | "Your parties": who is at the door, on now, coming up, worth another round | `useHostedEvents` | Works |
 | `/edit-profile` | `app/edit-profile.tsx` | Photo, name, bio, birthday (once), socials, interests | `updateProfile` | Works |
 | `/friends` | `app/friends.tsx` | Friends and requests | `useFriendships` | Works |
-| `/notifications` | `app/notifications.tsx` | "What's new": today and earlier, likes together, friend requests answered on the spot | `useNotifications` (leaves out what `settings.quiet` holds) | Works |
+| `/notifications` | `app/notifications.tsx` | "Notifications": today and earlier, likes together, friend requests answered on the spot | `useNotifications` (leaves out what `settings.quiet` holds) | Works |
 | `/requests` | `app/requests.tsx` | "Doors you knocked on": waiting, in, closed. Take back | `useMyRequests`, `getEvent` | Works |
 | `/search` | `app/search.tsx` | People and events | `useUserSearch`, `useDiscoveryEvents` | Works; on live, people match by handle only |
 | `/look` | `app/look.tsx` | Pastel or neon, day or night, at the first start | `ThemeProvider` | Works |
@@ -102,6 +104,18 @@ Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard
 3. `usePings()`, once in `app/_layout.tsx`: sets and removes the 2-hour reminders (`start:<eventId>`, chosen by `plannedReminders`) and the ones for a key that opens (`key:<eventId>`, `plannedKeys`), opens the screen of a tapped ping (`routeOf`, from ids only), and keeps quiet about the screen that is already open.
 4. Signing out removes the token first. Without a signal it is refused, or the next person on the phone would get the pings.
 
+### Where somebody stands
+What a guest does next is decided in one place, `stageOf` in `src/utils/journey.ts`: ask, waiting, early, confirm, loading, ready, near, told, fetched, here. `useJourney` keeps it moving with the clock and the bell. The card (`src/components/journey/`), the bottom button and the address card all follow it.
+- `mostUrgent` in `NowCard.tsx` does the same across all my parties, for Home.
+- `src/components/shell/HeadsUp.tsx`: `DoorBar` is the line above every page when somebody is downstairs at a party of mine. `HeadsUp` drops in what is new while the app is open. A browser gets no pings, so this is all it has.
+- `firstTimeFelt` in `useDoor.ts` lets a ring buzz once in the whole app.
+
+### What a party does without
+`event.off` lists what the host switched off: `wall`, `games`, `bell`, `knock` (`src/utils/extras.ts`, ask with `hasExtra(event, "bell")`). Nothing off: the field isn't there on Firestore. The rules refuse photos where the wall is off.
+
+### Long lists
+`useFolds(first)` shows the first few of each part and a button for the rest; `ShowMore` does it for a plain list. One more than the limit is simply shown.
+
 ### Key Hour
 `event.keyHour` null: the address opens with the host's yes. Otherwise it opens on the day, after "I'm coming", and closes after the party (`src/utils/night.ts`).
 1. `useGuestKey(event, membership)` in `src/hooks/useKeys.ts` gives the `stage` of a guest's key. `LocationPrivacyCard` turns it into door and words, `GuestKeyPanel` into the question and "I can't make it". Every guest has that way out, also without a key hour.
@@ -119,12 +133,13 @@ Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard
 ### At the Door
 `src/hooks/useDoor.ts` holds all of it.
 1. The host writes bell, floor, hint and exit in the wizard (`EntryFields`), later with `EntrySheet`, which saves on its own.
-2. The guest: `Doorstep` under the address. "I'm downstairs" opens `/event/[id]/door?ring=1`, which rings once. `useEntryInfo` keeps the bell on the phone until the address locks.
-3. The door: `RingCards` in live mode and on the door screen. `useRings` also says "I'm watching" every two minutes while it is on the screen.
+2. The guest: `Doorstep` in the address card says which bell. "I'm downstairs" is the page's main button and opens `/event/[id]/door?ring=1`, which rings once. `useEntryInfo` keeps the bell on the phone until the address locks.
+3. The door: `DoorBar` on every page, `RingCards` in live mode and on the door screen, `Arrivals` for who has come. `useRings` also says "I'm watching" every two minutes while it is on the screen.
 4. Up to 3 guests get the door on `/event/[id]/requests`, tab "In".
 
 ### Named Keys
-1. The host: `/event/[id]/invites` makes, shares and closes codes. An invite-only party opens it right after publishing.
+On the screen they are "codes". "Key" is only the name in the code.
+1. The host: `/event/[id]/invites` makes, shares and closes codes. `CodeCard` shows one with its QR (`qrPath`), `FriendInvites` sends one as a message. `shareText` copies where a browser can't share. An invite-only party opens it right after publishing.
 2. The guest who asks: `JoinSheet` has a first name for each friend, and a switch where there is an age limit. Once in, `YourPeople` on the party's page sends one of them a key or says they can't come.
 3. Whoever has a code: `InviteScreen`, typed at `/invite` or linked as `/invite/[code]`. **These two routes have no guard**: without an account the code is kept (`waitingCode`) and `useWaitingCode` opens it after signing up.
 4. `src/utils/invite.ts` writes the shared text. It must never hold the street: there is a test.
@@ -132,14 +147,14 @@ Layouts: `app/_layout.tsx` (fonts, storage, providers, root stack **with a guard
 ### Give Me a Job
 1. The host offers up to three jobs: `JobsQuestion` in the Guests step. `latestJob` in `eventDraft.ts` keeps them before midnight and inside the party, `jobsOf` drops them for paid ones.
 2. The guest picks one in `JoinSheet` (`JobPicker`), or later on the party's page (`MyJob`).
-3. The host's card in `/event/[id]/requests` lets in with or without the job. The door always takes a second tap.
+3. The host's card in `/event/[id]/requests` has a switch for the job. The door is off until the host switches it on.
 4. On the night: a tag in `WhoIsHere`, the rings for whoever has the door (`useIsOnDoor`), one line for the introducer, and `plannedJobs` reminds ten minutes before.
 5. `src/store/laterStore.ts` and `useSendLater` keep what was said without a signal, here "I can't do it".
 
 ### Three Songs Left
 1. The ending is `EndingPanel`, on top of "Tonight" in live mode, for everyone. The host starts it with `HoldButton` and `EndingSheet`, an hour into the party at the earliest.
 2. The host's phone counts: `useSongVotes`, `tallyOf`, and `winnerOf` when the last song begins. Guests only see their own vote.
-3. `/event/[id]/sign` fills the host's phone. "Close the night" ends the party, and live mode turns into the album.
+3. `/event/[id]/sign` fills the host's phone. "End the party" ends it, also without the three songs, and live mode turns into the album.
 4. `/event/[id]/slip-out`: the way out, and a note. Without a signal it waits in `laterStore`.
 5. `/event/[id]/notes`: the host reads them the morning after. Only "Glad you came" opens a chat.
 

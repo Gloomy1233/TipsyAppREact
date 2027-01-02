@@ -28,6 +28,14 @@ Without this part everything works except pings from the server.
 ## 3. Put the backend live
 **Done on 2027-01-01, with the owner's word:** indexes, all 32 functions (Node 22), the database rules and the photo rules, with the permission for Storage to read the database. `onRequestCreated` and `onRequestDecided` are deleted.
 - [x] **Once more, the functions**, with the fix from the review: whoever leaves a party also leaves its game. Done on 2027-01-01, with the owner's word.
+- [ ] **The rules, once more**, so that hosts can switch off photos, games, the bell or the knock. Until then, publishing a party with something switched off is refused on live. If it asks to delete indexes, answer no.
+  ```powershell
+  npm run deploy:rules
+  ```
+- [ ] **The functions, once more**, for clearer words in four messages. Not urgent.
+  ```powershell
+  npm run deploy:functions
+  ```
 - The settings in `src/services/firebase/config.ts` are those of the web app `TipsyWeb`. Nothing to enter.
 - The rules from before are word for word those on `master`: `git show master:firebase/firestore.rules` is the copy to go back to.
 - Two indexes exist only live (`events` by `isFeatured`, and by `location.approx.latitude`). They were kept. Whoever uploads indexes again: answer no to deleting them.
