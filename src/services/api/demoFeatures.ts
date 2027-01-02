@@ -34,6 +34,8 @@ export interface DemoTools {
   me: () => string | null;
   on: (topic: Topic, fn: () => void) => Unsubscribe;
   notify: (...topics: Topic[]) => void;
+  /** Without saving: for what the others do by themselves. */
+  tell: (...topics: Topic[]) => void;
   wait: (ms?: number) => Promise<unknown>;
   uid: () => string;
   eventOf: (id: string) => TipsyEvent | undefined;
@@ -78,7 +80,7 @@ const VOTING = "e_host_late";
 const QUIET_TABLE = "e_job_now";
 
 export function createDemoFeatures(t: DemoTools): FeatureApi {
-  const { on, notify, wait } = t;
+  const { on, notify, tell, wait } = t;
   let lastMove = 0;
   const rowId = (eventId: string, userId: string) => `${eventId}_${userId}`;
   const byId = <T extends { id: string }>(rows: T[], id: string) => rows.find((row) => row.id === id);
@@ -1001,7 +1003,7 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
     const id = rowId(eventId, next.userId);
     const { id: optionId } = ending.options[(voted.length * 2) % ending.options.length]!;
     t.db().songVotes = [...songVotes.filter((v) => v.id !== id), { id, eventId, userId: next.userId, optionId, at: Date.now() }];
-    notify("ending");
+    tell("ending");
   }
 
   /** The game I deal. */
@@ -1034,7 +1036,7 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
     // The demo city is hours old when somebody opens this. Only one table in it has gone quiet.
     if (isQuiet(game, now)) {
       game.roundAt = now;
-      return notify("games");
+      return tell("games");
     }
     const since = now - game.roundAt;
     const iDeal = game.dealerId === me;
@@ -1046,7 +1048,7 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
       if (next && game.players.length < 6) game.players.push(next);
       else if (!iDeal && game.players.includes(me ?? "")) deal(game, nextTurn(game, game.players));
       else return;
-      return notify("games");
+      return tell("games");
     }
     if (game.phase === "ask" && isAsked(game.kind)) {
       const given = t.db().gameAnswers.filter((a) => a.eventId === eventId && a.round === game.round);
@@ -1055,29 +1057,29 @@ export function createDemoFeatures(t: DemoTools): FeatureApi {
       if (waiting.length) {
         const choice = game.kind === "likely" ? game.players[(i * 3) % Math.min(3, game.players.length)]! : i % 3 ? "a" : "b";
         giveAnswer(game, waiting[0]!, choice);
-        return notify("games");
+        return tell("games");
       }
       const mine = !game.players.includes(me ?? "") || given.some((a) => a.userId === me);
       if (iDeal || (!mine && since < 25_000)) return;
       Object.assign(game, { phase: "show", tally: gameTally(game, given) });
       // How long the answer stays up.
       game.roundAt = now;
-      return notify("games");
+      return tell("games");
     }
     if (game.kind === "truth" && !game.choice) {
       if (game.turnId === me || since < 4000) return;
       Object.assign(game, { choice: game.round % 2 ? "truth" : "dare", roundAt: iDeal ? game.roundAt : now });
-      return notify("games");
+      return tell("games");
     }
     if (iDeal) return;
     if (game.kind === "phone" && game.phase === "ask") {
       if (since < 12_000) return;
       Object.assign(game, { phase: "show", roundAt: now });
-      return notify("games");
+      return tell("games");
     }
     if (since > 9000) {
       deal(game, nextTurn(game, game.players));
-      notify("games");
+      tell("games");
     }
   }
 

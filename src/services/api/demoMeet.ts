@@ -2,6 +2,7 @@
  * Meeting people, on the demo backend. The rules are those of the live server:
  * both run `src/utils/meetRoom.ts`. The others here answer by themselves.
  */
+import { AppError } from "@/services/errors";
 import type { TipsyEvent } from "@/types/models";
 import { MIN_AGE } from "@/utils/age";
 import { hasExtra } from "@/utils/extras";
@@ -9,6 +10,7 @@ import { emptyRoom, handOver, MeetRefused, step, streetOf, type Meet, type MeetA
 import { assertCanPlay } from "./checks";
 import { refuse, type DemoTools } from "./demoFeatures";
 import type { MeetApi } from "./featureTypes";
+import type { DemoDb } from "./seed";
 
 /** How long the others take. */
 const TAPS_MS = 9000;
@@ -24,13 +26,27 @@ const NOT_ME = "u_jay";
 
 export function createDemoMeet(t: DemoTools, listen: Listen, inside: (eventId: string) => () => boolean): MeetApi {
   const rowOf = (eventId: string) => t.db().rooms.find((r) => r.id === eventId);
-  /** When I started to look, and how often somebody has asked me. Only for the others' timing. */
-  const asked = new Map<string, { since: number; times: number }>();
+  /** When I started to look, and how often somebody has asked me. Only for the others' timing. A city that starts again knows nothing of it. */
+  const asks = new WeakMap<DemoDb, Map<string, { since: number; times: number }>>();
   let lastTick = 0;
 
   function run(event: TipsyEvent, userId: string, action: MeetAction) {
     play(t, event.id, userId, action);
     t.notify("meet");
+  }
+
+  /**
+   * The same, by one of the others. The rules can say no to them too: one of us
+   * is in a duel by then. On live that stays on their phone, and so it does here.
+   */
+  function theirs(event: TipsyEvent, userId: string, action: MeetAction): boolean {
+    try {
+      run(event, userId, action);
+      return true;
+    } catch (error) {
+      if (error instanceof AppError) return false;
+      throw error;
+    }
   }
 
   /** The others, once a second. Two screens may be looking. */
@@ -47,11 +63,11 @@ export function createDemoMeet(t: DemoTools, listen: Listen, inside: (eventId: s
       const them = themOf(m);
       if (!room.players[them]?.in) continue;
       if (m.kind === "pair" && m.state === "open" && !m.answers[them] && now - m.at > TAPS_MS)
-        return run(event, them, { do: "picture", meetId: m.id, picture: m.pictures[me]! });
+        return void theirs(event, them, { do: "picture", meetId: m.id, picture: m.pictures[me]! });
       if (m.state === "asked" && m.userIds[1] === them && now - m.at > ANSWERS_MS)
-        return run(event, them, { do: "answer", meetId: m.id, yes: m.kind === "duel" || them !== NOT_ME });
+        return void theirs(event, them, { do: "answer", meetId: m.id, yes: m.kind === "duel" || them !== NOT_ME });
       if (m.kind === "duel" && m.state === "open" && m.answers[me] && !m.answers[them])
-        return run(event, them, { do: "won", meetId: m.id, winnerId: them === SORE_WINNER ? them : m.answers[me]! });
+        return void theirs(event, them, { do: "won", meetId: m.id, winnerId: them === SORE_WINNER ? them : m.answers[me]! });
     }
     const player = room.players[me];
     if (!player?.in) return;
@@ -61,18 +77,20 @@ export function createDemoMeet(t: DemoTools, listen: Listen, inside: (eventId: s
       if (!pair) return;
       const [a, b] = pair.userIds as [string, string];
       for (const [id, them] of [[a, b], [b, a]] as const)
-        if (!pair.answers[id]) run(event, id, { do: "picture", meetId: pair.id, picture: pair.pictures[them]! });
+        if (!pair.answers[id]) theirs(event, id, { do: "picture", meetId: pair.id, picture: pair.pictures[them]! });
       return;
     }
     if (QUIET.includes(eventId)) return;
+    const asked = asks.get(t.db()) ?? new Map<string, { since: number; times: number }>();
+    asks.set(t.db(), asked);
     const times = asked.get(eventId) ?? { since: now, times: 0 };
     asked.set(eventId, times);
     const by = Object.keys(room.players).find(
       (id) => id !== me && room.players[id]!.in && !t.blockedBetween(id, me) && !mine.some((m) => m.userIds.includes(id)),
     );
     if (times.times < 2 && by && now - times.since > ASKS_MS * (1 + times.times * 2)) {
-      asked.set(eventId, { since: now, times: times.times + 1 });
-      run(event, by, times.times ? { do: "duel", userId: me, card: 2 } : { do: "face", userId: me, square: 4 });
+      const came = theirs(event, by, times.times ? { do: "duel", userId: me, card: 2 } : { do: "face", userId: me, square: 4 });
+      asked.set(eventId, { since: now, times: times.times + (came ? 1 : 0) });
     }
   }
 

@@ -162,10 +162,17 @@ export type Topic =
 
 const listeners = new Map<Topic, Set<() => void>>();
 
-const notify = (...topics: Topic[]) => {
+/**
+ * Tells the screens and saves nothing. For what the others do by themselves, a
+ * move every second all night: saving writes the whole city to the phone.
+ */
+const tell = (...topics: Topic[]) => {
   for (const t of topics) {
     listeners.get(t)?.forEach((fn) => fn());
   }
+};
+const notify = (...topics: Topic[]) => {
+  tell(...topics);
   persist();
 };
 
@@ -533,6 +540,7 @@ const features = createDemoFeatures({
   me: () => currentUserId,
   on,
   notify,
+  tell,
   wait,
   uid,
   eventOf,
