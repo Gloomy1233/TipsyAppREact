@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { MediaGrid } from "@/components/media/MediaGrid";
+import { MediaGrid, PlayAll } from "@/components/media/MediaGrid";
 import { UploadTray } from "@/components/media/UploadTray";
 import {
   AppText,
@@ -21,6 +21,7 @@ import { useUploads } from "@/hooks/useUploads";
 import { useMyUserId } from "@/store/authStore";
 import { isEventHost } from "@/utils/eventState";
 import { copy } from "@/copy";
+import { hasExtra } from "@/utils/extras";
 
 export default function EventAlbum() {
   /** `via` is a later party of the same host, whose guests may look too. */
@@ -73,14 +74,15 @@ export default function EventAlbum() {
           onEndReached={loadMore}
           paddingBottom={32}
           header={
-            uploads.length > 0 || (invited && !wasThere) ? (
-              <View className="gap-3 pb-3">
+            uploads.length > 0 || (invited && !wasThere) || (wasThere && media.length > 1) ? (
+              <View className="gap-3 pb-1">
                 <UploadTray uploads={uploads} onRetry={retryUpload} onRemove={remove} />
                 {invited && !wasThere ? (
                   <AppText variant="caption">
                     {copy.album.fromLastTimeThe(laterEvent?.title)}
                   </AppText>
                 ) : null}
+                {wasThere ? <PlayAll eventId={id} count={media.length} /> : null}
               </View>
             ) : undefined
           }
@@ -106,7 +108,7 @@ export default function EventAlbum() {
           }
         />
       </View>
-      {wasThere ? (
+      {wasThere && (!event || hasExtra(event, "wall")) ? (
         <BottomBar>
           <Button title={copy.album.addAPhotoOr} icon="addPhoto" size="lg" fullWidth onPress={() => upload.run()} />
         </BottomBar>

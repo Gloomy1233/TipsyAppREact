@@ -14,6 +14,31 @@ import { copy } from "@/copy";
 const SIDE = 20;
 const GAP = 8;
 
+/** Over a wall with something on it: the same pictures one by one, as large as the screen. */
+export function PlayAll({ eventId, count }: { eventId: string; count: number }) {
+  const router = useRouter();
+  if (count < 2) return null;
+  return (
+    <AnimatedPressable
+      accessibilityLabel={copy.clips.watchAll}
+      pressScale={0.98}
+      haptic="light"
+      onPress={() => router.push(`/event/${eventId}/clips`)}
+      className="mb-3 min-h-[60px] flex-row items-center gap-3 rounded-lg bg-brand px-4 py-3"
+    >
+      <Icon name="play" size={26} onPaint />
+      <View className="flex-1">
+        <AppText variant="bodySemibold" className="text-on-paint">
+          {copy.clips.watchAll}
+        </AppText>
+        <AppText variant="caption" className="text-on-paint">
+          {copy.clips.oneByOne}
+        </AppText>
+      </View>
+    </AnimatedPressable>
+  );
+}
+
 interface Props {
   media: MediaItem[];
   header?: React.ReactElement;
